@@ -6,3 +6,4 @@
 *.trk binary
 *.npz binary
 *.npy binary
+*.bat text eol=crlf
