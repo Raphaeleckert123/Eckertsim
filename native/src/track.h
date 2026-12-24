@@ -1,0 +1,35 @@
+// Superficie da pista: B-splines cubicas (C2), para altura e normal sem degraus no FFB.
+#pragma once
+#include <string>
+#include <vector>
+#include "vec.h"
+struct TrackPoint {
+    double s = 0, lat = 0, z = 0;  // distancia, afastamento (+ = interno), altura
+    V3 n{0, 0, 1}, dir{1, 0, 0};   // normal e direcao (no plano)
+    double curv = 0, outer = -8, inner = 8;
+};
+class Track {
+public:
+    bool load(const std::string &path, std::string &err);
+    double length() const { return n_ * ds_; }
+    // 'hint' guarda o ultimo s de cada consulta; negativo = busca global.
+    TrackPoint query(double x, double y, double &hint) const;
+    V3 at(double s, double lat) const;
+    int n() const { return n_; }
+    // Distancia da borda ate o muro e ate a grama, por lado; kit 1 = circuito misto.
+    double wall_r = 0, wall_l = 1e9, grass_r = .5, grass_l = 12.7; int kit = 0; double kerb0 = 0, rib = 0, mid_t = .9;   // recuo da zebra a partir da borda; altura das ranhuras; espessura do muro entre pista e boxes
+    bool has_line() const { return !line_.empty() && kit; }
+    bool has_groove() const { return groove_ && !kit; }     // oval: linha de corrida medida na borracha do asfalto
+    double mid(double s) const;      // muro entre pista e boxes (afastamento da face da pista; 0 = nao ha)
+    double soft(double s) const;     // 1 = barreira SAFER
+    bool grass(double s, double lat, double outer, double inner) const;
+    void walls(double s, double &r, double &l) const;       // distancia da borda ate cada muro
+    void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
+private:
+    enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
+    double col(double s, int k) const;
+    bool groove_ = false; int n_ = 0, m_ = 0; double ds_ = 2, o0_ = 0, do_ = 1;
+    std::vector<char> mask_; std::vector<float> c_, z_, line_;     // c_: x, y, ext, int
+    void line(double s, double out[4], double d1[2], double d2[2]) const;
+    double height(double s, double lat, double &dzs, double &dzl) const;
+};

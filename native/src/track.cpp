@@ -1,0 +1,103 @@
+#include "track.h"
+#include <cstdio>
+#include <cstring>
+#include <cstdint>
+#include <fstream>
+#include <iterator>
+static void bs(double t, double b[4], double d[4], double e[4]) {
+    double u = 1 - t;
+    b[0] = u * u * u / 6; b[1] = (3 * t * t * t - 6 * t * t + 4) / 6; b[2] = (3 * u * u * u - 6 * u * u + 4) / 6; b[3] = t * t * t / 6;
+    d[0] = -u * u / 2; d[1] = (3 * t * t - 4 * t) / 2; d[2] = (-3 * u * u + 4 * u) / 2; d[3] = t * t / 2;
+    e[0] = u; e[1] = 3 * t - 2; e[2] = 3 * u - 2; e[3] = t;
+}
+bool Track::load(const std::string &p, std::string &err) {
+    std::ifstream f(p, std::ios::binary);
+    std::vector<char> b((std::istreambuf_iterator<char>(f)), {});
+    const bool v2 = b.size() > 80 && !std::memcmp(b.data(), "TRK2", 4);
+    if (b.size() < 48 || (!v2 && std::memcmp(b.data(), "TRK1", 4))) { err = "pista invalida: " + p; return false; }
+    int32_t h[2]; float g[3]; std::memcpy(h, &b[4], 8); std::memcpy(g, &b[12], 12);
+    if (h[0] < 8 || h[1] < 4 || h[0] > 100000 || h[1] > 1000 || b.size() != (v2 ? 80 : 48) + 4ull * h[0] * (4 + h[1] + (v2 ? COL : 0)) + (v2 && *(const float *)&b[68] > 0 ? (size_t)h[0] * h[1] : 0)) { err = "pista corrompida: " + p; return false; }
+    n_ = h[0]; m_ = h[1]; ds_ = g[0]; o0_ = g[1]; do_ = g[2];
+    c_.resize(4ull * n_); z_.resize((size_t)n_ * m_);
+    const size_t o = v2 ? 80 : 48; line_.clear(); mask_.clear(); wall_r = 0; wall_l = 1e9; grass_r = .5; grass_l = 12.7; kit = 0; kerb0 = rib = 0;
+    std::memcpy(c_.data(), &b[o], c_.size() * 4); std::memcpy(z_.data(), &b[o + c_.size() * 4], z_.size() * 4);
+    if (v2) { float x[8]; std::memcpy(x, &b[48], 32); wall_r = x[0]; wall_l = x[1]; grass_r = x[2]; grass_l = x[3]; kit = (int)x[4]; kerb0 = x[6]; rib = x[7]; mid_t = !kit && x[0] > .3 && x[0] < 4 ? x[0] : .9;
+        line_.resize((size_t)COL * n_); std::memcpy(line_.data(), &b[o + (c_.size() + z_.size()) * 4], line_.size() * 4);
+        if (x[5] > 0) { const char *p0 = &b[o + (c_.size() + z_.size() + line_.size()) * 4]; mask_.assign(p0, p0 + (size_t)n_ * m_); }
+        groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0; }
+    return true;
+}
+double Track::col(double s, int k) const {
+    double f = s / ds_, i0 = std::floor(f), t = f - i0; size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
+    return line_[COL * i + k] * (1 - t) + line_[COL * j + k] * t;
+}
+void Track::racing(double s, double &lat, double &v) const { lat = col(s, 0); v = col(s, 1); }
+void Track::walls(double s, double &r, double &l) const {
+    r = wall_r; l = wall_l; if (!line_.empty()) { r = col(s, 2); l = col(s, 3); }
+}
+bool Track::grass(double s, double lat, double outer, double inner) const {
+    if (!mask_.empty()) {                                      // mapa de pavimento (1 m) feito dos vetores do circuito
+        if (lat >= outer && lat <= inner) return false;
+        const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_, j = std::clamp(std::lround((lat - o0_) / do_), 0L, (long)m_ - 1); return !mask_[(size_t)i * m_ + j];
+    }
+    const bool own = !line_.empty(); return lat > inner + (own ? col(s, 5) : grass_l) || lat < outer - (own ? col(s, 4) : grass_r);
+}
+double Track::mid(double s) const { if (line_.empty()) return 0; const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_; return line_[COL * i + 10]; }
+double Track::soft(double s) const { return line_.empty() ? 0 : col(s, 11); }
+void Track::line(double s, double o[4], double d1[2], double d2[2]) const {
+    double f = s / ds_, i0 = std::floor(f), b[4], d[4], e[4]; bs(f - i0, b, d, e);
+    int i = ((int)i0 % n_ + n_) % n_;
+    for (int k = 0; k < 4; k++) o[k] = 0;
+    d1[0] = d1[1] = d2[0] = d2[1] = 0;
+    for (int k = 0; k < 4; k++) {
+        const float *c = &c_[4ull * ((i + k - 1 + n_) % n_)];
+        for (int j = 0; j < 4; j++) o[j] += b[k] * c[j];
+        for (int j = 0; j < 2; j++) { d1[j] += d[k] * c[j] / ds_; d2[j] += e[k] * c[j] / (ds_ * ds_); }
+    }
+}
+double Track::height(double s, double lat, double &zs, double &zl) const {
+    double f = s / ds_, i0 = std::floor(f), g = std::clamp((lat - o0_) / do_, 0., m_ - 1.0001), j0 = std::floor(g);
+    double a[4], ad[4], b[4], bd[4], e[4]; bs(f - i0, a, ad, e); bs(g - j0, b, bd, e);
+    int i = ((int)i0 % n_ + n_) % n_, j = (int)j0; double z = 0; zs = zl = 0;
+    for (int k = 0; k < 4; k++) for (int l = 0; l < 4; l++) {
+        int r = (i + k - 1 + n_) % n_, c = j + l - 1; double v;
+        if (c < 0) v = 2. * z_[(size_t)r * m_] - z_[(size_t)r * m_ + 1];
+        else if (c >= m_) v = 2. * z_[(size_t)r * m_ + m_ - 1] - z_[(size_t)r * m_ + m_ - 2];
+        else v = z_[(size_t)r * m_ + c];
+        z += a[k] * b[l] * v; zs += ad[k] * b[l] * v / ds_; zl += a[k] * bd[l] * v / do_;
+    }
+    return z;
+}
+TrackPoint Track::query(double x, double y, double &hint) const {
+    double s = hint;
+    if (!(s >= 0)) {
+        double best = 1e30;
+        for (int i = 0; i < n_; i++) { double dx = c_[4 * i] - x, dy = c_[4 * i + 1] - y, d = dx * dx + dy * dy; if (d < best) { best = d; s = i * ds_; } }
+    }
+    double o[4], d[2], c[2], lat = 0, k = 0, L = length();
+    for (int it = 0; it < 6; it++) {
+        line(s, o, d, c); double h = std::hypot(d[0], d[1]), tx = d[0] / h, ty = d[1] / h;
+        k = (d[0] * c[1] - d[1] * c[0]) / (h * h * h);
+        double e = (x - o[0]) * tx + (y - o[1]) * ty; lat = -(x - o[0]) * ty + (y - o[1]) * tx;
+        double st = e / (h * std::max(.3, 1 - k * lat)); s += std::clamp(st, -20., 20.);
+        if (std::fabs(st) < 1e-7) break;
+    }
+    s = std::fmod(std::fmod(s, L) + L, L); hint = s;
+    TrackPoint p; p.s = s; p.lat = lat; p.curv = k; p.outer = o[2]; p.inner = o[3];
+    double h = std::hypot(d[0], d[1]), tx = d[0] / h, ty = d[1] / h, zs, zl;
+    p.z = height(s, lat, zs, zl);
+    if (!line_.empty()) for (int e = 0; e < 2; e++) {              // zebra: rampa, topo e queda, com derivada continua
+        const double sg = e ? 1 : -1, hk = col(s, 6 + e), wk = col(s, 8 + e), u = (sg * lat - (e ? p.inner : -p.outer) - kerb0) / std::max(wk, .1);
+        if (hk < .002 || u <= 0 || u >= 1) continue;
+        const double a = std::min(1., u / .35), b = std::min(1., (1 - u) / .35), fa = a * a * (3 - 2 * a), fb = b * b * (3 - 2 * b);
+        p.z += (hk + rib * std::sin(s * 2 * 3.14159265 / .45)) * fa * fb; zl += sg * hk / wk / .35 * (6 * a * (1 - a) * fb - 6 * b * (1 - b) * fa);
+    }
+    p.dir = {tx, ty, 0};
+    double gs = zs / (h * std::max(.3, 1 - k * lat));
+    p.n = unit({-(gs * tx - zl * ty), -(gs * ty + zl * tx), 1});
+    return p;
+}
+V3 Track::at(double s, double lat) const {
+    double o[4], d[2], c[2], a, b; line(s, o, d, c); double h = std::hypot(d[0], d[1]);
+    return {o[0] - lat * d[1] / h, o[1] + lat * d[0] / h, height(s, lat, a, b)};
+}

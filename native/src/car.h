@@ -1,0 +1,82 @@
+// Dinamica do carro: chassi 6 graus de liberdade, 4 massas nao suspensas, pneus com
+// escorregamento combinado e relaxacao, aero, V6 turbo com hibrido, cambio de 6 marchas, eixo travado.
+#pragma once
+#include "track.h"
+#include "vec.h"
+enum { FL, FR, RL, RR };
+
+// Valores marcados (E) sao ESTIMATIVAS de engenharia, nao dados oficiais da Dallara/IndyCar.
+struct CarSpec {
+    double mass = 900;                       // manual IR-18 da iRacing: com piloto e fluidos
+    double mu_f = 18, mu_r = 21;             // (E) massa nao suspensa por roda
+    double wheelbase = 3.05, front = 0.466;  // manual: 3023-3073 mm, 46,6% na frente
+    double track_f = 1.72, track_r = 1.64, cg = 0.29;            // (E)
+    double ixx = 110, iyy = 900, izz = 980;                      // (E)
+    double rf = 0.325, rr = 0.352, stagger = 0.0035;             // (E) raio; RR maior ajuda a virar
+    double kf = 260e3, kr = 230e3, cf = 7500, cr = 7500;         // (E) na roda, acerto rigido de superspeedway
+    double arb_f = 120e3, arb_r = 40e3;                          // (E)
+    double kt = 290e3, ct = 700;                                 // (E) pneu vertical
+    double mu = 1.72, load_sens = 0.13, fz0 = 4500;              // (E)
+    double peak_a = 0.072, peak_k = 0.065, relax_y = 0.30, relax_x = 0.12;  // (E)
+    double cda = 0.63, cla = 1.40, aero_front = 0.445, rho = 1.17;          // (E) kit de superspeedway
+    double power = 485e3, hybrid = 45e3;     // (E) pico no virabrequim; hibrido ~60 cv (Honda)
+    double torque_max = 410;                 // manual: 410 Nm; limite de 12000 rpm
+    double rpm_max = 12000, rpm_idle = 3500, ie = 0.055, eff = 0.93;
+    double gear[6] = {10.5, 7.6, 5.8, 4.31, 4.244, 4.18};         // (E) relacao total de oval: 4a, 5a e 6a proximas, para escolher nas curvas
+    double down_at = .962;                    // reduz se a marcha de baixo ficar abaixo desta fracao do giro maximo
+    double brake = 7800, brake_front = 0.562;                    // (E) Nm totais
+    double steer_ratio = 11.0, steer_lock = 3.4;                 // (E) rad no volante, por lado
+    double trail_mech = 0.018, trail_pneu = 0.028;               // (E) m
+    bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
+    double iw_f = 0.95, iw_r = 1.35;                             // (E)
+    double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
+};
+inline CarSpec short_spec() {       // oval curto: asa de misto com menos arrasto, eixo travado e pneu direito maior (E)
+    CarSpec c; c.down_at = .93; c.cla = 3.55; c.cda = .98; c.aero_front = .425; c.power = 505e3; c.stagger = .0055; c.kf = 230e3; c.kr = 190e3; c.brake = 10500;
+    const double mph[6] = {82, 112, 140, 166, 178, 190};
+    for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
+    return c;
+}
+inline CarSpec road_spec() {        // acerto de circuito misto
+    CarSpec c; c.down_at = .90; c.cla = 4.0; c.cda = 1.08; c.aero_front = .4117;                  // equilibrio e razao 3,705:1 do manual; area (E)
+    const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
+    for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
+    c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
+    return c;
+}
+// MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 aspirado (~300 cv), Sadev ST90 6 marchas, tracao traseira.
+// Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado por volta de classificacao de ~1:05 e ritmo de prova de ~1:09 em Taruma.
+inline CarSpec mc40_spec() {
+    CarSpec c; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
+    c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
+    c.mu = 1.64; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.0; c.cla = 2.30; c.aero_front = .42;
+    c.power = 221e3; c.hybrid = 0; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    const double kmh[6] = {88, 117, 146, 174, 203, 236};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;
+    return c;
+}
+// Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
+inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
+struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up = false, down = false, boost = false; };
+struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false; };
+
+// Ar que o carro encontra (E). def: fracao da velocidade do ar tirada pelo vacuo dos carros a frente; turb: intensidade das rajadas (fracao da velocidade). Quem preenche e a corrida.
+struct Air { double def = 0, turb = 0; };
+
+class Car {
+public:
+    CarSpec c; Air air; V3 push, twist;   // push, twist: forca (mundo) e momento (carro) do contato com outros carros
+    V3 pos, vel, omg, dir{1, 0, 0}; Quat q; Wheel wh[4];
+    double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
+    double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
+    int gear = 1;
+    double lap_time = 0, last_lap = 0, best_lap = 0; int laps = 0; bool lap_valid = true;
+    void reset(const Track &t, double s, double lat, double speed);
+    void step(const Track &t, const Controls &in, double dt);   // use dt <= 0.5 ms
+    double speed() const { return len(vel); }
+private:
+    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false;
+    double engine(double rpm, double thr) const;
+    double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
+};

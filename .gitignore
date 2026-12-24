@@ -1,0 +1,13 @@
+toolchain/
+third_party/
+build/
+data/raw/
+game/.godot/
+game/bin/
+tools/cad/venv/
+data/taruma/glo30.tif
+__pycache__/
+*.pyc
+*.blend1
+*.avi
+*.mp4

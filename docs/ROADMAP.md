@@ -1,0 +1,83 @@
+# Roadmap do IndySim
+Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
+
+## 1. Som e pilotos
+- [x] V6 com nota-base correta e quatro pontos de captura
+- [x] Cinco microfones no carro (capacete, santantonio, escapamento, cambio, asa), estereo, com troca do Xtrac audivel; tecla M e mixer no menu
+- [ ] Comparar o som com onboard real de 2026
+- [x] Bots mais por dentro. A causa era velocidade de entrada no ar sujo (frente saturada), nao a mira: agora aliviam antes de virar. Mediana ate a linha branca nos apices: 1,3 a 2,6 m
+- [~] Toques leves: 2 a 3 por corrida de duas voltas em 12 largadas (antes 6); ainda ha carros na grama na saida da curva 2 na primeira volta
+
+## 1b. Direcao de prova e pista
+- [x] Largada na decisao do lider entre as curvas 3 e 4; turbulencia 10 % menor; serpente nas retas
+- [x] Safety car com ritmo variavel, box fechado e aberto, fila, relargada, punicao
+- [x] Batidas e quebras sorteadas pela frequencia real da Indy 500 (docs/incidentes_indy500.md)
+- [x] Caminhonetes de resgate, ambulancias, socorristas e fiscais com bandeira
+- [~] Parada de box animada e assistida no treino (tecla B); falta efeito em pneu e combustivel, e parada dos outros pilotos na corrida
+- [x] Muros internos pelo mapa (visual e colisao), linha do box reta, coberturas, predios, arvores, boxes das equipes, torre de posicoes
+- [x] Linhas da faixa de rolagem nas quatro curvas (borda medida no laser), entrada e saida do box, 33 vagas numeradas
+- [x] Barras e paineis de led no alambrado seguindo a direcao de prova (posicao e tamanho estimados)
+- [ ] Bandeira vermelha, chuva e detritos
+
+## 2. Menus
+- [~] Corrida no menu: carros, posicao, voltas, nivel, safety car, incidentes, resultado (falta uso com o jogo aberto pelo piloto)
+- [ ] Treino livre e classificacao
+- [ ] Navegar pelo volante; opcoes de video, som e camera
+
+## 3. Controles e FFB
+- [~] FFB DirectInput a 1 kHz no codigo; falta testar com a base ligada
+- [~] Volante, pedais e botoes em aparelhos USB diferentes
+- [ ] Tela para mapear todas as funcoes, perfis por aparelho, zona morta e curva de pedal
+- [ ] FFB separado: alinhamento, zebra, turbulencia, batida; medidor de saturacao
+
+## 4. Pneus ligados a fisica
+- [ ] Carcaca que deforma (vertical, lateral e torcao), com o modelo 3D seguindo a mesma deformacao
+- [ ] Temperatura em camadas, pressao, desgaste, sujeira fora da linha, pneu furado
+
+## 5. Colisoes e danos
+- [~] Contato entre carros por retangulos e com o muro
+- [ ] Forma real do carro, roda com roda, SAFER que cede e absorve
+- [ ] Danos na asa, suspensao, assoalho e pneu, mudando carga, arrasto e alinhamento
+- [ ] Pecas soltas e deformacao visual
+- [x] Carro batido nao escala o muro nem capota sozinho; carroceria encosta no chao
+
+## 6. Setup (garagem)
+- [~] Asas, molas, amortecedores, stagger, relacoes de marcha e leitura do peso cruzado
+- [ ] Pressoes, cambagem, convergencia, altura
+- [ ] Salvar e comparar setups por pista
+
+## 7. Ajustes a bordo, como no carro real
+- [~] Weight jacker (curso maximo de meia polegada), barras, mapa do motor e reparticao de freio pelo teclado (falta nos botoes do volante)
+- [ ] Mapa com consumo de combustivel; uso e recarga do hibrido
+- [ ] Botoes e paginas do volante funcionando
+
+## 8. Pistas da temporada 2026 da IndyCar
+18 corridas em 17 tracados (Milwaukee teve rodada dupla). Fontes: https://en.wikipedia.org/wiki/2026_IndyCar_Series e https://www.indycar.com/Schedule?year=2026
+A ordem abaixo e a de construcao sugerida: primeiro o que aproveita o que ja existe, depois ovais, mistos e ruas. A coluna "Etapa" e a ordem do calendario.
+Antes de cada uma: conferir se ha laser publico do local, medir, e so entao modelar (mesmo metodo de Indianapolis).
+
+| | Pista | Local | Tipo | Etapa | Data |
+|---|---|---|---|---|---|
+| [~] | Indianapolis Motor Speedway, oval | Indianapolis, Indiana | oval | 7 | 24/05 |
+| [ ] | Indianapolis Motor Speedway, misto | Speedway, Indiana | misto | 6 | 09/05 |
+| [ ] | Phoenix Raceway | Avondale, Arizona | oval | 2 | 07/03 |
+| [ ] | World Wide Technology Raceway | Madison, Illinois | oval | 9 | 07/06 |
+| [ ] | Nashville Superspeedway | Lebanon, Tennessee | oval | 12 | 20/07 |
+| [ ] | Milwaukee Mile (rodada dupla) | West Allis, Wisconsin | oval | 16 e 17 | 29 e 30/08 |
+| [ ] | Road America | Elkhart Lake, Wisconsin | misto | 10 | 21/06 |
+| [ ] | WeatherTech Raceway Laguna Seca | Monterey, California | misto | 18 | 06/09 |
+| [ ] | Barber Motorsports Park | Birmingham, Alabama | misto | 4 | 29/03 |
+| [ ] | Mid-Ohio Sports Car Course | Lexington, Ohio | misto | 11 | 05/07 |
+| [ ] | Portland International Raceway | Portland, Oregon | misto | 13 | 09/08 |
+| [ ] | St. Petersburg | St. Petersburg, Florida | rua | 1 | 01/03 |
+| [ ] | Long Beach | Long Beach, California | rua | 5 | 19/04 |
+| [ ] | Detroit | Detroit, Michigan | rua | 8 | 31/05 |
+| [ ] | Arlington | Arlington, Texas | rua | 3 | 15/03 |
+| [ ] | Markham | Markham, Ontario | rua | 14 | 16/08 |
+| [ ] | Washington (Freedom 250) | Washington, D.C. | rua | 15 | 23/08 |
+
+- [ ] Modo temporada: calendario, pontos e classificacao
+- [ ] Relargada e safety car em misto e rua (hoje a direcao de prova so conhece o oval de Indianapolis)
+
+## 9. Depois
+- [ ] Taruma: relevo, barreiras e zebras; volante do MC40 (precisa de fotos)

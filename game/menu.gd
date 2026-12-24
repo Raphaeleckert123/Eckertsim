@@ -1,0 +1,381 @@
+extends PanelContainer
+# Menu: dirigir, mapear volante/pedais por movimento e configurar FFB com seguranca.
+const FILE := "user://controles.json"
+const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
+const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
+var main: Node3D
+var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "nm": 8.0, "gain": 0.3, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
+	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0},
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0]}
+var res := Label.new()
+var peso := Label.new()
+var status := Label.new()
+var live := Label.new()
+var rows := {}
+var wait := {}
+var ffb_btn := Button.new()
+var test_btn := Button.new()
+var invert_box := CheckBox.new()
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	custom_minimum_size = Vector2(760, 0)
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	grow_vertical = Control.GROW_DIRECTION_BOTH
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.05, 0.08, 0.93)
+	st.set_corner_radius_all(8)
+	st.set_content_margin_all(24)
+	add_theme_stylebox_override("panel", st)
+	_load()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	add_child(v)
+	var outer := v
+	var title := Label.new()
+	title.text = "IndySim: %s em " % main.spec.name + main.NAMES[main.track]
+	title.add_theme_font_size_override("font_size", 26)
+	v.add_child(title)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	_button(h, "Trocar pista", func(): main.switch_track())
+	_button(h, "Trocar carro", func(): main.switch_car())
+	_button(h, "Dirigir", toggle)
+	_button(h, "Volta demo", func(): main.demo())
+	_button(h, "Recomeçar parado", func(): main.restart(); toggle())
+	_button(h, "Largada lançada", func(): main.restart(80.0); toggle())
+	_button(h, "Sair do jogo", func(): get_tree().quit())
+	var abas := TabContainer.new()
+	outer.add_child(abas)
+	_corrida(_aba(abas, "Corrida"))
+	_acerto(_aba(abas, "Acerto"))
+	_som(_aba(abas, "Som"))
+	v = _aba(abas, "Controles e FFB")
+	if main.track != "ims" or not main.car_id.begins_with("ir18"):
+		abas.set_tab_disabled(0, true)
+		abas.current_tab = 3
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 18)
+	v.add_child(g)
+	for a in AXES:
+		_map_row(g, a, "axes")
+	for b in BTNS:
+		_map_row(g, b, "buttons")
+	var s := GridContainer.new()
+	s.columns = 3
+	s.add_theme_constant_override("h_separation", 18)
+	v.add_child(s)
+	_slider(s, "Giro do volante (graus)", "range", 180, 1080, 10)
+	_slider(s, "Torque máximo da base (Nm)", "nm", 2, 25, 0.5)
+	_slider(s, "Ganho do FFB (1 = torque real)", "gain", 0, 1.5, 0.05)
+	_slider(s, "Teto de segurança", "limit", 0.05, 1, 0.05)
+	_slider(s, "Amortecimento", "damp", 0, 1, 0.05)
+	var f := HBoxContainer.new()
+	v.add_child(f)
+	ffb_btn.pressed.connect(_toggle_ffb)
+	f.add_child(ffb_btn)
+	test_btn.text = "Testar direção da força"
+	test_btn.pressed.connect(_test)
+	f.add_child(test_btn)
+	invert_box.text = "Inverter força"
+	invert_box.button_pressed = cfg.invert
+	invert_box.toggled.connect(func(on): cfg.invert = on; _apply())
+	f.add_child(invert_box)
+	var ag := CheckBox.new()
+	ag.text = "Câmbio automático"
+	ag.button_pressed = cfg.autogear
+	ag.toggled.connect(func(on): cfg.autogear = on; _apply())
+	f.add_child(ag)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(status)
+	live.modulate = Color(1, 1, 1, 0.6)
+	v.add_child(live)
+	var keys := Label.new()
+	keys.text = "Teclado: setas dirigem, E/Q marchas, espaço híbrido, C câmera, M microfone, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
+	keys.modulate = Color(1, 1, 1, 0.6)
+	keys.add_theme_font_size_override("font_size", 13)
+	outer.add_child(keys)
+	var err: String = main.sim.open_input()
+	status.text = err if err != "" else _found()
+	_apply()
+
+func _aba(p: TabContainer, nome: String) -> VBoxContainer:
+	var b := VBoxContainer.new()
+	b.name = nome
+	b.add_theme_constant_override("separation", 10)
+	p.add_child(b)
+	return b
+
+# Controle deslizante ligado a um dicionario; mostra o valor com o formato pedido.
+func _regua(g: Node, texto: String, d, k, lo: float, hi: float, st: float, mostra: Callable, muda: Callable) -> void:
+	var l := Label.new()
+	l.text = texto
+	g.add_child(l)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = st
+	s.value = d[k]
+	s.custom_minimum_size.x = 330
+	g.add_child(s)
+	var n := Label.new()
+	n.text = mostra.call(d[k])
+	g.add_child(n)
+	s.value_changed.connect(func(x): d[k] = x; n.text = mostra.call(x); muda.call())
+
+func _grade(v: Node) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 18)
+	v.add_child(g)
+	return g
+
+func _corrida(v: VBoxContainer) -> void:
+	var c: Dictionary = cfg.corrida
+	var g := _grade(v)
+	var num := func(x): return str(int(x))
+	_regua(g, "Carros", c, "carros", 2, 33, 1, num, _grava)
+	_regua(g, "Posição de largada", c, "posicao", 1, 33, 1, num, _grava)
+	_regua(g, "Voltas", c, "voltas", 2, 200, 1, num, _grava)
+	_regua(g, "Nível dos pilotos", c, "nivel", 0.90, 1.01, 0.01, func(x): return "%d%%" % roundi(x * 100.0), _grava)
+	_regua(g, "Safety car", c, "regra", 0, 1, 1, func(x): return "ligado" if x > 0.5 else "desligado", _grava)
+	_regua(g, "Batidas e quebras", c, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real da Indy 500", "condensada para prova curta"][int(x)], _grava)
+	_regua(g, "Regra da amarela", c, "completa", 0, 1, 1, func(x): return "completa" if x else "curta", _grava)
+	_button(v, "Largar", _larga)
+	res.add_theme_font_size_override("font_size", 14)
+	v.add_child(res)
+
+func _larga() -> void:
+	var c: Dictionary = cfg.corrida
+	var k: float = 0.0 if c.chance < 0.5 else 1.0 if c.chance < 1.5 else clampf(200.0 / c.voltas, 1.0, 10.0)
+	main.demo_on = false
+	main.autopilot = false
+	main.start_race(false, int(c.posicao) - 1, randi() % 100000, maxi(int(c.carros), int(c.posicao)), {"voltas": int(c.voltas), "regra": int(c.regra), "completa": c.completa > 0.5, "chance": k, "nivel": c.nivel})
+	wait = {}
+	get_viewport().gui_release_focus()
+
+func resultado(r: Array) -> void:
+	var o := []
+	for i in r.size():
+		var e: Dictionary = r[i]
+		o.append("%2dº  #%s  %s%s" % [i + 1, main.race_nums[e.car], "abandonou na volta %d" % (e.laps + 1) if e.out else main.hud.clock(e.time), "  (+%d s)" % int(e.pen) if e.pen > 0.0 else ""])
+	var col := []
+	for i in 11:
+		col.append("%-34s%-34s%s" % [o[i] if i < o.size() else "", o[i + 11] if i + 11 < o.size() else "", o[i + 22] if i + 22 < o.size() else ""])
+	res.text = "Resultado\n" + "\n".join(col)
+	main.sim.race_stop()
+	main.sim.set_paused(true)
+	main.race = PackedFloat32Array()
+	main.hud.tower = []
+	main.hud.flag = ""
+	main.hud.dica = ""
+	for q in main.rivals:
+		q.node.visible = false
+	main.restart()
+	visible = true
+
+func _acerto(v: VBoxContainer) -> void:
+	var a: Dictionary = cfg.acerto
+	var g := _grade(v)
+	var pc := func(x): return "%d%%" % roundi(x * 100.0)
+	_regua(g, "Asa dianteira (carga)", a, "asa_f", 0.85, 1.2, 0.01, pc, _muda_acerto)
+	_regua(g, "Asa traseira (carga)", a, "asa_t", 0.85, 1.2, 0.01, pc, _muda_acerto)
+	_regua(g, "Molas dianteiras", a, "mola_f", 0.7, 1.4, 0.05, pc, _muda_acerto)
+	_regua(g, "Molas traseiras", a, "mola_t", 0.7, 1.4, 0.05, pc, _muda_acerto)
+	_regua(g, "Amortecedores", a, "amort", 0.6, 1.6, 0.05, pc, _muda_acerto)
+	_regua(g, "Stagger (diferença de raio)", a, "stagger", -0.003, 0.003, 0.0005, func(x): return "%+.1f mm" % (x * 1000.0), _muda_acerto)
+	_regua(g, "Relação das marchas", a, "marchas", 0.92, 1.08, 0.01, pc, _muda_acerto)
+	v.add_child(peso)
+
+func _muda_acerto() -> void:
+	aplica_acerto()
+	_grava()
+
+func aplica_acerto() -> void:
+	main.sim.set_tune(cfg.acerto.merged(main.ajuste))
+
+func _som(v: VBoxContainer) -> void:
+	var g := _grade(v)
+	for i in 5:
+		_regua(g, "Microfone: " + main.MICS[i], cfg.mics, i, 0.0, 2.0, 0.05, func(x): return "%d%%" % roundi(x * 100.0), func(): aplica_som(); _grava())
+	aplica_som()
+
+func aplica_som() -> void:
+	main.sim.set_mics(main.mic, PackedFloat32Array(cfg.mics))
+
+func _grava() -> void:
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(cfg))
+
+func _found() -> String:
+	var n := []
+	for d in main.sim.devices():
+		n.append(d.name + (" (FFB)" if d.ffb else ""))
+	return "Nenhum volante ou pedal encontrado. Ligue e reabra o jogo." if n.is_empty() else "Encontrado: " + ", ".join(n)
+
+func _button(p: Node, text: String, f: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(f)
+	p.add_child(b)
+
+func _map_row(g: Node, name_: String, kind: String) -> void:
+	var l := Label.new()
+	l.text = name_
+	g.add_child(l)
+	var info := Label.new()
+	info.custom_minimum_size.x = 330
+	g.add_child(info)
+	rows[name_] = info
+	_button(g, "Mapear", _start_map.bind(name_, kind))
+
+func _slider(g: Node, text: String, key: String, lo: float, hi: float, st: float) -> void:
+	var l := Label.new()
+	l.text = text
+	g.add_child(l)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = st
+	s.value = cfg[key]
+	s.custom_minimum_size.x = 330
+	g.add_child(s)
+	var n := Label.new()
+	n.text = str(cfg[key])
+	g.add_child(n)
+	s.value_changed.connect(func(x): cfg[key] = x; n.text = str(snappedf(x, 0.01)); _apply())
+
+func toggle() -> void:
+	visible = not visible
+	if not visible and main.demo_on:
+		main.stop_demo()
+	wait = {}
+	main.sim.set_paused(visible)
+	get_viewport().gui_release_focus()
+
+func _index(id: String) -> int:
+	var d: Array = main.sim.devices()
+	for i in d.size():
+		if d[i].id == id:
+			return i
+	return -1
+
+func _start_map(name_: String, kind: String) -> void:
+	var base := []
+	for i in main.sim.devices().size():
+		base.append(main.sim.device_state(i))
+	wait = {"name": name_, "kind": kind, "base": base, "best": 0.0, "hold": 0.0, "limit": 12.0}
+	status.text = "Aperte o botão de: " + name_ if kind == "buttons" else ("Gire o volante bem para a DIREITA e segure." if name_ == "Volante" else "Pise até o fim e segure: " + name_)
+
+func _process(dt: float) -> void:
+	if not visible:
+		return
+	if peso.is_visible_in_tree():
+		var ti: Dictionary = main.sim.tune_info()
+		peso.text = "Peso na frente %.1f%%   Peso cruzado (dianteira direita + traseira esquerda) %.1f%%" % [ti.front * 100.0, ti.cross * 100.0]
+	var parts := []
+	for i in main.sim.devices().size():
+		var st: Dictionary = main.sim.device_state(i)
+		var a := []
+		for k in 8:
+			if st.mask >> k & 1:
+				a.append("%+.2f" % st.axes[k])
+		parts.append("[%d] %s %s" % [i, " ".join(a), st.pressed])
+	live.text = "Leitura: " + "   ".join(parts)
+	if not wait.is_empty():
+		_mapping(dt)
+
+func _mapping(dt: float) -> void:
+	wait.limit -= dt
+	if wait.limit <= 0.0:
+		status.text = "Nada se moveu. Tente mapear de novo."
+		wait = {}
+		return
+	var devs: Array = main.sim.devices()
+	for i in wait.base.size():
+		var st: Dictionary = main.sim.device_state(i)
+		if wait.kind == "buttons":
+			for b in st.pressed:
+				if not b in wait.base[i].pressed:
+					cfg.buttons[wait.name] = {"id": devs[i].id, "button": b}
+					status.text = "%s mapeado." % wait.name
+					wait = {}
+					_apply()
+					return
+			continue
+		for k in 8:
+			var d: float = abs(st.axes[k] - wait.base[i].axes[k])
+			if d > wait.best + 0.02:
+				wait.best = d
+				wait.hold = 0.0
+				wait.found = {"id": devs[i].id, "axis": k, "rest": wait.base[i].axes[k], "full": st.axes[k]}
+	if wait.kind == "axes" and wait.best > 0.25:
+		wait.hold += dt
+		if wait.hold > 0.8:
+			var f: Dictionary = wait.found
+			# Folga de 3% nas pontas: pedal solto = 0, no fim = 100%.
+			var span: float = f.full - f.rest
+			f.rest += span * 0.03
+			f.full -= span * 0.03
+			f.right = signf(span)
+			cfg.axes[wait.name] = f
+			status.text = "%s mapeado." % wait.name
+			wait = {}
+			_apply()
+
+func _apply() -> void:
+	var sim = main.sim
+	sim.use_devices(true)
+	for i in AXES.size():
+		var m: Dictionary = cfg.axes.get(AXES[i], {})
+		var dev := _index(m.id) if m.has("id") else -1
+		sim.map_axis(i, dev, int(m.get("axis", 0)), m.get("rest", -1.0), m.get("full", 1.0))
+		rows[AXES[i]].text = "não mapeado" if m.is_empty() else ("eixo %d de %s%s" % [m.axis, m.id, "" if dev >= 0 else " (desconectado)"])
+	for i in BTNS.size():
+		var m: Dictionary = cfg.buttons.get(BTNS[i], {})
+		sim.map_button(i, _index(m.id) if m.has("id") else -1, int(m.get("button", 0)))
+		rows[BTNS[i]].text = "não mapeado" if m.is_empty() else "botão %d de %s" % [m.button, m.id]
+	sim.set_range(cfg.range)
+	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
+	sim.set_ffb(cfg.nm, cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
+	sim.set_auto_gear(cfg.autogear)
+	invert_box.set_pressed_no_signal(cfg.invert)
+	ffb_btn.text = "Desligar FFB" if sim.ffb_active() else "Ligar FFB"
+	test_btn.disabled = not sim.ffb_active()
+	_grava()
+
+func _toggle_ffb() -> void:
+	if main.sim.ffb_active():
+		main.sim.stop_ffb()
+		status.text = "FFB desligado."
+	else:
+		var m: Dictionary = cfg.axes.get("Volante", {})
+		var err: String = "Mapeie o volante primeiro." if m.is_empty() else main.sim.start_ffb(_index(m.id))
+		status.text = err if err != "" else ("FFB ligado." if cfg.tested else "FFB ligado com força mínima. Faça o teste de direção para liberar o resto.")
+	_apply()
+
+func _test() -> void:
+	var m: Dictionary = cfg.axes["Volante"]
+	var i := _index(m.id)
+	status.text = "Solte o volante..."
+	await get_tree().create_timer(1.5).timeout
+	var a: float = main.sim.device_state(i).axes[m.axis]
+	main.sim.test_torque(0.08)
+	await get_tree().create_timer(1.9).timeout
+	var d: float = main.sim.device_state(i).axes[m.axis] - a
+	main.sim.test_torque(0.0)
+	if abs(d) < 0.01:
+		status.text = "O volante quase não se moveu. Confira se a base está ligada e tente de novo."
+		return
+	cfg.invert = d < 0.0
+	cfg.tested = true
+	status.text = "Sentido confirmado. O teto de segurança escolhido está liberado."
+	_apply()
+
+func _load() -> void:
+	if FileAccess.file_exists(FILE):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		if d is Dictionary:
+			cfg.merge(d, true)

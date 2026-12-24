@@ -1,0 +1,99 @@
+"""Gera game/data/ims.trk: eixo recentrado pelas bordas reais + malha de alturas do LiDAR.
+Formato (little endian): 'TRK1', int32 n, m; f32 ds, off0, doff; f64 origem x,y,z;
+n x (x, y, borda_ext, borda_int) f32; n x m alturas f32. Offset + = lado interno (esquerda)."""
+import json, os, struct, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import strip
+from fit_oval import fit
+from fetch import RAW, utm16
+from measure import oval, read_dem, resample
+
+ROOT = os.path.dirname(os.path.dirname(RAW))
+
+
+def gauss(a, sig, axis=0, wrap=True):
+    r = int(4*sig+1); k = np.exp(-.5*(np.arange(-r, r+1)/sig)**2); k /= k.sum()
+    p = np.pad(a, [(r, r) if i == axis else (0, 0) for i in range(a.ndim)], "wrap" if wrap else "edge")
+    return np.apply_along_axis(lambda v: np.convolve(v, k, "valid"), axis, p)
+
+
+def running_median(a, w):
+    p = np.pad(a, w//2, "wrap")
+    return np.nanmedian(np.lib.stride_tricks.sliding_window_view(p, w), axis=1)
+
+
+def edges(img, q, n):
+    """Primeira borda clara/verde a partir do meio, para fora e para dentro."""
+    off = np.arange(-14, 14.01, .25)
+    A = strip.sample(img, q[:, 0][:, None]+n[:, 0][:, None]*off, q[:, 1][:, None]+n[:, 1][:, None]*off)
+    A = gauss(A, 4)                                              # media ao longo da pista
+    mid = abs(off) < 4; ref = np.median(A[:, mid], axis=1, keepdims=True)
+    lum = A.mean(2)-ref.mean(2); green = (A[..., 1]-A[..., 2])-(ref[..., 1]-ref[..., 2])
+    hit = (lum > .07) | (green > .035)
+    valid = A[:, mid].std((1, 2)) > 1e-4                         # cinza = sem foto
+    res = []
+    for side in (-1, 1):
+        idx = np.where(off*side >= 5.5)[0]; idx = idx if side > 0 else idx[::-1]
+        h = hit[:, idx]; e = off[idx][h.argmax(1)].astype(float)
+        e[~h.any(1) | ~valid] = np.nan; res.append(e)
+    return res
+
+
+def asphalt(Z, off, hi):
+    """Asfalto = plano inclinado robusto + residuo medido so no miolo; perto do muro o LiDAR mistura o lado de fora."""
+    m = abs(off) <= 5.5; X = np.c_[off[m], np.ones(m.sum())]; Y = Z[:, m]; w = np.ones_like(Y)
+    for _ in range(12):                                          # minimos quadrados com peso de Huber (2 cm)
+        A = np.einsum("ij,jk,jl->ikl", w, X, X); B = np.einsum("ij,jk,ij->ik", w, X, Y); c = np.linalg.solve(A, B[..., None])[..., 0]
+        r = abs(Y-c@X.T); w = np.minimum(1, .02/np.maximum(r, 1e-6))
+    c = gauss(c, 14); plane = c[:, :1]*off+c[:, 1:]
+    G = gauss(gauss(Z, 9), .7, axis=1, wrap=False); res = np.clip(gauss(gauss(Z, 16), .7, axis=1, wrap=False)-plane, -.02, .02)*np.clip((6-abs(off))/2, 0, 1)
+    u = np.clip((off-hi[:, None]-.3)/3.5, 0, 1); u = u*u*(3-2*u)  # da linha branca para dentro volta ao terreno medido
+    return (plane+res)*(1-u)+G*u
+
+
+def main():
+    img = strip.mosaic(); dem = read_dem()[::-1]
+    q, _ = resample(oval()[0], 2.0)
+    for it in range(3):
+        n = strip.frame(q, 5)[1]; lo, hi = edges(img, q, n)
+        print(f"passo {it}: borda ext {np.nanmedian(lo):.2f} (sem dado {np.isnan(lo).mean():.0%}), int {np.nanmedian(hi):.2f} ({np.isnan(hi).mean():.0%})")
+        w = hi-lo; ok = (w > 13) & (w < 20.5)
+        c = np.where(ok, (hi+lo)/2, np.nan); c = running_median(c, 61)
+        idx = np.arange(len(c)); g = ~np.isnan(c); c = np.interp(idx, idx[g], c[g], period=len(c))
+        q = gauss(q+n*gauss(c[:, None], 6), 7)                   # suaviza sem encolher de forma relevante
+        q, L = resample(q, 2.0)
+    # geometria construtiva ajustada ao eixo medido; peso baixo onde a borda nao foi confiavel
+    best = min(range(len(q)), key=lambda i: np.hypot(*(q[i]-utm16(39.7952, -86.23885))))     # comeca no meio da reta principal
+    q, w = np.roll(q, -best, 0), np.roll(gauss(np.where(ok & g, 1., .05)[:, None], 5)[:, 0], -best)
+    q, L = resample(fit(q, w)[0], 2.0); n = strip.frame(q, 1)[1]; lo, hi = edges(img, q, n); W = hi-lo; bad = ~((W > 13.5) & (W < 18.6))
+    def side(e):                                                 # largura de obra: nao varia em trechos curtos
+        e = np.where(bad, np.nan, e); m = running_median(e, 151); m = np.where(np.isnan(m), np.nanmedian(e), m); return gauss(m[:, None], 35)[:, 0]
+    print(f"bordas descartadas: {bad.mean():.0%}"); lo, hi = side(lo), side(hi)
+    off = np.arange(-12, 30.01, 1.0)
+    Z = strip.sample(dem, q[:, 0][:, None]+n[:, 0][:, None]*off, q[:, 1][:, None]+n[:, 1][:, None]*off)
+    raw = Z.copy(); Z = asphalt(Z, off, hi)
+    # s = 0 na faixa de tijolos (linha de chegada do OSM)
+    ways = {x["id"]: x for x in json.load(open(os.path.join(RAW, "osm.json"), encoding="utf-8"))["elements"]}
+    best = min(((np.hypot(*(q-utm16(p["lat"], p["lon"])).T).min(), int(np.hypot(*(q-utm16(p["lat"], p["lon"])).T).argmin()))
+                for p in ways[1213055867]["geometry"]))
+    print("linha de chegada: indice", best[1], f"a {best[0]:.1f} m do eixo"); q, n, lo, hi, Z, raw = (np.roll(a, -best[1], 0) for a in (q, n, lo, hi, Z, raw))
+    org = np.array([*q.mean(0), Z.min()]); ds = L/len(q)
+    from ims_layout import KERB0, KERB_H, KERB_RIB, KERB_W, MAINWALL, PITLANE, SAFER, Layout, span
+    pq = q-org[:2]; tt = np.roll(pq, -1, 0)-np.roll(pq, 1, 0); tt /= np.hypot(*tt.T)[:, None]; Y = Layout(pq, np.c_[-tt[:, 1], tt[:, 0]], ds, lo, hi, org[:2]); s_ = Y.s
+    mid = np.where(span(s_, *MAINWALL), Y.mid, 0); soft = np.any([span(s_, a, b) for a, b in SAFER], 0); wl = np.where(span(s_, *PITLANE), Y.pit, 28.5)-hi-.3
+    print(f"muro da reta a {Y.mid:.1f} m, muro dos boxes a {Y.pit:.1f} m do eixo; correcao do mapa {Y.corr.min():.1f} a {Y.corr.max():.1f} m")
+    with open(os.path.join(ROOT, "game/data/ims.trk"), "wb") as f:
+        f.write(b"TRK2"+struct.pack("<ii3f3d", len(q), len(off), ds, off[0], 1.0, *org)+struct.pack("<8f", 0, 28, .5, 12.7, 0, 1, KERB0, KERB_RIB))
+        f.write(np.c_[pq, lo, hi].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes())
+        z_ = np.zeros(len(q)); f.write(np.c_[z_, z_, z_-.28, wl, z_+.5, z_+.4, z_, Y.kerb*KERB_H, z_+.3, z_+KERB_W, mid, soft].astype("<f4").tobytes()); f.write(Y.mask(off).astype("u1").tobytes())
+    t = strip.frame(q, 3)[0]; h = np.unwrap(np.arctan2(t[:, 1], t[:, 0])); k = np.gradient(h)/ds; k[[0, -1]] = k[[1, -2]]
+    m = abs(off) <= 5; bank = -np.degrees(np.arctan(np.polyfit(off[m], Z[:, m].T, 1)[0])); T = k > 1/330
+    ln = lambda o: np.hypot(*np.diff(np.vstack([q+n*o[:, None], (q+n*o[:, None])[:1]]), axis=0).T).sum()
+    print(f"eixo {L:.1f} m | borda interna {ln(hi):.1f} m | borda externa {ln(lo):.1f} m | oficial 4023.4 m")
+    print(f"largura mediana: retas {np.median((hi-lo)[k<1e-3]):.1f} m, curvas {np.median((hi-lo)[T]):.1f} m")
+    print(f"curvas: raio mediano {np.median(1/k[T]):.1f} m, min {1/k.max():.1f}; inclinacao mediana {np.median(bank[T]):.2f}, max {bank.max():.2f}")
+    print(f"ruido LiDAR removido (rms, na pista): {np.std((raw-Z)[:, m])*1000:.0f} mm")
+
+
+if __name__ == "__main__": main()
