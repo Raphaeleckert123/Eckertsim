@@ -41,8 +41,19 @@ def borracha(A, lin, S, ds, n):
     p = np.roll(p[n//2:n//2+n], n//2); return q, suave((p+.5)/96*lin, 19)
 
 
+def limpa(v, meia):
+    """Tira o tremor do laser: parabola local robusta (janela de +-meia amostras) em volta fechada. Duas passagens de voo independentes mostram que o balanco curto da linha branca
+    nao se repete (concordancia ~0) e que a forma larga do muro nas curvas se repete (0,94): so a segunda fica.
+    Janelas escolhidas por validacao cruzada (suaviza uma passagem, compara com a outra): muro +-32 m, linha +-52 m; mais que isso apaga forma real."""
+    k = np.arange(-meia, meia+1); u = k/(meia+1); w0 = (1-abs(u)**3)**3; X = np.stack([np.ones(len(u)), u, u*u], 1); I = (np.arange(len(v))[:, None]+k) % len(v); Y = v[I]; r = np.zeros(len(v))
+    for _ in range(4): w = w0/(1+(r[I]/.08)**2); M = np.einsum("nk,kp,kq->npq", w, X, X); V = np.einsum("nk,kp,nk->np", w, X, Y); y = np.linalg.solve(M, V[..., None])[:, 0, 0]; r = v-y
+    return y
+
+
 def main():
-    d = np.load(os.path.join(RAW, "medidas2.npz")); q, N = carrega(); n = len(q); L = N.L; ds = L/n; S = np.arange(n)*ds; ext, inn, m1, m2, A = d["ext"], d["inn"], d["m1"], d["m2"], d["A"].astype(float); lin = inn-ext; mw = d["mw"]
+    d = np.load(os.path.join(RAW, "medidas2.npz")); q, N = carrega(); n = len(q); L = N.L; ds = L/n; S = np.arange(n)*ds; ext, inn, m1, m2, A = d["ext"], d["inn"], d["m1"], d["m2"], d["A"].astype(float); mw = d["mw"]
+    rampa = np.convolve(np.pad(span(S, SAFER).astype(float), 6, "wrap"), np.ones(13)/13, "valid"); bruto = ext, inn; ext = limpa(ext-.711*rampa, 16)+.711*rampa; inn = limpa(inn, 26); v = np.interp(S, S[mw], m1[mw], period=L); m1 = np.where(mw, limpa(v, 26), m1); lin = inn-ext      # mesma rampa da barreira em track.py
+    for nm, a, b in (("muro", bruto[0], ext), ("linha branca", bruto[1], inn)): print("%s: tremor retirado rms %.1f cm, max %.1f (s %.0f)" % (nm, 100*(a-b).std(), 100*abs(a-b).max(), S[abs(a-b).argmax()]))
     R, lat = alturas(N, d["a"], d["b"], ext, n); e = lat[None]-ext[:, None]; k0 = np.abs(e-.7).argmin(1); borda = R[np.arange(n), k0][:, None]; R = np.where(e < .7, borda, R)            # junto do muro o laser mistura topo e chao
     Z = np.stack([np.interp(OFF, lat, R[i]) for i in range(n)])+d["a"][:, None]+d["b"][:, None]*OFF; g = (N.c == 2) & (N.l > -5) & (N.l < 7); print("residuo na pista (mm): rms %.1f, max %.1f" % tuple(1000*f(np.abs(R[:, (lat > -6) & (lat < 6.5)])) for f in (lambda v: np.sqrt((v**2).mean()), np.max)))
     pave = np.ones((n, len(OFF)), bool); el = OFF[None]-ext[:, None]; k = (el/.1-.5).clip(0, A.shape[1]-2); i = k.astype(int); w = k-i; r = np.arange(n)[:, None]; I = A[r, i]*(1-w)+A[r, i+1]*w; pit = span(S, (PITLANE,)); pave = (I < 15500) | (el < lin[:, None]+.75) | (pit[:, None] & (el < 34)); kb = span(S, KERBS); pave |= kb[:, None] & (el < lin[:, None]+KERB0+KERB_W)

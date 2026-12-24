@@ -330,7 +330,7 @@ def main():
     for r_, idx in enumerate(runs(tinta)): ribbon(f"line_in_{r_}", [INT-.075, INT+.075], .006, M_["line"], idx=idx)
     LIN = json.load(open(os.path.join(R, "data/ims_linhas.json"))); marcas_box(M_)
     for nm, p in {**AUX, **LIN}.items():                          # faixas pintadas da saida/entrada de box e da faixa de aquecimento
-        p = np.array(p); idx = np.round(p[:, 0]/DS).astype(int) % N; l = np.zeros(N); l[idx] = reta_local(p[:, 1], 28 if np.ptp(p[:, 1]) < 4 else 14); ribbon(f"line_{nm}", [l-.065, l+.065], .012, M_["line"], idx=idx)
+        p = np.array(p); idx = np.round(p[:, 0]/DS).astype(int) % N; l = np.zeros(N); l[idx] = p[:, 1] if nm in LIN else reta_local(p[:, 1], 28 if np.ptp(p[:, 1]) < 4 else 14); ribbon(f"line_{nm}", [l-.065, l+.065], .012, M_["line"], idx=idx)
     cruza("yard_of_bricks", -.457, .457, EXT, INT, .004, M_["bricks"], 33)
     # muro externo: SAFER (cinco tubos de aco de 203 mm, espuma e concreto atras) nas curvas; concreto no resto. EXT = face que o carro encontra
     rampa = np.convolve(np.pad(np.any([span(S, a_, b_) for a_, b_ in SAFER], 0).astype(float), 6, "wrap"), np.ones(13)/13, "valid"); sf = rampa > .04; at = lambda i, o: EXT[i]+o; at2 = lambda i, o: EXT[i]-SAFER_T*rampa[i]+o

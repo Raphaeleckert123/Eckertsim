@@ -3,11 +3,11 @@
 #include <cstdlib>
 #include "sound.h"
 int main(int n, char **a) {
-    RaceSound S; const bool q = n > 2; const double mx = q ? 8600 : 12000; const double G[6] = {2.9, 2.2, 1.75, 1.42, 1.18, 1.}; double v = .80; int g = 6; std::vector<float> o; FILE *lg = std::fopen("build/tmp/reducao.txt", "w"); const int N = 800; double rpm = 9000;
+    RaceSound S; const bool q = n == 3; const double mx = q ? 8600 : 12000; const double G[6] = {2.9, 2.2, 1.75, 1.42, 1.18, 1.}; double v = .80; int g = 6; std::vector<float> o; FILE *lg = std::fopen("build/tmp/reducao.txt", "w"); const int N = 800; double rpm = 9000;
     for (int i = 0; i < 60 * 9; i++) {
         const double t = i / 60., thr = t < 3 || t > 6.2 ? 1 : 0; if (t < 3) v += .05 / 60; else if (t < 6.2) v -= .18 / 60; else v += .10 / 60;
         if (thr < .5 && g > 2 && v * G[g - 2] < .93) g--; if (thr > .5 && t > 3 && v * G[g - 1] > .97 && g < 6) g++;
-        rpm += (v * G[g - 1] * mx - rpm) * .45; std::vector<SoundCar> c(1); SoundCar &m = c[0]; m.pos = {70 * t, 0, .4}; m.vel = {70 * v, 0, 0}; m.fwd = {1, 0, 0}; m.rpm = rpm; m.thr = thr; m.gear = g;
+        rpm += (v * G[g - 1] * mx - rpm) * .45; std::vector<SoundCar> c(1); SoundCar &m = c[0]; m.pos = {70 * t, 0, .4}; m.vel = {70 * v, 0, 0}; m.fwd = {1, 0, 0}; m.rpm = rpm; m.thr = thr; m.gear = g; if (n > 4) { m.amb = atof(a[3]); m.arq = atof(a[4]); }
 #ifndef ANTIGO
         m.cyl = q ? 4 : 6; m.rmax = mx * .97;
 #endif

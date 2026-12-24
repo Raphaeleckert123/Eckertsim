@@ -13,12 +13,22 @@ G = {"c1c2_fora": (-1, [(352, 85), (372, 110), (400, 122), (450, 135), (540, 142
 orig = os.path.join(R, "data/ims_faixa_original.png")
 if not os.path.exists(orig): Image.fromarray(I.astype("u1")).save(orig)
 I = np.asarray(Image.open(orig)).astype(float)
+def curva(y, meia=26):
+    """Parabola local robusta (+-52 m): a tinta e pintada em curva continua."""
+    n = len(y); x = np.arange(n); r = np.zeros(n)
+    for _ in range(4):
+        o = np.empty(n)
+        for i in range(n): a, c = max(0, i-meia), min(n, i+meia+1); u = (x[a:c]-i)/(meia+1.); w = (1-abs(u)**3)**3/(1+(r[a:c]/.5)**2); o[i] = np.polyfit(u, y[a:c], 2, w=np.sqrt(w))[2]
+        r = y-o
+    return o
+
+
 out = {}
 for nm, (sg, g) in G.items():
     g = np.array(g, float); i = np.arange(int(np.ceil(g[0, 0]/DS)), int(g[-1, 0]/DS)+1); c = np.interp(i*DS, g[:, 0], g[:, 1])/312*104; r = []
     for k, y0 in zip(i, c):
-        y = np.arange(max(0, y0-5), min(103, y0+5), .1); v = np.interp(y, np.arange(104)+.5, I[:, k % N]); d = np.gradient(np.convolve(np.pad(v, 6, "edge"), np.ones(13)/13, "valid"))*sg; r.append(y[d.argmax()] if d.max() > .5 else np.nan)
-    r = np.array(r); ok = np.isfinite(r); r = np.interp(i, i[ok], r[ok]); m = np.array([np.median(r[max(0, j-6):j+7]) for j in range(len(r))]); r = np.where(abs(r-m) > .8, m, r); lat = 4+r/104*26-sg*.18          # tinta 18 cm para dentro do asfalto
+        y = np.arange(max(0, y0-5), min(103, y0+5), .1); v = np.interp(y, np.arange(104)+.5, I[:, k % N]); d = np.gradient(np.convolve(np.pad(v, 6, "edge"), np.ones(13)/13, "valid"))*sg; j = d.argmax(); w = np.where(abs(y-y[j]) < 3.2, np.clip(d, 0, None), 0); r.append((w*y).sum()/w.sum() if d[j] > .5 else np.nan)      # centro da borda, nao o pico: o pico anda em degraus da grade da imagem
+    r = np.array(r); ok = np.isfinite(r); r = np.interp(i, i[ok], r[ok]); m = np.array([np.median(r[max(0, j-6):j+7]) for j in range(len(r))]); r = np.where(abs(r-m) > .8, m, r); r = curva(r); lat = 4+r/104*26-sg*.18          # tinta 18 cm para dentro do asfalto
     out[nm] = [[round(float(k*DS), 2), round(float(l), 3)] for k, l in zip(i, lat)]; print("%-10s s %4.0f-%4.0f  lat %.1f a %.1f  achou %.0f%%  tremor %.2f m" % (nm, i[0]*DS, i[-1]*DS, lat.min(), lat.max(), 100*ok.mean(), np.std(np.diff(lat))))
 json.dump(out, open(os.path.join(R, "data/ims_linhas.json"), "w"))
 for f, d in (("c1c2_fora", "c1_dentro"), ("c2_fora", "c2_dentro"), ("c3_fora", "c3_dentro2"), ("c4_fora", "c4_dentro")):

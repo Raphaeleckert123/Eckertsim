@@ -13,3 +13,10 @@ Fonte: laser aéreo público da USGS (Marion County, 2016). Muros, faixas e zebr
 ## Estimado
 - Altura e nervuras das zebras; cerca (cerca de 0,5 m atrás do muro, 5,2 m de altura, topo inclinado).
 - Distância do muro no meio das retas (alvo 5,4 m do centro do carro), vácuo, turbulência, 20 m entre filas e 42 m/s na apresentação.
+
+## Ondulação das linhas: real ou ruído
+Comparação de duas passagens independentes do avião do laser (cobrem 42% da volta) e validação cruzada das janelas de suavização.
+- Real: a forma larga do muro nas curvas (concordância 0,94), o degrau da barreira SAFER e o avanço do muro no fim da curva 3.
+- Ruído: o balanço curto da linha branca nas curvas 3 e 4 e na reta oposta (concordância perto de zero) e os degraus de 0,5 m das faixas internas (grade da imagem).
+- Curvas 1 e 2 e reta principal: uma passagem só, sem como confirmar; usam a mesma suavização (muro ±32 m, linha ±52 m).
+- Em dúvida: ressalto de 0,4 m no muro em s 2376, visto nas duas passagens; pode ser um portão. Ficou quase todo suavizado.

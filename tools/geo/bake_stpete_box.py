@@ -44,7 +44,7 @@ def main():
     with open(os.path.join(R, "game/data/stpete_box.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", M, len(off), 1., off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0)); f.write(np.c_[P, -hr, hl].astype("<f4").tobytes()); f.write(Zp.astype("<f4").tobytes()); f.write(np.c_[np.zeros(M), v, wr, wl, np.full(M, 1.), np.full(M, 1.), KB, np.zeros((M, 2))].astype("<f4").tobytes())
     ma = lambda x: (lambda i: (i+near(P[int(x)])[2]/ds)*ds % L)(near(P[int(x)])[0]); s0, s1 = ma(e0), ma(e1)
-    info = dict(via=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(s0, 1), p_sai=e0, s_volta=round(s1, 1), p_volta=e1, p_bico0=g0, p_bico1=g1, lim0=lim0, lim1=lim1, vlim=20.1, vagas=nb, vaga0=v0, passo=13.5, lat_vaga=-6.9, lat_via=0, lat_muro=-10.6)
+    info = dict(via=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(s0, 1), p_sai=e0, s_volta=round(s1, 1), p_volta=e1, p_bico0=g0, p_bico1=g1, lim0=lim0, lim1=lim1, vlim=20.1, vagas=nb, vaga0=v0, passo=13.5, lat_vaga=-6.9, lat_via=0, lat_muro=-10.6, eco0=round(L-420), eco1=60, eco2=1883, eco3=2008)      # eco: trechos com arquibancada (s), para o som
     open(os.path.join(R, "game/data/stpete.box"), "w", newline="\n").write("".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
     # muro direito da pista aberto onde o box sai e volta
     dt = np.load(os.path.join(D, "pista.npz")); ab = np.zeros(N, bool); i_ = lambda x: near(P[int(x)])[0]
