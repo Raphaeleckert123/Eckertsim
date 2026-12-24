@@ -11,6 +11,7 @@ var por_volta := 0.0   # litros por volta, medidos
 var voltas := 0        # total de voltas da prova (0 = sem fim)
 var dica := ""
 var aviso := ""
+var spotter := ""      # o que o spotter esta dizendo
 var limpo := false
 var avaria := ""       # dano mais grave do carro do jogador
 var cartela := ""       # trailer: legenda grande
@@ -52,6 +53,8 @@ func _draw() -> void:
 		_txt(Vector2(0, size.y - 40), aviso, 22, Color(1.0, 0.9, 0.5), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if avaria != "":
 		_txt(Vector2(0, 116), avaria + ": vá ao box", 20, Color(1.0, 0.45, 0.3), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	if spotter != "":
+		_txt(Vector2(0, 150), "Spotter: " + spotter, 26, Color(0.55, 0.95, 1.0), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if note != "":
 		_txt(Vector2(0, 40), note, 18, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var o := Vector2(size.x - 330, size.y - 170)

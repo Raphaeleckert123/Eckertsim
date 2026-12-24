@@ -116,3 +116,9 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Largada humana em Indianapolis: filas de 31 m desalinhadas, reacao por visao ou spotter, pe no fundo aos poucos, formacao desfeita na curva 1 (tempos estimados)
 - [x] St. Pete: barreiras de pneu e ondulacoes no modelo (posicoes parcialmente estimadas)
 - [ ] St. Pete: piloto automatico raspa em 9 de 24 largadas fora da linha no `linha_test` (ja raspava antes)
+- [x] Spotter com voz do Windows e legenda: carro ao lado, tres lado a lado, parado a frente, bandeiras, box, relargada, posicao e ultima volta (voz gravada propria: a fazer)
+- [x] Amarela: carros serpenteiam na reta para aquecer pneu (medido em 70 a 90 s: 3 a 5 C em Taruma, cerca de 1 C no oval) e param antes das curvas, do acidente e da relargada
+- [x] Desvio de acidente em pista mista: escolhe o vao livre do grupo inteiro, usa a grama se precisar e espera se nao houver passagem
+- [~] Relargada em pista mista: Taruma sai em 3 de 4 casos do `amarela_test`; falta quando ha novo acidente atras do safety car. St. Pete falha nos dois casos rodados
+- [x] Taruma: publico nas arquibancadas e no miolo, fotografos no morro da curva 3, arquibancadas no alto, barranco atras dos pneus
+- [x] Guia de instalacao (docs/INSTALAR.md) e fisica pronta no repositorio

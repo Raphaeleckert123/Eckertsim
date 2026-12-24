@@ -11,6 +11,7 @@ int main(int a, char **v) {
     Car sc; spec(sc); Race S; S.laps = 60; S.setup(t, &sc, n, 0, 2); S.rede(1, 0);
     struct J { Car me; Race R; int k; std::deque<Race::Bytes> sobe; }; std::vector<std::unique_ptr<J>> js;
     for (int j = 0; j < nj; j++) { js.push_back(std::make_unique<J>()); J &p = *js.back(); p.k = 4 + 6 * j; spec(p.me); p.R.laps = 60; p.R.setup(t, &p.me, n, p.k, 2); p.R.rede(2, p.k); S.humano(p.k, true); }
+    if (std::getenv("SEMAQ")) { S.esquenta_pneu = false; for (auto &p : js) p->R.esquenta_pneu = false; }
     double t0 = -1, t1 = -1, limpo = -1; const int k = js[0]->k; int fase = -1;
     for (long i = 0; i < (long)(dur * 1000); i++) {
         const double T = i * .001; S.step(t, nullptr);

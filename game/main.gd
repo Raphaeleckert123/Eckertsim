@@ -28,6 +28,7 @@ var cam_mode := Cam.COCKPIT
 var tele := {}
 var hud: Control
 var menu: Control
+var spotter := preload("res://spotter.gd").new()
 var kb_steer := 0.0
 var molhada := 0.0     # agua na pista: 0 seca, 1 alagada
 var chase_dir := Vector3.FORWARD
@@ -92,6 +93,8 @@ func _ready() -> void:
 	hud = preload("res://hud.gd").new()
 	hud.kmh = spec.kmh
 	layer.add_child(hud)
+	spotter.main = self
+	add_child(spotter)
 	menu = preload("res://menu.gd").new()
 	menu.main = self
 	layer.add_child(menu)
@@ -317,6 +320,7 @@ func _scenery() -> void:
 		var o: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/taruma_org.json"))
 		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1])), "caixa": load("res://textures/tar_caixa.png"), "pedra": load("res://textures/tar_brita.png"), "pedra_n": load("res://textures/tar_brita_n.png")}
 		preload("res://mato.gd").planta(self)
+		preload("res://publico.gd").senta(self)
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
@@ -733,6 +737,9 @@ func _race_update() -> void:
 		hud.flag = "BANDEIRA VERDE"
 	elif hud.lap > 1 and fposmod(race[28], len_) < 350.0:
 		hud.flag = "VOLTA %d" % hud.lap if hud.lap != info.laps else "ÚLTIMA VOLTA"
+	if film == 0.0:
+		spotter.atualiza(get_process_delta_time(), race, info, tele)
+		hud.spotter = spotter.texto
 	if info.takeover > 0.0:
 		hud.dica = "Você assume o volante em %d s" % ceili(info.takeover)
 	if info.pen > 0.0:

@@ -6,7 +6,7 @@ const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0]}
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0}
 var res := Label.new()
 var peso := Label.new()
 var status := Label.new()
@@ -226,10 +226,13 @@ func _som(v: VBoxContainer) -> void:
 	var g := _grade(v)
 	for i in 5:
 		_regua(g, "Microfone: " + main.MICS[i], cfg.mics, i, 0.0, 2.0, 0.05, func(x): return "%d%%" % roundi(x * 100.0), func(): aplica_som(); _grava())
+	_slider(g, "Spotter: volume da voz (0 = desligado)", "spotter", 0.0, 100.0, 5.0)
 	aplica_som()
 
 func aplica_som() -> void:
 	main.sim.set_mics(main.mic, PackedFloat32Array(cfg.mics))
+	main.spotter.volume = int(cfg.spotter)
+	main.spotter.ligado = cfg.spotter > 0.0
 
 func _grava() -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
@@ -368,6 +371,7 @@ func _apply() -> void:
 	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
 	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
 	sim.set_auto_gear(cfg.autogear)
+	aplica_som()
 	invert_box.set_pressed_no_signal(cfg.invert)
 	ffb_btn.text = "Desligar FFB" if sim.ffb_active() else "Ligar FFB"
 	test_btn.disabled = testando or not sim.ffb_active()

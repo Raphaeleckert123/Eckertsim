@@ -42,6 +42,11 @@ No menu inicial escolha carro, pista e tipo de sessão, e clique em **Ir para a 
 
 O menu é usado com mouse e teclado. Se o volante desconectar, o jogo tenta recuperar sozinho; se não voltar, aperte F9.
 
+## 6. Spotter
+Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, posição e última volta. O texto aparece na tela e a voz é a do próprio Windows.
+- Volume: **Esc**, aba **Som**, "Spotter: volume da voz". Em 0 ele fica desligado.
+- Só aparece o texto, sem voz? Instale a voz em português no Windows: Configurações, Hora e idioma, Fala.
+
 ## Problemas comuns
 | Problema | O que fazer |
 |---|---|

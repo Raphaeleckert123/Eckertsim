@@ -245,14 +245,27 @@ def main():
             p_ = P[k_[0]]+NN[k_[0]]*l_[0]; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
         json.dump({"postos": [[s_, sg]+sobre(s_, sg, 2.2) for s_, sg in ((140, -1), (500, -1), (905, 1), (1125, -1), (1385, -1), (1650, 1), (1865, 1), (2112, -1), (2365, -1), (2700, -1))],
                    "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
+        GP, rp = [], np.random.default_rng(31)                       # publico: x, y, z, giro, pose (0 em pe, 1 filma, 2 torce, 3 e 4 sentados), semente; lotacao estimada
+        def pessoa_(p_, z_, alvo, pose_): d_ = np.asarray(alvo)-p_; GP.append((p_[0], z_, -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), pose_, rp.random()))
         AV, AF, AU = [], [], []                                      # arquibancada: degraus de concreto no barranco da reta (faixa medida na foto; numero de degraus estimado)
         for idx in runs(span((2956, 3014), (0, 122))):
             pr = []; nd_ = 5; base = TOPO[idx, 0]                      # degraus em cima do barranco, 3 m acima da pista (usuario; altura estimada)
             for k_ in range(nd_): z1 = np.maximum(h_at(idx, np.full(len(idx), -20.4-1.25*(k_+1)))+.12, base+.42*(k_+1)); z0_ = base-.4 if k_ == 0 else pr[-1][1]; pr += [(-20.4-1.25*k_, z0_), (-20.4-1.25*k_, z1), (-20.4-1.25*(k_+1), z1)]
+            for k_ in range(nd_):
+                gr_ = rp.random(40); u_ = 1.
+                while u_ < len(idx)*DS-1: q_ = int(u_/DS); ch = .62*gr_[int(u_/9) % 40]**1.3+.10; (rp.random() < ch) and pessoa_(P[idx[q_]]+NN[idx[q_]]*(-20.4-1.25*k_-(.15 if (sn := rp.random() < .74) else .6)), float(pr[3*k_+1][1][q_])-(.40 if sn else 0), P[idx[q_]], int(rp.choice((3, 4))) if sn else int(rp.choice((0, 1, 2), p=(.5, .2, .3)))); u_ += rp.uniform(.62, .95)
             v = np.stack([np.c_[P[idx]+NN[idx]*l_, z_] for l_, z_ in pr], 1); m_ = v.shape[1]; o = sum(len(a_) for a_ in AV); f_ = faces(len(idx), m_); AV.append(v.reshape(-1, 3)); AF.append(np.vstack([f_, f_[:, ::-1]])+o); AU.append(np.stack([np.repeat((np.arange(len(idx))*DS/8)[:, None], m_, 1), np.repeat((np.arange(m_)*.5/2)[None], len(idx), 0)], -1).reshape(-1, 2))
         X0, Y0, Y1, nd_, pf_ = 97.3-ORG[0], 19.6-ORG[1], 63.-ORG[1], 5, .84       # arquibancada do Tala: faixa de degraus vista na foto aerea; altura e numero de degraus estimados
         yy_ = np.arange(Y0, Y1+.1, 1.); hz = lambda x_: np.convolve(np.pad(surf(np.c_[np.full(len(yy_), x_), yy_]), 4, mode="edge"), np.ones(9)/9, "valid"); b0 = np.maximum(hz(X0), float(np.median(h_at(np.arange(1736, 1774), HW[1736:1774])))+5.); pr = []      # no alto do morro, por igual (usuario; altura estimada)
         for k_ in range(nd_): z1 = np.maximum(hz(X0+pf_*(k_+1))+.10, (pr[-1][1] if k_ else b0)+.40); pr += [(X0+pf_*k_, pr[-1][1] if k_ else np.minimum(b0, hz(X0))-.5), (X0+pf_*k_, z1), (X0+pf_*(k_+1), z1)]
+        for k_ in range(nd_):
+            u_ = .6
+            while u_ < len(yy_)-1.6: q_ = int(u_); (rp.random() < .55) and pessoa_(np.array([X0+pf_*k_+(.15 if (sn := rp.random() < .74) else .5), Y0+u_]), float(pr[2+3*k_-1][1][q_])-(.40 if sn else 0), np.array([X0-30, Y0+u_-6]), int(rp.choice((3, 4))) if sn else int(rp.choice((0, 1, 2), p=(.5, .2, .3)))); u_ += rp.uniform(.62, .95)
+        cerca_ = np.flatnonzero(pl_ & (CB[:, 1] > .05) & ~span((2690, 3014), (0, 135), (880, 1110), (1400, 1640), (1726, 2030)))      # no miolo, em grupos, atras da cerca e em cima do barranco
+        for c_ in rp.choice(cerca_, 26):
+            for _ in range(int(rp.integers(2, 8))): i = int((c_+rp.normal(0, 3)/DS)) % N; l_ = WL[i]+CF[i, 1]+rp.uniform(2.3, 3.3); (CB[i, 1] > .05) and pessoa_(P[i]+NN[i]*l_, float(max(TOPO[i, 1], h_at(np.array([i]), np.array([l_]))[0])), P[i], int(rp.choice((0, 1, 2), p=(.6, .25, .15))))
+        for s_ in (968, 975, 1004): i = int(s_/DS); l_ = WL[i]+CF[i, 1]+1.7; pessoa_(P[i]+NN[i]*l_, float(TOPO[i, 1]), P[i-30], 1)      # fotografos em cima do morro que divide a pista na curva 3
+        np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_tar.bin")); print("publico", len(GP))
         pr.append((X0+pf_*nd_, np.minimum(b0, hz(X0+pf_*nd_))-1.)); v = np.stack([np.c_[np.full(len(yy_), x_), yy_, z_] for x_, z_ in pr], 1); m_ = v.shape[1]; o = sum(len(a_) for a_ in AV); f_ = faces(len(yy_), m_); tampa = np.array([[o+r_*m_+3*k_, o+r_*m_+3*k_+1, o+r_*m_+3*k_+2, o+r_*m_+3*k_+2] for r_ in (0, len(yy_)-1) for k_ in range(nd_)])
         AV.append(v.reshape(-1, 3)); AF.append(np.vstack([f_, f_[:, ::-1]])+o); AU.append(np.stack([np.repeat((np.arange(len(yy_))/8.)[:, None], m_, 1), np.repeat((np.arange(m_)*.5/2)[None], len(yy_), 0)], -1).reshape(-1, 2)); print("arquibancada do Tala: base", b0.min().round(1), b0.max().round(1), "topo", pr[-2][1].max().round(1))
         mesh("arquibancada", np.vstack(AV), np.vstack(AF), M["white"], np.vstack(AU))

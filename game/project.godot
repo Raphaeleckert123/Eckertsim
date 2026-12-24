@@ -5,6 +5,10 @@ config/name="IndySim"
 run/main_scene="res://inicio.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[audio]
+
+general/text_to_speech=true
+
 [display]
 window/size/viewport_width=1600
 window/size/viewport_height=900

@@ -12,7 +12,8 @@
 // Pace car, caminhonetes de resgate e ambulancias: andam sobre a pista por um roteiro, sem a fisica completa.
 struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera = 0, rumo = 0, sai = -1, s = 0, lat = 14, v = 0, home = 0, spin = 0, wait = 0, vl = 0; int mode = 0; bool lights = false; };      // kind: 0 pace car, 1 caminhonete, 2 ambulancia; mode: 0 parado, 1 em servico, 2 voltando, 3 de re para a vaga; sai: onde o muro da agulha termina (-1: vaga aberta)
 
-struct Driver {
+struct Driver { double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
+       
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
     int row = 0, col = 0, crash = 0; bool out = false, volta = false, visto = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0;      // crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
     int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, volta_g = 0, gasto0 = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
@@ -170,7 +171,7 @@ private:
         d.vlim = 200; d.ff = 0; d.amax = 99; int lead = -1, no = 0, ni = 0; double lg = 1e9; bool chased = false;
         if (!go && phase != YELLOW) { const double e = ref_ - gap_row * d.row - d.atras + (misto ? 0 : d.vagueia * (std::sin(clock * d.balanca + d.fase) + .5 * std::sin(clock * d.balanca * 2.3 + 2 * d.fase))) - (r0 + L_); d.vlim = d.start ? pv_ + std::clamp((misto ? .6 : .32) * e, -8., 6.) : v; }
         if (go && d.start && !misto && phase == GREEN) d.amax = std::min(d.amax, 11 * smooth((clock - green - d.react) / d.pe));      // o pe desce aos poucos, cada um no seu tempo
-        if (phase == YELLOW) d.vlim = hold(i, v, d.ff);
+        aquece(i, T); if (phase == YELLOW) d.vlim = hold(i, v, d.ff);
         const double cedo = smooth((progress(i) - 1300) / 2400);      // nas primeiras curvas dividem a pista; a fila se forma aos poucos
         for (int j : near_[i]) {
             const Car &o = *car[j]; const double x = dist(s, o.s), vo = o.speed(), dv = v - vo; if (x > 150 || no_box(j)) continue;
@@ -252,6 +253,7 @@ private:
         for (int k = 0; k < M; k++) {
             const double q = s + (k + 1) * H, lo = at(lo_, q), hi = at(hi_, q); double y;
             if (d.start) { const double m = misto ? smooth((r0 + (k + 1) * H - d.solta) / 230) : 0; y = d.lane * (1 - m) + (hi - .8 - SEP * d.col) * m + (misto || phase == GREEN ? 0 : (1 - m) * std::min(.6, .25 * d.vagueia) * (std::sin(clock * d.balanca * 1.3 + 3 * d.fase) + .4 * std::sin(clock * d.balanca * 3.1 + d.fase))); } else y = want(q) + d.off;       // largada: cada coluna guarda a sua faixa ate o meio da curva 1
+            if (d.meio > 0) y = std::clamp(y, lo + 4 * d.meio, hi - 4 * d.meio) + serpente(i, (k + 1) * H);      // abre espaco dos dois lados: ninguem serpenteia encostado no muro
             if (phase == YELLOW && !d.crash) { const double w = perto_resgate(q); y = (1 - w) * y + w * lado_livre(q); }     // passa pelo lado livre do acidente, atras do safety car
             const bool desvia = perto_ < 1e8; if (desvia) { const double x = (k + 1) * H, w = x < perto_ ? smooth(1 - (perto_ - 14 - x) / std::max(20., 1.1 * v)) : smooth(1 - (x - longe - 9) / 40); y = (1 - w) * y + w * vao; }
             if (d.crash == 2) y = hi + 2.6 * smooth((k * H + 20) / 150);
@@ -262,6 +264,20 @@ private:
     // Trecho do acidente (0 longe, 1 em cima) e por onde a fila contorna carro batido, caminhonetes e socorristas.
     double perto_resgate(double q) const { return inc_s < 0 || clear_ ? 0 : smooth((230 - std::fabs(dist(q, inc_s))) / 130); }
     double lado_livre(double q) const { const double lo = at(lo_, inc_s), hi = at(hi_, inc_s); return inc_lat > .5 * (lo + hi) ? at(lo_, q) + .6 : at(hi_, q) - .4; }
+    // Amarela: serpenteia na reta para aquecer pneu, cada um no seu tempo e em rajadas. Para no acidente, com carro ao lado, na curva e quando o safety car apaga as luzes (amplitude e periodo estimados).
+    bool esquenta_pneu = true;
+    void aquece(int i, double T) {
+        Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(); bool vai = esquenta_pneu && phase == YELLOW && !d.crash && !d.out && !d.box && !d.volta && v > 14 && perto_resgate(c.s) < .01 && perto_resgate(c.s + 60) < .01 && !(step_y == 2 && crew[0].mode != 1);
+        for (double x = 0; vai && x < (misto ? 12 + 1.2 * v : 3.6 * v); x += 6) if (std::fabs(at(k_, c.s + x)) > (misto ? .0050 : .0030)) vai = false;
+        const int k = std::find(queue.begin(), queue.end(), i) - queue.begin(); if (vai) { const double x = k == 0 ? dist(c.s, crew[0].s) : k < (int)queue.size() ? dist(c.s, car[queue[k - 1]]->s) : -1; vai = x > LEN + 3 && x < (k ? 70 : 130); }      // so quem ja esta na fila
+        if (vai) for (int j : near_[i]) if (!no_box(j) && std::fabs(dist(c.s, car[j]->s)) < LEN + 2.5) vai = false;
+        d.meio += std::clamp((vai ? 1. : 0.) - d.meio, -.3 * T, .5 * T);      // antes de balancar vem para o meio da pista
+        if (c.lat < at(lo_, c.s) + .8 || c.lat > at(hi_, c.s) - .8) vai = false;
+        d.aq += std::clamp((vai ? 1. : 0.) - d.aq, -2.5 * T, .8 * T);
+    }
+    double serpente(int i, double x) const { const Driver &d = drv[i]; if (d.aq <= 0) return 0; const double q = clock + x / std::max(12., car[i]->speed()), raj = smooth(1.5 + 1.6 * std::sin(q * .31 + 3 * d.fase)); return d.aq * raj * (misto ? 1.9 : 2.6) * std::sin(q * (misto ? 2.7 : 2.3) * (1 + .1 * std::sin(5 * d.fase)) + d.fase); }
+    // No oval o planejador de linha alisa a serpente; a curvatura dela vai direto para o volante.
+    double curva_serpente(int i, double x) const { const Driver &d = drv[i]; if (d.aq <= 0) return 0; const double v = std::max(12., car[i]->speed()), e = 3.; return (serpente(i, x + e) - 2 * serpente(i, x) + serpente(i, x - e)) / (e * e) * std::min(1., v / 30) * smooth(std::min(car[i]->lat - at(lo_, car[i]->s), at(hi_, car[i]->s) - car[i]->lat) / 3.); }      // perto da beira para de balancar
     // Velocidade de cada um na amarela: segue o carro da frente na fila; quem esta longe chega mais rapido, sem frear forte.
     double hold(int i, double v, double &ff) {
         const int k = std::find(queue.begin(), queue.end(), i) - queue.begin(); if (k >= (int)queue.size()) return 0; double lim; const Car &c = *car[i];
@@ -407,7 +423,7 @@ private:
         Car &c = *car[i]; Driver &d = drv[i]; Preview &p = d.ap.pv; const double v = std::max(5., c.speed()), f = std::clamp(dist(d.s0, c.s) / H, 0., 1.9); double g[Preview::N];
         for (int k = 0; k < Preview::N; k++) { const double x = k + f; const int j = (int)x; g[k] = d.g[j] * (1 - x + j) + d.g[std::min(j + 1, M - 1)] * (x - j); }
         const V3 left{-c.dir.y, c.dir.x, 0}; p.plan(c.lat, dot(c.vel, left) / std::max(5., dot(c.vel, c.dir)), g);
-        const double ah = v * p.ahead, kt = at(k_, c.s + ah); Controls &u = d.u; u.steer = d.ap.steer_for(c, kt / std::max(.5, 1 - kt * c.lat) + p.at(ah), dt);
+        const double ah = v * p.ahead, kt = at(k_, c.s + ah); Controls &u = d.u; u.steer = d.ap.steer_for(c, kt / std::max(.5, 1 - kt * c.lat) + p.at(ah) + .75 * curva_serpente(i, ah), dt);
         const V3 vb = c.q.m().t(c.vel); const double be = vb.y / std::max(10., vb.x), ex = be - std::clamp(be, -.035, .035); u.steer += ex * 1.3 * c.c.steer_ratio;       // traseira escapando: contra-esterco
         const double e = 1 - c.air.def, drag = .5 * c.c.rho * c.c.cda * v * v * e * e / c.c.mass + .5, push = std::min(11., .93 * c.c.power / std::max(v, 20.) / c.c.mass), a = std::min(1.5 * (d.vlim - v) + d.ff, d.amax < -3 ? d.amax * 1.15 : 99.);
         const double sf = std::max(c.wh[FL].slip, c.wh[FR].slip), sr = std::max(c.wh[RL].slip, c.wh[RR].slip);
