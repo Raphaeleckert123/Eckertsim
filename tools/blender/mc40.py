@@ -20,17 +20,30 @@ TRAS = COMUM+[T(-1950, (940, 55), (950, 260), (965, 480), (940, 670), (815, 768)
               T(-2800, (925, 170), (955, 330), (973, 520), (950, 695), (842, 791), (700, 810), (540, 820), (330, 835), (160, 842), (0, 845)),
               T(0, (-2960, 870, 240), (-3010, 915, 370), (-3040, 935, 530), (-3060, 915, 680), (-3075, 812, 768), (-3080, 680, 785), (-3085, 530, 791), (-3088, 320, 796), (-3090, 160, 798), (-3090, 0, 799)),
               T(0, (-3015, 840, 285), (-3095, 875, 400), (-3165, 885, 540), (-3215, 865, 660), (-3250, 775, 738), (-3275, 650, 752), (-3290, 500, 757), (-3300, 310, 760), (-3305, 150, 761), (-3307, 0, 761))]
-FRENTE = [T(0, (930, 800, 170), (960, 800, 250), (985, 785, 330), (1015, 750, 385), (1060, 680, 410), (1100, 560, 412), (1130, 430, 408), (1155, 270, 402), (1170, 130, 397), (1177, 0, 395)),
-          T(0, (830, 875, 170), (850, 875, 270), (865, 862, 370), (885, 820, 445), (910, 730, 477), (940, 580, 466), (960, 440, 448), (975, 280, 433), (985, 140, 426), (988, 0, 424)),
-          T(0, (700, 930, 170), (705, 930, 300), (712, 920, 420), (720, 882, 512), (728, 785, 558), (735, 610, 538), (740, 440, 508), (741, 280, 486), (741, 140, 475), (741, 0, 471)),
-          T(450, (955, 170), (960, 320), (955, 470), (922, 592), (812, 654), (620, 630), (450, 598), (280, 580), (140, 574), (0, 572)),
-          T(200, (965, 170), (970, 330), (968, 500), (937, 647), (814, 714), (620, 694), (450, 668), (280, 654), (140, 649), (0, 648)),
+# FRENTE: so o que fica acima do vinco do bico. A primeira linha E o vinco; a coluna 0 corre em cima dele ate o arco da roda. Abaixo dele, SAIA_F.
+FRENTE = [T(0, (880, 815, 384), (905, 795, 386), (930, 770, 387), (955, 740, 388), (985, 700, 389), (1060, 580, 391), (1117, 440, 392), (1155, 280, 392), (1172, 140, 391), (1177, 0, 390)),
+          T(0, (800, 880, 376), (806, 866, 400), (816, 845, 425), (830, 812, 450), (850, 730, 470), (885, 580, 460), (912, 440, 448), (935, 280, 437), (950, 140, 430), (955, 0, 428)),
+          T(0, (690, 925, 372), (700, 920, 425), (712, 905, 470), (720, 882, 512), (728, 785, 556), (735, 610, 538), (740, 440, 508), (741, 280, 486), (741, 140, 475), (741, 0, 471)),
+          T(450, (955, 372), (958, 430), (950, 505), (922, 592), (812, 654), (620, 630), (450, 598), (280, 580), (140, 574), (0, 572)),
+          T(200, (965, 300), (970, 400), (966, 510), (937, 647), (814, 714), (620, 694), (450, 668), (280, 654), (140, 649), (0, 648)),
           T(-50, (968, 170), (975, 330), (972, 520), (942, 662), (817, 724), (620, 713), (450, 702), (280, 697), (140, 695), (0, 694)),
           T(-335, (958, 100), (965, 300), (965, 500), (935, 645), (812, 713), (620, 717), (450, 723), (280, 727), (140, 729), (0, 730)),
           T(-640, (940, 55), (950, 260), (955, 460), (926, 625), (804, 703), (620, 703), (450, 703), (280, 703), (140, 703), (0, 703)),
           T(-1050, (935, 55), (945, 250), (950, 450), (921, 611), (803, 700), (620, 700), (450, 700), (280, 700), (140, 700), (0, 700))]+[r[:5]+T(r[0][0], (620, 700), (450, 700), (280, 700), (140, 700), (0, 700)) for r in COMUM]
-L0 = [q[-3:] for q in FRENTE[0]]
-FRENTE = [T(0, *[(f-48, l-(16 if l > 700 else 0), 118) for f, l, z in L0]), T(0, *[(f-4, l+(4 if l > 700 else 0), 118+(z-118)*.46) for f, l, z in L0]), T(0, *[(f-3, l, z-34*(1 if l < 700 else (z-118)/290)) for f, l, z in L0]), T(0, *[(f-34, l, z+7*(l < 700)) for f, l, z in L0])]+FRENTE[1:]
+# recuo da face abaixo do vinco, em mm, por altura (0 = vinco, 1 = borda de baixo), e quanto dele vale ao longo do carro
+RECUO = ((0, 0), (.04, 4), (.15, 17), (.45, 58), (.75, 98), (1, 122)); VALE = ((380, .0), (560, .28), (800, .62), (960, .9), (1040, 1.), (1200, 1.))
+
+
+def saia_frente(S):
+    """Face da boca e lateral ate o arco: nasce exatamente no vinco da superficie S e recua para baixo. Fecha do arco direito ao esquerdo."""
+    G = S.G; m = G.shape[1]; k = [i for i in range(G.shape[0]) if G[i, 0, 0] > 335]; P = np.concatenate([G[k[::-1], 0], G[0, 1:-1], G[k, -1]])
+    P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > .5]]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; q = np.linspace(0, d[-1], 420); Q = np.stack([np.interp(q, d, P[:, i]) for i in range(3)], 1)
+    t = np.gradient(Q[:, :2], axis=0); t = np.stack([np.convolve(np.pad(t[:, i], 6, "edge"), np.ones(13)/13, "valid") for i in range(2)], 1); n = np.stack([-t[:, 1], t[:, 0]], 1); n /= np.linalg.norm(n, axis=1, keepdims=True); n *= np.sign((n*(Q[:, :2]-[400, 0])).sum(1).mean())
+    u = np.linspace(0, 1, 46)**1.25; rec = np.interp(u, *zip(*RECUO)); rec = np.r_[0, np.convolve(np.pad(rec, 2, "edge"), np.ones(5)/5, "valid")[1:]]; v = np.interp(Q[:, 0], *[list(x) for x in zip(*VALE)]); H = np.zeros((len(u), len(Q), 3))
+    for a, (x, y) in enumerate(zip(u, rec)): H[a, :, :2] = Q[:, :2]-n*(v*y)[:, None]; H[a, :, 2] = Q[:, 2]+(118-Q[:, 2])*x
+    return H
+
+
 CAB = [T(0, (-645, 803, 696), (-600, 730, 706), (-500, 550, 716), (-400, 310, 723), (-352, 150, 727), (-335, 0, 728)),
        T(0, (-760, 803, 699), (-757, 738, 756), (-742, 668, 806), (-592, 360, 822), (-535, 170, 827), (-515, 0, 829)),
        T(0, (-900, 803, 700), (-896, 712, 800), (-884, 600, 898), (-765, 310, 908), (-718, 145, 912), (-700, 0, 913)),
@@ -43,8 +56,10 @@ def B(P): P = np.asarray(P, float)/1000; return np.stack([-P[..., 1], P[..., 0]+
 
 class Pele:
     """Superficie de carenagem: casca fechada de 'esp' mm, que os solidos recortam. A normal lisa volta da superficie de origem depois dos cortes."""
-    def __init__(s, nome, linhas, nu, nv, esp=4., cc={}, cr={}, meia=True):
-        G = surf.patch(linhas, nu, nv, cc=cc, cr=cr); G = surf.mirror(G) if meia else G; N = surf.normals(G); s.G = G
+    def __init__(s, nome, linhas, nu=0, nv=0, esp=4., cc={}, cr={}, meia=True):
+        if nu: G = surf.patch(linhas, nu, nv, cc=cc, cr=cr); G = surf.mirror(G) if meia else G
+        else: G = linhas
+        N = surf.normals(G); s.G = G
         c = G.mean((0, 1)); N = N*(1 if (N*(G-c)).sum(-1).mean() > 0 else -1); s.N = N; s.n, s.m = G.shape[:2]; s.casca(nome, esp)
 
     def casca(s, nome, esp):
@@ -108,23 +123,35 @@ def par(nome, Q, eixo, a, b, r=0.):
 
 def materiais(ano):
     mat("paint", (.012, .012, .014) if ano == 2022 else (.76, .765, .76), .22, 0, 1.); mat("accent", (.62, .012, .014), .3, 0, 1.); mat("white", (.85, .86, .88), .4, 0, .5); mat("carbon", (.0045, .0045, .005), .78, .0, .0); mat("rubber", (.016, .016, .017), .82); mat("rim", (.02, .02, .022), .35, .7); mat("tampao", (.012, .013, .016), .30, .1, .4)
-    mat("metal", (.55, .56, .58), .28, 1.); mat("disc", (.07, .065, .06), .55, .5); mat("glass", (.30, .36, .40), .03, 0, 0, .16); mat("dark", (.008, .008, .009), .9); mat("linha", (.004, .004, .005), .95); mat("mesh", (.035, .035, .037), .6, .5); mat("screen", (.05, .55, .75), .4, 0, 0, 1, 1.2); mat("red_light", (.75, .02, .015), .25, 0, .6, 1, .5); mat("caliper", (.80, .50, .02), .4)
+    mat("metal", (.55, .56, .58), .28, 1.); mat("disc", (.07, .065, .06), .55, .5); mat("glass", (.30, .36, .40), .03, 0, 0, .16); mat("dark", (.008, .008, .009), .9); mat("cromo", (.75, .76, .78), .12, 1.); mat("lampada", (1, .97, .88), .2, 0, 0, 1, 1.6); mat("linha", (.004, .004, .005), .95); mat("mesh", (.035, .035, .037), .6, .5); mat("screen", (.05, .55, .75), .4, 0, 0, 1, 1.2); mat("red_light", (.75, .02, .015), .25, 0, .6, 1, .5); mat("caliper", (.80, .50, .02), .4)
     mat("suit", (.35, .02, .02), .85); mat("visor", (.02, .02, .03), .06, .6, 1.); mat("cage", (.03, .03, .033), .5); mat("ouro", (.70, .52, .10), .28, .7, .6); mat("fume", (.55, .58, .62), .08, 0, 0, .45)
     im = bpy.data.images.load(os.path.join(R_, "build/tex/colmeia.png")); im.pack(); t = I.MAT["mesh"].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
+    m = I.mat("tela", (.03, .03, .032), .6, .4); m = I.MAT["tela"]; t = m.node_tree; x = t.nodes.new("ShaderNodeTexImage"); im = bpy.data.images.load(os.path.join(R_, "build/tex/tela.png")); im.pack(); x.image = im; g = t.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .45; bs = t.nodes["Principled BSDF"]; t.links.new(x.outputs[0], bs.inputs["Base Color"]); t.links.new(x.outputs[1], g.inputs[0]); t.links.new(g.outputs[0], bs.inputs["Alpha"])
     im = bpy.data.images.load(os.path.join(R_, f"build/tex/mc40_{ano}.png")); im.pack(); mat("livery", (1, 1, 1), .22, .0, 1.); t = I.MAT["livery"].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def carenagem(ano):
-    fr = Pele("frente", FRENTE, 190, 9, cc={4: [40, 40, 40, 40, 50, 60, 70, 70, 70, 40, 14, 10, 10, 10]}); cb = Pele("cabine", CAB, 90, 9); tr = Pele("traseira", TRAS, 110, 9, cc={4: [10, 30, 80, 90, 90, 80, 60, 40]})
+    fr = Pele("frente", FRENTE, 190, 9, cc={4: [10, 30, 60, 70, 70, 70, 40, 14, 10, 10, 10]}); sf = Pele("saia_frente", saia_frente(fr)); cb = Pele("cabine", CAB, 90, 9); tr = Pele("traseira", TRAS, 110, 9, cc={4: [10, 30, 80, 90, 90, 80, 60, 40]})
     # cortes
     para = [(-352, 0), (-368, 150), (-415, 310), (-515, 545), (-622, 712)]; topo = [(-1000, 505), (-930, 280), (-880, 130), (-866, 0)]; vidro_f = para+topo; vidro_f = vidro_f+[(a, -b) for a, b in vidro_f[::-1] if b > 0]
     vf = prisma("c_parabrisa", vidro_f, "z", 650, 1300); jan = par("c_janela", [(-775, 730), (-1105, 958), (-1330, 990), (-1535, 962), (-1535, 730)], "l", 300, 990, [18, 40, 60, 24, 18])
     base = [(-375, 0), (-392, 150), (-438, 310), (-535, 540), (-640, 700), (-720, 770), (-1700, 770)]; miolo = prisma("c_miolo", base+[(a, -b) for a, b in base[::-1] if b > 0], "z", 660, 900)
     corta_f = lambda nome, a, b: prisma(nome, [(a, -1200), (b, -1200), (b, 1200), (a, 1200)], "z", -100, 1500)
-    fr.corta([miolo, corta_f("c_jf", JUNTA, -2200)]+par("c_arcoF", circ(0, RF*1000+6, 352), "l", 560, 1200)+par("c_sol", [(420, -50), (-862, -50), (-862, 60), (-850, 215), (-480, 215), (-380, 300), (420, 300)], "l", 880, 1200))
+    arcoF = par("c_arcoF", circ(0, RF*1000+6, 352), "l", 560, 1200); fr.corta([miolo, corta_f("c_jf", JUNTA, -2200)]+arcoF+par("c_sol", [(420, -50), (-862, -50), (-862, 60), (-850, 215), (-480, 215), (-380, 300), (420, 300)], "l", 880, 1200)); sf.corta(arcoF)
     # duto do capo, entradas ovais do bico
-    duto = [(735, 340), (300, 395), (300, -395), (735, -340)]; fr.corta(prisma("c_duto", duto, "z", 380, 800, [26, 60, 60, 26])); fr.corta(par("c_oval", [(842+34*math.cos(t), 372+27*math.sin(t)) for t in np.linspace(0, 6.283, 28, endpoint=False)], "z", 380, 700))
-    fr.corta(prisma("c_boca", [(-585, 366), (-560, 205), (-400, 158), (400, 158), (560, 205), (585, 366), (300, 378), (-300, 378)], "f", 985, 1400, [30, 30, 40, 40, 30, 30, 200, 200]))
+    duto = [(735, 340), (300, 395), (300, -395), (735, -340)]; fr.corta(prisma("c_duto", duto, "z", 380, 800, [26, 60, 60, 26])); el = lambda c, d, a, h: [(c+a*math.cos(t), d+h*math.sin(t)) for t in np.linspace(0, 6.283, 28, endpoint=False)]
+    if ano == 2026: fr.corta(par("c_oval", el(815, 452, 66, 34), "z", 380, 700))
+    # boca: vai quase de ponta a ponta, logo abaixo do vinco; tela de colmeia nos cantos, com os dois farois atras (2026); caixa do farol com lente no canto (2022)
+    boca = [(-628, 372), (-622, 205), (622, 205), (628, 372), (440, 381), (-440, 381)]; cb_ = prisma("c_boca", boca, "f", 850, 1400, [16, 22, 22, 16, 200, 200]); tl = sf.copia("tela_boca").corta(cb_, "INTERSECT"); sf.corta(cb_)
+    tl.corta(prisma("c_miolo_boca", [(-446, 100), (446, 100), (446, 500), (-446, 500)], "f", 800, 1400)); bd = tl.copia("tela_borda"); dentro = []
+    for s in (1, -1): dentro.append(prisma(f"c_tl{s}", [(s*x, z) for x, z in ((612, 361), (607, 218), (460, 218), (460, 368))][::s], "f", 800, 1400, 12))
+    bd.corta(dentro); bd.fecha("dark"); t2 = tl.copia("tela_D").corta(dentro[1], "INTERSECT"); tl.corta(dentro[0], "INTERSECT")
+    for t in (tl, t2):
+        o = t.fecha("tela"); uv = o.data.uv_layers["UVMap"].data
+        for lp in o.data.loops: v = o.data.vertices[lp.vertex_index].co; uv[lp.index].uv = (v.x/.05, v.z/.05)
+    sf.corta(prisma("c_degrau", [(-392, 178), (392, 178), (400, 90), (-400, 90)], "f", 850, 1400, 8))
+    if ano == 2022:
+        cx = [(962, 348), (786, 350), (806, 206), (900, 172)]; ln = sf.copia("lente_E"); par_ = par("c_farol", cx, "l", 560, 1100, 12); l2 = sf.copia("lente_D").corta(par_[1], "INTERSECT"); ln.corta(par_[0], "INTERSECT"); sf.corta(par_); ln.fecha("glass"); l2.fecha("glass")
     # ombro: entrada lateral atras da porta; triangulo atras da janela; venezianas; lanternas
     ent = [(-1690, 640), (-1700, 455), (-1765, 440), (-1800, 500), (-1795, 660), (-1755, 690)]; tri = [(-1690, 905), (-1960, 872), (-2065, 838), (-1905, 806), (-1730, 806)]
     tr.corta([corta_f("c_jt", JUNTA-4, 0)]+par("c_arcoT", circ(-WB*1000, RR*1000+6, 366), "l", 560, 1200)+par("c_ent", ent, "l", 820, 1100, [14, 16, 16, 26, 26, 16])+par("c_tri", tri, "l", 560, 1000, [16, 40, 14, 40, 16])+par("c_solT", [(-2110, -50), (-2700, -50), (-2700, 260), (-2110, 200)], "l", 700, 1200))
@@ -135,11 +162,11 @@ def carenagem(ano):
     h = g1.copia("faixa_sol").corta(faixa, "INTERSECT"); h.fecha("dark"); g1.corta(faixa)
     for g in (g1, g2, g3):
         o = g.fecha("glass")
-    for p in (fr, cb, tr): p.fecha(forro=p is cb)
+    for p in (fr, sf, cb, tr): p.fecha(forro=p is cb)
     for o in CORT: bpy.data.objects.remove(o)
     CORT.clear()
     linha("porta_f", fr, [(-560, -800, 700), (-545, -930, 600), (-548, -950, 460), (-552, -950, 220)]); linha("capo", fr, [(-300, -10, 722), (-330, -330, 725), (-430, -560, 716), (-540, -760, 706)])
-    linha("capo_l", fr, [(-120, -560, 700), (150, -575, 685), (450, -585, 625), (720, -590, 535), (900, -560, 470), (985, -300, 428), (1000, 0, 424)]); linha("saia", fr, [(-560, -950, 365), (-1000, -950, 365), (-1555, -950, 365)], 3); linha("saia_t", tr, [(-1566, -950, 365), (-1900, -960, 365), (-2130, -970, 365)], 3)
+    linha("capo_l", fr, [(-120, -560, 700), (150, -575, 685), (450, -585, 625), (720, -590, 535), (860, -550, 466), (930, -300, 437), (950, 0, 429)]); linha("saia", fr, [(-560, -950, 365), (-1000, -950, 365), (-1555, -950, 365)], 3); linha("saia_t", tr, [(-1566, -950, 365), (-1900, -960, 365), (-2130, -970, 365)], 3)
     linha("tampa_t", tr, [(-2960, 0, 822), (-2960, -500, 806), (-2950, -780, 780), (-2900, -940, 660)]); return fr, cb, tr
 
 
@@ -168,14 +195,28 @@ def quad(nome, P, m):
     return o
 
 
+def farol(nome, c, r, gira=0.):
+    """Farol redondo: copo cromado, lampada e aro. Olha para a frente, girado 'gira' rad para fora."""
+    V, F, M = [], [], []
+    for P, m in (([(r*.30, -.45*r), (r*.62, -.28*r), (r*.88, 0), (r, .10*r), (r*1.10, .06*r), (r*1.10, -.5*r)], 0), ([(0, -.02*r), (r*.20, -.06*r), (r*.32, -.22*r), (r*.30, -.45*r)], 1)):
+        n = len(V); ks = 32; V += [(c[0]+y*math.cos(gira)-x*math.cos(a)*math.sin(gira), c[1]+x*math.cos(a)*math.cos(gira)+y*math.sin(gira), c[2]+x*math.sin(a)) for x, y in P for a in np.linspace(0, 2*math.pi, ks, endpoint=False)]
+        if m: V = V[:n]+[tuple(v) for v in V[n:]]
+        q = [(n+i*ks+j, n+i*ks+(j+1) % ks, n+(i+1)*ks+(j+1) % ks, n+(i+1)*ks+j) for i in range(len(P)-1) for j in range(ks)]; F += q; M += [m]*len(q)
+    obj(nome, V, F, ["cromo", "lampada"], M)
+
+
 def aero(ano):
     # defletor com miolo alto, cercas e aletas de canto (2026), divisor
     h = [(1282, 0), (1276, 330), (1235, 620), (1130, 850), (1010, 962), (700, 985), (415, 985), (415, 600), (520, 0)]; plate("splitter", [(a/1000, b/1000) for a, b in h]+[(a/1000, -b/1000) for a, b in h[::-1] if b > 0], "z", .062, .076, "carbon", .003)
     plate("splitter_lip", [(1.262, -.38), (1.262, .38), (1.10, .38), (1.10, -.38)], "z", .10, .112, "carbon", .003)
     for s, t in ((1, "L"), (-1, "R")):
-        plate("fence_"+t, [(.345, .44), (.372, .555), (.420, .550), (.520, .425), (.640, .255), (.765, .076), (.440, .076), (.385, .28)], "l", s*.968, s*.976, "carbon", .002)
-        for n_, P in (("a", [(.83, .845, .285), (.45, .945, .47), (.405, .972, .535), (.560, .972, .365)]), ("b", [(.90, .82, .165), (.60, .93, .225), (.50, .972, .245), (.68, .972, .185)])):
-            V = [(f, s*l, z) for f, l, z in P]+[(f, s*l, z+.006) for f, l, z in P]; obj(f"dive_{n_}_{t}", V, [(0, 1, 2, 3), (7, 6, 5, 4)]+[(i, (i+1) % 4, 4+(i+1) % 4, 4+i) for i in range(4)], "carbon", smooth=False)
+        cerca = [(.372, .535), (.470, .478), (.585, .408), (.858, .368), (1.005, .150), (1.030, .076), (.750, .076), (.685, .215), (.640, .300), (.540, .392), (.440, .462)] if ano == 2026 else [(.338, .458), (.360, .452), (.480, .235), (.760, .200), (1.000, .108), (1.000, .076), (.448, .076)]
+        plate("fence_"+t, cerca, "l", s*.998, s*1.004, "carbon", .002)
+        def faixa_(nome, P, l0, l1, dz=.0):                                    # aleta: tira que sai da carroceria e acompanha a curva P (f, z)
+            q = surf.curve(np.array([(f*1000, 0, z*1000) for f, z in P], float), 24)[:, [0, 2]]/1000; V = [(f, s*(l0(f) if callable(l0) else l0), z) for f, z in q]+[(f, s*l1, z+dz) for f, z in q]; n = len(q); V += [(a, c, z-.005) for a, c, z in V]; F = [(i, i+1, n+i+1, n+i) for i in range(n-1)]; F += [tuple(2*n+x for x in f[::-1]) for f in F]+[(n+i, n+i+1, 3*n+i+1, 3*n+i) for i in range(n-1)]; obj(nome+t, V, F, "carbon", smooth=False)
+        corpo_l = lambda f: float(np.interp(f, [.35, .55, .70, .80, .86, .93, 1.0], [.955, .935, .900, .855, .810, .745, .660]))
+        if ano == 2026: faixa_("aleta_a_", [(.375, .530), (.470, .474), (.585, .404), (.720, .384), (.860, .364)], corpo_l, 1.000); faixa_("aleta_b_", [(.378, .436), (.460, .375), (.560, .300), (.690, .215)], lambda f: corpo_l(f)-.02, 1.000)
+        else: faixa_("aleta_a_", [(.336, .545), (.420, .450), (.560, .330), (.700, .250), (.800, .206)], lambda f: corpo_l(f)-.02, 1.000)
         # flanco: degrau do assoalho e aba atras da roda dianteira
         plate("sill_"+t, [(-.40, .88), (-.40, .985), (-.86, .985), (-.86, .88)], "z", .205, .217, "carbon", .002); plate("skirt_"+t, [(-.86, .80), (-.86, .982), (-2.12, .982), (-2.12, .80)], "z", .046, .058, "carbon", .002); plate("aba_"+t, [(-.392, .10), (-.392, .46), (-.44, .52), (-.50, .30), (-.50, .10)], "l", s*.968, s*.974, "carbon", .002)
         # entrada lateral: tela no fundo; triangulo do quarto traseiro escuro
@@ -197,14 +238,17 @@ def aero(ano):
     # traseira aberta: anteparo escuro, tela, escape
     quad("tail_in", [(-2990, -830, 250), (-2990, 830, 250), (-3190, 700, 748), (-3190, -700, 748)], "dark"); tube("exhaust", [(-3.00, .16, .36), (-3.22, .17, .35)], .042, "metal", 24); tube("exhaust_in", [(-3.221, .17, .35), (-3.223, .17, .35)], .036, "dark", 24)
     # frente: radiador e telas da boca
-    quad("quina_fundo", [(905, -775, 90), (905, 775, 90), (905, 775, 385), (905, -775, 385)], "dark"); quad("boca_fundo", [(960, -620, 140), (960, 620, 140), (960, 620, 388), (960, -620, 388)], "dark")
-    for s in (1, -1): quad(f"boca_tela{s}", [(1072, s*375, 150), (1010, s*590, 180), (1010, s*600, 376), (1072, s*375, 382)], "mesh")
+    quad("boca_fundo", [(860, -640, 110), (860, 640, 110), (880, 640, 384), (880, -640, 384)], "dark"); quad("radiador", [(905, -440, 150), (905, 440, 150), (925, 440, 378), (925, -440, 378)], "mesh"); plate("divisor_caixa", [(.86, .095), (1.045, .095), (1.060, .180), (.86, .180)], "l", -.392, .392, "carbon", .004)
+    for s in (1, -1):
+        quad(f"boca_teto{s}", [(870, s*446, 200), (1080, s*446, 200), (1100, s*446, 384), (870, s*446, 384)], "dark")
+        lz = [(1020, 552, 334, 36), (1000, 552, 262, 36)] if ano == 2026 else [(842, 742, 272, 56)]
+        for k_, (f, l, z, rr) in enumerate(lz): rr /= 1000; farol(f"farol_{s}_{k_}", (f/1000, s*l/1000, z/1000), rr, 0 if ano == 2026 else s*.45)
+        if ano == 2022: quad(f"farol_cx{s}", [(960, s*520, 150), (770, s*690, 150), (770, s*690, 372), (960, s*520, 372)], "dark")
     # duto do capo: rampa funda na frente e rasa atras (2026); vao com radiador (2022)
-    if ano == 2026: P = [(742, 345, 360), (298, 400, 622), (298, -400, 622), (742, -345, 360)]; quad("duto_rampa", P, "paint")
+    if ano == 2026: P = [(742, 345, 372), (298, 400, 634), (298, -400, 634), (742, -345, 372)]; quad("duto_rampa", [(742, 345, 372), (296, 400, 636), (296, 200, 623), (296, 0, 621), (296, -200, 623), (296, -400, 636), (742, -345, 372)], "paint")
     else: P = [(742, 345, 330), (298, 400, 470), (298, -400, 470), (742, -345, 330)]; quad("duto_fundo", P, "mesh")
     for s in (1, -1): quad(f"duto_l{s}", [(742, s*345, P[0][2]-5), (742, s*345, 492), (298, s*400, 618), (298, s*400, P[1][2]-5)], "paint" if ano == 2026 else "dark")
     quad("duto_f", [(741, -345, P[0][2]-5), (741, 345, P[0][2]-5), (741, 345, 490), (741, -345, 490)], "dark"); ano == 2022 and quad("duto_t", [(299, -400, P[1][2]-5), (299, 400, P[1][2]-5), (299, 400, 612), (299, -400, 612)], "dark")
-    for s in (1, -1): quad(f"oval{s}", [(890, s*330, 415), (890, s*415, 415), (795, s*415, 445), (795, s*330, 445)], "dark")
     # barbatana de tubarao, argola de icar, limpador, antena, tomada de ar da base do vidro
     rec, bx = (-.25, .018) if ano == 2026 else (0, 0); q = np.linspace(0, 1, 14); a = [(-1.372-.298*(1-math.cos(u*math.pi/2)), 1.045+.185*math.sin(u*math.pi/2)) for u in q]; b = [(-1.670+.075*math.sin(math.pi*u)*(1-u*.4)+.075*u, 1.230-.192*u) for u in q[1:]]; plate("barbatana", [(f+rec, z-bx) for f, z in a+b], "l", -.005, .005, "ouro" if ano == 2026 else "fume", .001); plate("barb_base", [(-1.36+rec, 1.030-bx), (-1.36+rec, 1.056-bx), (-1.60+rec, 1.050-bx), (-1.60+rec, 1.020-bx)], "l", -.018, .018, "carbon", .002)
     tube("argola", [(-.985, .034*math.cos(x), 1.055+.034*math.sin(x)) for x in np.linspace(0, 2*math.pi, 25)], .006, "metal", 8); tube("antena", [(-1.27, .10, 1.055), (-1.34, .10, 1.21)], .0025, "dark", 6); tube("limpador", [(-.375, .10, .765), (-.66, -.20, .905)], .009, "dark", 8); tube("limpador2", [(-.56, -.05, .862), (-.80, -.36, .962)], .007, "dark", 8)
@@ -245,18 +289,19 @@ def build(ano):
     tube("cage_x", [(-1.70, -.58, .30), (-1.66, .41, .94)], .017, "cage", 10)
     # habitaculo: assoalho, parede corta-fogo, painel, tela, banco e piloto no centro
     plate("cab_floor", [(-.45, -.70), (-.45, .70), (-1.74, .70), (-1.74, -.70)], "z", .076, .085, "dark", 0); plate("firewall", [(-1.74, .08), (-1.74, .95), (-1.755, .95), (-1.755, .08)], "l", -.52, .52, "carbon", 0); plate("bulkhead", [(-.45, .08), (-.45, .62), (-.46, .62), (-.46, .08)], "l", -.70, .70, "dark", 0)
-    loft("dash", [(-.50, -.60, .60, .46, .655, 5, .02), (-.66, -.64, .64, .48, .672, 5, .02), (-.74, -.64, .64, .50, .655, 5, .02)], 14, 48, "dark"); plate("dash_screen", [(-.742, .565), (-.742, .650), (-.744, .650), (-.744, .565)], "l", SEAT-.40, SEAT-.24, "screen", 0)
-    for i in range(6): plate(f"switch_{i}", [(-.742, .52), (-.742, .535), (-.752, .535), (-.752, .52)], "l", SEAT-.42+.035*i, SEAT-.40+.035*i, ("accent", "white")[i % 2], .001)
+    I.mat("display", (.02, .02, .025), .25); loft("dash", [(-.42, -.60, .60, .46, .655, 5, .02), (-.58, -.64, .64, .48, .672, 5, .02), (-.665, -.64, .64, .49, .655, 5, .02)], 14, 48, "dark")
     loft("seat", [(-1.00, SEAT-.21, SEAT+.21, .12, .26, 4, 0), (-1.30, SEAT-.22, SEAT+.22, .12, .34, 4, .1), (-1.52, SEAT-.22, SEAT+.22, .14, .70, 4, .15), (-1.64, SEAT-.19, SEAT+.19, .16, .90, 4, .2)], 20, 32, "dark"); loft("headpad", [(-1.60, SEAT-.15, SEAT+.15, .74, .94, 4, 0), (-1.55, SEAT-.14, SEAT+.14, .75, .93, 4, 0)], 4, 32, "dark")
     loft("driver", [(-1.05, SEAT-.17, SEAT+.17, .22, .46, 3, .2), (-1.28, SEAT-.20, SEAT+.20, .24, .60, 3, .3), (-1.48, SEAT-.20, SEAT+.20, .26, .66, 3, .3)], 16, 32, "suit")
-    for s in (1, -1): tube(f"arm_{s}", [(-1.38, SEAT+s*.20, .58), (-1.15, SEAT+s*.25, .50), (-.88, SEAT+s*.15, .615)], [.055, .045, .035], "suit", 14)
+    for s in (1, -1): tube(f"arm_{s}", [(-1.38, SEAT+s*.20, .58), (-1.15, SEAT+s*.25, .50), (-.895, SEAT+s*.152, .585)], [.055, .045, .035], "suit", 14)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.125, .145, .132); h.location = I.B3((-1.40, SEAT, .815)); h.data.materials.append(I.MAT["accent"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
     for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
     quad("tampa_painel", [(-385, 0, 706), (-400, 150, 704), (-446, 310, 700), (-540, 540, 694), (-640, 690, 688), (-690, 690, 668), (-690, -690, 668), (-640, -690, 688), (-540, -540, 694), (-446, -310, 700), (-400, -150, 704)], "dark")
-    I.steering((-.84, SEAT, .640)); o = (-.84, SEAT, .640); I.mat("display", (.02, .02, .025), .25); q = I.obj("wheel_display", [(o[0]-.0165, o[1]-x, o[2]+y) for x, y in ((-.056, -.020), (.056, -.020), (.056, .040), (-.056, .040))], [(0, 1, 2, 3)], "display", smooth=False, origin=o); uv = q.data.uv_layers.new(name="UVMap").data
-    for lp in q.data.loops: v = q.data.vertices[lp.vertex_index].co; uv[lp.index].uv = (float(v.x > 0), float(v.z > .01))
-    if q.data.polygons[0].normal.y > 0: q.data.flip_normals()
-    q.parent = bpy.data.objects["steering_rim"]; q.location = (0, 0, 0)
+    import volante_lotse as VL; VL.volante((-.84, SEAT, .598)); VL.painel_ft((-.695, SEAT, .698))
+    # console de chaves a direita, extintor e chave geral a esquerda
+    plate("console", [(-.664, .500), (-.664, .625), (-.672, .625), (-.672, .500)], "l", SEAT-.45, SEAT-.17, "carbon", .002); plate("console_e", [(-.664, .520), (-.664, .625), (-.672, .625), (-.672, .520)], "l", SEAT+.17, SEAT+.40, "carbon", .002)
+    for i in range(5): l = SEAT-.205-.050*i; tube(f"chave_{i}", [(-.672, l, .590), (-.682, l, .590)], .0075, "metal", 14); tube(f"chave_h{i}", [(-.680, l, .590), (-.700, l, .598 if i % 2 else .581)], .0030, "metal", 10); tube(f"botao_{i}", [(-.672, l, .535), (-.683, l, .535)], .0105, ("accent", "white", "b_yellow", "b_blue", "b_green")[i], 20)
+    tube("chave_geral", [(-.672, SEAT+.23, .575), (-.690, SEAT+.23, .575)], .020, "accent", 24); tube("extintor", [(-.672, SEAT+.31, .575), (-.695, SEAT+.31, .575)], .016, "b_yellow", 24); tube("extintor_h", [(-.692, SEAT+.285, .575), (-.692, SEAT+.335, .575)], .005, "accent", 10)
+    for s in (1, -1): tube(f"luva_{s}", [(-.905, SEAT+s*.150, .588), (-.868, SEAT+s*.140, .596), (-.840, SEAT+s*.128, .602)], [.036, .040, .034], "dark", 18)
 
 
 if __name__ == "__main__":

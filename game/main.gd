@@ -380,11 +380,12 @@ func _car() -> void:
 	var scr: MeshInstance3D = body.find_child("wheel_display", true, false)
 	if scr:
 		var vp := SubViewport.new()
-		vp.size = Vector2i(1066, 752)
+		var ft: bool = spec.id == 1 # MC40: painel FT e volante proprios
+		vp.size = preload("res://ft_display.gd").TAM if ft else Vector2i(1066, 752)
 		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.disable_3d = true
 		add_child(vp)
-		display = preload("res://wheel_display.gd").new()
+		display = preload("res://ft_display.gd").new() if ft else preload("res://wheel_display.gd").new()
 		display.size = Vector2(vp.size)
 		display.kmh = spec.kmh
 		vp.add_child(display)

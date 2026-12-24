@@ -26,7 +26,16 @@ Origem: **M** medido em foto com a câmera calculada (4 fotos: duas de 2022, dua
 | Bitolas | 1620 na frente e atrás | E |
 | Rodas | BBS de 18 pol., porca central | P |
 | Chassi, motor, câmbio | Metalmoro MR18, Honda K20 turbo, Sadev ST90 | P |
-| Interior | todo | E |
+| Vinco do bico | f 1177 no centro, 1033 em l ± 625, cerca de 865 em l ± 800; z 384 a 392 | M |
+| Boca | meia largura 625, z 205 a 375 | M |
+| Faróis 2026 | dois por lado, l ± 552, z 334 e 262, diâmetro 72 | M (uma foto) |
+| Farol 2022 | caixa com lente no canto, f 779 a 976, z 150 a 350; lâmpada de 112 | M (uma foto) |
+| Aletas e placa de canto | contorno em f e z nas duas versões; l ± 1000 | M (l estimado) |
+| Volante | formato do Lotse PRS, medido em foto frontal; largura 290 | E na escala |
+| Painel | FuelTech FT700: 219 x 138 x 84, tela de 7 pol., 12 + 8 leds | P |
+| Resto do interior | gaiola, banco, console | E |
+
+Não achei foto do cockpit do MC40, então não sei qual volante e qual painel a equipe usa. Esses dois vieram de pedido, não de medida no carro.
 
 ## Como conferir
 

@@ -30,7 +30,7 @@ def pinta(ano):
     else:
         for s in (1, -1):
             z = lado(s); escreve(im, "5", "georgiaz.ttf", 235, -2990, z(545), (232, 232, 232), esp=s < 0); escreve(im, "MC TUBARÃO", "ariblk.ttf", 62, -1290, z(500), (232, 232, 232), esp=s < 0)
-            g.ellipse([X(700), min(T(s*560), T(s*760)), X(480), max(T(s*560), T(s*760))], (58, 66, 74))
+            g.polygon([(X(f), T(s*l)) for f, l in ((985, 640), (930, 610), (840, 612), (740, 640), (640, 690), (598, 735), (606, 765), (660, 790), (760, 800), (860, 765), (940, 705))], (52, 62, 74))
         escreve(im, "MC TUBARÃO", "ariblk.ttf", 70, 120, T(0), (232, 232, 232), gira=-90)
     d = os.path.join(R, "build/tex"); os.makedirs(d, exist_ok=True); im.save(os.path.join(d, f"mc40_{ano}.png"))
 
@@ -40,7 +40,7 @@ def colmeia(n=256):
     import numpy as np
     x, y = np.meshgrid(np.arange(n)/n*4, np.arange(n)/n*4); a = np.full((n, n), 9.); s = 1.; h = 1.
     P = [(i+(j % 2)*.5, j) for i in range(-1, 6) for j in range(-1, 6)]; d = np.sort(np.stack([np.hypot(x-p, y-q) for p, q in P]), 0); e = d[1]-d[0]
-    v = np.clip((.17-e)/.05, 0, 1); im = (4+58*v).astype("u1"); Image.fromarray(np.dstack([im]*3)).save(os.path.join(R, "build/tex/colmeia.png"))
+    v = np.clip((.17-e)/.05, 0, 1); im = (4+58*v).astype("u1"); Image.fromarray(np.dstack([im]*3)).save(os.path.join(R, "build/tex/colmeia.png")); a = np.clip((.20-e)/.08, 0, 1)*255; Image.fromarray(np.dstack([np.full((n, n), 40.)]*3+[a]).astype("u1"), "RGBA").save(os.path.join(R, "build/tex/tela.png"))
 
 
 if __name__ == "__main__": colmeia(); pinta(2026); pinta(2022)
