@@ -46,13 +46,27 @@ def main():
     ma = lambda x: (lambda i: (i+near(P[int(x)])[2]/ds)*ds % L)(near(P[int(x)])[0]); s0, s1 = ma(e0), ma(e1)
     info = dict(via=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(s0, 1), p_sai=e0, s_volta=round(s1, 1), p_volta=e1, p_bico0=g0, p_bico1=g1, lim0=lim0, lim1=lim1, vlim=20.1, vagas=nb, vaga0=v0, passo=13.5, lat_vaga=-6.9, lat_via=0, lat_muro=-10.6, eco0=round(L-420), eco1=60, eco2=1883, eco3=2008)      # eco: trechos com arquibancada (s), para o som
     open(os.path.join(R, "game/data/stpete.box"), "w", newline="\n").write("".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
+    k_t = d["k"]
     # muro direito da pista aberto onde o box sai e volta
     dt = np.load(os.path.join(D, "pista.npz")); ab = np.zeros(N, bool); i_ = lambda x: near(P[int(x)])[0]
     for a_, b_ in ((max(0, e0-14), g0), (g1, min(M-1, e1+14))):
         j = i_(a_)
         while j != i_(b_): ab[j] = True; j = (j+1) % N
-    o = dict(dt); o["aberto"] = ab; np.savez(os.path.join(D, "pista.npz"), **o)
-    f = os.path.join(R, "game/data/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
+    # reta e T1: por dentro nao ha muro proprio; e aberto (faixa de asfalto e grama) ate a mureta do box. T1 a T2: patio aberto ate a saida do box
+    from curvas_stpete import marcas
+    sT = marcas(D); ss = np.arange(N)*ds; dd = lambda c: (ss-sT[c]+L/2) % L-L/2; zona = (ss > sT["T13"]-85) | (ss < sT["T2"]+10); nariz = np.zeros(N, bool); x = np.arange(.5, 34.1, .25); so_box = np.zeros(N, bool); wr_, gr_ = dt["wr"].copy(), dt["gr"].copy(); P2 = P[int(g0):int(g1)+1]; N2 = NN[int(g0):int(g1)+1]
+    for j in np.flatnonzero(zona & ~ab):
+        X_ = q[j]-n[j]*(hw[j]+x)[:, None]; D2 = X_[:, None]-P2[None]; e = (D2**2).sum(2); k_ = e.argmin(1); r_ = np.sqrt(e.min(1)); la = (D2[np.arange(len(x)), k_]*N2[k_]).sum(1); dentro = (k_ > 0) & (k_ < len(P2)-1); b_ = np.flatnonzero((la < 5.2) & dentro & (r_ < 40))
+        cap = 34. if ss[j] > sT["T14"]+20 or ss[j] < sT["T2"]+20 else hw[j]+.8+13*np.clip((ss[j]-sT["T13"]+85)/30, 0, 1); fc = -k_t[j]
+        if fc > .004: cap = min(cap, .78/fc)                      # por dentro da curva o leque de afastamentos nao pode passar do centro
+        if dd("T1")[j] > 12 and ss[j] < sT["T2"]+10: cap = min(cap, hw[j]+11*np.clip((dd("T1")[j]-12)/14, 0, 1)*np.clip((sT["T2"]+10-ss[j])/25, 0, 1)+1.2)
+        w_ = hw[j]+x[b_[0]] if len(b_) else 99.; wr_[j] = max(hw[j]+1., min(w_, cap)); so_box[j] = w_ <= cap
+        if dd("T1")[j] < 12: gr_[j] = max(2.4, float(dt["KB"][j, 2])+.5) if wr_[j]-hw[j] > 3 else wr_[j]-hw[j]+1
+        else: gr_[j] = wr_[j]-hw[j]+1
+    livre = zona & ~ab & ~so_box; wr_[livre] = np.minimum(wr_, periodic(wr_, 10, ds, 2))[livre]
+    print("por dentro: mureta do box em %d m, muro proprio em %d m; afastamento na reta %.1f a %.1f m" % (so_box.sum()*ds, livre.sum()*ds, wr_[so_box].min(), wr_[so_box].max()))
+    o = dict(dt); o["aberto"] = ab; o["so_box"] = so_box; o["wr"], o["gr"] = wr_, gr_; np.savez(os.path.join(D, "pista.npz"), **o)
+    f = os.path.join(R, "game/data/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); L_[:, 2] = wr_-hw; L_[:, 4] = gr_; L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
 
 
 if __name__ == "__main__": main()

@@ -68,10 +68,10 @@ def box(V, F, c, ax, sx, sy, z0, z1):
     F.extend([(o+3, o+2, o+1, o), (o+4, o+5, o+6, o+7)]+[(o+i, o+(i+1) % 4, o+4+(i+1) % 4, o+4+i) for i in range(4)])
 
 
-def drape(name, q, w, material, dz):
+def drape(name, q, w, material, dz, boca=0.):      # boca: quanto alarga nas pontas (encontro com a pista)
     q = q[np.r_[True, np.hypot(*np.diff(q, axis=0).T) > .05]]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
     if s[-1] < 6: return
-    u = np.linspace(0, s[-1], int(s[-1]/3)+2); c = np.c_[np.interp(u, s, q[:, 0]), np.interp(u, s, q[:, 1])]; t = np.gradient(c, axis=0); t /= np.hypot(*t.T)[:, None]; m = 13; l = np.linspace(-w/2, w/2, m); v = c[:, None]+np.c_[-t[:, 1], t[:, 0]][:, None]*l[None, :, None]
+    u = np.linspace(0, s[-1], int(s[-1]/(1.5 if boca else 3))+2); c = np.c_[np.interp(u, s, q[:, 0]), np.interp(u, s, q[:, 1])]; t = np.gradient(c, axis=0); t /= np.hypot(*t.T)[:, None]; m = 13; l = np.linspace(-w/2, w/2, m); ab = 1+boca*np.exp(-np.minimum(u, s[-1]-u)/7); v = c[:, None]+np.c_[-t[:, 1], t[:, 0]][:, None]*(l[None]*ab[:, None])[..., None]
     p = v.reshape(-1, 2); on = near(p); dz = np.where((abs(on[1]) < HW[on[0]]-.1) & (on[2] < HW[on[0]]-.1), -.12, dz)  # por baixo da pista
     mesh(name, np.c_[p, surf(p)+dz], faces(len(c), m), material, np.stack([np.repeat(u[:, None], m, 1)/12, np.repeat(l[None], len(u), 0)/12], -1).reshape(-1, 2), True)
 
@@ -142,7 +142,7 @@ def main():
     for e, (Vv, w) in enumerate(B.VARIANTES):                        # variantes e escapes asfaltados, em (s, afastamento)
         Vv = np.array(Vv, float); i = Vv[:, 0].astype(int) % N; g = P[i]+NN[i]*Vv[:, 1:]; t_ = np.linspace(0, 1, 60); c = np.r_[0, np.cumsum(np.hypot(*np.diff(g, axis=0).T))]; c /= c[-1]; g = np.c_[np.interp(t_, c, g[:, 0]), np.interp(t_, c, g[:, 1])]
         for _ in range(12): g[1:-1] = (g[:-2]+2*g[1:-1]+g[2:])/4
-        drape(f"var{e}", g, w, M["asphalt2"], .02)
+        drape(f"var{e}", g, w, M["asphalt2"], .045, .7)
     # barreiras medidas: pneus, concreto, cerca viva sobre o talude e grade; so desenha onde a barreira esta ao alcance
     perto = lambda w, f, e: (w < OM-1) & ~((f < w+1.) & (S > (1300 if e else 1400))); pr_, pl_ = perto(WR, FAR[:, 0], 0), perto(WL, FAR[:, 1], 1); tr, tl, cv, cr = span(*B.PNEUS_R), span(*B.PNEUS_L), span(*B.CERCA_VIVA_L), span(*B.CONCRETO_R)
     wall("tyres_r", -WR, -.3, .95, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .95, M["tyres"], (4, 1), tl & pl_); wall("wall_r", -WR, -.3, 1.0, M["white"], (4, 4), cr & pr_); ribbon("wtop_r", [-WR-.3, -WR], 1.0, M["white"], mask=cr & pr_); wall("wback_r", -WR-.3, -1., 1.0, M["white"], (4, 4), cr & pr_)

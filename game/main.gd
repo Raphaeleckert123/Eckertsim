@@ -36,6 +36,7 @@ var film := 0.0        # duracao do video em gravacao (0 = jogo normal)
 var film_ms := 0.0
 var gear_log := {}
 var rivals := []       # corrida: {node, wheels, rest}
+static var gerador: AudioStreamGenerator      # um so para o jogo todo: a thread de audio ainda le o gerador depois que a cena sai (fechava o jogo na troca de pista)
 var synth: AudioStreamGeneratorPlayback
 var race := PackedFloat32Array()
 var race_nums := ["26"]
@@ -323,7 +324,9 @@ func _aceso(vp: SubViewport, brilho: float) -> StandardMaterial3D:
 	return m
 
 func _audio() -> void:                     # gerado explosao por explosao no modulo nativo, para todos os carros e motores
-	var g := AudioStreamGenerator.new()
+	if gerador == null:
+		gerador = AudioStreamGenerator.new()
+	var g := gerador
 	g.mix_rate = 48000.0
 	g.buffer_length = 0.1
 	var a := AudioStreamPlayer.new()
@@ -819,7 +822,11 @@ func _look() -> void:
 		var s: float = at[i]
 		var a: Vector3 = sim.track_point(s, 0.0) + Vector3.UP * alto
 		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), 0.0) + Vector3.UP * maxf(0.8, alto - 9.0)
-		cam.look_at_from_position(a, b)
+		if "--topo" in OS.get_cmdline_user_args():                  # de cima, norte para cima: 150 m de altura de quadro, para comparar com a foto aerea
+			cam.far = 1000.0
+			cam.look_at_from_position(sim.track_point(s, 0.0) + Vector3.UP * 129.9, sim.track_point(s, 0.0), Vector3.FORWARD)
+		else:
+			cam.look_at_from_position(a, b)
 		for k in 6:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

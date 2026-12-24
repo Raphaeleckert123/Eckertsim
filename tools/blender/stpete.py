@@ -30,7 +30,7 @@ def verge(name, lado, a, b, m, dz=0., mask=None, foto_=False, n=4):
 
 
 # boxes: outra superficie (tools/geo/bake_stpete_box.py)
-BX = np.load(os.path.join(R, "data/stpete/box.npz")); AB = d["aberto"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/data/stpete.box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
+BX = np.load(os.path.join(R, "data/stpete/box.npz")); AB = d["aberto"]; SM = AB | d["so_box"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/data/stpete.box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
 def zb(i, l): f = np.clip(np.asarray(l, float)-OB[0], 0, len(OB)-1.001); j = f.astype(int); f = f-j; return ZB[i, j]*(1-f)+ZB[i, j+1]*f
 def tb(l): l = np.broadcast_to(l, MB); return PB+NB*l[:, None]
 def fita_box(nome, lats, dz, m, mask=None, uv=12):
@@ -41,7 +41,7 @@ def muro_box(nome, l, z0, z1, m, uv, mask):
 
 def boxes(M):
     hr, hl, g0, g1, l0, l1 = BX["hr"], BX["hl"], INF["p_bico0"], INF["p_bico1"], INF["lim0"], INF["lim1"]; dentro = (SB > g0) & (SB < g1); area = (SB > l0+16) & (SB < l1-12); fr = np.linspace(-1, 1, 9)
-    fita_box("box_piso_via", [np.where(f < 0, hr, hl)*f+(BX["wr"]*-1*(f <= -1))+(.7*(f >= 1)) for f in fr], .03, M["asphalt"]); fita_box("box_faixa_v", [-4.08, -3.95], .045, M["line"], dentro); fita_box("box_faixa_e", [3.6, 3.73], .045, M["line"], dentro)
+    fita_box("box_piso_via", [np.clip(np.where(f < 0, hr, hl)*f+(BX["wr"]*-1*(f <= -1))+(.7*(f >= 1)), -hr-BX["wr"], np.maximum(-hr-BX["wr"], -BX["ml"]+.05)) for f in fr], .03, M["asphalt"])      # so ate a borda da pista: por cima dela faria emenda; fita_box("box_faixa_v", [-4.08, -3.95], .045, M["line"], dentro); fita_box("box_faixa_e", [3.6, 3.73], .045, M["line"], dentro)
     for i, x in enumerate((l0, l1)): fita_box(f"box_lim{i}", [-3.9, 3.6], .046, M["line"], (SB >= x) & (SB <= x+1))
     muro_box("box_muro_e", hl+.8, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); muro_box("box_muro_e2", hl+1.2, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); fita_box("box_muro_t", [hl+.8, hl+1.2], 1.02, M["muro"], dentro); muro_box("box_muro_d", -hr-BX["wr"], -.3, .95, M["muro"], (7.2, 1.32), dentro)
     V, F, EV, EF, TV, TF = [], [], [], [], [], []
@@ -92,15 +92,15 @@ def main():
     for c, e in LADO_C.items(): dd = (S-CT[c]+L/2) % L-L/2; cur[(dd > -28) & (dd < 30), e] = True
     for e, sg, W_ in ((0, -1, WR), (1, 1, WL)):
         for nm, mk, mt in (("m", ~cur[:, e], "muro"), ("v", cur[:, e], "faixa_muro")):
-            m2 = np.any([np.roll(mk, o) for o in (0, 1)], 0) & (True if e else ~AB); wall(f"{nm}{e}", sg*W_, -.3, 1.02, M[mt], (7.2, 1.32), m2); wall(f"{nm}c{e}", sg*(W_+.6), -.3, 1.02, M[mt], (7.2, 1.32), m2); ribbon(f"{nm}t{e}", sorted([sg*W_, sg*(W_+.6)], key=lambda v: v[0]), 1.02, M["muro"], mask=m2)
-        wall(f"al{e}", sg*(W_+.35), 1.0, 4.2, M["fence"], (1.4, 1.4), None if e else ~AB); V, F = [], []
+            m2 = np.any([np.roll(mk, o) for o in (0, 1)], 0) & (True if e else ~SM); wall(f"{nm}{e}", sg*W_, -.3, 1.02, M[mt], (7.2, 1.32), m2); wall(f"{nm}c{e}", sg*(W_+.6), -.3, 1.02, M[mt], (7.2, 1.32), m2); ribbon(f"{nm}t{e}", sorted([sg*W_, sg*(W_+.6)], key=lambda v: v[0]), 1.02, M["muro"], mask=m2)
+        wall(f"al{e}", sg*(W_+.35), 1.0, 4.2, M["fence"], (1.4, 1.4), None if e else ~SM); V, F = [], []
         for i in range(0, N, 4):
-            if not e and AB[i]: continue
+            if not e and SM[i]: continue
             c = P[i]+NN[i]*sg*(W_[i]+.38); z = float(h_at(np.array([i]), np.array([sg*W_[i]]))[0]); box(V, F, c, T[i], .07, .07, z, z+4.25)
         mesh(f"postes{e}", V, F, M["steel"])
     # chao com a foto aerea: grade de 3 m (12 m longe), abaixada sob a pista; de perto do muro ate 7 m para fora, faixa casada com a pista
-    verge("cal_l", 1, WL+.5, np.minimum(WL+7, np.minimum(27.5, FAR[:, 1])), M["foto"], .0, foto_=True); verge("cal_r", -1, WR+.5, np.minimum(WR+7, np.minimum(27.5, FAR[:, 0])), M["foto"], .0, mask=~AB, foto_=True)
-    x = np.arange(X0+1.5, X0+LADO-1, 3.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 3.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); z = np.where(r < 27.5, h_at(k, np.clip(lat, -27.9, 27.9)), ground(*q.T)); z -= np.where(r < lim+3.5, .45, np.where(r < lim+7, .10, 0)); ib = np.concatenate([((q[a_:a_+4000, None]-PB[None, ::3])**2).sum(2).argmin(1)*3 for a_ in range(0, len(q), 4000)]); lb = ((q-PB[ib])*NB[ib]).sum(1); perto = (np.hypot(*(q-PB[ib]).T) < 24) & (lb > -BX["hr"][ib]-4) & (lb < 8); z = np.where(perto, np.minimum(z, zb(ib, lb)-.4), z); mesh("chao", np.c_[q, z], faces(len(y), len(x))[:, ::-1], M["foto"], uvf(q), True)
+    verge("cal_l", 1, WL+.5, np.minimum(WL+7, np.minimum(35.5, FAR[:, 1])), M["foto"], .0, foto_=True); verge("cal_r", -1, WR+.5, np.maximum(WR+.5, np.minimum(WR+7, np.minimum(35.5, FAR[:, 0]))), M["foto"], .0, mask=~SM, foto_=True)
+    x = np.arange(X0+1.5, X0+LADO-1, 3.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 3.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); z = np.where(r < 35.5, h_at(k, np.clip(lat, -35.9, 35.9)), ground(*q.T)); z -= np.where(r < lim+3.5, .45, np.where(r < lim+7, .10, 0)); ib = np.concatenate([((q[a_:a_+4000, None]-PB[None, ::3])**2).sum(2).argmin(1)*3 for a_ in range(0, len(q), 4000)]); lb = ((q-PB[ib])*NB[ib]).sum(1); perto = (np.hypot(*(q-PB[ib]).T) < 24) & (lb > -BX["hr"][ib]-4) & (lb < 8); z = np.where(perto, np.minimum(z, zb(ib, lb)-.4), z); mesh("chao", np.c_[q, z], faces(len(y), len(x))[:, ::-1], M["foto"], uvf(q), True)
     zc = float(np.median(z)); o = 9000.; a0, a1, b0, b1 = X0-ORG[0]+1.5, X0+LADO-ORG[0]-1.5, Y0-ORG[1]+1.5, Y0+LADO-ORG[1]-1.5; V = [(-o, -o, zc-2), (o, -o, zc-2), (o, o, zc-2), (-o, o, zc-2)]; mesh("mar", V, [(0, 1, 2, 3)], M["agua"]); mesh("cidade", [(-o, -o, zc-.6), (a0+2, -o, zc-.6), (a0+2, o, zc-.6), (-o, o, zc-.6), (a0, -o, zc-.6), (a1+500, -o, zc-.6), (a1+500, b0+2, zc-.6), (a0, b0+2, zc-.6)], [(0, 1, 2, 3), (4, 5, 6, 7)], M["teto"])
     # predios: contorno do OSM, altura por etiqueta ou andares; sem etiqueta, pela area
     TONS = ((1, 1, 1), (.80, .62, .50), (.72, .78, .82), (.95, .86, .70)); PR = [([], [], []) for _ in TONS]; RV, RF = [], []; nb = 0
@@ -123,15 +123,16 @@ def main():
     lc = lambda px, py: np.array([750+px*.3-ORG[0], 1300-py*.3-ORG[1]]); c = [lc(*p) for p in ((1285, 3015), (1335, 3090), (1955, 2770), (1900, 2700))]; z = float(surf(np.array(c)).mean()); V, F = [], []; ax = (c[2]-c[1])/np.hypot(*(c[2]-c[1])); lg = np.hypot(*(c[2]-c[1])); ct = sum(c)/4
     for i in np.arange(-lg/2+2, lg/2, 9.): [box(V, F, ct+ax*i+np.array([-ax[1], ax[0]])*w, ax, .35, .35, z-.5, z+7) for w in (-11.5, 11.5)]
     mesh("box_col", V, F, M["steel"]); V, F = [], []; box(V, F, ct, ax, lg, 25, z+7, z+7.5); mesh("box_teto", V, F, M["azul"]); V, F = [], []; box(V, F, ct, ax, lg, 23, z+3.3, z+3.6); mesh("box_piso", V, F, M["teto"])
-    def arq(nome, s0, s1, sg, gap=3.):
+    def arq(nome, s0, s1, sg, gap=3., base=None):
         idx = np.arange(int(s0/DS), int(s1/DS)) % N; W_ = WL if sg > 0 else WR; V, F, U = [], [], []; nd = 11
         for a_ in range(nd):
-            l0, l1 = W_[idx].max()+gap+a_*.85, W_[idx].max()+gap+(a_+1)*.85; zb = h_at(idx, np.full(len(idx), sg*min(27., l0)))+1.2+a_*.42; o_ = len(V)
+            w0 = (W_[idx].max() if base is None else base)+gap; l0, l1 = w0+a_*.85, w0+(a_+1)*.85; zb = h_at(idx, np.full(len(idx), sg*min(27., l0)))+1.2+a_*.42; o_ = len(V)
             for i, zz in zip(idx, zb): p0, p1 = P[i]+NN[i]*sg*l0, P[i]+NN[i]*sg*l1; V += [(*p0, zz-.42), (*p0, zz), (*p1, zz)]
             m = len(idx); ss_ = np.arange(m)*DS; U += [v for q_ in ss_ for v in ((q_/12, a_*.09), (q_/12, a_*.09+.05), (q_/12, a_*.09+.09))]
             for i in range(m-1): b = o_+i*3; f = [(b, b+3, b+4, b+1), (b+1, b+4, b+5, b+2)]; F += f if sg < 0 else [t_[::-1] for t_ in f]
         mesh(nome, V, F, M["crowd"], U)
-    c_ = CT; arq("arq_reta", L-420, L-300, -1); arq("arq_reta2", L-120, L+60, -1); arq("arq_t4", c_["T4"]-120, c_["T4"]-35, -1); arq("arq_t10", c_["T10"]+45, c_["T10"]+170, -1); arq("arq_t9", c_["T9"]+260, c_["T9"]+330, -1)
+    c_ = CT; arq("arq_reta", L-420, L-300, -1, base=57.); arq("arq_reta2", L-120, L+60, -1, base=57.);      # atras da pista de box
+    arq("arq_t4", c_["T4"]-120, c_["T4"]-35, -1); arq("arq_t10", c_["T10"]+45, c_["T10"]+170, -1); arq("arq_t9", c_["T9"]+260, c_["T9"]+330, -1)
     # arvores onde a foto mostra copa (verde escuro)
     g8 = C3[:4000, :4000].reshape(500, 8, 500, 8, 3).mean((1, 3)); g8 = (g8/.8)**(1/1.45); lum = g8.mean(2); veg = (g8[..., 1] > g8[..., 0]*1.02) & (g8[..., 1] > g8[..., 2]*1.12) & (lum > .12) & (lum < .36); jj, ii = np.nonzero(veg); q = np.c_[X0+(ii+.5)*2.4, Y0+(jj+.5)*2.4]-ORG[:2]; q = q[rng.permutation(len(q))]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); q = q[(r > lim+3.2)]; keep = []
     cell = {}

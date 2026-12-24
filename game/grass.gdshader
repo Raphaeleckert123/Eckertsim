@@ -13,8 +13,11 @@ void fragment() {
 	vec3 e = mix(vec3(0.19, 0.088, 0.046), vec3(0.32, 0.175, 0.10), d);
 	float m = earth * smoothstep(0.50, 0.66, b * 0.75 + d * 0.15 + 0.9 * (1.0 - normalize(wn).y));
 	vec3 c = grass_color(wp); vec2 u = (wp.xz - canto) / lado; vec3 k = mapa && all(greaterThan(u, vec2(0.0))) && all(lessThan(u, vec2(1.0))) ? texture(solo, u).rgb : vec3(0.0);
-	float t = smoothstep(0.22, 0.62, k.g + (b - 0.5) * 0.7 + (d - 0.5) * 0.35), h = smoothstep(0.35, 0.6, k.r + (d - 0.5) * 0.25);
-	e = mix(e, mix(vec3(0.30, 0.225, 0.145), vec3(0.40, 0.31, 0.21), d), clamp(k.b * 1.3, 0.0, 1.0));      // terra batida clara
+	float t = smoothstep(0.22, 0.85, k.g + (b - 0.5) * 0.7 + (d - 0.5) * 0.35), h = smoothstep(0.35, 0.6, k.r + (d - 0.5) * 0.25);
+	if (mapa) {                                               // cor da terra pela razao medida na foto aerea entre ela e a grama ao lado
+		vec3 gm = textureLod(blades, vec2(0.5), 12.0).rgb; gm *= (0.45 + 4.2 * dot(gm, vec3(0.33))) * tint;
+		e = gm * mix(vec3(1.80, 0.80, 1.35), vec3(2.60, 1.60, 3.0), clamp(k.b * 1.3, 0.0, 1.0)) * (0.8 + 0.4 * d) * (0.88 + 0.24 * b);
+	} else { e = mix(e, mix(vec3(0.30, 0.225, 0.145), vec3(0.40, 0.31, 0.21), d), clamp(k.b * 1.3, 0.0, 1.0)); }
 	c = mix(mix(c, e * 1.05, t * 0.94), vec3(0.17, 0.155, 0.14) * (0.8 + 0.4 * d), h); m = max(m, max(t, h));
 	if (mapa) { vec3 f = texture(longe, (wp.xz - canto2) / lado2).rgb; vec2 a = abs(u - 0.5); float fora = smoothstep(0.46, 0.5, max(a.x, a.y)); c = mix(c, mix(vec3(0.15, 0.135, 0.065), vec3(0.20, 0.17, 0.09), b), f.r * 0.75 * fora); c = mix(c, e * 1.1, f.g * 0.7 * fora); c = mix(c, vec3(0.035, 0.05, 0.02), f.b * 0.8 * fora); }
 	ALBEDO = mix(c, mix(e, c, max(t, h)), m); ROUGHNESS = 0.92; SPECULAR = 0.15;
