@@ -13,7 +13,7 @@ struct Official { int via = 0; int kind = 0; double s = 0, lat = 14, v = 0, home
 struct Driver {
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
     int row = 0, col = 0, crash = 0; bool out = false, volta = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0;      // crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
-    int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
+    int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, volta_g = 0, gasto0 = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double fome = .6; bool start = true, attack = false, reta = false, up = false, dn = false;
@@ -39,7 +39,8 @@ public:
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
         n = std::clamp(n, 1, (int)MAX); slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); dest.batidas = 0; tick_ = touches = 0; worst = 0; hits.clear();
         pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
-        for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(q.outer + (misto ? 1.2 : 1.85)); hi_[i] = (float)(q.inner - (misto ? 1.2 : 1.05)); k_[i] = (float)q.curv; }
+        for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(q.outer + (misto ? 1.2 : 2.1)); hi_[i] = (float)(q.inner - (misto ? 1.2 : 1.25)); k_[i] = (float)q.curv; }
+        if (!misto) { const auto h0 = hi_, l0 = lo_; const int f = (int)(25 / ds_); for (int i = 0; i < cells_; i++) for (int j = 1; j <= 2 * f; j++) { if (j <= f) hi_[i] = std::min(hi_[i], h0[(i + j) % cells_]); lo_[i] = std::max(lo_[i], l0[(i + j) % cells_]); } }      // onde a borda de dentro recua, sai dela antes
         double d = 1e4; for (int i = 2 * cells_ - 1; i >= 0; i--) { double m = 0; for (int k = -15; k <= 15; k++) m += k_[(i + k + cells_) % cells_] / 31; d = m > 1 / 450. ? 0 : d + ds_; turn_[i % cells_] = (float)d; }
         own_.clear(); car.assign(n, me); drv.assign(n, Driver()); place.assign(n, 0); last_.assign(n * n, -9.f);
         for (int i = 0; i < n; i++) {
@@ -159,7 +160,7 @@ private:
             if (x > 0 && !over) {                                     // carro a frente: segue ou chega para passar
                 const double gap = x - LEN, rr = path(i, o.s) - o.lat, sep = r * rr < 0 ? 0 : std::min(std::fabs(r), std::fabs(rr)), w = std::clamp((2.25 - sep) / .4, 0., 1.);
                 if (w > 0) {
-                    const double lim = (d.pass == j ? vo + (gap > 2 ? std::sqrt(9 * (gap - 2)) : -2) : d.attack ? vo + (gap > 5 ? .8 + std::sqrt(5 * (gap - 5)) : -1) : vo + std::max(-2.5, .5 * (gap - 3 - d.headway * v))) + (1 - w) * 12;
+                    const double lim = (d.pass == j ? vo + (gap > 2 ? std::sqrt(9 * (gap - 2)) : -2) : d.attack ? vo + (gap > 5 ? .8 + std::sqrt(5 * (gap - 5)) : -1) : vo + std::max(gap < 3 ? -2.5 : gap < 7 ? -2.5 + .45 * (gap - 3) : -.7, .5 * (gap - 3 - d.headway * v))) + (1 - w) * 12;
                     if (dv > 0 && sep < 2.05) d.amax = std::min(d.amax, -dv * dv / (2 * std::max(.4, gap - 1)));      // freada minima para nao encostar
                     if (lim < d.vlim) { d.vlim = lim; d.ff = d.pass == j || d.attack ? 0 : drv[j].acc * w; }
                     if (gap < lg && sep < 2) { lead = j; lg = gap; }

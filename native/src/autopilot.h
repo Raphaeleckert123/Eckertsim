@@ -55,7 +55,7 @@ struct Autopilot {
     double planned(double s) const { const int n = (int)plan.size(); double f = s / step, i = std::floor(f); int j = ((int)i % n + n) % n; return plan[j] * (1 - f + i) + plan[(j + 1) % n] * (f - i); }
     // Volante para a curvatura pedida. kus: saida de frente medida em curva estabilizada (carro quase neutro ate perto do limite).
     // obs: o que falta para a curvatura real bater com a pedida (pneu direito maior e eixo travado puxam para a esquerda; vacuo tira frente).
-    double lag = 0, obs = 0, taulag = .05, tobs = .8;
+    double desvio = 0, lag = 0, obs = 0, taulag = .05, tobs = .8;
     double steer_for(const Car &c, double k, double dt) {
         const double v = std::max(5., c.speed()), w = c.omg.z / v, sl = std::max(c.wh[FL].slip, c.wh[FR].slip); lag += (k - lag) * std::min(1., dt / taulag);
         if (v > 25 && (sl < .95 || (lag - w) * k < 0)) obs = std::clamp(obs + (lag - w) * dt / tobs, -.0015, .0015);
@@ -74,8 +74,9 @@ struct Autopilot {
             u.steer = steer_for(c, kt / std::max(.5, 1 - kt * q.lat) + pv.at(d), dt);
         }
         if (t.has_line()) {                                       // misto: linha e velocidade calculadas
-            double a, b; t.racing(c.s, a, b); double la = 4 + v * .24; t.racing(c.s + la, a, b); V3 g = c.q.m().t(t.at(c.s + la, a) - c.pos);
-            u.steer = 2 * g.y / (g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0011 * v * v) * c.c.steer_ratio; t.racing(c.s + v * .06, a, goal); if (!plan.empty()) goal = planned(c.s + v * .06); goal = std::min(goal * pace, target);
+            double a, b; t.racing(c.s, a, b); const double er = c.lat - a; if (std::fabs(er - desvio) > 1.6) desvio = er; desvio -= std::clamp(desvio, -2.2 * dt, 2.2 * dt);      // fora da linha: volta aos poucos, sem tranco no volante
+            double la = 4 + v * .24; t.racing(c.s + la, a, b); V3 g = c.q.m().t(t.at(c.s + la, a + desvio) - c.pos);
+            u.steer = 2 * g.y / (g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0011 * v * v) * c.c.steer_ratio; t.racing(c.s + v * .06, a, goal); if (!plan.empty()) goal = planned(c.s + v * .06); goal = std::min(goal * pace * (1 - .03 * std::min(6., std::fabs(desvio))), target);
         }
         const double e = goal - v, k = std::max(c.wh[RL].slip, c.wh[RR].slip);
         u.throttle = std::clamp(.5 + e * .5, 0., 1.) * std::clamp(1.9 - k, .12, 1.); u.brake = std::clamp(-e * (t.has_line() ? .22 : .1) - (t.has_line() ? .15 : .3), 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);

@@ -173,7 +173,7 @@ def main():
     for a_ in range(18):                                             # faixa quadriculada da chegada
         for b_ in range(3): (a_+b_) % 2 or patch(b_*.6-.9, -9.2+a_, -8.2+a_, .6)
     for i in range(38): s_ = 2996-7*i; c = 3.2 if i % 2 else -2.9; patch(s_, c-1.5, c+1.5, .18)   # grid medido: 14 m por coluna, 7 m de defasagem
-    for i in range(21): patch(2783.9+12.2*i, 16.6, 20.4, .12)
+    for i in range(21): patch(2785.2+15.6*i, 16.6, 20.4, .12)
     for i in range(9): patch(2729+4*i, 6.5+.3*i, 7+1.2*i, .5)          # zebrado na entrada dos boxes
     for s_, l_ in ((2735, 7), (2768, 13), (122, 12.5)): patch(s_, l_, l_+4.6, .3)
     mesh("paint", V, F, M["line"]); ne = entorno(M, W); nt = trees(M, W); print("casas, copa:", ne); out = os.path.join(R, "game/models/taruma.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)

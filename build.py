@@ -87,6 +87,7 @@ def godot():
 
 if __name__ == "__main__":
     t = time.time()
+    if subprocess.run([sys.executable, str(R/"tools/engolido.py")]).returncode: raise SystemExit("comando engolido por comentario: veja acima")
     for a in sys.argv[1:] or ["all"]:
         if a in ("probe", "all"): exe("ffb_probe")
         if a in ("test", "all"): exe("sim_test")

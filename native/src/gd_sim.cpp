@@ -73,7 +73,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "base_nm", "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -127,6 +127,7 @@ public:
     double inner_wall(double s) const { if (!loaded_) return 20; double r, l, h = s; const V3 p = track_.at(s, 0); track_.walls(s, r, l); return track_.query(p.x, p.y, h).inner + std::min(l, 24.) + .3; }
     double outer_wall(double s) const { if (!loaded_) return -8; double h = s; const V3 p = track_.at(s, 0); return track_.query(p.x, p.y, h).outer - .36 - .71 * track_.soft(s); }
     double track_length() const { return track_.length(); }
+    Vector2 track_line(double s) const { if (!loaded_ || !track_.has_line()) return Vector2(); double a, v; track_.racing(s, a, v); if (!ap_.plan.empty()) v = ap_.planned(s); return Vector2((real_t)a, (real_t)v); }      // linha ideal: afastamento e velocidade
     Vector3 track_point(double s, double lat) const { return loaded_ ? gv(track_.at(s, lat)) : Vector3(); }
     void race_setup(int n, int slot, int seed) { std::lock_guard<std::mutex> l(mx_); if (!loaded_) return; race_.stop(); car_.reset(track_, 0, 0, 0); { const CarSpec meu = car_.c; car_.c = base_; race_.setup(track_, &car_, n, slot, (unsigned)seed); car_.c = meu; for (Car *c : race_.car) c->danos = danos_; } snap_ = car_; }
     void race_stop() { std::lock_guard<std::mutex> l(mx_); race_.stop(); }

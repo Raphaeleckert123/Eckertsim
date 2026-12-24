@@ -159,7 +159,9 @@ func demo(pace := 0.0) -> void:
 	if track == "ims":
 		sim.reset_car(sim.track_length() - 450.0, -4.6, 92.0)
 	else:
-		sim.reset_car(sim.track_length() - 60.0, 0.0, 62.0)
+		var ini: float = sim.track_length() - 60.0
+		var ln: Vector2 = sim.track_line(ini)           # em cima da linha ideal, na velocidade dela
+		sim.reset_car(ini, ln.x, minf(ln.y * 0.88, 62.0))
 	sim.set_race_line(track == "ims")
 	sim.set_autopilot(true, 110.0, 0.0)
 	sim.set_paused(false)

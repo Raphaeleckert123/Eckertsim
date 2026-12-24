@@ -1,7 +1,9 @@
 via 0
 s_in 2760
 s_ent 3650
-s_volta 640
+s_volta 1750
+aquece 1350
+aq_off 9.3
 lim0 3664
 lim1 262
 vlim 26.8
