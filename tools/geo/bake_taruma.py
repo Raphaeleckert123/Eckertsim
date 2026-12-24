@@ -22,6 +22,9 @@ MURO_BOX = [(2766, 8.2), (2860, 8.4), (2905, 8.8), (3014, 9.), (35, 9.), (60, 8.
 ASF_L = [(0, 21), (62, 22), (100, 18.6), (128, 17.8), (155, 15.2), (187, 13.6), (214, 13.), (235, 12), (300, 10.6), (356, 9.4), (358, 0), (2690, 0), (2726, 10), (2755, 15.5), (2775, 18.5), (2800, 20), (3014, 21)]   # saida dos boxes colada na zebra da curva 1
 ASF_R = [(0, 15.6), (121, 15.6), (123, 0), (2850, 0), (2866, 15), (3014, 15.6)]
 VARIANTES = [([(891, -6), (897, -22), (904, -30), (912, -34), (922, -31), (930, -24), (952, -6)], 8), ([(2029, 6), (2043, 18), (2052, 25), (2062, 28), (2073, 25), (2086, 18), (2107, 6)], 11), ([(2402, 6), (2413, 18), (2424, 24), (2441, 26.5), (2456, 24.5), (2470, 19), (2493, 6)], 7)]
+# Inclinacao lateral (inicio, fim, graus, transicao); + = sobe para a esquerda, entao curva a esquerda inclinada para dentro e negativa.
+# 1, 2, Laco, Tala e 9: valores dados pelo usuario, que conhece a pista (projeto taruma_open_sim, 08/2026). 3, 5, 6 e 8: ESTIMADOS pela media do terreno na curva.
+INCL = [(96, 352, -3., 55), (512, 696, -3., 45), (816, 974, .8, 50), (1142, 1330, -3., 50), (1356, 1464, 1.8, 45), (1646, 1750, 1., 45), (1780, 1930, 5., 42), (2034, 2268, -1., 60), (2368, 2570, -6., 58)]
 MDT_D = (6., -7.)            # deslocamento do terreno em relacao a foto: curvas de nivel (2,-7), barrancos na foto (4,-5) e declive no leito (10,-8) concordam em +-4 m
 XY = lambda la, lo: ((lo-LON0)*KX, (la-LAT0)*KY)
 
@@ -126,8 +129,8 @@ def main():
     ap = lambda T_: np.interp(ss, *zip(*sorted(T_)), period=L); st5 = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pulse = lambda a, b, r: st5((ss-a)/r+.5)*st5((b-ss)/r+.5)
     hw = (m["l"]+m["e"])/2; hw = np.where((ss > 2715) | (ss < 60), 6.1, np.clip(hw, 5.4, 7.8)); hw = np.where((ss > 120) & (ss < 200), np.minimum(hw, 7.4), hw); hw = periodic(np.r_[[np.median(np.take(hw, range(i-7, i+8), mode="wrap")) for i in range(N)]], 24, ds, 2)
     lc = np.arange(-5, 5.1, 1.); Zc = ground(*(q[:, None]+n[:, None]*lc[None, :, None]).transpose(2, 0, 1)); li = np.arange(3, 12.1, 1.); Zi = ground(*(q[:, None]+n[:, None]*li[None, :, None]).transpose(2, 0, 1)); wi = np.clip(pulse(385, 565, 40)+pulse(1295, 1490, 40), 0, 1)     # barranco externo colado na pista: usa o lado de dentro, plano
-    z = periodic(np.median(Zc, 1)*(1-wi)+np.median(Zi, 1)*wi, 90, ds, 4); b = gaussian_filter1d(np.median(np.gradient(Zc, axis=1), 1)*(1-wi)+np.median(np.gradient(Zi, axis=1), 1)*wi, 12, mode="wrap"); fav = -b*np.sign(k)
-    b = np.where(abs(k) < .0035, np.clip(b, -.025, .025), -np.sign(k)*np.clip(fav, -.03, .085)); b = periodic(b, 45, ds, 4)         # o terreno cartografico mistura barranco na borda: limita o que nao e pista
+    z = periodic(np.median(Zc, 1)*(1-wi)+np.median(Zi, 1)*wi, 210, ds, 3)          # rampa longa de pista: o mapa tem degraus que o asfalto nao tem
+    b = sum(np.tan(np.radians(g_))*pulse(a_, b_, tr) for a_, b_, g_, tr in INCL); b = periodic(b, 40, ds, 2)      # o terreno de 2,5 m mistura barranco e ondula dentro da curva; nao serve para a inclinacao
     off = np.arange(-44., 44.01, 1.); X = q[:, None]+n[:, None]*off[None, :, None]; G = ground(X[..., 0], X[..., 1]); road = z[:, None]+b[:, None]*off
     asl, asr = np.maximum(ap(ASF_L), hw), np.maximum(ap(ASF_R), hw); lar = np.where(off[None] < 0, asr[:, None], asl[:, None]); u = st5((abs(off)[None]-lar-1.)/8); Z = road*(1-u)+G*u
     KB = np.zeros((N, 4))
