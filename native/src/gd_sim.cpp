@@ -182,7 +182,7 @@ public:
         return r; }
     // Som dos motores ouvido do ponto de captura mic (0 capacete, 1 santantonio, 2 atras do carro, 3 beira da pista)
     PackedVector2Array render_audio(int mic, Vector3 pos, Vector3 right, Vector3 vel, int n) {
-        std::vector<SoundCar> cs; auto add = [&](const Car &c, double thr) { double sl = 0; for (auto &w : c.wh) sl = std::max(sl, (double)w.slip); SoundCar s; s.pos = c.pos; s.vel = c.vel; s.fwd = c.q.m() * V3{1, 0, 0}; s.rpm = c.rpm; s.thr = thr; s.gap = c.wall_gap; s.def = c.air.def; s.turb = c.air.turb; s.slip = sl; s.gear = c.gear; cs.push_back(s); };
+        std::vector<SoundCar> cs; auto add = [&](const Car &c, double thr) { double sl = 0; for (auto &w : c.wh) sl = std::max(sl, (double)w.slip); SoundCar s; s.pos = c.pos; s.vel = c.vel; s.fwd = c.q.m() * V3{1, 0, 0}; s.rpm = c.rpm; s.thr = thr; s.gap = c.wall_gap; s.def = c.air.def; s.turb = c.air.turb; s.slip = sl; s.gear = c.gear; s.cyl = c.c.cyl; s.rmax = c.c.rpm_max * .97; cs.push_back(s); };
         { std::lock_guard<std::mutex> l(mx_); if (race_.on()) for (size_t i = 0; i < race_.car.size(); i++) add(*race_.car[i], race_.drv[i].u.throttle); else add(snap_, used_.throttle); }
         auto tv = [](Vector3 v) { return V3{v.x, -v.z, v.y}; }; PackedVector2Array out; if (n <= 0) return out; std::vector<float> b(n * 2); sound_.render(cs, std::clamp(mic, 0, 3), tv(pos), tv(right), tv(vel), n, b.data());
         out.resize(n); for (int i = 0; i < n; i++) out.set(i, Vector2(b[2 * i], b[2 * i + 1])); return out;

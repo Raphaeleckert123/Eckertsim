@@ -32,6 +32,7 @@ struct CarSpec {
     double uso = .775, freia = .72, traciona = .6;               // (E) fracao da aderencia que o piloto automatico usa na curva, na freada e na saida
     double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
     double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
+    int cyl = 6;
     double t_bom = 100, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
@@ -55,7 +56,7 @@ inline CarSpec mc40_spec() {
     CarSpec c; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
     c.mu = 1.64; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.0; c.cla = 2.30; c.aero_front = .42;
-    c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 85; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 85; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
     const double kmh[6] = {88, 117, 146, 174, 203, 236};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;
@@ -75,7 +76,7 @@ public:
     V3 pos, vel, omg, dir{1, 0, 0}; Quat q; Wheel wh[4];
     double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
     double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
-    int gear = 1;
+    int gear = 1; bool toque_ = false;      // toque de acelerador na reducao
     // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
     double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;
     // Asa traseira em pecas (E): lateral esquerda, direita e planos. ela: quanto esta dobrada agora (m); pla: torta de vez (m); queb: arrancada

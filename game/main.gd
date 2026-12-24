@@ -3,10 +3,10 @@ extends Node3D
 
 # cg: altura do CG; front: distancia do CG ao eixo dianteiro; eye/top: olhos e camera alta (lado, altura do solo, atras do eixo dianteiro)
 const CARS := {
-	"ir18": {"name": "Dallara IR-18 Speedway", "model": "ir18_speedway", "id": 0, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "sound": "engine", "banks": [2600.0, 4000.0, 6000.0, 9000.0], "pace": 0.95, "kmh": false},
-	"ir18_short": {"name": "Dallara IR-18 Short Oval", "model": "ir18_short", "id": 2, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "sound": "engine", "banks": [2600.0, 4000.0, 6000.0, 9000.0], "pace": 0.95, "kmh": false},
-	"ir18_road": {"name": "Dallara IR-18 Road", "model": "ir18_road", "id": 3, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "sound": "engine", "banks": [2600.0, 4000.0, 6000.0, 9000.0], "pace": 0.95, "kmh": false},
-	"mc40": {"name": "MC Tubarão MC40", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "sound": "k20", "banks": [1900.0, 3000.0, 4500.0, 6500.0], "pace": 0.953, "kmh": true},
+	"ir18": {"name": "Dallara IR-18 Speedway", "model": "ir18_speedway", "id": 0, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
+	"ir18_short": {"name": "Dallara IR-18 Short Oval", "model": "ir18_short", "id": 2, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
+	"ir18_road": {"name": "Dallara IR-18 Road", "model": "ir18_road", "id": 3, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
+	"mc40": {"name": "MC Tubarão MC40", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
 }
 static var car_id := ""          # chave de CARS; sobrevive a troca de cena
 var spec: Dictionary
@@ -23,7 +23,6 @@ var display: Control
 var hidden_in_cockpit: Array[Node3D] = []
 var cam := Camera3D.new()
 var cam_mode := Cam.COCKPIT
-var snd := {}
 var tele := {}
 var hud: Control
 var menu: Control
@@ -323,31 +322,15 @@ func _aceso(vp: SubViewport, brilho: float) -> StandardMaterial3D:
 	m.albedo_color = Color(brilho, brilho, brilho)
 	return m
 
-func _audio() -> void:
-	if spec.sound == "engine":             # V6: gerado explosao por explosao no modulo nativo, para todos os carros
-		var g := AudioStreamGenerator.new()
-		g.mix_rate = 48000.0
-		g.buffer_length = 0.1
-		var a := AudioStreamPlayer.new()
-		a.stream = g
-		add_child(a)
-		a.play()
-		synth = a.get_stream_playback()
-		return
-	var names := ["wind", "scrub"]
-	for b in 4:
-		for k in ["on", "off"]:
-			names.append("%s_%s%s" % [spec.sound, k, "" if b == 3 else "_%d" % int(spec.banks[b])])
-	for n in names:
-		var st: AudioStreamWAV = load("res://audio/%s.wav" % n)
-		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		st.loop_end = int(st.get_length() * st.mix_rate)
-		var p := AudioStreamPlayer.new()
-		p.stream = st
-		p.volume_db = -80.0
-		add_child(p)
-		p.play()
-		snd[n] = p
+func _audio() -> void:                     # gerado explosao por explosao no modulo nativo, para todos os carros e motores
+	var g := AudioStreamGenerator.new()
+	g.mix_rate = 48000.0
+	g.buffer_length = 0.1
+	var a := AudioStreamPlayer.new()
+	a.stream = g
+	add_child(a)
+	a.play()
+	synth = a.get_stream_playback()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
@@ -627,36 +610,14 @@ func _camera(dt: float) -> void:
 			cam.fov = clampf(rad_to_deg(2.0 * atan(7.0 / p.distance_to(x.origin))), 5.0, 55.0)
 
 func _sound() -> void:
-	if synth:
-		var n := synth.get_frames_available()
-		if n > 0:
-			var mic := cam_mode as int         # COCKPIT, TCAM, CHASE, TV: mesma ordem dos pontos de captura
-			var buf: PackedVector2Array = sim.render_audio(mic, cam.global_position, cam.global_transform.basis.x, Vector3.ZERO if cam_mode == Cam.TV else tele.vel, n)
-			if menu.visible:
-				buf.fill(Vector2.ZERO)
-			synth.push_buffer(buf)
+	var n := synth.get_frames_available()
+	if n <= 0:
 		return
-	var on: bool = menu.visible
-	var thr: float = tele.throttle
-	# Mistura os dois bancos vizinhos do giro atual; cada um quase nao muda de tom, entao o timbre continua certo.
-	var rpm: float = maxf(tele.rpm, 900.0)
-	for b in 4:
-		var c: float = spec.banks[b]
-		var w := 1.0
-		if b < 3 and rpm > c:
-			w = cos(clampf(log(rpm / c) / log(spec.banks[b + 1] / c), 0.0, 1.0) * PI / 2)
-		elif b > 0 and rpm < c:
-			w = cos(clampf(log(c / rpm) / log(c / spec.banks[b - 1]), 0.0, 1.0) * PI / 2)
-		for k in ["on", "off"]:
-			var p: AudioStreamPlayer = snd["%s_%s%s" % [spec.sound, k, "" if b == 3 else "_%d" % int(c)]]
-			p.pitch_scale = clampf(rpm / c, 0.35, 2.0)
-			p.volume_db = -80.0 if on else linear_to_db(0.0001 + w * ((0.05 + 0.40 * thr) if k == "on" else (0.05 + 0.22 * (1.0 - thr))))
-	var v: float = tele.speed / 100.0
-	snd.wind.pitch_scale = 0.6 + 0.6 * v
-	snd.wind.volume_db = -80.0 if on else linear_to_db(0.001 + 0.35 * v * v)
-	var wh: PackedFloat32Array = tele.wheels
-	var slip: float = maxf(maxf(wh[3], wh[8]), maxf(wh[13], wh[18]))
-	snd.scrub.volume_db = -80.0 if on else linear_to_db(0.001 + 0.4 * clampf(slip - 0.85, 0.0, 1.0) * minf(v * 3.0, 1.0))
+	var mic := cam_mode as int         # COCKPIT, TCAM, CHASE, TV: mesma ordem dos pontos de captura
+	var buf: PackedVector2Array = sim.render_audio(mic, cam.global_position, cam.global_transform.basis.x, Vector3.ZERO if cam_mode == Cam.TV else tele.vel, n)
+	if menu.visible:
+		buf.fill(Vector2.ZERO)
+	synth.push_buffer(buf)
 
 # Balanco da camera no ar sujo (amplitude estimada, ate 0,25 grau).
 func _shake(dt: float) -> void:

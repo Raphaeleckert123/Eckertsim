@@ -81,8 +81,8 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
 
     // Marchas
     if (shift_t_ > 0) shift_t_ -= dt;
-    if (in.up && !up_ && gear < 6 && shift_t_ <= 0) { gear++; shift_t_ = .045; }
-    if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; }
+    if (in.up && !up_ && gear < 6 && shift_t_ <= 0) { gear++; shift_t_ = .045; toque_ = false; }
+    if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
     up_ = in.up; dn_ = in.down;
 
     // Motor <-> embreagem <-> eixo traseiro travado
@@ -90,7 +90,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     double thr = std::clamp(in.throttle, 0., 1.);
     const bool cutting = shift_t_ > 0;
     if (tanque <= 0) thr = 0;
-    double te = engine(rpm, cutting ? 0 : thr); if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
+    double te = engine(rpm, cutting ? (toque_ && we < wax * ratio && rpm < c.rpm_max * .97 ? 1 : 0) : thr); if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
     else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
     double cap = 900 * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1);
