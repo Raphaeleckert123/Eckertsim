@@ -1,0 +1,8 @@
+MC Tubarao MC40 (2026 e 2022) para Assetto Corsa - versao 0.1, do Eckertsim
+
+Instalar: arraste o zip para o Content Manager, ou copie a pasta "content" para dentro da pasta do Assetto Corsa.
+
+- Peso, distribuicao, marchas, freio e molas sao os do Eckertsim. Potencia, aerodinamica, pneus e geometria da suspensao sao estimados.
+- Sem som proprio: o Assetto exige um banco FMOD, que ainda nao foi feito.
+- O piloto faz parte do modelo; o piloto do jogo fica escondido.
+- Ainda nao foi aberto no jogo. Se algo falhar, mande o arquivo Documentos/Assetto Corsa/logs/log.txt.
