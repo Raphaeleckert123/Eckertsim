@@ -15,7 +15,7 @@ struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera 
 struct Driver { double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
        
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
-    int row = 0, col = 0, crash = 0; bool out = false, volta = false, visto = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0;      // crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
+    int row = 0, col = 0, crash = 0; bool out = false, volta = false, visto = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0, cede = 0;      // cede: quanto o piloto tirou do ritmo porque a frente escorregou; crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
     int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, volta_g = 0, gasto0 = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
     double livre = 3, quer = 0, decide = 0, solta = 240, atras = 0, vagueia = 0, balanca = 0, fase = 0, pe = 1;      // largada: onde desfaz a coluna (m); atraso no grid (m); amplitude da oscilacao (m); ritmo dela; tempo ate o pe no fundo (s)
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)

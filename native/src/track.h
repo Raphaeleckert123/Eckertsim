@@ -20,6 +20,7 @@ public:
     Box box; std::shared_ptr<Track> via; double agua = 0;     // agua: 0 seca, 1 encharcada
     bool load(const std::string &path, std::string &err);
     double length() const { return n_ * ds_; }
+    double rug = 0; double rugosidade(double s, double lat) const;      // textura do asfalto (m), ondas de 0,3 a 10 m; rug = desvio padrao, em mm no arquivo .box
     // 'hint' guarda o ultimo s de cada consulta; negativo = busca global.
     TrackPoint query(double x, double y, double &hint) const;
     V3 at(double s, double lat) const;

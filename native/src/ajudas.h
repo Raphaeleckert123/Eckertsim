@@ -14,7 +14,7 @@ struct Ajudas {
         const double alvo = std::clamp(af * k + xs * (c.c.peak_a * (.92 - .40 * est) * k + trava * (1 - k)), -trava, trava) * c.c.steer_ratio, r = 13 * dt;
         vol += std::clamp((alvo - vol) * std::min(1., dt / .015), -r, r); return vol;
     }
-    static void segura(double &l, double escorrega, double lim, double dt) { l = std::clamp(l + (escorrega > lim ? -14 * std::min(2., (escorrega - lim) / .25 + .3) : 5) * dt, .08, 1.); }
+    static void segura(double &l, double escorrega, double lim, double dt, double solta = 14, double volta = 5) { l = std::clamp(l + (escorrega > lim ? -solta * std::min(2., (escorrega - lim) / .25 + .3) : volta) * dt, .08, 1.); }
     void aplica(const Track &t, Car &c, const Autopilot &ap, Controls &u, double dt) {
         const V3 v = c.q.m().t(c.vel); const double vx = v.x;
         if (re_auto) {                                             // parado, solta e pisa de novo no freio: re. Em re o freio acelera e o acelerador freia
@@ -30,7 +30,8 @@ struct Ajudas {
         const double abs = propria ? cabs : this->abs, tc = propria ? ctc : this->tc; double tr = 0, pa = 0;
         for (int i = 0; i < 4; i++) { const Wheel &w = c.wh[i]; const double s = w.kappa / c.c.peak_k; if (s < -.25) tr = std::max(tr, std::max(-s, w.slip)); if (i >= 2 && s > .25) pa = std::max(pa, std::max(s, w.slip)); }
         if (std::fabs(vx) < 3) tr = 0;
-        segura(lb, u.brake > .02 ? tr : 0, 1.35 - .35 * abs, dt); segura(lt, u.throttle > .02 && c.gear > 0 ? pa : 0, 1.40 - .45 * tc, dt);
+        segura(lb, u.brake > .02 ? tr : 0, 1.35 - .35 * abs, dt, 7, 20);      // solta pouco e devolve rapido: no asfalto ondulado, soltar muito alongava a freada em 6 m
+        segura(lt, u.throttle > .02 && c.gear > 0 ? pa : 0, 1.40 - .45 * tc, dt);
         luz_abs += ((abs > 0 && lb < .93 && u.brake > .05) - luz_abs) * dt / .06; luz_tc += ((tc > 0 && lt < .93 && u.throttle > .05) - luz_tc) * dt / .06;
         if (abs > 0) u.brake *= lb; if (tc > 0) u.throttle *= lt;
         if (est > 0 && vx > 8) {                                    // estabilidade: so segura o giro que passa do pedido no volante

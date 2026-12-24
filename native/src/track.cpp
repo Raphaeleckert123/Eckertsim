@@ -27,10 +27,28 @@ bool Track::load(const std::string &p, std::string &err) {
         if (x[5] > 0) { const char *p0 = &b[o + (c_.size() + z_.size() + line_.size()) * 4]; mask_.assign(p0, p0 + (size_t)n_ * m_); }
         groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0; }
     if (p.size() > 4 && p.find("_box.") == std::string::npos) {
-        const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x;
+        const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x; rug = box["rug"] * .001;
         if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
     }
     return true;
+}
+// Perfil do asfalto como na norma ISO 8608 (energia cai com o quadrado da frequencia). Sorteio fixo: igual em todo PC, para o online bater.
+static const std::vector<float> &perfil_() {
+    static const std::vector<float> t = [] {
+        const int N = 8192, W = 16; std::vector<float> r((size_t)N * W); uint32_t x = 2463534242u; auto rnd = [&] { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x / 4294967296. - .5; };
+        for (int j = 0; j < W; j++) {
+            std::vector<double> w(N), y(N); for (double &q : w) q = rnd(); double a = 0, b = 0, m = 0, e = 0;
+            for (int v = 0; v < 2; v++) for (int i = 0; i < N; i++) { a += w[i] - a * .063; b += (a - b) * .02; y[i] = a - b; }      // integra o ruido e corta acima de 10 m; duas voltas para emendar
+            for (int i = 0; i < N; i++) { const double q = (y[(i + N - 1) % N] + y[i] + y[(i + 1) % N]) / 3; r[(size_t)j * N + i] = (float)q; m += q / N; } for (int i = 0; i < N; i++) { const double q = r[(size_t)j * N + i] - m; e += q * q / N; }
+            for (int i = 0; i < N; i++) r[(size_t)j * N + i] = (float)((r[(size_t)j * N + i] - m) / std::sqrt(e));
+        }
+        return r;
+    }();
+    return t;
+}
+double Track::rugosidade(double s, double lat) const {
+    if (rug <= 0) return 0; const std::vector<float> &t = perfil_(); const double L = length(), voltas = std::max(1., std::round(L / 819.2)), u = s / L * voltas * 8192, v = lat + 64, fu = std::floor(u), fv = std::floor(v), a = u - fu, b = v - fv;
+    const int i = (int)((long)fu & 8191), k = (i + 1) & 8191, j = ((int)fv & 15) * 8192, l = (((int)fv + 1) & 15) * 8192; return rug * ((t[j + i] * (1 - a) + t[j + k] * a) * (1 - b) + (t[l + i] * (1 - a) + t[l + k] * a) * b);
 }
 double Track::col(double s, int k) const {
     double f = s / ds_, i0 = std::floor(f), t = f - i0; size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;

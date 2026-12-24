@@ -50,16 +50,30 @@ func roda() -> void:
 	await create_timer(1.5).timeout
 	var m = current_scene
 	diz(m.menu.cfg.eletronica.abs == 0.4 and m.menu.cfg.ajuda_vol.est == 0.35 and m.menu.cfg.grafico == 1.0, "a pista usa o que foi escolhido no menu inicial")
-	m.bordo_muda(1)
+	m.bordo.sel = m.bordo.itens().find("abs")
+	m.bordo.faz("mais")
 	diz(is_equal_approx(m.menu.cfg.eletronica.abs, 0.5), "ABS sobe um ponto andando")
-	m.bordo_troca()
+	m.bordo.faz("baixo")
 	for k in 12:
-		m.bordo_muda(-1)
+		m.bordo.faz("menos")
 	diz(m.menu.cfg.eletronica.tc == 0.0, "TC vai ate desligado")
 	await process_frame
 	await process_frame
 	diz(m.tele.get("n_abs", -1) == 5 and m.tele.get("n_tc", -1) == 0, "painel do carro mostra ABS e TC")
-	m.bordo_muda(1)
+	await process_frame
+	diz(m.hud.painel.size() == m.bordo.itens().size(), "painel a bordo aberto com %d ajustes" % m.hud.painel.size())
+	var e := InputEventKey.new()
+	e.keycode = KEY_PAGEDOWN
+	e.pressed = true
+	var s0: int = m.bordo.sel
+	m.bordo._input(e)
+	diz(m.bordo.sel == s0 + 1, "tecla configurada anda no painel")
+	m.menu.visible = true
+	m.menu.espera = ["tecla", "abre"]
+	e.keycode = KEY_J
+	m.menu._input(e)
+	m.menu.visible = false
+	diz(int(m.menu.cfg.bordo_tecla.abre) == KEY_J, "botao do painel reconfigurado")
 	await foto("bordo")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Menu.arquivo))
 	print("CONFIG OK" if ok else "CONFIG FALHOU")

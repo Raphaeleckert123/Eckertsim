@@ -21,9 +21,9 @@ private:
     void pensa_misto(int i) {
         if (drv[i].out) return; const double T = .01; Car &c = *car[i]; Driver &d = drv[i]; const double v = c.speed(), la = 4 + v * .24, base = at(base_, c.s + la), lo = at(lo_, c.s + la), hi = at(hi_, c.s + la); double vl = 200, mn = lo, mx = hi, gap = 1e9; int blo = -1;
         for (int j : near_[i]) {
-            if (drv[j].out) continue; const Car &o = *car[j]; const double x = dist(c.s, o.s), dl = o.lat - c.lat, g = x - LEN;
-            if (std::fabs(x) < LEN + 1.2) { if (dl > 0) mx = std::min(mx, o.lat - 2.35); else mn = std::max(mn, o.lat + 2.35); if (x < LEN * .6 || std::fabs(dl) > 1.7) continue; }
-            if (x <= 0 || x > 110) continue; const double meu = std::clamp(at(base_, o.s) + d.off, at(lo_, o.s), at(hi_, o.s)), w = std::min(1., x / 45); if (std::fabs(o.lat - (c.lat * (1 - w) + meu * w)) > 2.2) continue;
+            if (drv[j].out) continue; const Car &o = *car[j]; const double x = dist(c.s, o.s), dl = o.lat - c.lat, g = x - LEN, dd = (o.lat - at(base_, o.s)) - (c.lat - at(base_, c.s)); const bool fila = x > LEN * .6 && x < 40 && std::fabs(dd) < 1.9;      // dd: afastamento contado a partir da linha. No meio de um S o carro da frente parece ao lado, mas vai na mesma linha
+            if (std::fabs(x) < LEN + 1.2) { if (dl > 0) mx = std::min(mx, o.lat - 2.35); else mn = std::max(mn, o.lat + 2.35); if (x < LEN * .6 || (std::fabs(dl) > 1.7 && !fila)) continue; }
+            if (x <= 0 || x > 110) continue; const double meu = std::clamp(at(base_, o.s) + d.off, at(lo_, o.s), at(hi_, o.s)), w = std::min(1., x / 45); if (!fila && std::fabs(o.lat - (c.lat * (1 - w) + meu * w)) > 2.2) continue;
             const double r = g - 2.2 - (clock < green + 25 ? .16 : .11) * v, u = o.speed(), lim = r > 0 ? std::sqrt(u * u + 2 * 7. * r) : std::max(u < 3 && std::fabs(dl) > .6 ? 3. : 0., u + 1.2 * r); if (lim < vl) vl = lim; if (g < gap) { gap = g; blo = j; }
         }
         // Parados, destrocos e resgate: contorna pelo lado com mais espaco
@@ -56,12 +56,15 @@ private:
         }
         if (contorna && !tampado && d.crash != 2 && d.crash != 1) vl = std::max(vl, 5.);
         const double fora = std::fabs(d.off), dano = c.avaria() > .45 ? .75 : 1; d.vlim = std::min(vl, phase == FORM ? VLARGA : 200.); d.v0 = v; const double solta = smooth((clock - green - 55) / 20) * (phase == GREEN ? 1 : 0);      // na primeira volta o pelotao vai espremido: margem inteira. Depois, quem persegue aperta e o pelotao anda junto do lider
-        d.limit = ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? .95 : 1) * (1 - .35 * c.air.def) * dano * std::sqrt((agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
+        d.limit = (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? .95 : 1) * (1 - .35 * c.air.def) * dano * std::sqrt((agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
     }
     void guia_misto(const Track &t, int i) {
         if (drv[i].out) return; Car &c = *car[i]; Driver &d = drv[i]; Controls &u = d.u; const double v = std::max(5., c.speed()), la = 4 + v * .24, s = c.s + la, a_ = d.aq * std::min(2.2, .5 * (at(hi_, s) - at(lo_, s))), y = std::clamp(d.aq > 0 ? std::clamp(at(base_, s) + d.off, at(lo_, s) + a_, at(hi_, s) - a_) : at(base_, s) + d.off + serpente(i, la), at(lo_, s) - d.grama_d, at(hi_, s) + d.grama_e); const V3 g = c.q.m().t(t.at(Autopilot::wrap(s, L_), y) - c.pos);
         u = Controls(); u.steer = 2 * g.y / (g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0011 * v * v) * c.c.steer_ratio; const V3 vb = c.q.m().t(c.vel); const double be = vb.y / std::max(10., vb.x), ex = be - std::clamp(be, -.05, .05); u.steer += ex * c.c.steer_ratio;
         const double e = std::min(ref_ap_.planned(c.s + v * .06) * d.limit, d.vlim) - c.speed(), k = std::max(c.wh[RL].slip, c.wh[RR].slip); u.throttle = std::clamp(.5 + e * .5, 0., 1.) * std::clamp(1.9 - k, c.speed() < 9 ? .4 : .12, 1.); u.brake = std::clamp(-e * .22 - .15, 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);
+        // Frente escorregando alem do pico (pneu gasto): entra um pouco mais devagar dali em diante. Sem isso o MC40 abria mais a cada volta, ate o muro.
+        // Tirar o pe no meio da curva foi testado e piora: quem vem atras bate
+        if (phase == GREEN && c.speed() > 6) d.cede = std::clamp(d.cede + (std::max(c.wh[FL].slip, c.wh[FR].slip) > 1.3 && std::fabs(d.off) < 1 ? .03 : -.002) * .001, 0., .08);
         if (d.crash == 4 && dist(d.bate, c.s) > 0 && dist(d.bate, c.s) < 60) { u.throttle = 1; u.brake = 0; u.steer += 2.4; } if (d.crash == 1 || (d.crash == 4 && c.hit > .3)) { d.crash = 1; u.throttle = 0; u.brake = .5; }
         d.up = !d.up && c.rpm > c.c.rpm_max * .98 && c.gear < 6 && k < 1.3; u.up = d.up; d.dn = !d.dn && want_down(c.c, c.rpm, c.gear); u.down = d.dn;
     }

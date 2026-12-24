@@ -211,7 +211,7 @@ def main():
         em = lambda z: np.any([(ss >= x0) & (ss <= x1) for x0, x1 in z], 0); PN = em(PNEUS_R)*1.+em(PNEUS_L)*2.
         f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, mid, PN].astype("<f4").tobytes()); f.write(mask.astype("u1").tobytes())
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, CO=CO, asl=asl, asr=asr, mask=mask == 1, bri=mask == 2, var=mv, b=b, ds=ds, org=org); json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
-    json.dump(org.tolist(), open(os.path.join(R, "game/data/taruma_org.json"), "w")); open(os.path.join(R, "game/data/taruma.box"), "w").write("via 0\ns_in 2570\ns_ent 2790\ns_volta 365\nlim0 2768\nlim1 122\nvlim 16.7\nvagas 20\nvaga0 2793\npasso 15.6\nlat_vaga 18.4\nlat_via 14.6\nsai_off 3.6\n")
+    json.dump(org.tolist(), open(os.path.join(R, "game/data/taruma_org.json"), "w")); open(os.path.join(R, "game/data/taruma.box"), "w").write("rug 2.0\nvia 0\ns_in 2570\ns_ent 2790\ns_volta 365\nlim0 2768\nlim1 122\nvlim 16.7\nvagas 20\nvaga0 2793\npasso 15.6\nlat_vaga 18.4\nlat_via 14.6\nsai_off 3.6\n")
     print(f"L {L:.0f} m (oficial 3016), desnivel {np.ptp(z):.1f} m, rampa {slope.min()*100:.1f}..{slope.max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, largura {2*hw.min():.1f}..{2*hw.max():.1f}, raio min {1/abs(k).max():.0f} m, muros {wr.min():.1f}/{wl.min():.1f}"); tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
 
 

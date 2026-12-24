@@ -27,7 +27,7 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 - [ ] Navegar pelo volante; opcoes de video, som e camera
 
 ## 3. Controles e FFB
-- [~] FFB DirectInput a 1 kHz no codigo; falta testar com a base ligada
+- [~] FFB DirectInput: fisica a 2000 Hz, forca enviada a 1000 Hz, rugosidade do asfalto (ISO 8608) e ajuste "Detalhe da pista"; falta sentir na base
 - [~] Volante, pedais e botoes em aparelhos USB diferentes
 - [ ] Tela para mapear todas as funcoes, perfis por aparelho, zona morta e curva de pedal
 - [ ] FFB separado: alinhamento, zebra, turbulencia, batida; medidor de saturacao
@@ -135,4 +135,7 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Controle de PS5, PS4 e Xbox: direcao propria, vibracao e menus navegaveis (falta confirmar com um controle de verdade)
 - [x] Ajudas: ABS, tracao, estabilidade, freada assistida e linha ideal, em tres niveis (`native/src/ajudas.h`)
 - [x] Neutro e re em todos os carros, no controle, teclado e volante
-- [ ] St. Pete: engavetamento logo apos a largada, perto de s 350 (cerca de metade das largadas com 20 carros, IR-18 e MC40)
+- [x] St. Pete: engavetamento apos a largada (s 350) e MC40 batendo na volta 3 (s 1045 a 1250). Resta cerca de 1 largada em 8 com batida
+- [x] Tela no estilo de transmissao, desenho proprio: torre com intervalos, faixa de bandeira, legendas
+- [x] Painel de ajustes a bordo navegavel, com botoes configuraveis
+- [ ] IR-18 em Taruma: cerca de metade das largadas com batida (s 769 e s 1348)

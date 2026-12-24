@@ -40,6 +40,9 @@ Balançar o carro na reta (serpente) para fugir do vácuo só existe no oval. Es
 - A folga atrás de outro carro nas curvas é necessária: sem ela o pelotão bate.
 - As batidas por excesso de ritmo aconteceram na curva 1 da primeira volta. Por isso o ritmo só é solto depois dela.
 - O piloto precisa olhar o grupo inteiro de carros parados, não só o mais próximo.
+- Batida na volta 3 pode nascer em outra curva: um carro raspa no muro, anda devagar e a fila bate nele depois. Rastreie o primeiro toque, não o acidente.
+- Pneu gasto faz a frente abrir mais a cada volta. O piloto reduz o ritmo (`cede`) em vez de tirar o pé no meio da curva, que causa batida atrás.
+- No meio de um S o carro da frente parece estar ao lado. Compare o afastamento a partir da linha, não da pista.
 
 ## 5. Falhas conhecidas
 

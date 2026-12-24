@@ -53,7 +53,8 @@ class IndySim : public Node {
                     rate_ += ((u.steer - last_steer_) * 1000 - rate_) * .06; last_steer_ = u.steer;
                     // Positivo = empurra para a esquerda. Amortecimento evita oscilar nas retas.
                     // Escala: 100% = o maior esforco normal deste carro usa a base inteira. Perto do teto a forca arredonda em vez de cortar, para o detalhe nao sumir.
-                    ffb_x_ = car_.col_torque / car_.c.ffb_ref * gain_ - damp_ * rate_ / 6; const double lm = std::max(lim_, .01), ax = std::fabs(ffb_x_) / lm, f = lm * (ax < .8 ? ax : .8 + .2 * std::tanh((ax - .8) / .2));
+                    { const double bruto = car_.col_torque / car_.c.ffb_ref; liso_ += (bruto - liso_) * .049; viva_ = bruto + (bruto - liso_) * detalhe_; }      // acima de 8 Hz: textura da pista, reforcada pelo ajuste Detalhe
+                    ffb_x_ = viva_ * gain_ - damp_ * rate_ / 6; const double lm = std::max(lim_, .01), ax = std::fabs(ffb_x_) / lm, f = lm * (ax < .8 ? ax : .8 + .2 * std::tanh((ax - .8) / .2));
                     if (test_ != 0) wheel_.set_torque((float)test_); else if (!auto_) wheel_.set_torque((float)((invert_ ? 1 : -1) * std::copysign(f, ffb_x_))); else wheel_.set_torque(0);
                 } else wheel_.set_torque((float)test_);
     }
@@ -74,7 +75,7 @@ protected:
     static void _bind_methods() {
 #define B(m, ...) ClassDB::bind_method(D_METHOD(#m, ##__VA_ARGS__), &IndySim::m)
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
-        B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(set_eletronica, "abs", "tc"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
+        B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(set_eletronica, "abs", "tc"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(set_ffb_detail, "x"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
         B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
@@ -113,6 +114,8 @@ public:
     String start_ffb(int d) { std::string e; return wheel_.start_ffb(d, e) ? String() : us(e); }
     void stop_ffb() { wheel_.stop_ffb(); }
     void set_ffb(double g, double lim, double damp, bool inv) { std::lock_guard<std::mutex> l(mx_); lim_ = std::clamp(lim, 0., 1.); gain_ = std::clamp(g, 0., 2.); damp_ = std::clamp(damp, 0., 2.); invert_ = inv; wheel_.set_limit((float)lim); }
+    double liso_ = 0, viva_ = 0, detalhe_ = 1;
+    void set_ffb_detail(double x) { std::lock_guard<std::mutex> l(mx_); detalhe_ = std::clamp(x, 0., 3.); }
     void test_torque(double v) { std::lock_guard<std::mutex> l(mx_); test_ = std::clamp(v, -.12, .12); }
     double ffb_output() const { return wheel_.output(); }
     bool ffb_active() const { return wheel_.ffb_active(); }

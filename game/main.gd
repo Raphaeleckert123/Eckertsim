@@ -63,10 +63,11 @@ var pit := 0            # box assistido: 0 nao, 1 entrando, 2 parado, 3 saindo
 var mic := -1           # -1 = mistura do ponto de vista; 0 a 4 = so aquele microfone
 var ajuste := {"jack": 0.0, "barra_f": 1.0, "barra_t": 1.0, "freio": 0.0, "mapa": 1.0}      # ajustes a bordo
 var aviso_t := 0.0
-var bordo := 0          # ajuste escolhido no volante ou no controle
+var bordo: Node         # painel de ajustes a bordo
+var motor: AudioStreamPlayer
 # Ajustes a bordo: nome, passo, minimo, maximo
 const BORDO := {"abs": ["ABS", 0.1, 0.0, 1.0], "tc": ["TC", 0.1, 0.0, 1.0], "jack": ["Weight jacker", 0.00159, -0.0127, 0.0127], "freio": ["Freio na frente", 0.005, -0.05, 0.05],
-	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0]}
+	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0], "gain": ["Força do FFB", 0.05, 0.0, 1.5], "detalhe": ["Detalhe da pista no FFB", 0.1, 0.0, 3.0], "spotter": ["Volume do spotter", 10.0, 0.0, 200.0]}
 const MICS := ["capacete", "santantônio", "escapamento", "câmbio", "asa traseira"]
 const RS := 29         # numeros por carro em race_state
 
@@ -110,6 +111,9 @@ func _ready() -> void:
 	menu = preload("res://menu.gd").new()
 	menu.main = self
 	layer.add_child(menu)
+	bordo = preload("res://bordo.gd").new()
+	bordo.main = self
+	add_child(bordo)
 	equipe = preload("res://equipe.gd").new()
 	equipe.main = self
 	add_child(equipe)
@@ -508,6 +512,7 @@ func _audio() -> void:                     # gerado explosao por explosao no mod
 	g.buffer_length = 0.1
 	var a := AudioStreamPlayer.new()
 	a.stream = g
+	motor = a
 	add_child(a)
 	a.play()
 	synth = a.get_stream_playback()
@@ -617,16 +622,24 @@ func neutro_re() -> void:
 func _tem(k: String) -> bool:
 	return k != "jack" if spec.id == 1 else k != "abs" and k != "tc"
 
-func _bordo_k() -> String:
-	var l := BORDO.keys().filter(_tem)
-	return l[posmod(bordo, l.size())]
+func _bordo_n(k: String) -> float:
+	return menu.cfg.eletronica[k] if k in ["abs", "tc"] else menu.cfg[k] if k in ["gain", "detalhe", "spotter"] else ajuste[k]
 
-func bordo_troca() -> void:
-	bordo += 1
-	_ajusta(_bordo_k(), 0)
+func fracao(k: String) -> float:
+	return inverse_lerp(BORDO[k][2], BORDO[k][3], _bordo_n(k))
 
-func bordo_muda(d: int) -> void:
-	_ajusta(_bordo_k(), d)
+func valor(k: String) -> String:
+	var x := _bordo_n(k)
+	match k:
+		"abs", "tc":
+			return str(roundi(x * 10.0)) if x > 0.0 else "desligado"
+		"jack":
+			return "%+d" % roundi(x / 0.00159)
+		"freio":
+			return "%+.1f%%" % (x * 100.0)
+		"spotter":
+			return "%d%%" % roundi(x) if x > 0.0 else "desligado"
+	return "%d%%" % roundi(x * 100.0)
 
 func _ajusta(k: String, d: int) -> void:
 	if not _tem(k):
@@ -637,16 +650,14 @@ func _ajusta(k: String, d: int) -> void:
 		el[k] = snappedf(clampf(el[k] + 0.1 * d, 0.0, 1.0), 0.1)
 		menu.aplica_ajudas()
 		menu._grava()
-		aviso("%s: %s" % [BORDO[k][0], str(roundi(el[k] * 10.0)) if el[k] > 0.0 else "desligado"])
-		return
-	ajuste[k] = clampf(ajuste[k] + d * BORDO[k][1], BORDO[k][2], BORDO[k][3])
-	menu.aplica_acerto()
-	match k:
-		"jack": aviso("Weight jacker: %+d" % roundi(ajuste.jack / 0.00159))
-		"barra_f": aviso("Barra dianteira: %d%%" % roundi(ajuste.barra_f * 100.0))
-		"barra_t": aviso("Barra traseira: %d%%" % roundi(ajuste.barra_t * 100.0))
-		"freio": aviso("Freio na frente: %+.1f%%" % (ajuste.freio * 100.0))
-		"mapa": aviso("Mapa do motor: %d%%" % roundi(ajuste.mapa * 100.0))
+	elif k in ["gain", "detalhe", "spotter"]:
+		menu.cfg[k] = snappedf(clampf(menu.cfg[k] + d * BORDO[k][1], BORDO[k][2], BORDO[k][3]), 0.01)
+		menu.aplica_bordo()
+	else:
+		ajuste[k] = clampf(ajuste[k] + d * BORDO[k][1], BORDO[k][2], BORDO[k][3])
+		menu.aplica_acerto()
+	if bordo.aberto <= 0.0:
+		aviso("%s: %s" % [BORDO[k][0], valor(k)])
 
 func aviso(s: String) -> void:
 	hud.aviso = s
@@ -704,7 +715,6 @@ func _process(dt: float) -> void:
 	elif not controle.dirige():
 		_keyboard(dt)
 	menu.vigia(dt)
-	menu.botoes_bordo()
 	if film != 0.0:
 		film_ms += dt * 1000.0
 		sim.advance(int(film_ms))
@@ -833,7 +843,7 @@ func _race_update() -> void:
 	var tw := []
 	tw.resize(n)
 	for i in n:
-		tw[int(race[i * RS + 27])] = [race_nums[i], race_cols[i], i == 0]
+		tw[int(race[i * RS + 27])] = [race_nums[i], race_cols[i], i == 0, race[i * RS + 28], race[i * RS + 24], sim.track_length()]
 	hud.tower = tw
 	var info: Dictionary = sim.race_info()
 	var len_: float = sim.track_length()

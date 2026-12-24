@@ -54,19 +54,21 @@ Ligue o controle por cabo ou Bluetooth e mexa nele: o jogo passa a usar o contro
 | Triângulo (Y) | câmera |
 | Quadrado (X) | neutro; de novo, parado, ré; de novo, primeira |
 | Seta para cima | volta à pista |
-| Seta para baixo | escolhe o ajuste a bordo (ABS, TC, freio, barras, mapa) |
+| Seta para baixo | abre o painel de ajustes a bordo; com ele aberto, cima e baixo escolhem, esquerda e direita mudam |
 | Setas esquerda e direita | diminui e aumenta o ajuste escolhido |
 | Options (Menu) | abre o menu; nele, setas andam, X confirma, L1/R1 trocam de aba |
 
 **Ré automática:** pare, solte o freio e freie de novo. Para sair, acelere.
-**ABS e TC do MC40 andando:** F1/F2 e F3/F4 no teclado. No volante, mapeie os três botões de ajuste a bordo.
+**ABS e TC do MC40 andando:** F1/F2 e F3/F4 no teclado. 
+
+**Painel de ajustes a bordo:** Tab abre, Page Up e Page Down escolhem, vírgula e ponto mudam. No volante, o direcional navega. Ele tem ABS, TC, freio, barras, mapa, força e detalhe do FFB e volume do spotter. Troque qualquer botão em Configurações, aba A bordo.
 **Configurações:** botão no menu principal ou Esc na pista; é o mesmo painel.
 **Teclado e volante:** N faz neutro e ré. Reduzir marcha com o carro parado também: primeira, neutro, ré.
 
 Em **Esc**, aba **Ajudas**, escolha Aliviado, Intermediário ou Real, ou ajuste uma por uma: ABS, tração, estabilidade, freada assistida, linha ideal, ré e câmbio. O controle guarda as ajudas dele separadas das do volante e teclado. O MC40 tem ABS e controle de tração de série: valem em qualquer nível e se regulam andando, de 0 (desligado) a 10. A freada assistida e a linha funcionam em Tarumã e St. Petersburg, não no oval.
 
 ## 7. Spotter
-Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, posição e última volta. O texto aparece na tela e a voz é a do próprio Windows.
+Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, posição e última volta. O texto aparece na tela e a voz é a do próprio Windows, tocada como rádio por cima do motor. Na primeira vez o jogo grava as frases na pasta de dados dele. O volume vai até 200%.
 - Volume: **Esc**, aba **Som**, "Spotter: volume da voz". Em 0 ele fica desligado.
 - Só aparece o texto, sem voz? Instale a voz em português no Windows: Configurações, Hora e idioma, Fala.
 

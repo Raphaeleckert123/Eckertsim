@@ -114,7 +114,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
-        const TrackPoint tp = solo_(t, hw.x, hw.y, w.hint);
+        TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
         const V3 n = R.t(tp.n), vh = v + cross(omg, hub) + V3{0, 0, w.vu};
         w.fz = comp > 0 ? std::max(0., c.kt * (.35 + .65 * pr[i]) * comp - c.ct * dot(vh, n)) : 0;           // a pressao faz a maior parte da rigidez
@@ -152,6 +152,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         if (f) {
             const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
             trq -= w.fy * (c.trail_mech + tp_); tqp -= w.fy * tp_;
+            trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2;

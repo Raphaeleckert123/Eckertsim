@@ -194,9 +194,9 @@ void WheelInput::loop() {
     int fails = 0;
     auto next = std::chrono::steady_clock::now();
     while (run_) {
-        next += std::chrono::milliseconds(2);          // 500 Hz
+        next += std::chrono::milliseconds(1);          // 1000 Hz, igual a fisica do volante; se a base demorar a responder, espera sem acumular atraso
         const auto t0 = std::chrono::steady_clock::now();
-        if (next < t0 - std::chrono::milliseconds(50)) next = t0;
+        if (next < t0) next = t0;
         {
             std::lock_guard<std::mutex> l(mx_);
             for (auto &x : d_->devs) d_->read(x);
@@ -206,12 +206,12 @@ void WheelInput::loop() {
                 // sobe em 1,5 s; teto do usuario; e no maximo 1,0 -> 0 em ~17 ms por passo.
                 if (auto &fd = d_->devs[d_->ffb_dev]; fd.voltou && fd.st.connected) { fd.voltou = false; d_->fx->Start(1, 0); fade = out = 0; sent = 9; }
                 const bool alive = now_us() - fed_us_ < 100000;
-                fade = alive ? std::min(1.f, fade + 0.002f / 1.5f) : 0.f;
+                fade = alive ? std::min(1.f, fade + 0.001f / 1.5f) : 0.f;
                 const float lim = limit_, goal = alive ? std::clamp(torque_ * fade, -lim, lim) : 0.f;
-                out += std::clamp(goal - out, -0.12f, 0.12f);
+                out += std::clamp(goal - out, -0.06f, 0.06f);
                 if (std::fabs(out - sent) > 1e-4f) {
                     if (SUCCEEDED(d_->send(out))) { sent = out; fails = 0; }
-                    else if (++fails % 125 == 0) { d_->devs[d_->ffb_dev].dev->Acquire(); d_->fx->Start(1, 0); fade = 0; }
+                    else if (++fails % 250 == 0) { d_->devs[d_->ffb_dev].dev->Acquire(); d_->fx->Start(1, 0); fade = 0; }
                 }
                 out_ = out;
             } else { out = fade = 0; sent = 9; }

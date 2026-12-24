@@ -3,13 +3,15 @@ extends PanelContainer
 static var arquivo := "user://controles.json"
 const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
 const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
-const BTNS_BORDO := ["Escolher ajuste a bordo", "Ajuste a bordo: menos", "Ajuste a bordo: mais"]
-var antes_b := [true, true, true]
+const Bordo := preload("res://bordo.gd")
+const BTNS_BORDO := ["Painel a bordo: abrir", "Painel a bordo: cima", "Painel a bordo: baixo", "Ajuste a bordo: menos", "Ajuste a bordo: mais"]
+var b_bordo := {}        # "tecla:acao" ou "pad:acao" -> botao que mostra a escolha
+var espera := []         # captura de tecla ou botao do controle: [tipo, acao]
 var fora := false        # aberto no menu inicial, sem pista
 var main: Node3D
-var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
+var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "detalhe": 1.0, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7, "eletronica": {"abs": 0.8, "tc": 0.7},
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 100.0, "bordo_tecla": Bordo.TECLAS.duplicate(), "bordo_pad": Bordo.BOTOES.duplicate(), "bordo_pov": 1.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7, "eletronica": {"abs": 0.8, "tc": 0.7},
 	"ajuda_pad": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0, "auto": 1.0}, "ajuda_vol": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
 const PRONTAS := {"Aliviado": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0}, "Intermediário": {"abs": 0.8, "tc": 0.8, "est": 0.65, "freio": 0.0, "linha": 1.0, "re": 1.0}, "Real": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
 var abas: TabContainer
@@ -77,6 +79,7 @@ func _abas(outer: Node) -> void:
 	_imagem(_aba(abas, "Imagem"))
 	caixa_aj = _aba(abas, "Ajudas")
 	_ajudas()
+	_bordo(_aba(abas, "A bordo"))
 	var v := _aba(abas, "Controles e FFB")
 	if not main.car_id.begins_with("ir18"):
 		abas.set_tab_disabled(0, true)
@@ -87,7 +90,7 @@ func _abas(outer: Node) -> void:
 	v.add_child(g)
 	for a in AXES:
 		_map_row(g, a, "axes")
-	for b in BTNS + BTNS_BORDO:
+	for b in BTNS:
 		_map_row(g, b, "buttons")
 	var s := GridContainer.new()
 	s.columns = 3
@@ -96,6 +99,7 @@ func _abas(outer: Node) -> void:
 	_slider(s, "Giro do volante (graus)", "range", 180, 1080, 10)
 	var pct := func(x): return "%d%%" % roundi(x * 100.0)
 	_regua(s, "Força do FFB (100% = curva mais forte usa a base toda)", cfg, "gain", 0, 1.5, 0.05, pct, _apply)
+	_regua(s, "Detalhe da pista (ondulação, zebra, freada)", cfg, "detalhe", 0, 3, 0.1, pct, _apply)
 	_regua(s, "Teto de segurança", cfg, "limit", 0.05, 1, 0.05, pct, _apply)
 	_regua(s, "Amortecimento", cfg, "damp", 0, 1, 0.05, pct, _apply)
 	var f := HBoxContainer.new()
@@ -123,7 +127,7 @@ func _abas(outer: Node) -> void:
 	live.modulate = Color(1, 1, 1, 0.6)
 	v.add_child(live)
 	var keys := Label.new()
-	keys.text = "Teclado: setas dirigem, E/Q marchas, N neutro e ré, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: F1/F2 ABS e F3/F4 TC (MC40), 1/2 weight jacker (IR-18), 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
+	keys.text = "Teclado: setas dirigem, E/Q marchas, N neutro e ré, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nTab abre os ajustes a bordo. Atalhos: F1/F2 ABS e F3/F4 TC (MC40), 1/2 weight jacker (IR-18), 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
 	keys.modulate = Color(1, 1, 1, 0.6)
 	keys.add_theme_font_size_override("font_size", 13)
 	outer.add_child(keys)
@@ -247,7 +251,7 @@ func _som(v: VBoxContainer) -> void:
 	var g := _grade(v)
 	for i in 5:
 		_regua(g, "Microfone: " + main.MICS[i], cfg.mics, i, 0.0, 2.0, 0.05, func(x): return "%d%%" % roundi(x * 100.0), func(): aplica_som(); _grava())
-	_slider(g, "Spotter: volume da voz (0 = desligado)", "spotter", 0.0, 100.0, 5.0)
+	_slider(g, "Spotter: volume da voz (%, 0 = desligado)", "spotter", 0.0, 200.0, 5.0)
 	aplica_som()
 
 func _imagem(v: VBoxContainer) -> void:
@@ -263,6 +267,71 @@ func aplica_imagem() -> void:
 		return
 	preload("res://graficos.gd").aplica(main, int(cfg.grafico), 0 if cfg.quadros < 1.0 else maxi(30, int(cfg.quadros)))
 	preload("res://graficos.gd").visual(main, int(cfg.filtro), int(cfg.hora))
+
+# Botoes do painel a bordo: tecla, controle e volante para cada acao.
+func _bordo(v: VBoxContainer) -> void:
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 18)
+	v.add_child(g)
+	for s in ["", "Teclado", "Controle", "Volante", ""]:
+		var l := Label.new()
+		l.text = s
+		l.modulate = Color(1, 1, 1, 0.65)
+		g.add_child(l)
+	for i in Bordo.ACOES.size():
+		var a: String = Bordo.ACOES[i]
+		var l := Label.new()
+		l.text = Bordo.NOMES[i]
+		g.add_child(l)
+		for tipo in ["tecla", "pad"]:
+			var b := Button.new()
+			b.custom_minimum_size.x = 150
+			b.pressed.connect(func():
+				espera = [tipo, a]
+				b.text = "aperte...")
+			b_bordo[tipo + ":" + a] = b
+			g.add_child(b)
+		var info := Label.new()
+		info.custom_minimum_size.x = 150
+		rows[BTNS_BORDO[i]] = info
+		g.add_child(info)
+		_button(g, "Mapear", _start_map.bind(BTNS_BORDO[i], "buttons"))
+	var q := _grade(v)
+	_regua(q, "Direcional do volante navega o painel", cfg, "bordo_pov", 0, 1, 1, func(x): return "sim" if x > 0.5 else "não", _grava)
+	_button(v, "Voltar aos botões de fábrica", func():
+		cfg.bordo_tecla = Bordo.TECLAS.duplicate()
+		cfg.bordo_pad = Bordo.BOTOES.duplicate()
+		_mostra_bordo()
+		_grava())
+	var n := Label.new()
+	n.text = "O painel aparece com o carro andando e some sozinho em 6 segundos. Os atalhos diretos (F1 a F4 e 1 a 0) continuam valendo."
+	n.modulate = Color(1, 1, 1, 0.65)
+	v.add_child(n)
+	_mostra_bordo()
+
+func _mostra_bordo() -> void:
+	var nomes := {JOY_BUTTON_A: "X", JOY_BUTTON_B: "bolinha", JOY_BUTTON_X: "quadrado", JOY_BUTTON_Y: "triângulo", JOY_BUTTON_BACK: "Create", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+		JOY_BUTTON_DPAD_UP: "seta cima", JOY_BUTTON_DPAD_DOWN: "seta baixo", JOY_BUTTON_DPAD_LEFT: "seta esquerda", JOY_BUTTON_DPAD_RIGHT: "seta direita", JOY_BUTTON_TOUCHPAD: "touchpad"}
+	for a in Bordo.ACOES:
+		b_bordo["tecla:" + a].text = OS.get_keycode_string(int(cfg.bordo_tecla[a]))
+		b_bordo["pad:" + a].text = nomes.get(int(cfg.bordo_pad[a]), "botão %d" % int(cfg.bordo_pad[a]))
+
+func _input(e: InputEvent) -> void:
+	if espera.is_empty() or not visible:
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		pass                     # Esc desiste
+	elif espera[0] == "tecla" and e is InputEventKey and e.pressed and not e.echo:
+		cfg.bordo_tecla[espera[1]] = int(e.keycode)
+	elif espera[0] == "pad" and e is InputEventJoypadButton and e.pressed and preload("res://controle.gd").eh_controle(e.device) and e.button_index != JOY_BUTTON_START:
+		cfg.bordo_pad[espera[1]] = int(e.button_index)
+	else:
+		return
+	espera = []
+	_mostra_bordo()
+	_grava()
+	get_viewport().set_input_as_handled()
 
 # As ajudas do controle e as do volante/teclado sao guardadas separadas.
 func _aj() -> Dictionary:
@@ -399,21 +468,6 @@ func _slider(g: Node, text: String, key: String, lo: float, hi: float, st: float
 	g.add_child(n)
 	s.value_changed.connect(func(x): cfg[key] = x; n.text = str(snappedf(x, 0.01)); _apply())
 
-# Botoes do volante para os ajustes a bordo: um escolhe, dois mudam.
-func botoes_bordo() -> void:
-	for k in 3:
-		var m: Dictionary = cfg.buttons.get(BTNS_BORDO[k], {})
-		var i := _index(m.id) if m.has("id") else -1
-		if i < 0:
-			continue
-		var on: bool = int(m.button) in main.sim.device_state(i).pressed
-		if on and not antes_b[k] and not visible:
-			if k == 0:
-				main.bordo_troca()
-			else:
-				main.bordo_muda(-1 if k == 1 else 1)
-		antes_b[k] = on
-
 func toggle() -> void:
 	if fora:
 		main.fecha()
@@ -515,14 +569,24 @@ func _apply() -> void:
 		var m: Dictionary = cfg.buttons.get(b, {})
 		rows[b].text = "não mapeado" if m.is_empty() else "botão %d de %s" % [m.button, m.id]
 	sim.set_range(cfg.range)
-	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
-	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
+	_ffb_ajuste()
 	aplica_ajudas()
 	aplica_som()
 	aplica_imagem()
 	invert_box.set_pressed_no_signal(cfg.invert)
 	ffb_btn.text = "Desligar FFB" if sim.ffb_active() else "Ligar FFB"
 	test_btn.disabled = testando or not sim.ffb_active()
+	_grava()
+
+func _ffb_ajuste() -> void:
+	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
+	main.sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
+	main.sim.set_ffb_detail(cfg.detalhe)
+
+# Forca, detalhe e spotter mudados pelo painel a bordo, sem parar o jogo.
+func aplica_bordo() -> void:
+	_ffb_ajuste()
+	aplica_som()
 	_grava()
 
 func _toggle_ffb() -> void:

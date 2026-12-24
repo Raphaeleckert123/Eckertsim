@@ -4,6 +4,11 @@ const PERTO := 5.8          # m entre os centros: ja ha sobreposicao
 const LARGA := 7.4          # m: so libera depois daqui, para nao ficar repetindo
 var main: Node3D
 var voz := ""
+var pasta := ""              # frases gravadas neste PC com a voz do Windows
+var toca := AudioStreamPlayer.new()
+var fila: Array[String] = []
+var frases := {}
+var gera := 0                # processo que grava as frases
 var volume := 80
 var ligado := true
 var texto := ""
@@ -21,11 +26,13 @@ var _pos := -1
 var _fim := false
 
 func _ready() -> void:
+	_radio()
 	if AudioServer.get_driver_name() == "Dummy" or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		return               # gravacao e testes: nada sai na caixa de som
 	var v := DisplayServer.tts_get_voices_for_language("pt")
 	if not v.is_empty():
 		voz = v[0]
+	_grava_frases([])
 
 func _exit_tree() -> void:
 	if voz != "":
@@ -44,8 +51,95 @@ func fala(assunto: String, s: String, urgente := false, espera := 2.0) -> void:
 	dito.append(s)
 	if dito.size() > 200:
 		dito.pop_front()
-	if voz != "" and volume > 0:
-		DisplayServer.tts_speak(s, voz, volume, 1.0, 1.45, 0, urgente)
+	if volume <= 0:
+		return
+	var p := _partes(s)
+	if p.all(func(x): return FileAccess.file_exists(_arq(x))):
+		if urgente:
+			toca.stop()
+			fila.clear()
+		fila.append_array(p)
+	elif voz != "":
+		DisplayServer.tts_speak(s, voz, mini(volume, 100), 1.0, 1.45, 0, urgente)
+		_grava_frases(p)
+
+# Canal de radio proprio: corta grave e agudo, comprime e sobe. O motor baixa enquanto ele fala.
+func _radio() -> void:
+	if AudioServer.get_bus_index("Radio") < 0:
+		AudioServer.add_bus()
+		var b := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(b, "Radio")
+		var hp := AudioEffectHighPassFilter.new()
+		hp.cutoff_hz = 320.0
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 4800.0
+		var c := AudioEffectCompressor.new()
+		c.threshold = -28.0
+		c.ratio = 6.0
+		c.attack_us = 500.0
+		c.release_ms = 90.0
+		c.gain = 20.0
+		var l := AudioEffectHardLimiter.new()
+		l.ceiling_db = -1.0
+		for e in [hp, lp, c, l]:
+			AudioServer.add_bus_effect(b, e)
+	toca.bus = "Radio"
+	add_child(toca)
+	pasta = ProjectSettings.globalize_path("user://voz")
+
+func _process(dt: float) -> void:
+	if not toca.playing and not fila.is_empty():
+		var s: String = fila.pop_front()
+		if not frases.has(s):
+			frases[s] = AudioStreamWAV.load_from_file(_arq(s))
+		if frases[s]:
+			toca.stream = frases[s]
+			toca.volume_db = linear_to_db(maxf(volume, 1.0) / 100.0)
+			toca.play()
+	if main and "motor" in main and main.motor:
+		main.motor.volume_db = move_toward(main.motor.volume_db, -9.0 if toca.playing or DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) and voz != "" and DisplayServer.tts_is_speaking() else 0.0, dt * 70.0)
+
+func _arq(s: String) -> String:
+	return pasta + "/" + s.md5_text() + ".wav"
+
+# "Posição 3, faltam 12 voltas" vira duas gravacoes, para nao precisar de todas as combinacoes.
+func _partes(s: String) -> Array[String]:
+	var r: Array[String] = []
+	for p in s.replace(", faltam", "|faltam").replace(". Posição", "|Posição").replace(". Você chegou", "|Você chegou").replace("! ", "!|").split("|"):
+		r.append(p)
+	return r
+
+# Grava com a voz do Windows, em segundo plano, o que ainda falta.
+func _grava_frases(mais: Array[String]) -> void:
+	if DisplayServer.get_name() == "headless" or gera > 0 and OS.is_process_running(gera):
+		return
+	var l: Array[String] = ["Verde, verde, verde!", "Amarela, amarela!", "Tira o pé", "Box aberto", "Relargada nesta volta, fique pronto", "Livre", "Três lado a lado, você no meio", "Ainda no meio", "Carro chegando atrás", "Pneu frio, serpenteia para aquecer", "Última volta", "Bandeira quadriculada"]
+	for a in ["por dentro", "por fora", "à esquerda", "à direita"]:
+		l.append_array(["Carro " + a, "Ainda " + a, "Livre " + a] as Array[String])
+	for a in [["por dentro", "por fora"], ["à esquerda", "à direita"]]:
+		l.append_array(["Livre %s, ainda %s" % [a[0], a[1]], "Livre %s, ainda %s" % [a[1], a[0]]] as Array[String])
+	for a in ["à esquerda", "à direita", "na sua linha"]:
+		l.append("Carro parado à frente, " + a)
+	for i in range(1, 34):
+		l.append_array(["Posição %d" % i, "Você chegou em %d" % i, "faltam %d voltas" % i] as Array[String])
+	for i in range(1, 18):
+		l.append("Acidente a %d metros" % (i * 50))
+	l.append_array(mais)
+	var falta := l.filter(func(s): return not FileAccess.file_exists(_arq(s)))
+	if falta.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var f := FileAccess.open(pasta + "/lista.txt", FileAccess.WRITE)
+	for s in falta:
+		f.store_line(s.md5_text() + "|" + s)
+	f.close()
+	var c := "$p = '%s'; " % pasta.replace("'", "''")
+	c += "Add-Type -AssemblyName System.Speech; $v = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+	c += "$pt = $v.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'pt*' } | Select-Object -First 1; if (-not $pt) { exit 2 }; "
+	c += "$v.SelectVoice($pt.VoiceInfo.Name); $v.Rate = 3; $v.Volume = 100; "
+	c += "foreach ($l in [IO.File]::ReadAllLines($p + '/lista.txt', [Text.Encoding]::UTF8)) { $a = $l.Split('|', 2); $w = $p + '/' + $a[0]; "
+	c += "$v.SetOutputToWaveFile($w + '.tmp'); $v.Speak($a[1]); $v.SetOutputToNull(); Move-Item -Force ($w + '.tmp') ($w + '.wav') }"
+	gera = OS.create_process("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", c])
 
 func atualiza(dt: float, race: PackedFloat32Array, info: Dictionary, tele: Dictionary) -> void:
 	_t += dt
