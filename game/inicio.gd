@@ -4,8 +4,8 @@ const Main := preload("res://main.gd")
 const FILE := "user://controles.json"
 const PISTAS := {
 	"ims": {"onde": "Speedway, Indiana", "que": "Oval de 4.023 m", "carros": ["ir18", "ir18_short", "ir18_road"], "max": 33},
-	"stpete": {"onde": "St. Petersburg, Flórida", "que": "Rua, 2.927 m, 14 curvas", "carros": ["ir18_road", "mc40"], "max": 27},
-	"taruma": {"onde": "Viamão, Rio Grande do Sul", "que": "Misto, 3.014 m, 9 curvas", "carros": ["mc40", "ir18_road"], "max": 20}}
+	"stpete": {"onde": "St. Petersburg, Flórida", "que": "Rua, 2.927 m, 14 curvas", "carros": ["ir18_road", "mc40", "mc40_2022"], "max": 27},
+	"taruma": {"onde": "Viamão, Rio Grande do Sul", "que": "Misto, 3.014 m, 9 curvas", "carros": ["mc40", "mc40_2022", "ir18_road"], "max": 20}}
 const TIPOS := {"treino": "Treino livre", "corrida": "Corrida", "online": "Multijogador", "demo": "Volta demo"}
 const Rede := preload("res://rede.gd")
 const COR := Color(0.95, 0.42, 0.08)
@@ -288,7 +288,7 @@ func _ir() -> void:
 		f.close()
 	Main.track = pista
 	Main.car_id = carro
-	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro == "mc40" else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto), "agua": uso.get("agua", 0.0) if pista != "ims" else 0.0}
+	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro.begins_with("mc40") else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto), "agua": uso.get("agua", 0.0) if pista != "ims" else 0.0}
 	if tipo == "online":
 		Main.sessao = {"tipo": "online", "lugar": int(rede.largada.lugar)}
 	carregando = ["res://main.tscn", "res://models/%s.glb" % pista, "res://models/%s.glb" % Main.CARS[carro].model]

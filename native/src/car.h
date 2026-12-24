@@ -51,7 +51,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
     c.mu = 1.93; c.uso = .87; c.freia = .82; c.traciona = .72; c.q_ref = 1800; c.gasta = 3.6; c.t_bom = 80;      // pneu de misto e rua, mais macio que o de oval; calibrado pelo ritmo real de St. Petersburg (E)
     return c;
 }
-// MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 aspirado (~300 cv), Sadev ST90 6 marchas, tracao traseira.
+// MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 turbo (~300 cv, E), Sadev ST90 6 marchas, tracao traseira.
 // Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado por volta de classificacao de ~1:05 e ritmo de prova de ~1:09 em Taruma.
 inline CarSpec mc40_spec() {
     CarSpec c; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;

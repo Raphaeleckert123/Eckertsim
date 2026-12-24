@@ -6,7 +6,8 @@ const CARS := {
 	"ir18": {"name": "Dallara IR-18 Speedway", "model": "ir18_speedway", "id": 0, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
 	"ir18_short": {"name": "Dallara IR-18 Short Oval", "model": "ir18_short", "id": 2, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
 	"ir18_road": {"name": "Dallara IR-18 Road", "model": "ir18_road", "id": 3, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
-	"mc40": {"name": "MC Tubarão MC40", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
+	"mc40": {"name": "MC Tubarão MC40 (2026)", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
+	"mc40_2022": {"name": "MC Tubarão MC40 (2022)", "model": "mc40_2022", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
 }
 static var car_id := ""          # chave de CARS; sobrevive a troca de cena
 var spec: Dictionary
@@ -66,7 +67,7 @@ func _ready() -> void:
 		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "stpete" if "--stpete" in OS.get_cmdline_user_args() else "ims"
 	if car_id == "":
 		var a := OS.get_cmdline_user_args()
-		car_id = "mc40" if "--mc40" in a else "ir18_short" if "--short" in a else "ir18_road" if "--road" in a or track != "ims" else "ir18"
+		car_id = "mc40_2022" if "--mc40_2022" in a else "mc40" if "--mc40" in a else "ir18_short" if "--short" in a else "ir18_road" if "--road" in a or track != "ims" else "ir18"
 	spec = CARS[car_id]
 	sim = ClassDB.instantiate("IndySim")
 	add_child(sim)
@@ -207,7 +208,7 @@ func _conta_tanque() -> void:
 func switch_track() -> void:
 	var pistas := NAMES.keys()
 	track = pistas[(pistas.find(track) + 1) % pistas.size()]
-	if car_id != "mc40":                 # kit certo para o tipo de pista; "Trocar carro" escolhe outro
+	if not car_id.begins_with("mc40"):                 # kit certo para o tipo de pista; "Trocar carro" escolhe outro
 		car_id = "ir18" if track == "ims" else "ir18_road"
 	sim.stop_ffb()
 	get_tree().reload_current_scene()
@@ -401,7 +402,7 @@ func _car() -> void:
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
-			if mat and mat.resource_name in ["paint", "accent", "white"]: # verniz: a importacao do glTF nao traz
+			if mat and mat.resource_name in ["paint", "accent", "white", "livery"]: # verniz: a importacao do glTF nao traz
 				mat.clearcoat_enabled = true
 				mat.clearcoat = 1.0
 				mat.clearcoat_roughness = 0.06
@@ -597,7 +598,8 @@ func _rivals() -> void:
 	for k in 32:
 		var root := Node3D.new()
 		add_child(root)
-		var body: Node3D = scene.instantiate()
+		var mc: bool = car_id.begins_with("mc40")
+		var body: Node3D = (load("res://models/%s.glb" % ["mc40", "mc40_2022"][1 if k % 4 == 1 else 0]) if mc else scene).instantiate()
 		body.position.y = -spec.cg
 		root.add_child(body)
 		var lv: int = k
@@ -612,11 +614,13 @@ func _rivals() -> void:
 		for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			for i in m.mesh.get_surface_count():
 				var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
-				if mat == null or not mat.resource_name in ["paint", "accent"]:
+				if mat == null or not mat.resource_name in (["paint", "livery"] if mc else ["paint", "accent"]):
 					continue
 				if not own.has(mat.resource_name):
 					var d: StandardMaterial3D = mat.duplicate()
-					if mat.resource_name == "paint":
+					if mc:                                 # MC40 do pelotao: a mesma pintura, tingida com a cor de cada numero
+						d.albedo_color = Color.WHITE if k % 4 == 1 or k % 5 == 0 else Color(b[0], b[1], b[2]).linear_to_srgb().lerp(Color.WHITE, 0.15)
+					elif mat.resource_name == "paint":
 						d.albedo_texture = load("res://textures/pinturas/%02d.jpg" % (lv + 1))
 					else:
 						d.albedo_color = acc

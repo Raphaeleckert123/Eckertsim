@@ -3,7 +3,7 @@ extends Node
 # Simula os bots, as bandeiras e o resgate; quem entra assume um carro, quem sai devolve ao bot. Escreve a URL no console e em user://servidor.txt.
 const Rede := preload("res://rede.gd")
 const MAX := {"ims": 33, "stpete": 27, "taruma": 20}
-const MODELO := {"ir18": 0, "mc40": 1, "ir18_road": 3}
+const MODELO := {"ir18": 0, "mc40": 1, "mc40_2022": 1, "ir18_road": 3}
 var op := {"pista": "ims", "voltas": "20", "carros": "33", "porta": "24680", "espera": "60", "horas": "6", "nivel": "1.0", "endereco": "", "carro": ""}
 var sim: Node
 var peer := ENetMultiplayerPeer.new()
