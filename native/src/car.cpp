@@ -124,7 +124,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double vx = dot(vc, fwd), vy = dot(vc, side), av = std::max(std::fabs(vx), 2.);
         // Relaxacao: o escorregamento leva uma distancia para se formar
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
-        const double fora_t = std::max(0., std::fabs(tb[i] - c.t_bom) - 22) / 60, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
+        const double fora_t = std::max(0., std::fabs(tb[i] - c.t_bom) - c.janela) / c.queda, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * t.agua - .10 * (1 - t.agua) : 1 - (t.agua > .02 ? .10 + .34 * t.agua : 0);
         const double mu = c.mu * (w.terra ? .55 * (1 - .62 * t.agua) : w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1);
         const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
@@ -139,7 +139,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double ky = 330e3 * (.4 + .6 * pr[i]) * (.3 + .7 * pneu[i]), kz = std::min(1., dt / .006); def[i][0] = comp > 0 ? comp : 0; def[i][1] += (w.fy / ky - def[i][1]) * kz; def[i][2] += (w.fx * r0 / 34e3 - def[i][2]) * kz;
         // Calor: trabalho do escorregamento e da flexao aquecem; ar, asfalto e agua esfriam. A pressao segue a carcaca.
         const double Ps = std::fabs(w.fx * w.kappa * av) + std::fabs(w.fy * w.tan_a * av), va = std::fabs(vx), amb = 28 - 6 * t.agua;
-        tb[i] += dt / 5200 * (.42 * Ps + .0062 * w.fz * va - (18 + 1.15 * va + (26 + 1.3 * va) * t.agua) * (tb[i] - amb) - 55 * (tb[i] - tc[i])); tc[i] += dt / 16000 * (55 * (tb[i] - tc[i]) + .0062 * w.fz * va - (12 + .32 * va) * (tc[i] - amb)); tb[i] = std::clamp(tb[i], 0., 260.);
+        tb[i] += dt / 5200 * (c.esquenta * (.42 * Ps + .0062 * w.fz * va) - (18 + 1.15 * va + (26 + 1.3 * va) * t.agua) * (tb[i] - amb) - 55 * (tb[i] - tc[i])); tc[i] += dt / 16000 * (55 * (tb[i] - tc[i]) + c.esquenta * .0062 * w.fz * va - (12 + .32 * va) * (tc[i] - amb)); tb[i] = std::clamp(tb[i], 0., 260.);
         pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / (c.t_bom - 5 + 273) * pneu[i];
         gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - t.agua) : 1) * (1 + std::max(0., tb[i] - c.t_bom - 25) / 30)); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * t.agua : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);

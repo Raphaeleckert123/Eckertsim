@@ -2,7 +2,8 @@ extends RefCounted
 ## Planta as arvores de Taruma: posicoes medidas (data/mato_tar.bin), especies modeladas e tres niveis de detalhe por talhao.
 const NOMES := ["euc_a", "euc_b", "pinus", "copa_a", "copa_b", "arbusto"]
 const LADO := 72.0
-const LONGE := [95.0, 260.0]
+const LONGE := [120.0, 320.0]      # troca de detalhe (m), feita arvore por arvore no shader
+const FOLGA := 62.0                 # meia diagonal do talhao: ninguem some antes da propria troca
 
 static func planta(pai: Node3D) -> void:
 	var d := FileAccess.get_file_as_bytes("res://data/mato_tar.bin").to_float32_array()
@@ -15,6 +16,15 @@ static func planta(pai: Node3D) -> void:
 	var casca := ShaderMaterial.new()
 	casca.shader = load("res://casca.gdshader")
 	casca.set_shader_parameter("tex", load("res://textures/tar_casca.png"))
+	var mats := []
+	for nv in 3:
+		var par := {}
+		for m: ShaderMaterial in [folha, casca]:
+			var c: ShaderMaterial = m.duplicate()
+			c.set_shader_parameter("ini", 0.0 if nv == 0 else LONGE[nv - 1])
+			c.set_shader_parameter("fim", 0.0 if nv == 2 else LONGE[nv])
+			par["f" if m == folha else "c"] = c
+		mats.append(par)
 	var talhao := {}
 	for i in range(0, d.size(), 6):
 		var c := Vector3i(floori(d[i] / LADO), floori(d[i + 2] / LADO), int(d[i + 5]))
@@ -43,9 +53,9 @@ static func planta(pai: Node3D) -> void:
 				var n := MultiMeshInstance3D.new()
 				n.multimesh = mm
 				n.position = centro
-				n.material_override = folha if parte == "f" else casca
-				n.visibility_range_begin = 0.0 if nv == 0 else LONGE[nv - 1]
-				n.visibility_range_end = 0.0 if nv == 2 else LONGE[nv]
+				n.material_override = mats[nv][parte]
+				n.visibility_range_begin = 0.0 if nv == 0 else LONGE[nv - 1] * 0.8 - FOLGA
+				n.visibility_range_end = 0.0 if nv == 2 else LONGE[nv] * 1.15 + FOLGA
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nv < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				raiz.add_child(n)
 	cena.free()

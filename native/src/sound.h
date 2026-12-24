@@ -46,7 +46,7 @@ public:
         for (int i = 0; i < (int)cars.size(); i++) if (play[i]) voice(i, cars[i], cars[i].pos, mic, pos, right, vel, n, cut, L, R, own, KL, KR); else v_[i].gain = 0;
         // Pneu: so soa quando escorrega de verdade (acima de 1 = passou do pico de aderencia); liso de corrida nao raspa no limite.
         // Vento no capacete / no microfone, rajadas do ar sujo, pneus
-        const SoundCar &m = cars[0]; const double sp = std::sqrt(dot(m.vel, m.vel)) / 100, wt = mic == MIC_COCKPIT ? (m.cyl == 4 ? .24 : .15) : mic == MIC_TCAM ? .30 : mic == MIC_REAR ? .13 : 0, k = 1 - std::exp(-1 / (.03 * SR)), kc = 1 - std::exp(-1 / (.25 * SR));
+        const SoundCar &m = cars[0]; const double sp = std::sqrt(dot(m.vel, m.vel)) / 100, wt = mic == MIC_COCKPIT ? (m.cyl == 4 ? .12 : .15) : mic == MIC_TCAM ? .30 : mic == MIC_REAR ? .13 : 0, k = 1 - std::exp(-1 / (.03 * SR)), kc = 1 - std::exp(-1 / (.25 * SR));
         const double slip = inside || mic == MIC_REAR ? std::clamp((m.slip - 1.15) * 1.2, 0., 1.) * std::min(1., sp * 3) * (m.cyl == 4 ? .10 : .05) : 0;
         const double duckk = std::exp(-1 / (.075 * SR)); const double refl = mic == MIC_TRACK ? .16 : (mic == MIC_REAR ? .07 : .028) + .115 * std::min(1.2, m.amb + m.arq), wg = mic == MIC_TRACK ? 0 : .55 / (1 + std::max(0., m.gap) / 1.6);
         for (int j = 0; j < n; j++) {
@@ -119,22 +119,25 @@ private:
         }
         // Base do som a bordo: ordens do motor medidas em onboard real (V6) ou o primeiro som (K20). Abaixo do menor giro medido entra a sintese por explosao.
         if (solo < 0) {
-            const bool q4 = v.cyl == 4; const double lo = q4 ? .50 * v.rmax : 3900, hi = q4 ? .74 * v.rmax : 5300, mixw = std::sin(std::clamp((v.rpm - lo) / (hi - lo), 0., 1.) * PI2 / 4), carga = std::clamp(T, 0., 1.);
+            const bool q4 = v.cyl == 4; const double lo = q4 ? 2400 : 3900, hi = q4 ? 3600 : 5300, mixw = std::sin(std::clamp((v.rpm - lo) / (hi - lo), 0., 1.) * PI2 / 4), carga = std::clamp(T, 0., 1.);
             // Medido: na troca o volume quase nao cai (so o tom desce); cada reducao e um estouro de 6 a 8 dB por 0,1 a 0,2 s
             if (v.blip > 0) red_ += (1 - red_) * .004; else red_ *= .99975; jit_ += (rnd() - jit_) * .004; const double amp = (v.cut > 0 && v.boom > 3 ? (v.tt < 1 ? .93 : .62) : 1) * (1 + jit_ * (2 + 4 * (1 - carga))) * (1 + .35 * red_);
             auto ler = [&](const float *t, double ph) { ph = (ph - std::floor(ph)) * TAB_N; const int i0 = (int)ph & (TAB_N - 1); const double f = ph - std::floor(ph); return t[i0] * (1 - f) + t[(i0 + 1) & (TAB_N - 1)] * f; };
             const double at = .00010 * v.rpm / 120, com = std::sqrt(carga), sem = std::sqrt(1 - carga); double w[2] = {}, gn[6] = {};      // o lado direito ouve 0,1 ms depois (mais que isso cancela as ordens altas)
-            if (q4) { const double g[2] = {.10 + .90 * carga, .12 + .55 * (1 - carga)}; for (int k = 0; k < 2; k++) { w[0] += g[k] * ler(K20_TAB[k], v.ph); w[1] += g[k] * ler(K20_TAB[k], v.ph - at); } for (int b = 0; b < 6; b++) gn[b] = .06; }
+            if (q4) for (int k = 0; k < 2; k++) {
+                const double g = k ? 1 - carga : carga, gr = k ? sem : com; const float *A = K20_RPM[k]; const int a = v.rpm > A[1] ? 1 : 0; const double u = std::clamp((v.rpm - A[a]) / std::max(1.f, A[a + 1] - A[a]), 0., 1.);
+                for (int e = 0; e < 2; e++) w[e] += g * ((1 - u) * ler(K20_TAB[k][a], v.ph - e * at) + u * ler(K20_TAB[k][a + 1], v.ph - e * at)); for (int b = 0; b < 6; b++) gn[b] += gr * ((1 - u) * K20_NOI[k][a][b] + u * K20_NOI[k][a + 1][b]);
+            }
             else for (int k = 0; k < 2; k++) {
                 const double g = k ? 1 - carga : carga, gr = k ? sem : com; const float *A = V6_RPM[k]; int a = 0; while (a < 3 && v.rpm > A[a + 1]) a++; const double u = std::clamp((v.rpm - A[a]) / (A[a + 1] - A[a]), 0., 1.);
                 for (int e = 0; e < 2; e++) w[e] += g * ((1 - u) * ler(V6_TAB[k][a], v.ph - e * at) + u * ler(V6_TAB[k][a + 1], v.ph - e * at)); for (int b = 0; b < 6; b++) gn[b] += gr * ((1 - u) * V6_NOI[k][a][b] + u * V6_NOI[k][a + 1][b]);
             }
             if (j == 0) for (int e = 0; e < 2; e++) for (int b = 0; b < 6; b++) rug_[e][b].set(NOI_F[b], .9);
-            const double pulsa = .75 + .5 * std::min(1., std::fabs(w[0]) * 1.6), resto = 1 - (q4 ? .72 : .92) * mixw;
+            const double pulsa = .75 + .5 * std::min(1., std::fabs(w[0]) * 1.6), resto = 1 - .92 * mixw;
             // Troca para cima, media de 23 trocas reais: agudos e medios nao mudam, o tom desce em ~20 ms com uma oscilacao curta e o grave (abaixo de 400 Hz) sobe 5 dB; esse grave ja sai das ordens 1,5 e 3, mais fortes no giro de chegada
             for (int e = 0; e < 2; e++) { const double q = rnd(); double no = 0; for (int b = 0; b < 6; b++) no += gn[b] * rug_[e][b].run(q); double &o = e ? r : l; o = o * resto + mixw * amp * (w[e] + no * pulsa * (1 + .35 * red_)); }
         }
-        { const double s = sopro(v, nz) * (cam == MIC_COCKPIT ? 1.25 : 1.6); if (solo < 0 || solo == CM_HOOP) { l += s; r += s * .82; } }
+        { const double s = sopro(v, nz) * (cam == MIC_COCKPIT ? .6 : 1.6); if (solo < 0 || solo == CM_HOOP) { l += s; r += s * .82; } }
         // Reflexos curtos dentro do carro (4,1 e 5,9 ms), cruzados: dao espaco sem parecer eco
         ml_[mi_][0] = (float)l; ml_[mi_][1] = (float)r; const double el = ml_[(mi_ - 197) & 2047][1], er = ml_[(mi_ - 283) & 2047][0]; mi_ = (mi_ + 1) & 2047; l += .28 * el; r += .28 * er;
         L[j] += l; R[j] += r; own[j] = (l + r) * .5;

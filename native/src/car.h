@@ -35,7 +35,7 @@ struct CarSpec {
     double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
     double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
     int cyl = 6;
-    double t_bom = 100, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
+    double t_bom = 100, janela = 22, queda = 60, esquenta = 1, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu e folga em volta dela (C); quanto menor a queda, mais rapido ele perde aderencia fora da faixa; calor gerado; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 inline CarSpec short_spec() {       // oval curto: asa de misto com menos arrasto, eixo travado e pneu direito maior (E)
@@ -53,12 +53,12 @@ inline CarSpec road_spec() {        // acerto de circuito misto
     return c;
 }
 // MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 turbo (~300 cv, E), Sadev ST90 6 marchas, tracao traseira.
-// Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado pela onboard do proprio MC40 em Taruma (2023, 1:07,133, data/mc40_volta_real.csv): com 280 cv o piloto automatico vira 1:07,13. Nao usar os videos do GT40 P2, que e outro carro (motor Audi 20v turbo).
+// Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado pela onboard do proprio MC40 em Taruma (2023, 1:07,133, data/mc40_volta_real.csv): com 280 cv o piloto automatico vira 1:07,13. Pneu: ritmo de prova de 1:08 e estavel; volta de 1:05 passa de 100 C e nao se sustenta (pedido de quem conhece o carro). Nao usar os videos do GT40 P2, que e outro carro (motor Audi 20v turbo).
 inline CarSpec mc40_spec() {
     CarSpec c; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
-    c.mu = 1.64; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.2; c.ffb_ref = 20; c.cla = 2.30; c.aero_front = .42;
-    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 85; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    c.mu = 1.555; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.2; c.ffb_ref = 20; c.cla = 2.30; c.aero_front = .42;
+    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 86; c.janela = 7; c.queda = 15; c.esquenta = 1.9; c.gasta = 2.5; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
     const double kmh[6] = {88, 117, 146, 174, 203, 236};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;

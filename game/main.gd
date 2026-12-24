@@ -408,10 +408,53 @@ func _car() -> void:
 				mat.clearcoat_enabled = true
 				mat.clearcoat = 1.0
 				mat.clearcoat_roughness = 0.06
+			if mat and (mat.resource_name == "espelho" or String(m.name).begins_with("mirror_glass")):
+				_espelho(body, m, i)
 			if mat and mat.resource_name == "glass":
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# Retrovisores: uma camera so, atras do carro, dividida entre os espelhos. Desenha quadro sim, quadro nao, e so com vista de dentro.
+var ret_vp: SubViewport
+var ret_cam: Camera3D
+var ret_vez := 0
+func _espelho(body: Node3D, m: MeshInstance3D, sup: int) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if ret_vp == null:
+		ret_vp = SubViewport.new()
+		ret_vp.size = Vector2i(768, 224)
+		ret_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		ret_vp.msaa_3d = Viewport.MSAA_2X
+		ret_vp.mesh_lod_threshold = 4.0
+		add_child(ret_vp)
+		ret_cam = Camera3D.new()
+		ret_cam.fov = 21.0
+		ret_cam.far = 700.0
+		ret_vp.add_child(ret_cam)
+	var x: Transform3D = body.global_transform.affine_inverse() * m.global_transform
+	var lado := [AABB(), AABB()]
+	var tem := [false, false]
+	for v: Vector3 in m.mesh.surface_get_arrays(sup)[Mesh.ARRAY_VERTEX]:
+		var p := x * v
+		var k := 0 if p.x < 0.0 else 1
+		lado[k] = lado[k].expand(p) if tem[k] else AABB(p, Vector3.ZERO)
+		tem[k] = true
+	var r := []
+	for k in 2:
+		var a: AABB = lado[k] if tem[k] else lado[1 - k]
+		r.append(Vector4(a.position.x, a.position.y, maxf(a.size.x, 0.01), maxf(a.size.y, 0.01)))
+	m.set_surface_override_material(sup, _shader("res://espelho.gdshader", {"img": ret_vp.get_texture(), "esq": r[0], "dir": r[1], "para_carro": Projection(x)}))
+
+func _retrovisor() -> void:
+	if ret_vp == null:
+		return
+	ret_vez += 1
+	var usa: bool = cam_mode <= Cam.TCAM and not trailer_cam.is_valid() and ret_vez % 2 == 0
+	ret_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if usa else SubViewport.UPDATE_DISABLED
+	if usa:
+		ret_cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-1.5)), Vector3(0, 0.95 - spec.cg, 2.9))
 
 func _aceso(vp: SubViewport, brilho: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -561,6 +604,7 @@ func _process(dt: float) -> void:
 	_conta_tanque()
 	danos.atualiza()
 	pneus.atualiza()
+	_retrovisor()
 	if film >= 0.0:
 		_camera(dt)
 		if not rivals.is_empty():
