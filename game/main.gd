@@ -44,6 +44,7 @@ var race_cols := [Color(0.9, 0.35, 0.05)]
 var shake_t := 0.0
 var film_laps := 1     # voltas no video da corrida (--voltas=n)
 var equipe: Node3D
+var danos: Node3D
 var roda_fora := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]    # troca de pneu: roda fora do cubo
 var trailer_cam := Callable()
 var macaco := 0.0       # carro erguido no box (m)
@@ -86,8 +87,15 @@ func _ready() -> void:
 	equipe = preload("res://equipe.gd").new()
 	equipe.main = self
 	add_child(equipe)
+	danos = preload("res://danos.gd").new()
+	danos.main = self
+	add_child(danos)
 	menu.aplica_acerto()
 	restart()
+	if "--danos" in OS.get_cmdline_user_args():
+		var dn: Node = load("res://tests/danos.gd").new()
+		dn.main = self
+		add_child.call_deferred(dn)
 	if "--linhas" in OS.get_cmdline_user_args():
 		var li: Node = load("res://tests/linhas.gd").new()
 		li.main = self
@@ -406,7 +414,8 @@ func lider_volta() -> int:
 func box_pronto() -> void:
 	if pit == 2:
 		pit = 3
-	aviso("Liberado do box")
+	sim.repair()                       # pneus novos e asa trocada
+	aviso("Liberado do box: pneus novos e asa trocada")
 
 func _process(dt: float) -> void:
 	aviso_t -= dt
@@ -434,6 +443,7 @@ func _process(dt: float) -> void:
 	if not rivals.is_empty():
 		_race_update()
 	equipe.atualiza(dt)
+	danos.atualiza()
 	if film >= 0.0:
 		_camera(dt)
 		if not rivals.is_empty():

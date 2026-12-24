@@ -300,12 +300,22 @@ def preview(tag="car"):
 SOLTOS = ("wheel_", "steering_rim", "cockpit_leds", "helmet", "headpad", "piloto")      # nos que o jogo procura pelo nome
 
 
+def lados(o, meio=.16):
+    """Asa dianteira em tres: miolo preso ao bico (asa_M), metade esquerda (asa_E) e direita (asa_D), que o jogo arranca nas batidas."""
+    for nome, s in (("asa_E", -1), ("asa_D", 1)):
+        n = len(o.data.polygons); c = np.empty(3*n); o.data.polygons.foreach_get("center", c); sel = c.reshape(-1, 3)[:, 0]*s > meio
+        antes = set(bpy.data.objects); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_mode(type="FACE"); bpy.ops.mesh.select_all(action="DESELECT"); bpy.ops.object.mode_set(mode="OBJECT")
+        o.data.polygons.foreach_set("select", sel); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT"); (set(bpy.data.objects)-antes).pop().name = nome
+
+
 def export(name, junta=False):
     """junta: une a carroceria parada num objeto so e o vidro em outro (menos chamadas de desenho)."""
     out = os.path.join(R, f"game/models/{name}.glb")
     if junta:
         import painel; ob = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and not o.name.startswith(SOLTOS)]; vd = [o for o in ob if o.data.materials and o.data.materials[0].name == "glass"]
-        painel.junta_obj("carroceria", [o for o in ob if o not in vd]); painel.junta_obj("vidro", vd)
+        asas = [o for o in ob if o.name.startswith(("fw_", "endplate_", "foot_"))]; tras = [o for o in ob if o.name.startswith("rw_")]
+        painel.junta_obj("carroceria", [o for o in ob if o not in vd+asas+tras]); painel.junta_obj("vidro", vd); painel.junta_obj("asa_T", tras); lados(painel.junta_obj("asa_M", asas))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)
     bpy.context.view_layer.update(); bb = np.array([o.matrix_world @ Vector(c) for o in bpy.data.objects for c in o.bound_box]); print("DIM (larg, comp, alt)", (bb.max(0)-bb.min(0)).round(3), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 

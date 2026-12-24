@@ -31,7 +31,7 @@ class IndySim : public Node {
         if (!s.connected || std::fabs(a.full - a.rest) < .05) return 0;
         return std::clamp((s.axes[a.ax] - a.rest) / (a.full - a.rest), 0., 1.);
     }
-    double last_steer_ = 0, rate_ = 0; std::atomic<bool> manual_{false};
+    double danos_ = 1; std::vector<Car *> eu_; double last_steer_ = 0, rate_ = 0; std::atomic<bool> manual_{false};
     void tick() {                         // 1 ms de simulacao; chamar com mx_ travado
                 if (loaded_ && !paused_) {
                     Controls u = kb_;
@@ -47,7 +47,7 @@ class IndySim : public Node {
                     if (race_.on() && (auto_ || !race_.manual())) {} else if (auto_) { bool bo = u.boost; u = ap_.drive(track_, car_, .001); u.boost = bo; }
                     else if (autogear_) { u.up = g_up_ = !g_up_ && car_.rpm > car_.c.rpm_max * .98 && car_.gear < 6; u.down = g_dn_ = !g_dn_ && want_down(car_.c, car_.rpm, car_.gear); }
                     if (kick_up_ > 0) { u.up = kick_up_ > 4; kick_up_--; } if (kick_dn_ > 0) { u.down = kick_dn_ > 4; kick_dn_--; }
-                    if (race_.on()) { const bool ia = auto_ || !race_.manual(); race_.step(track_, ia ? nullptr : &u); if (ia) u = race_.drv[0].u; } else { car_.step(track_, u, .0005); car_.step(track_, u, .0005); } used_ = u;
+                    if (race_.on()) { const bool ia = auto_ || !race_.manual(); race_.step(track_, ia ? nullptr : &u); if (ia) u = race_.drv[0].u; } else { car_.step(track_, u, .0005); car_.step(track_, u, .0005); eu_.assign(1, &car_); race_.dest.passo(track_, eu_, .001); } used_ = u;
                     rate_ += ((u.steer - last_steer_) * 1000 - rate_) * .06; last_steer_ = u.steer;
                     // Positivo = empurra para a esquerda. Amortecimento evita oscilar nas retas.
                     double nm = car_.col_torque * gain_ - damp_ * rate_;
@@ -73,7 +73,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "base_nm", "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -120,7 +120,7 @@ public:
     void set_race_line(bool on) { std::lock_guard<std::mutex> l(mx_); ap_.race = on; }
     void set_pace(double p) { std::lock_guard<std::mutex> l(mx_); ap_.pace = std::clamp(p, .5, 1.1); }
     void set_auto_gear(bool on) { std::lock_guard<std::mutex> l(mx_); autogear_ = on; }
-    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); if (loaded_) { race_.stop(); car_.reset(track_, s, lat, v); snap_ = car_; } }
+    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); if (loaded_) { race_.stop(); race_.dest.limpa(); car_.reset(track_, s, lat, v); snap_ = car_; } }
     void set_paused(bool p) { paused_ = p; }
     void set_manual(bool on) { manual_ = on; }       // gravacao de video: o tempo so anda com advance()
     void advance(int ms) { std::lock_guard<std::mutex> l(mx_); for (int i = 0; i < ms; i++) tick(); snap_ = car_; }
@@ -128,7 +128,7 @@ public:
     double outer_wall(double s) const { if (!loaded_) return -8; double h = s; const V3 p = track_.at(s, 0); return track_.query(p.x, p.y, h).outer - .36 - .71 * track_.soft(s); }
     double track_length() const { return track_.length(); }
     Vector3 track_point(double s, double lat) const { return loaded_ ? gv(track_.at(s, lat)) : Vector3(); }
-    void race_setup(int n, int slot, int seed) { std::lock_guard<std::mutex> l(mx_); if (!loaded_) return; race_.stop(); car_.reset(track_, 0, 0, 0); { const CarSpec meu = car_.c; car_.c = base_; race_.setup(track_, &car_, n, slot, (unsigned)seed); car_.c = meu; } snap_ = car_; }
+    void race_setup(int n, int slot, int seed) { std::lock_guard<std::mutex> l(mx_); if (!loaded_) return; race_.stop(); car_.reset(track_, 0, 0, 0); { const CarSpec meu = car_.c; car_.c = base_; race_.setup(track_, &car_, n, slot, (unsigned)seed); car_.c = meu; for (Car *c : race_.car) c->danos = danos_; } snap_ = car_; }
     void race_stop() { std::lock_guard<std::mutex> l(mx_); race_.stop(); }
     // Acerto e ajustes a bordo do jogador. Multiplicadores sobre o carro de fabrica, fora freio (fracao na frente), jack e stagger (metros).
     CarSpec base_;
@@ -142,13 +142,22 @@ public:
     void race_level(double x) { std::lock_guard<std::mutex> l(mx_); race_.nivel = std::clamp(x, .85, 1.02); }
     // laps: 0 = sem fim; rule: 0 sem safety car, 1 com; full: amarela completa; chance: de um carro quebrar por volta. Chamar depois de race_setup.
     void race_rules(int laps, int rule, bool full, double chance) { std::lock_guard<std::mutex> l(mx_); race_.laps = laps; race_.rule = rule; race_.full = full; race_.azar = chance; }
+    void repair() { std::lock_guard<std::mutex> l(mx_); car_.conserta(); }
+    void set_damage(double x) { std::lock_guard<std::mutex> l(mx_); danos_ = car_.danos = std::clamp(x, 0., 1.5); for (Car *c : race_.car) c->danos = danos_; }
+    PackedFloat32Array damage() {         // por carro: asa dianteira esquerda, direita, traseira; ar nos quatro pneus
+        std::lock_guard<std::mutex> l(mx_); PackedFloat32Array r; auto add = [&](const Car &c) { for (double x : c.asa) r.push_back(x); for (double x : c.pneu) r.push_back(x); }; if (race_.on()) for (Car *c : race_.car) add(*c); else add(car_); return r;
+    }
+    PackedFloat32Array debris() {         // por pedaco: tipo, posicao, giro
+        std::lock_guard<std::mutex> l(mx_); PackedFloat32Array r; for (auto &a : race_.dest.p) { const Vector3 v = gv(a.pos); for (double x : {(double)a.tipo, (double)v.x, (double)v.y, (double)v.z, a.ang[0], a.ang[1], a.ang[2]}) r.push_back(x); } return r;
+    }
     void race_rejoin() { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.rejoin(track_); }
     void race_yellow() { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.yellow(race_.car[0]->s, race_.car[0]->lat); }
     void race_breakdown(int i) { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.breakdown(i); }
     void race_crash(int i, int c) { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.crash(i, c); }
     Array race_officials() {              // pace car, resgate e ambulancias: tipo, posicao no mundo, giro da roda, luzes, velocidade, modo
         std::lock_guard<std::mutex> l(mx_); Array r; if (!race_.on()) return r;
-        for (auto &o : race_.crew) {
+        for (auto o : race_.crew) {
+            { const double x = o.v * race_.sub(); o.s = Autopilot::wrap(o.s + x, track_.length()); o.spin += x / .36; }
             const V3 p = track_.at(o.s, o.lat), q = track_.at(Autopilot::wrap(o.s + 1.5, track_.length()), o.lat), e = track_.at(o.s, o.lat + .8), f = unit(q - p), n = unit(cross(f, e - p)), s = cross(f, n); Dictionary d; Basis b; b.set_column(0, gv(s)); b.set_column(1, gv(n)); b.set_column(2, gv(f * -1));
             d["kind"] = o.kind; d["xform"] = Transform3D(b, gv(p)); d["spin"] = o.spin; d["lights"] = o.lights; d["v"] = o.v; d["mode"] = o.mode; d["s"] = o.s; d["lat"] = o.lat; r.push_back(d);
         }

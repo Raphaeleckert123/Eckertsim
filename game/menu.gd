@@ -5,7 +5,7 @@ const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
 const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "nm": 8.0, "gain": 0.3, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
-	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0},
+	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
 	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0]}
 var res := Label.new()
 var peso := Label.new()
@@ -140,6 +140,7 @@ func _corrida(v: VBoxContainer) -> void:
 	_regua(g, "Voltas", c, "voltas", 2, 200, 1, num, _grava)
 	_regua(g, "Nível dos pilotos", c, "nivel", 0.90, 1.01, 0.01, func(x): return "%d%%" % roundi(x * 100.0), _grava)
 	_regua(g, "Safety car", c, "regra", 0, 1, 1, func(x): return "ligado" if x > 0.5 else "desligado", _grava)
+	_regua(g, "Danos", c, "danos", 0, 1, 1, func(x): return "ligados" if x > 0.5 else "desligados", _grava)
 	_regua(g, "Batidas e quebras", c, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real da Indy 500", "condensada para prova curta"][int(x)], _grava)
 	_regua(g, "Regra da amarela", c, "completa", 0, 1, 1, func(x): return "completa" if x else "curta", _grava)
 	_button(v, "Largar", _larga)
@@ -151,6 +152,7 @@ func _larga() -> void:
 	var k: float = 0.0 if c.chance < 0.5 else 1.0 if c.chance < 1.5 else clampf(200.0 / c.voltas, 1.0, 10.0)
 	main.demo_on = false
 	main.autopilot = false
+	main.sim.set_damage(float(c.get("danos", 1)))
 	main.start_race(false, int(c.posicao) - 1, randi() % 100000, maxi(int(c.carros), int(c.posicao)), {"voltas": int(c.voltas), "regra": int(c.regra), "completa": c.completa > 0.5, "chance": k, "nivel": c.nivel})
 	wait = {}
 	get_viewport().gui_release_focus()
@@ -378,4 +380,8 @@ func _load() -> void:
 	if FileAccess.file_exists(FILE):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		if d is Dictionary:
-			cfg.merge(d, true)
+			for k in d:                    # por secao: opcao nova que falta no arquivo antigo fica com o padrao
+				if cfg.get(k) is Dictionary and d[k] is Dictionary:
+					cfg[k].merge(d[k], true)
+				else:
+					cfg[k] = d[k]

@@ -17,7 +17,9 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 - [x] Muros internos pelo mapa (visual e colisao), linha do box reta, coberturas, predios, arvores, boxes das equipes, torre de posicoes
 - [x] Linhas da faixa de rolagem nas quatro curvas (borda medida no laser), entrada e saida do box, 33 vagas numeradas
 - [x] Barras e paineis de led no alambrado seguindo a direcao de prova (posicao e tamanho estimados)
-- [ ] Bandeira vermelha, chuva e detritos
+- [x] Destrocos: pedacos de asa e carbono na pista, furam pneu e estragam asa de quem passa; peca grande chama amarela; safety car e fila contornam o resgate
+- [ ] Bandeira vermelha
+- [ ] Chuva: so nos circuitos mistos e de rua (oval nao corre no molhado)
 
 ## 2. Menus
 - [~] Corrida no menu: carros, posicao, voltas, nivel, safety car, incidentes, resultado (falta uso com o jogo aberto pelo piloto)
@@ -37,8 +39,8 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 ## 5. Colisoes e danos
 - [~] Contato entre carros por retangulos e com o muro
 - [ ] Forma real do carro, roda com roda, SAFER que cede e absorve
-- [ ] Danos na asa, suspensao, assoalho e pneu, mudando carga, arrasto e alinhamento
-- [ ] Pecas soltas e deformacao visual
+- [~] Danos na asa, suspensao (roda torta) e pneu mudando carga, arrasto e alinhamento; falta assoalho
+- [~] Pecas soltas (asas, placas, lascas); falta amassar a carroceria e roda arrancada
 - [x] Carro batido nao escala o muro nem capota sozinho; carroceria encosta no chao
 
 ## 6. Setup (garagem)

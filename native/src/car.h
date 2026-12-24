@@ -71,6 +71,11 @@ public:
     double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
     double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
     int gear = 1;
+    // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
+    double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;
+    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; } solta = 0; }
+    void bate(double x, double y, double v);                    // pancada no ponto (x, y) do carro, a v m/s
+    double avaria() const { double m = std::max({asa[0], asa[1], asa[2]}); for (int i = 0; i < 4; i++) m = std::max({m, 1 - pneu[i], std::fabs(toe[i]) * 20}); return m; }
     double lap_time = 0, last_lap = 0, best_lap = 0; int laps = 0; bool lap_valid = true;
     void reset(const Track &t, double s, double lat, double speed);
     void step(const Track &t, const Controls &in, double dt);   // use dt <= 0.5 ms

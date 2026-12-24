@@ -30,7 +30,6 @@ func _ready() -> void:
 		var f := _gente(Color(0.93, 0.93, 0.90), Color(0.9, 0.9, 0.9))
 		var dentro: float = 24.0 if s < 280.0 else main.sim.inner_wall(s) + 1.3
 		_por(f, s, dentro, -PI / 2)
-		f.bandeira = _bandeira(f)
 		fiscais.append(f)
 	var dir := _gente(Color(0.95, 0.95, 0.95), Color(0.1, 0.1, 0.12))     # diretor de largada, no palanque da linha
 	_por(dir, 6.0, -8.3, PI / 2, 5.6)
@@ -89,7 +88,7 @@ func _bandeira(f: Dictionary) -> MeshInstance3D:
 	c.height = 1.1
 	haste.mesh = c
 	haste.position = Vector3(0, -0.24, -0.45)
-	haste.rotation.x = PI / 2
+	haste.rotation.x = -PI / 2           # ponta longe da mao: o pano fica na ponta
 	f.ante_D.add_child(haste)
 	var p := MeshInstance3D.new()
 	var q := PlaneMesh.new()
@@ -149,8 +148,9 @@ func _vai(f: Dictionary, alvo: Vector3, dt: float, vel := 3.4) -> bool:
 		return true
 	n.position = n.position.move_toward(alvo, vel * dt)
 	n.basis = Basis.looking_at(d.normalized(), Vector3.UP)
-	f.f += dt * vel * 3.0
-	_anda(f, f.f, clampf((vel - 1.5) / 3.0, 0.0, 1.0))
+	var corre := clampf((vel - 1.5) / 3.0, 0.0, 1.0)
+	f.f += dt * TAU * vel / (3.6 * sin(deg_to_rad(26.0 + 14.0 * corre)))      # passada do tamanho do deslocamento: o pe nao patina
+	_anda(f, f.f, corre)
 	return false
 
 func _olha(f: Dictionary, p: Vector3) -> void:
@@ -215,7 +215,7 @@ func atualiza(dt: float) -> void:
 		c.node.transform = o.xform
 		for w in c.wheels:
 			if w:
-				w.basis = Basis(Vector3.RIGHT, -o.spin)
+				w.basis = Basis(Vector3.RIGHT, -o.spin * 0.36 / c.raio)
 		for l in c.luz:
 			var on: bool = o.lights and (fmod(t * 2.6 + i * 0.37, 1.0) < 0.5) == l[1]
 			l[0].emission_energy_multiplier = l[2] * (3.0 if on else 0.04)
@@ -267,7 +267,7 @@ func _leds() -> void:
 	for tipo in 2:
 		var passo := vao if tipo == 0 else 170.0
 		var n := int(l / passo)
-		var tam := Vector2(0.13, 2.4) if tipo == 0 else Vector2(3.0, 1.5)
+		var tam := Vector2(0.13, 2.4) if tipo == 0 else Vector2(1.1, 0.7)
 		for camada in 2:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -287,7 +287,7 @@ func _leds() -> void:
 				var x := _quadro(s, fora - 0.12)
 				# de frente para quem vem: a barra acompanha o alambrado, o painel gira para o trafego
 				var b := Basis.looking_at(-(x.basis * Vector3(-1.0, 0.0, 2.2 if tipo == 0 else 1.6)).normalized(), Vector3.UP)
-				var p: Vector3 = x.origin + Vector3.UP * (2.75 if tipo == 0 else 3.7) + b.z * (0.055 if camada == 0 else 0.0) + x.basis * (Vector3(-0.04, 0, 0.13) if tipo == 0 else Vector3(-0.55, 0, 0))
+				var p: Vector3 = x.origin + Vector3.UP * (2.75 if tipo == 0 else 3.3) + b.z * (0.055 if camada == 0 else 0.0) + x.basis * (Vector3(-0.04, 0, 0.13) if tipo == 0 else Vector3(-0.55, 0, 0))
 				mm.set_instance_transform(i, Transform3D(b, p))
 				mm.set_instance_custom_data(i, Color(tipo, s / l, i % 2, 0))
 			var mi := MultiMeshInstance3D.new()
@@ -316,11 +316,14 @@ func _fiscais(info: Dictionary, dt: float) -> void:
 			continue
 		var cor := Color(0.98, 0.80, 0.02) if amar else Color(0.02, 0.62, 0.16)
 		var mostra: bool = amar or (f == 1 and not info.is_empty() and info.green >= 0.0 and info.clock - info.green < 14.0)
-		if info.get("over", false):
+		if g.bandeira == null:                 # bandeira so no posto principal, na linha; na pista quem avisa sao os leds
+			mostra = false
+		elif info.get("over", false):
 			cor = Color(-1, 0, 0)
 			mostra = true
-		g.bandeira.get_parent().visible = mostra
-		g.bandeira.material_override.set_shader_parameter("cor", cor)
+		if g.bandeira:
+			g.bandeira.get_parent().visible = mostra
+			g.bandeira.material_override.set_shader_parameter("cor", cor)
 		g.f += dt
 		if mostra:
 			var a := sin(g.f * (4.2 if amar else 6.0) + i)
