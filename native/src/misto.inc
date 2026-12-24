@@ -1,8 +1,8 @@
     // ---- Circuito misto e de rua: linha calculada, freada atras de quem vai na frente, passagem por dentro e respeito a quem esta ao lado. Sem safety car por enquanto.
-    Autopilot ref_ap_; std::vector<double> ritmo_, lado_, ya_; double s1_ = 200;      // ya_: posicao lateral absoluta na largada; s1_: comeco da primeira curva
+    Autopilot ref_ap_; std::vector<double> ritmo_, lado_, ya_, guarda_; double s1_ = 200;      // ya_: posicao lateral absoluta na largada; s1_: comeco da primeira curva
     std::vector<int> volta_pista_;
     void setup_misto(const Track &t, int slot) {
-        const int n = (int)car.size(); ref_ap_ = Autopilot(); ref_ap_.prepare(t, car[0]->c); ritmo_.assign(n, 1); lado_.assign(n, 0); ya_.assign(n, 0); s1_ = 200; for (double x = 20; x < 900; x += 5) if (std::fabs(at(k_, x)) > 1 / 160.) { s1_ = x; break; } volta_pista_.assign(n, 0); queue.resize(n); crew.clear(); lastp_.assign(n, 0); next_bad_ = nlap_ = 0; pace = 28; caution = 26; zone_a = L_ - 190; zone_b = L_ - 70; go_s_ = zone_a + 70; clear_ = false; work_ = 0; ref_ = 0; pv_ = VLARGA;
+        const int n = (int)car.size(); ref_ap_ = Autopilot(); ref_ap_.prepare(t, car[0]->c); ritmo_.assign(n, 1); lado_.assign(n, 0); guarda_.assign(n, 99); ya_.assign(n, 0); s1_ = 200; for (double x = 20; x < 900; x += 5) if (std::fabs(at(k_, x)) > 1 / 160.) { s1_ = x; break; } volta_pista_.assign(n, 0); queue.resize(n); crew.clear(); lastp_.assign(n, 0); next_bad_ = nlap_ = 0; pace = 28; caution = 26; zone_a = L_ - 190; zone_b = L_ - 70; go_s_ = zone_a + 70; clear_ = false; work_ = 0; ref_ = 0; pv_ = VLARGA;
         const Box &b = t.box; const bool via = b["via"] > 0; zp_ = via ? b["s_in"] : L_ - 330; { Official o; o.kind = 0; o.via = via; o.s = o.home = via ? b["lim1"] + 26 : 60; o.lat = o.vl = via ? 2.2 : -11; crew.push_back(o); }
         for (int k = 0; k < 4; k++) {                                       // caminhonetes e ambulancias nos recuos mais fundos do muro, um por quarto de pista
             double m = -1, s0 = 0, l0 = 0; for (double s = L_ * k / 4 + 15; s < L_ * (k + 1) / 4 - 15; s += 5) { double r, l; t.walls(s, r, l); double h = s; const V3 p = t.at(s, 0); const TrackPoint q = t.query(p.x, p.y, h); if (via && r > 11.5) r = 0; r = std::min(r, 14.); l = std::min(l, 14.); if (std::max(r, l) > m) { m = std::max(r, l); s0 = s; l0 = r > l ? q.outer - r + 1.7 : q.inner + l - 1.7; } }
@@ -33,14 +33,16 @@ private:
         const bool contorna = perto < 1e8; if (contorna) vl = std::max(std::min(vl, std::sqrt(9. * 9 + 2 * 6 * std::max(0., perto - 12))), 6.);
         if (phase == YELLOW) { double ff = 0; vl = std::min(vl, std::min(hold(i, v, ff), std::max(15., .66 * ref_ap_.planned(c.s)))); if (std::fabs(dist(c.s, inc_s)) < 60 && inc_s >= 0 && !clear_) vl = std::min(vl, 16.); }
         const double aqui = ref_ap_.planned(c.s), adiante = ref_ap_.planned(c.s + 25 + v * 1.1); double alvo = base; double curva = 200; for (double x = 8; x < 60 + 1.5 * v; x += 8) curva = std::min(curva, ref_ap_.planned(c.s + x)); bool ladoalado = false; for (int j : near_[i]) if (!drv[j].out && !no_box(j) && std::fabs(dist(c.s, car[j]->s)) < LEN + 1.5) ladoalado = true;
-        if (d.pass >= 0) { const double x = dist(c.s, car[d.pass]->s); if (drv[d.pass].out || x < -LEN - 3 || x > 45 || clock > d.cool || (curva < 48 && x > LEN * .35)) { d.pass = -1; d.cool = clock + 2; } }
+        if (d.pass >= 0) { const double x = dist(c.s, car[d.pass]->s); if (drv[d.pass].out || x < -LEN - 3 || x > 45 || clock > d.cool || (curva < 48 && x > LEN * .35)) { d.pass = -1; d.cool = clock + 7; guarda_[i] = d.off; } }
+        if (guarda_[i] < 90 && (curva < 46 || phase != GREEN || contorna)) guarda_[i] = 99;            // depois da tentativa fica na faixa ate a freada: nao volta para a linha no meio da reta
         if (d.pass < 0 && blo >= 0 && phase == GREEN && clock > d.cool && clock > green + 14 && gap < 4 + .45 * v && v > 30 && curva > 44 && ritmo_[i] * aqui > car[blo]->speed() - 1) {
             double k = 0; for (double x = 30; x < 420 && std::fabs(k) < 1 / 70.; x += 6) k = at(k_, c.s + x);              // lado de dentro da proxima curva
             const Car &o = *car[blo]; const double re = hi - o.lat, rd = o.lat - lo; double s = k > 0 ? 1 : -1; if ((s > 0 ? re : rd) < 2.6) s = -s; if ((s > 0 ? re : rd) > 2.6) { d.pass = blo; lado_[i] = s; d.cool = clock + 7; d.passes++; }
         }
+        if (d.pass >= 0) guarda_[i] = 99; else if (guarda_[i] < 90) alvo = std::clamp(base + guarda_[i], lo + .35, hi - .35);
         if (d.pass >= 0) alvo = std::clamp(car[d.pass]->lat + lado_[i] * 2.75, lo + .35, hi - .35); if (contorna) alvo = desvio > .5 * (lo + hi) ? desvio - 3.2 : desvio + 3.2; if (d.crash == 2) { alvo = lo + .3; vl = std::min(vl, c.lat < lo + 1.2 ? 0. : 18.); } else if (d.crash == 3) vl = std::min(vl, 30.); if (phase == FORM) alvo = d.lane;
-        if (mn > mx) mn = mx = .5 * (mn + mx); alvo = std::clamp(std::clamp(alvo, mn, mx), lo, hi); const double q = contorna ? 4. : clock < green + 6 ? .8 : v > 42 ? 1.9 : 2.8; d.off += std::clamp((alvo - base - d.off) * 1.6, -q, q) * T;
-        if (const double p1 = progress(i); phase != YELLOW && p1 < s1_ + 40 && !contorna && !d.crash) {      // largada: cada fila guarda a sua faixa; junta na linha so ao chegar na primeira curva
+        if (mn > mx) mn = mx = .5 * (mn + mx); alvo = std::clamp(std::clamp(alvo, mn, mx), lo, hi); const double q = contorna ? 4. : clock < green + 6 ? .8 : v > 42 ? 1.7 : 2.8; d.off += std::clamp((alvo - base - d.off) * 1.6, -q, q) * T;
+        if (const double p1 = progress(i); p1 >= s1_ + 40) ya_[i] = 99; else if (ya_[i] < 90 && phase != YELLOW && !contorna && !d.crash) {      // largada: cada fila guarda a sua faixa; junta na linha so ao chegar na primeira curva
             const double w = smooth((p1 - (s1_ - 110)) / 130), yt = std::clamp(std::clamp(d.pass >= 0 ? alvo : d.lane * (1 - w) + base * w, mn, mx), lo, hi), qq = w > 0 ? 2.8 : .8; ya_[i] += std::clamp((yt - ya_[i]) * 1.6, -qq, qq) * T; d.off = ya_[i] - base;
         }
         if (contorna && d.crash != 2 && d.crash != 1) vl = std::max(vl, 5.);

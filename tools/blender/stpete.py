@@ -90,6 +90,11 @@ def main():
     # muros de concreto e alambrado dos dois lados; vermelho e branco por fora das curvas
     cur = np.zeros((N, 2), bool); LADO_C = {"T1": 1, "T2": 0, "T3": 1, "T4": 1, "T5": 0, "T7": 1, "T8": 1, "T9": 1, "T10": 0, "T11": 1, "T12": 0, "T13": 1, "T14": 1}
     for c, e in LADO_C.items(): dd = (S-CT[c]+L/2) % L-L/2; cur[(dd > -28) & (dd < 30), e] = True
+    # Barreiras de pneu na frente do muro de fora: T2 e T4 citadas em analises da pista; as outras pelo recuo, no ponto onde o carro chega reto (E)
+    ty = np.zeros((64, 256, 3)); yy, xx = np.mgrid[:64, :256]; ty[:] = (.045, .045, .05); ty[:, 128:] = (.70, .70, .68); ty *= (.45+.55*np.abs(np.sin(xx/32*np.pi)))[..., None]*(.55+.45*np.abs(np.sin(yy/16*np.pi)))[..., None]; M["pneus"] = mat("pneus", rough=.9, tex=image("stp_pneus", ty))
+    for c, e, a_, b_ in B.PNEUS:
+        x_ = (S-CT[c]+L/2) % L-L/2; m_ = (x_ > a_) & (x_ < b_); sg = 1 if e else -1; W_ = WL if e else WR; f_ = sg*(W_-.75); wall(f"pneu_{c}", f_, -.05, .98, M["pneus"], (4, 1), m_); ribbon(f"pneut_{c}", sorted([f_, sg*(W_-.02)], key=lambda v: v[0]), .98, M["pneus"], (4, 2), m_)
+        for i in (np.flatnonzero(m_)[0], np.flatnonzero(m_)[-1]): V, F = [], []; box(V, F, P[i]+NN[i]*sg*(W_[i]-.38), T[i], .5, .74, float(h_at(np.array([i]), np.array([sg*W_[i]]))[0])-.05, float(h_at(np.array([i]), np.array([sg*W_[i]]))[0])+.98); mesh(f"pneuf_{c}{i}", V, F, M["dark"])
     for e, sg, W_ in ((0, -1, WR), (1, 1, WL)):
         for nm, mk, mt in (("m", ~cur[:, e], "muro"), ("v", cur[:, e], "faixa_muro")):
             m2 = np.any([np.roll(mk, o) for o in (0, 1)], 0) & (True if e else ~SM); wall(f"{nm}{e}", sg*W_, -.3, 1.02, M[mt], (7.2, 1.32), m2); wall(f"{nm}c{e}", sg*(W_+.6), -.3, 1.02, M[mt], (7.2, 1.32), m2); ribbon(f"{nm}t{e}", sorted([sg*W_, sg*(W_+.6)], key=lambda v: v[0]), 1.02, M["muro"], mask=m2)

@@ -73,7 +73,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "base_nm", "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -120,7 +120,7 @@ public:
     void set_race_line(bool on) { std::lock_guard<std::mutex> l(mx_); ap_.race = on; }
     void set_pace(double p) { std::lock_guard<std::mutex> l(mx_); ap_.pace = std::clamp(p, .5, 1.1); }
     void set_auto_gear(bool on) { std::lock_guard<std::mutex> l(mx_); autogear_ = on; }
-    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); if (loaded_) { race_.stop(); race_.dest.limpa(); car_.reset(track_, s, lat, v); snap_ = car_; } }
+    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); if (loaded_) { race_.stop(); race_.dest.limpa(); car_.reset(track_, s, lat, v); abastece(); snap_ = car_; } }
     void set_paused(bool p) { paused_ = p; }
     void set_manual(bool on) { manual_ = on; }       // gravacao de video: o tempo so anda com advance()
     void advance(int ms) { std::lock_guard<std::mutex> l(mx_); for (int i = 0; i < ms; i++) tick(); snap_ = car_; }
@@ -143,6 +143,11 @@ public:
     void race_level(double x) { std::lock_guard<std::mutex> l(mx_); race_.nivel = std::clamp(x, .85, 1.02); }
     // laps: 0 = sem fim; rule: 0 sem safety car, 1 com; full: amarela completa; chance: de um carro quebrar por volta. Chamar depois de race_setup.
     void race_rules(int laps, int rule, bool full, double chance) { std::lock_guard<std::mutex> l(mx_); race_.laps = laps; race_.rule = rule; race_.full = full; race_.azar = chance; }
+    // litros < 0 = tanque cheio; consumo e desgaste: 1 = real, 0 = desligado, 2 = dobro
+    double uso_[4] = {-1, 0, 1, 1};
+    void abastece() { car_.tanque = uso_[0] < 0 ? car_.c.tanque : std::clamp(uso_[0], 1., car_.c.tanque); car_.pneus_novos((int)uso_[1]); car_.consumo = uso_[2]; car_.desgaste = uso_[3]; }
+    void set_consumables(double litros, int comp, double cons, double desg) { std::lock_guard<std::mutex> l(mx_); uso_[0] = litros; uso_[1] = comp; uso_[2] = cons; uso_[3] = desg; abastece(); for (Car *c : race_.car) if (c != &car_) { c->consumo = cons; c->desgaste = desg; } snap_ = car_; }
+    void box_service(double litros, int comp) { std::lock_guard<std::mutex> l(mx_); car_.tanque = litros < 0 ? car_.c.tanque : std::min(car_.c.tanque, car_.tanque + litros); car_.pneus_novos(comp, 55); snap_ = car_; }
     void repair() { std::lock_guard<std::mutex> l(mx_); car_.conserta(); }
     void set_damage(double x) { std::lock_guard<std::mutex> l(mx_); danos_ = car_.danos = std::clamp(x, 0., 1.5); for (Car *c : race_.car) c->danos = danos_; }
     PackedFloat32Array damage() {         // por carro: asa dianteira esquerda, direita, traseira; ar nos quatro pneus
@@ -199,6 +204,7 @@ public:
         r["throttle"] = u.throttle; r["brake"] = u.brake; r["clutch"] = u.clutch; r["battery"] = c.battery; r["torque"] = c.col_torque; r["ffb"] = wheel_.output(); r["def"] = c.air.def; r["turb"] = c.air.turb;
         r["s"] = c.s; r["lat"] = c.lat; r["hit"] = c.hit; r["lap"] = c.lap_time; r["last"] = c.last_lap; r["best"] = c.best_lap; r["laps"] = c.laps; r["valid"] = c.lap_valid; r["step_ms"] = ms;
         PackedFloat32Array w; for (auto &x : c.wh) { w.push_back(x.u); w.push_back(x.spin); w.push_back(x.fz); w.push_back(x.slip); w.push_back(x.grass ? 1 : 0); } r["wheels"] = w;
+        r["fuel"] = c.tanque; r["fuel_max"] = c.c.tanque; r["compound"] = c.composto; PackedFloat32Array g; for (int i = 0; i < 4; i++) { g.push_back(c.gasto[i]); g.push_back(c.tb[i]); g.push_back(c.pr[i]); } r["tyres"] = g; r["tyre_good"] = c.c.t_bom;
         return r;
     }
 };

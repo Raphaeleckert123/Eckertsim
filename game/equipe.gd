@@ -263,7 +263,7 @@ func _leds() -> void:
 	led.shader = load("res://led.gdshader")
 	var preto := _liso(Color(0.015, 0.015, 0.018), 0.5, 0.2)
 	var l: float = main.sim.track_length()
-	var vao: float = l / roundf(l / 2.0) * 6.0          # postes a cada 3 estacoes do modelo da pista
+	var vao: float = l / roundf(l / 2.0) * 18.0         # uma barra a cada 18 m, sempre em cima de um poste do modelo
 	for tipo in 2:
 		var passo := vao if tipo == 0 else 170.0
 		var n := int(l / passo)

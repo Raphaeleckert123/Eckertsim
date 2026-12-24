@@ -99,3 +99,20 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [ ] Ritmo: piloto automatico faz 74,6 s; volta mais rapida da prova de 2025 foi 61,69 s
 - [ ] Boxes, safety car, resgate e fiscais na rua
 - [ ] Predios reais (museu, estadio), palmeiras, passarelas; linhas amarelas de taxi
+
+## 12. Pedidos de 24/12/2026 (tarde)
+- [x] Taruma: relevo, barrancos, zebras finas, concreto atras das zebras, vagas da largada Le Mans das 12 Horas
+- [x] Carros nao saem mais da linha ao cruzar a chegada (misto e rua)
+- [x] Som da Indy: turbina enchendo, menos vento, aeroscreen e fones no cockpit (falta ouvir)
+- [x] Barras de LED de Indianapolis reduzidas a um terco
+- [ ] St. Pete: barreiras de pneu; ondulacoes ja no arquivo da pista
+- [ ] Fiscais, resgate e box com gente em Taruma e St. Pete; boneco com esqueleto no jogo
+- [ ] Largada estilo Le Mans nas 12 Horas de Taruma (modo de prova)
+- [ ] Menu separado da pista: escolher carro, pista e prova primeiro, so depois carregar
+- [ ] Combustivel e desgaste realistas, conferidos com dados de prova, ligados ao carro do jogador e a parada
+- [ ] Multiplayer para 33: servidor dedicado sem tela, IPv6 e IPv4, endereco temporario para quem esta atras de CGNAT
+- [x] Menu inicial separado (`game/inicio.tscn`): a pista so carrega depois da escolha
+- [x] Combustivel e pneus: tanque inicial, consumo e desgaste ajustaveis, painel com litros, voltas restantes, borracha e temperatura; box enche o tanque e troca pneus (falta conferir contra dados reais)
+- [x] Largada humana em Indianapolis: filas de 31 m desalinhadas, reacao por visao ou spotter, pe no fundo aos poucos, formacao desfeita na curva 1 (tempos estimados)
+- [x] St. Pete: barreiras de pneu e ondulacoes no modelo (posicoes parcialmente estimadas)
+- [ ] St. Pete: piloto automatico raspa em 9 de 24 largadas fora da linha no `linha_test` (ja raspava antes)

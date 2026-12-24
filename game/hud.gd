@@ -7,6 +7,7 @@ var kmh := false
 var tower := []          # corrida: [numero, cor, e o jogador?] por ordem
 var flag := ""
 var lap := 0           # corrida: volta atual (0 = apresentacao)
+var por_volta := 0.0   # litros por volta, medidos
 var voltas := 0        # total de voltas da prova (0 = sem fim)
 var dica := ""
 var aviso := ""
@@ -73,6 +74,7 @@ func _draw() -> void:
 		_bar(Rect2(o + Vector2(266, 42), Vector2(14, 90)), t.battery, Color(0.2, 0.7, 1.0))
 	if ffb:
 		_bar(Rect2(o + Vector2(286, 42), Vector2(10, 90)), abs(t.ffb), Color(1.0, 0.8, 0.2))
+	_consumo(t)
 	if flag != "":
 		var fc := Color(0.1, 0.65, 0.2) if flag.begins_with("BANDEIRA V") else Color(0.92, 0.92, 0.92) if flag.begins_with("QUAD") else Color(0.95, 0.75, 0.05)
 		draw_rect(Rect2(Vector2(size.x / 2 - 190, 22), Vector2(380, 40)), fc)
@@ -100,3 +102,24 @@ func _draw() -> void:
 	_txt(Vector2(38, 78), "Atual   " + clock(t.lap), 18, Color.WHITE if t.valid else Color(1, 0.55, 0.4))
 	_txt(Vector2(38, 102), "Última  " + clock(t.last), 18, Color(1, 1, 1, 0.8))
 	_txt(Vector2(38, 126), "Melhor  " + clock(t.best), 18, Color(0.7, 0.9, 1.0))
+
+# Tanque e pneus: borracha que resta e temperatura (azul frio, verde no ponto, vermelho quente).
+func _consumo(t: Dictionary) -> void:
+	if not t.has("fuel"):
+		return
+	var o := Vector2(24, size.y - 132)
+	draw_rect(Rect2(o, Vector2(262, 108)), Color(0.02, 0.03, 0.05, 0.62))
+	var voltas_t: float = t.fuel / por_volta if por_volta > 0.0 else 0.0
+	_txt(o + Vector2(12, 26), "%.1f L" % t.fuel, 20, Color(1, 0.35, 0.25) if por_volta > 0.0 and voltas_t < 2.0 else Color.WHITE)
+	_txt(o + Vector2(12, 48), "%.1f voltas" % voltas_t if por_volta > 0.0 else "tanque", 15, Color(1, 1, 1, 0.75))
+	draw_rect(Rect2(o + Vector2(12, 58), Vector2(104, 8)), Color(1, 1, 1, 0.14))
+	draw_rect(Rect2(o + Vector2(12, 58), Vector2(104.0 * t.fuel / t.fuel_max, 8)), Color(1.0, 0.75, 0.15))
+	_txt(o + Vector2(12, 92), "%.2f L/volta" % por_volta if por_volta > 0.0 else "", 14, Color(1, 1, 1, 0.6))
+	for i in 4:
+		var p := o + Vector2(138 + (i % 2) * 60, 10 + (i / 2) * 48)
+		var x: float = (t.tyres[i * 3 + 1] - t.tyre_good) / 35.0
+		var c := Color(0.2, 0.85, 0.35).lerp(Color(1.0, 0.2, 0.1) if x > 0.0 else Color(0.25, 0.5, 1.0), clampf(absf(x) - 0.25, 0.0, 1.0))
+		var resta: float = clampf(1.0 - t.tyres[i * 3], 0.0, 1.0)
+		draw_rect(Rect2(p, Vector2(16, 40)), Color(1, 1, 1, 0.14))
+		draw_rect(Rect2(p + Vector2(0, 40.0 * (1.0 - resta)), Vector2(16, 40.0 * resta)), c)
+		_txt(p + Vector2(20, 26), "%d%%" % roundi(resta * 100.0), 14)

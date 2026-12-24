@@ -12,6 +12,7 @@ static var car_id := ""          # chave de CARS; sobrevive a troca de cena
 var spec: Dictionary
 enum Cam { COCKPIT, TCAM, CHASE, TV }
 
+static var sessao := {}         # escolhida no menu inicial: tipo ("treino", "corrida" ou "demo"), litros, composto, consumo, desgaste
 static var track := ""           # "ims" ou "taruma"; sobrevive a troca de cena
 const NAMES := {"ims": "Indianápolis (oval)", "stpete": "St. Petersburg (rua)", "taruma": "Tarumã"}
 var sim: Node
@@ -45,6 +46,9 @@ var shake_t := 0.0
 var film_laps := 1     # voltas no video da corrida (--voltas=n)
 var equipe: Node3D
 var danos: Node3D
+var lit0 := -1.0        # litros no comeco da volta
+var volta_t := 0
+var por_volta := 0.0
 var roda_fora := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]    # troca de pneu: roda fora do cubo
 var trailer_cam := Callable()
 var macaco := 0.0       # carro erguido no box (m)
@@ -92,6 +96,9 @@ func _ready() -> void:
 	add_child(danos)
 	menu.aplica_acerto()
 	restart()
+	_consumiveis()
+	if not sessao.is_empty():
+		_sessao.call_deferred()
 	if "--volante" in OS.get_cmdline_user_args():
 		var vo: Node = load("res://tests/volante.gd").new()
 		vo.main = self
@@ -120,6 +127,10 @@ func _ready() -> void:
 		var tr: Node = load("res://trailer.gd").new()
 		tr.main = self
 		add_child(tr)
+	elif "--final" in OS.get_cmdline_user_args():
+		var fi: Node = load("res://final.gd").new()
+		fi.main = self
+		add_child(fi)
 	elif "--shots" in OS.get_cmdline_user_args():
 		_shots.call_deferred()
 	elif "--look" in OS.get_cmdline_user_args():
@@ -137,6 +148,38 @@ func _ready() -> void:
 
 func restart(speed := 0.0) -> void:
 	sim.reset_car(sim.track_length() - 30.0, 1.5 if track == "ims" else 0.0, speed if track == "ims" else minf(speed, 55.0))
+
+func _consumiveis() -> void:
+	sim.set_consumables(sessao.get("litros", -1.0), sessao.get("composto", 0), sessao.get("consumo", 1.0), sessao.get("desgaste", 1.0))
+	lit0 = -1.0
+	por_volta = 0.0
+
+func _sessao() -> void:
+	match sessao.tipo:
+		"corrida":
+			menu._larga()
+		"demo":
+			demo()
+		_:
+			menu.visible = false
+			sim.set_paused(false)
+
+# Volta ao menu inicial: solta o volante e larga a pista.
+func sair_da_pista() -> void:
+	sessao = {}
+	sim.stop_ffb()
+	get_tree().change_scene_to_file("res://inicio.tscn")
+
+# Consumo medido volta a volta, para o painel dizer quantas voltas o tanque ainda faz.
+func _conta_tanque() -> void:
+	if tele.is_empty():
+		return
+	if tele.laps != volta_t:
+		if lit0 > tele.fuel and tele.laps == volta_t + 1:
+			por_volta = lit0 - tele.fuel if por_volta <= 0.0 else lerpf(por_volta, lit0 - tele.fuel, 0.5)
+		volta_t = tele.laps
+		lit0 = tele.fuel
+	hud.por_volta = por_volta
 
 func switch_track() -> void:
 	var pistas := NAMES.keys()
@@ -428,8 +471,9 @@ func lider_volta() -> int:
 func box_pronto() -> void:
 	if pit == 2:
 		pit = 3
-	sim.repair()                       # pneus novos e asa trocada
-	aviso("Liberado do box: pneus novos e asa trocada")
+	sim.repair()                       # asa trocada
+	sim.box_service(-1.0, sessao.get("composto", 0))
+	aviso("Liberado do box: tanque cheio, pneus novos e asa trocada")
 
 func _process(dt: float) -> void:
 	aviso_t -= dt
@@ -457,6 +501,7 @@ func _process(dt: float) -> void:
 	if not rivals.is_empty():
 		_race_update()
 	equipe.atualiza(dt)
+	_conta_tanque()
 	danos.atualiza()
 	if film >= 0.0:
 		_camera(dt)
@@ -488,6 +533,7 @@ func start_race(auto := true, slot := 10, seed_ := 3, n := 33, op := {}) -> void
 		rivals[k].node.visible = k < n - 1
 	sim.set_autopilot(auto, 110.0, 0.0)
 	sim.race_setup(n, slot, seed_)
+	_consumiveis()
 	sim.set_paused(false)
 	demo_on = false
 

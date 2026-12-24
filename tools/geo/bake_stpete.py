@@ -44,6 +44,22 @@ def racing(q, n, lim, h=4.):
     print("linha: passos", w+1, "ultima mudanca %.2f m" % abs(p).max()); return periodic(np.interp(np.arange(N), np.r_[I, N], np.r_[a, a[0]]), 10, 1.)
 
 
+# Ondulacoes que os pilotos citam (T3 no apice e na saida, chegada a T9, chicane T11/T12, emenda com a pista de pouso em T1 e T14). O laser suaviza isso: lugar documentado, altura ESTIMADA.
+# (curva, desvio em m, comprimento da onda, quantas, altura em m, centro lateral, meia largura)
+ONDAS = [("T1", 24, 5, 1, .016, 0, 9), ("T1", 95, 9, 2, .009, 0, 9), ("T3", -6, 5.5, 2, .022, -2, 5), ("T3", 38, 8, 3, .017, 1.5, 6), ("T3", 95, 11, 5, .012, 0, 8), ("T3", 190, 13, 4, .011, -1, 8), ("T4", -75, 7, 3, .012, 1, 7), ("T9", -78, 8, 4, .014, 0, 7), ("T9", 2, 6, 2, .017, -1.5, 5), ("T10", -95, 9, 3, .012, 0, 7), ("T11", -30, 7, 2, .013, 0, 6), ("T12", 6, 6, 2, .016, 1, 5), ("T14", 60, 6, 1, .014, 0, 9)]
+
+
+# barreira de pneu na frente do muro de fora: (curva, 1 = esquerda, comeco e fim em m a partir do meio da curva); 0,75 m de fundura
+PNEUS = (("T1", 1, -6, 34), ("T2", 0, -4, 26), ("T4", 1, -10, 16), ("T5", 0, -6, 14), ("T8", 1, -8, 14), ("T10", 0, -8, 20), ("T12", 0, -4, 14), ("T13", 1, -16, 30), ("T14", 1, -8, 20))
+
+
+def ondas(ss, off, sT, L):
+    Z = np.zeros((len(ss), len(off)))
+    for c, d, w, m, h, lc, lw in ONDAS:                               # onda inclinada em relacao ao rumo: um lado do carro bate antes do outro
+        x = (ss-sT[c]-d+L/2) % L-L/2; y = x[:, None]+.12*(off[None]-lc); j = (y > -w*.5) & (y < w*(m-.5)); Z += np.where(j, h*.5*(1+np.cos(2*np.pi*y/w)), 0)*np.exp(-((off[None]-lc)/lw)**4)
+    return Z
+
+
 def main():
     raw, w0, nm = linha(.5); marcos = {k: raw[i] for k, i in nm.items()}; ok = np.r_[True, np.hypot(*np.diff(raw, axis=0).T) > .01]; raw, w0 = raw[ok], w0[ok]; sr = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([raw, raw[:1]]), axis=0).T))]; q, L0 = resample(raw, 1.); q = periodic(q, 16, 1.); q, L = resample(q, 1.); ds = L/len(q); N = len(q)
     wd = periodic(np.interp(np.arange(N)/N*sr[-1], sr, np.r_[w0, w0[0]]), 30, ds, 2)       # largura pela distancia percorrida: o ponto mais perto no mapa pode ser de outra curva
@@ -73,13 +89,15 @@ def main():
             c = g & (abs(al) < 4) & (la*sg > 0) & (la*sg < 70)
             if c.any(): far[i, e] = (la*sg)[c].min()/2
     wr, wl = periodic(wr, 10, ds, 2), periodic(wl, 10, ds, 2); assert (wr < far[:, 0]).all() and (wl < far[:, 1]).all(), "muros se cruzam"
-    lar = np.where(off[None] < 0, wr[:, None], wl[:, None]); u = st5((abs(off)[None]-lar-.5)/6); aberto = (ss > sT["T13"]-90) | (ss < sT["T1"]+12); lar = np.where(aberto[:, None] & (off[None] < 0), hw[:, None]+2.5, lar); u = st5((abs(off)[None]-lar-.5)/6); Z = road*(1-u)+periodic(G, 14, ds, 2)*u; Zr = Z.min()      # reta: grama no nivel do terreno ate o muro do box
+    lar = np.where(off[None] < 0, wr[:, None], wl[:, None]); u = st5((abs(off)[None]-lar-.5)/6); aberto = (ss > sT["T13"]-90) | (ss < sT["T1"]+12); lar = np.where(aberto[:, None] & (off[None] < 0), hw[:, None]+2.5, lar); u = st5((abs(off)[None]-lar-.5)/6); Z = road*(1-u)+periodic(G, 14, ds, 2)*u; Z = Z+ondas(ss, off, sT, L)*(1-u); Zr = Z.min()      # reta: grama no nivel do terreno ate o muro do box
     a = T.racing(q, n, hw-1.5); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr])
     # grama so onde existe perto da pista: entre a pista do aeroporto e os boxes, e por dentro/fora das curvas 13 e 14
     gr = np.maximum(wr-hw+1, 1.); gl = np.maximum(wl-hw+1, 1.); h = (dd(ss, sT["T13"]) > -20) & (dd(ss, sT["T14"]) < 25); gr = np.where(h, KB[:, 2]+.1, gr); gl = np.where(h, 1.5, gl)
+    fr, fl = wr.copy(), wl.copy()                                     # para a fisica a parede comeca no pneu
+    for c, e, a_, b_ in PNEUS: x = dd(ss, sT[c]); m_ = (x > a_) & (x < b_); f_ = fl if e else fr; f_[m_] -= .75
     with open(os.path.join(R, "game/data/stpete.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0))
-        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, np.zeros((N, 2))].astype("<f4").tobytes())
+        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, fr-hw, fl-hw, gr, gl, KB, np.zeros((N, 2))].astype("<f4").tobytes())
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, ds=ds, org=org, hw=hw); json.dump({"L": L, "curvas": sT}, open(os.path.join(D, "curvas.json"), "w"), indent=1)
     tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"L {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa max {abs(slope).max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, resto do relevo {res.std()*100:.1f} cm, raio min {1/abs(k).max():.0f} m; volta prevista {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
     print({c: (round(s), round(v[np.arange(int(s/ds)-12, int(s/ds)+13) % N].min()*3.6)) for c, s in sT.items()})
