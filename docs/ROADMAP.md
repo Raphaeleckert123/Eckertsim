@@ -4,7 +4,7 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 ## 1. Som e pilotos
 - [x] V6 com nota-base correta e quatro pontos de captura
 - [x] Cinco microfones no carro (capacete, santantonio, escapamento, cambio, asa), estereo, com troca do Xtrac audivel; tecla M e mixer no menu
-- [ ] Comparar o som com onboard real de 2026
+- [~] Som a bordo da Indy ajustado por onboard real de 2025 (ordens, freio-motor, reducoes, trocas); falta o som de fora e uma onboard do MC40
 - [x] Bots mais por dentro. A causa era velocidade de entrada no ar sujo (frente saturada), nao a mira: agora aliviam antes de virar. Mediana ate a linha branca nos apices: 1,3 a 2,6 m
 - [~] Toques leves: 2 a 3 por corrida de duas voltas em 12 largadas (antes 6); ainda ha carros na grama na saida da curva 2 na primeira volta
 

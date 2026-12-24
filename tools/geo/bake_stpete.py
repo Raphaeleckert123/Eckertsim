@@ -62,6 +62,7 @@ def main():
         sg = -lado[c]; e = int(sg > 0); x = dd(ss, sT[c]); p = st5((x-a)/5)*st5((f-x)/5); novo = h*p > KB[:, e]; KB[:, e] = np.where(novo, h*p, KB[:, e]); KB[:, 2+e] = np.where(novo, wk, KB[:, 2+e]); o = st5((x-a+14)/14)*st5((f+14-x)/14)
         if sg > 0: wl = np.maximum(wl, hw+(wk+.6)*o)
         else: wr = np.maximum(wr, hw+(wk+.6)*o)
+    x = (ss-sT["T14"]) % L; reta = st5((x-70)/40)*st5(((sT["T1"]-sT["T14"]) % L-55-x)/40); wr = np.maximum(wr, hw+.8+1.7*reta)      # reta do aerodromo: o muro de dentro fica afastado, alem da faixa de borda da pista de pouso
     far = np.full((N, 2), 99.)
     for i in range(N):
         r = q-q[i]; al, la = r@t[i], r@n[i]; g = abs(ss-ss[i]); g = np.minimum(g, L-g) > 90
