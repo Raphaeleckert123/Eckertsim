@@ -14,7 +14,7 @@ struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera 
 
 struct Driver {
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
-    int row = 0, col = 0, crash = 0; bool out = false, volta = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0;      // crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
+    int row = 0, col = 0, crash = 0; bool out = false, volta = false, visto = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0;      // crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
     int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, volta_g = 0, gasto0 = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
     double livre = 3, quer = 0, decide = 0, solta = 240, atras = 0, vagueia = 0, balanca = 0, fase = 0, pe = 1;      // largada: onde desfaz a coluna (m); atraso no grid (m); amplitude da oscilacao (m); ritmo dela; tempo ate o pe no fundo (s)
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)
@@ -79,7 +79,7 @@ public:
         const double lat = phase == YELLOW ? at(base_, s) : hi_[cell(s)], old = car[0]->s; car[0]->reset(t, s, lat, v); d.crash = 0; d.still = 0; if (s > old + 1 && d.turns >= 0) d.turns--; d.sl = car[0]->s; (void)p; d.off = d.voff = 0; d.pass = -1;     // nunca ganha metros ao voltar
     }
     void yellow(double s, double lat) {
-        if (phase != GREEN || (misto && crew.empty())) return; phase = YELLOW; green = -1; step_y = 0; picked_ = false; sorted_ = false; t_yellow = clock; inc_s = s; inc_lat = lat; clear_ = false; work_ = 0; packed_ = -1; yellows++; const int lead = std::find(place.begin(), place.end(), 0) - place.begin(); const double pl = progress(lead); std::vector<std::pair<double, int>> o;
+        if (phase != GREEN || (misto && crew.empty())) return; phase = YELLOW; green = -1; step_y = 0; picked_ = false; sorted_ = false; inc_fixo_ = sent_ = false; t_fim_ = 0; t_yellow = clock; inc_s = s; inc_lat = lat; clear_ = false; work_ = 0; packed_ = -1; yellows++; const int lead = std::find(place.begin(), place.end(), 0) - place.begin(); const double pl = progress(lead); std::vector<std::pair<double, int>> o;
         for (int i = 0; i < (int)car.size(); i++) if (!drv[i].out && drv[i].box < 2) { o.push_back({i == lead ? -1 : std::fmod(pl - progress(i) + 9 * L_, L_), i}); drv[i].pass = -1; drv[i].attack = false; drv[i].volta = i != lead && o.back().first > .6 * L_; } std::sort(o.begin(), o.end()); queue.clear(); for (auto &q : o) if (!drv[q.second].crash) queue.push_back(q.second);
     }
     // Batida: perde a traseira na curva pedida (1 a 4) e vai para o muro de fora.
@@ -300,14 +300,15 @@ private:
             if (q.s > zone_a && q.s < zone_b + 60 && (dele ? q.speed() > pv_ + 3.5 || q.s > zone_b : q.s > go_s_)) {
                 if (human && ahead()) { drv[0].pen += 15; }
                 green = clock; if (phase == YELLOW) for (size_t k = 0; k < queue.size(); k++) { Driver &d = drv[queue[k]]; d.react = .12 + .05 * std::min<size_t>(k, 12) * (1 + .3 * rnd()); d.off = car[queue[k]]->lat - at(base_, car[queue[k]]->s) - d.bias; d.voff = 0; d.cool = misto ? clock + 1.5 : 1.5; } else drv[q0].react = 0;
-                phase = GREEN; inc_s = -1; go_s_ = zone_a + (zone_b - zone_a) * (.5 + .5 * rnd()) * .8;
+                for (auto &d : drv) if (d.still > 2) d.visto = true; phase = GREEN; inc_s = -1; go_s_ = zone_a + (zone_b - zone_a) * (.5 + .5 * rnd()) * .8;
             }
         }
         // Incidentes: rodou, parou ou quebrou
         for (int i = 0; i < n; i++) if (!drv[i].out) {
             Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(), al = v > 8 ? dot(c.q.m() * V3{1, 0, 0}, c.vel) / v : 1; if (d.crash == 4 && c.s > d.bate && c.s < d.bate + 40 && phase == GREEN) d.crash = 1; if (bot(i) && !d.crash && phase == GREEN && c.avaria() > .45) d.crash = 3; if (misto && d.crash == 3 && phase == GREEN && c.s > .43 * L_ && c.s < .60 * L_) d.crash = 2; if (d.crash == 3 && phase == GREEN && !misto && c.s > 1430 && c.s < 1950 && (d.ni == 0 && (d.no == 0 || c.avaria() > .45))) d.crash = 2; /* encosta na grama da reta oposta */ d.still = d.box >= 2 ? 0 : v < (misto ? 4 : 14) || al < .6 ? d.still + T : 0;
-            if (phase == GREEN && rule && (d.still > (misto ? 2.5 : al < .6 ? .35 : 1.5) || (d.crash == 1 && c.wall_gap < .1) || (d.crash == 2 && v < (misto ? 5 : 72)))) { if (bot(i) && !d.crash) d.crash = 1; yellow(c.s, c.lat); inc_car_ = i; }
-            else if (phase == YELLOW && bot(i) && !d.crash && d.still > (al < .6 ? 3 : c.avaria() > .45 ? 9 : 60)) { d.crash = 1; queue.erase(std::remove(queue.begin(), queue.end(), i), queue.end()); if (clear_) { clear_ = sent_ = false; work_ = 0; inc_car_ = i; } }     // outro carro parado durante a amarela: novo resgate
+            if (d.visto && v > 15) d.visto = false;      // visto: ja estava parado quando a corrida voltou, ou ja causou a amarela; so conta de novo depois de andar
+            if (phase == GREEN && rule && !d.visto && (d.still > (misto ? 2.5 : al < .6 ? .35 : 1.5) || (d.crash == 1 && c.wall_gap < .1) || (d.crash == 2 && v < (misto ? 5 : 72)))) { if (bot(i) && !d.crash) d.crash = 1; yellow(c.s, c.lat); inc_car_ = i; d.visto = true; }
+            else if (phase == YELLOW && bot(i) && !d.crash && d.still > (al < .6 ? 3 : c.avaria() > .45 ? 9 : 60)) { d.crash = 1; queue.erase(std::remove(queue.begin(), queue.end(), i), queue.end()); if (clear_) { clear_ = sent_ = inc_fixo_ = false; t_fim_ = 0; t_yellow = clock; work_ = 0; inc_car_ = i; step_y = 0; packed_ = -1; } }     // outro carro parado durante a amarela: novo resgate
             else if (phase == YELLOW && !bot(i) && d.still > 8 && queue.back() != i) { queue.erase(std::remove(queue.begin(), queue.end(), i), queue.end()); queue.push_back(i); d.volta = true; }
             if (laps && !d.fin && phase != FORM && (over || i == lead) && lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_) && (over || progress(i) >= laps * L_)) { d.fin = clock; over = true; }
             if (lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_)) estrategia(i);
@@ -320,8 +321,12 @@ private:
             if (!laps || nlap_ < laps - 1) { if (a < azar * 27 / 1200) { const double w = u() * 24; crash(k, w < 9 ? 1 : w < 16 ? 2 : w < 20 ? 3 : 4); } else if (a < azar * 38 / 1200) breakdown(k); }
         }
         if (phase == YELLOW) {
-            if (inc_car_ >= 0 && inc_car_ < n && !clear_ && !drv[inc_car_].out) { inc_s = car[inc_car_]->s; inc_lat = car[inc_car_]->lat; }
-            if (misto && p.mode == 2 && step_y == 0) { p.mode = p.via ? 0 : 1; p.lights = true; } if (p.mode == 0 || (p.mode == 2 && step_y == 0 && dist(p.s, p.home) < 50)) { p.mode = 1; p.lights = true; step_y = 0; }
+            if (inc_car_ >= 0 && inc_car_ < n && !clear_ && !inc_fixo_) {      // o local acompanha o carro ate ele parar (ou 12 s); depois fica onde esta, senao o resgate nunca chega
+                const Car &w = *car[inc_car_]; const bool anda = !bot(inc_car_) && clock > t_yellow + 3 && w.speed() > 8;
+                if (anda) { inc_car_ = -1; inc_fixo_ = true; }                         // jogador voltou a andar: nao ha carro para tirar, so a pista para conferir
+                else { if (!drv[inc_car_].out) { inc_s = w.s; inc_lat = w.lat; } if (w.speed() < 1 || clock > t_yellow + 12) inc_fixo_ = true; }
+            }
+            if (misto && p.mode == 2 && step_y == 0) { p.mode = p.via ? 0 : 1; p.lights = true; } if (step_y == 0 && (p.mode == 0 || (p.mode == 2 && dist(p.s, p.home) < 50))) { p.mode = 1; p.lights = true; }     /* no passo 2 ele ja entrou: quem decide agora e o lider */
             // A direcao de prova acerta a ordem de quem se cruzou no susto do acidente; o jogador que passou alguem tem 20 s para devolver
             if (!sorted_ && clock > t_yellow + 8 && !queue.empty()) {
                 sorted_ = true; const int q0 = queue[0]; std::vector<std::pair<double, int>> o; for (int q : queue) o.push_back({q == q0 ? -1 : std::fmod(car[q0]->s - car[q]->s + 2 * L_, L_), q}); std::vector<int> antes_(queue); std::sort(o.begin(), o.end()); queue.clear(); double ant = 0;
@@ -342,8 +347,11 @@ private:
             for (size_t k = 1; k < crew.size(); k++) if (crew[k].mode == 1) { busy++; there += crew[k].v < .5 && std::fabs(dist(crew[k].s, inc_s)) < 60 && (misto || std::fabs(crew[k].lat - crew[k].alvo) < 1.6); }
             if (sent_ && !clear_ && busy && there == busy && (inc_car_ < 0 || car[inc_car_]->speed() < 1 || !bot(inc_car_))) work_ += T;
             int npn = 0; barr.perigo(&npn); if (work_ > (misto ? 14 + std::min(60, 2 * npn) : 60) && !clear_) { clear_ = true; barr.refaz(); t_limpo_ = clock; t_ordem_ = clock - 6; dest.limpa(); for (int q : queue) if ((q || !human) && car[q]->avaria() > .1) car[q]->conserta(); /* provisorio: conserto na amarela ate os outros pilotos pararem no box */ for (int i = 1; i < n; i++) if (drv[i].crash) { drv[i].out = true; car[i]->pos.z -= 60; } if (inc_car_ == 0 && car[0]->speed() < 14) rejoin(t); for (size_t k = 1; k < crew.size(); k++) if (crew[k].mode == 1) crew[k].mode = 2; }
-            bool pack = clear_ && p.mode == 1 && p.v > 20 && dist(l.s, p.s) < 110 && dist(l.s, p.s) > 0; for (size_t k = 1; k < queue.size() && pack; k++) { const double x = dist(car[queue[k]]->s, car[queue[k - 1]]->s); if (x < 0 || (x > 48 && clock < t_limpo_ + 75)) pack = false; } for (size_t k = 1; k < crew.size(); k++) if (crew[k].mode && (misto ? std::fabs(crew[k].lat - crew[k].vl) > 1.5 : crew[k].lat < 11.5)) pack = false; if (p.via) pack = false;
-            if (pack && packed_ < 0) packed_ = lp; if (pack && step_y == 0 && full) step_y = 1; const double x = p.s; const bool volta = !full || std::floor(lp / L_) > std::floor(packed_ / L_) + 0; if (pack && step_y < 2 && volta && (misto ? x > .40 * L_ && x < .72 * L_ : x > 900 && x < 1900)) step_y = 2;
+            // Pista limpa ha mais de 75 s: quem nao acompanha a fila (avariado, perdido, parado) vai para o fim dela e nao segura a relargada
+            const bool tarde = clear_ && clock > t_limpo_ + 75;
+            if (tarde && step_y < 2 && clock > t_fim_ + 5) { t_fim_ = clock; int ult = queue.empty() ? -1 : queue[0]; for (size_t k = 1, m = queue.size(); k < m; m--) { while (k < m && !drv[queue[k]].volta) { const double x = dist(car[queue[k]]->s, car[ult]->s); if (x < -4 || x > 300) break; ult = queue[k++]; } if (k >= m) break; const int q = queue[k]; queue.erase(queue.begin() + k); queue.push_back(q); drv[q].volta = true; drv[q].troca = 0; } }
+            bool pack = clear_ && p.mode == 1 && p.v > 20 && dist(l.s, p.s) < 110 && dist(l.s, p.s) > 0; for (size_t k = 1; k < queue.size() && pack; k++) { const double x = dist(car[queue[k]]->s, car[queue[k - 1]]->s); if (tarde && drv[queue[k]].volta) continue; if (x < 0 || (x > 48 && !tarde)) pack = false; } for (size_t k = 1; k < crew.size(); k++) if (crew[k].mode && (misto ? std::fabs(crew[k].lat - crew[k].vl) > 1.5 : crew[k].lat < 11.5)) pack = false; if (p.via) pack = false;
+            if (pack) t_pack_ = clock; else if (packed_ >= 0 && step_y == 0 && clock > t_pack_ + 15) packed_ = -1;      /* a fila desmanchou: volta a acertar a ordem */ if (pack && packed_ < 0) packed_ = lp; if (pack && step_y == 0 && full) step_y = 1; const double x = p.s; const bool volta = !full || std::floor(lp / L_) > std::floor(packed_ / L_) + 0; if (pack && step_y < 2 && volta && (misto ? x > .40 * L_ && x < .72 * L_ : x > 900 && x < 1900)) step_y = 2;
         } else { sent_ = false; if (phase == GREEN && clock > green + 1) step_y = 0; }
         for (size_t k = 1; k < crew.size(); k++) {
             Official &c = crew[k]; double g = 0, y = c.vl; if (misto) {
@@ -392,7 +400,7 @@ private:
     void move(Official &o, double lat, double T) { const double m = std::min(3.2, (o.kind ? .42 : .16) * std::fabs(o.v)) * T, dl = std::clamp((lat - o.lat) * .9 * T, -m, m); o.lat += dl; if (std::fabs(o.v) > .5) o.rumo += (std::atan(dl / T / o.v) - o.rumo) * std::min(1., 3 * T); o.s = Autopilot::wrap(o.s + o.v * T / std::max(.8, 1 - k_[cell(o.s)] * o.lat), L_); o.spin += o.v * T / .36; }
 #include "misto.inc"
 #include "box.inc"
-    double base_vel_ = 20, zp_ = 0; double t_limpo_ = 0, t_ordem_ = 0; int inc_car_ = -1; bool sent_ = false, picked_ = false, sorted_ = false;
+    double base_vel_ = 20, zp_ = 0; double t_limpo_ = 0, t_ordem_ = 0, t_pack_ = 0, t_fim_ = 0; int inc_car_ = -1; bool inc_fixo_ = false, sent_ = false, picked_ = false, sorted_ = false;
 
     // Volante e pedais (a cada 1 ms).
     void drive(int i, double dt) {
