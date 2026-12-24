@@ -54,7 +54,7 @@ def ribbon(name, lats, dz, material, uv=(8, 8), mask=None, line=False):
 
 def wall(name, lat, z0, z1, material, uv, mask=None):
     for r, idx in enumerate(runs(np.ones(N, bool) if mask is None else mask)):
-        l = np.broadcast_to(lat, N)[idx]; p = P[idx]+NN[idx]*l[:, None]; g = h_at(idx, l); n = len(idx); s = np.arange(n)*DS; v = np.stack([np.c_[p, g+z0], np.c_[p, g+z1]], 1).reshape(-1, 3); u = np.stack([np.c_[s/uv[0], np.zeros(n)], np.c_[s/uv[0], np.ones(n)*(z1-z0)/uv[1]]], 1).reshape(-1, 2); f = faces(n, 2); mesh(f"{name}_{r}", v, np.vstack([f, f[:, ::-1]]), material, u)
+        l = np.broadcast_to(lat, N)[idx]; p = P[idx]+NN[idx]*l[:, None]; g = h_at(idx, l); n = len(idx); s = np.arange(n)*DS; a0, a1 = (np.broadcast_to(z_, N)[idx] for z_ in (z0, z1)); v = np.stack([np.c_[p, g+a0], np.c_[p, g+a1]], 1).reshape(-1, 3); u = np.stack([np.c_[s/uv[0], np.zeros(n)], np.c_[s/uv[0], (a1-a0)/uv[1]]], 1).reshape(-1, 2); f = faces(n, 2); mesh(f"{name}_{r}", v, np.vstack([f, f[:, ::-1]]), material, u)
 
 
 def image(name, a):
@@ -105,7 +105,12 @@ def trees(M, W):
         if not m or len(g_) < 2: continue
         e = np.concatenate([np.linspace(a, b, max(2, int(np.hypot(*(b-a))/8)+1)) for a, b in zip(g_[:-1], g_[1:])]); idx = np.flatnonzero(keep)
         if len(idx): keep[idx] = ((q[idx, None]-e[None])**2).sum(2).min(1) > m*m
-    q = q[keep][:7500 if PISTA == "taruma" else 4200]; z = surf(q); V, F, U, O, TV, TF = [], [], [], [], [], []; n = 0
+    q = q[keep][:7500 if PISTA == "taruma" else 4200]; z = surf(q)
+    if PISTA == "taruma":                                            # so as posicoes: o jogo planta as especies de arvores.py
+        r2 = np.random.default_rng(17); g = B.smooth2(r2.standard_normal((128, 128)), 5.); g /= g.std(); c = ((q-q.min(0))/np.ptp(q, 0).max()*126).astype(int); g = g[c[:, 1], c[:, 0]]+r2.normal(0, .35, len(q)); rr = near(q)[2]; u = r2.random(len(q))
+        sp = np.where(g > .35, np.where(u < .5, 0, 1), np.where(g > -.35, 2, np.where(u < .5, 3, 4))); sp = np.where(r2.random(len(q)) < .12, 5, sp); es = r2.normal(1, .13, len(q)).clip(.68, 1.35); ex = q[rr < 140]; ex = ex+r2.normal(0, 3.2, ex.shape); ex = ex[near(ex)[2] > 33]
+        A = np.vstack([np.c_[q[:, 0], z, -q[:, 1], u*6.28, es, sp], np.c_[ex[:, 0], surf(ex), -ex[:, 1], r2.random(len(ex))*6.28, r2.uniform(.5, 1.2, len(ex)), np.full(len(ex), 5)]]); A.astype("<f4").tofile(os.path.join(R, "game/data/mato_tar.bin")); return len(A)
+    V, F, U, O, TV, TF = [], [], [], [], [], []; n = 0
     for (x, y), h0 in zip(q, z):
         pine = rng.random() < .45; H = rng.uniform(13, 21) if pine else rng.uniform(8, 17); base = .28 if pine else .38; rad = H*(.17 if pine else .27); m = 13
         f = (np.arange(m)+rng.random(m))/m; cz = H*(base+(1-base)*f*.93); sc = (1.08-f)*rad if pine else rad*np.sqrt(np.clip(1-(2*f-1)**2, .12, 1)); a = rng.uniform(0, 6.28, m); rr = sc*rng.uniform(.15, .6, m); cen = np.c_[x+rr*np.cos(a), y+rr*np.sin(a), h0+cz]; sz = np.maximum(sc*.95, H*.075)
@@ -129,16 +134,25 @@ def main():
         for _ in range(620):
             rr = 215*np.sqrt(rng.random()); b = rng.uniform(0, 6.28); cx, cy = 256+512*h+rr*np.cos(b), 256+rr*np.sin(b)*.95; th = rng.uniform(0, 3.14); la, lb = rng.uniform(13, 27), rng.uniform(4, 8); x0, x1, y0, y1 = int(max(cx-28, 512*h+2)), int(min(cx+28, 512*h+510)), int(max(cy-28, 2)), int(min(cy+28, 510)); X, Y = xx[y0:y1, x0:x1]-cx, yy[y0:y1, x0:x1]-cy; m = ((X*np.cos(th)+Y*np.sin(th))/la)**2+((Y*np.cos(th)-X*np.sin(th))/lb)**2 < 1; lf[y0:y1, x0:x1][m] = (*np.array([(.27, .38, .15), (.32, .44, .17)][h])*rng.uniform(.55, 1.35), 1)
     lf[..., :3] = np.where(lf[..., 3:] > 0, lf[..., :3], (.26, .36, .14))
-    xx, yy = np.meshgrid(np.arange(256), np.arange(256)); fw = ((xx+yy) % 32 < 2) | ((xx-yy) % 32 < 2) | (yy % 128 < 4) | (xx < 5)
+    xx, yy = np.meshgrid(np.arange(256), np.arange(256)); fw = ((xx+yy) % 16 < 1.5) | ((xx-yy) % 16 < 1.5) | (yy % 256 < 3) if PISTA == "taruma" else ((xx+yy) % 32 < 2) | ((xx-yy) % 32 < 2) | (yy % 128 < 4) | (xx < 5)
     M = {"asphalt2": mat("asphalt2", (.9, .9, .9), .9, tex=asp), "pitwall": mat("pitwall", (.10, .10, .11), .8), "asphalt": mat("asphalt", rough=.88, tex=asp), "apron": mat("apron", (.8, .8, .8), .92, tex=asp), "kerb": mat("kerb", rough=.6, tex=image("tar_kerb", rw)), "tyres": mat("tyres", rough=.85, tex=image("tar_tyres", ty)), "leaf": mat("leaf", rough=.85, tex=image("tar_leaf", lf), alpha=True), "hedge": mat("hedge", (.055, .10, .03), .95), "fence": mat("fence", rough=.5, metal=.6, tex=image("tar_fence", np.dstack([np.full((256, 256, 3), .5), fw.astype(float)])), alpha=True), "trunk": mat("trunk", (.13, .09, .06), .95), "grass": mat("grass", (.1, .16, .04)), "earth": mat("earth", (.3, .12, .05)), "line": mat("line", (.8, .8, .8), .6), "white": mat("white", (.74, .74, .72), .7), "concrete": mat("concrete", (.42, .41, .39), .9), "house": mat("house", (.62, .58, .50), .9), "roof": mat("roof", (.33, .12, .07), .9), "dark": mat("dark", (.03, .03, .035), .6), "steel": mat("steel", (.35, .37, .39), .5, .7), "dirtroad": mat("dirtroad", (.27, .15, .09), .95), "water": mat("water", (.03, .06, .06), .08)}
     curv = np.max([np.roll(abs(K), o) for o in range(-3, 4)], 0); dil = lambda m, a, b: np.any([np.roll(m, o) for o in range(-int(a/DS), int(b/DS)+1)], 0); left, right = K > 1/230, K < -1/230
-    ribbon("road", np.linspace(-HW, HW, 13), 0, M["asphalt"], (12, 12), line=True); ribbon("line_r", [-HW+.12, -HW+.27], .01, M["line"]); ribbon("line_l", [HW-.27, HW-.12], .01, M["line"])
+    ribbon("road", np.linspace(-HW, HW, 13), 0, M["asphalt"], (12, 12), line=True); ribbon("line_r", [-HW+.12, -HW+.27], .01, M["line"]); sx = np.array([40, 45, 60, 75, 100, 112, 120, 128, 134, 251, 300, 310, 320, 330, 340, 348]); ll = HW-.195
+    if PISTA == "taruma": i_ = (S >= 40) & (S <= 128); ll = np.where(i_, np.interp(S, sx[:8], (HW[int(40/DS)]-.2, 6.3, 6., 5.8, 5.6, 5.6, 5.4, 5.2)), ll); i_ = (S > 295) & (S <= 348); ll = np.where(i_, np.interp(S, (295, 300, 310, 320, 330, 340, 348), (HW[int(295/DS)]-.2, 6.3, 6.02, 5.75, 5.45, 5., 4.45)), ll)      # linha da saida do box, medida na foto: entra na pista em diagonal e acaba em 348 m
+    fino = ~((S > 251) & (S < 369)) if PISTA == "taruma" else np.ones(N, bool); ribbon("line_l", [ll-.075, ll+.075], .01, M["line"], mask=fino); fino.all() or ribbon("saida_box", [ll-.11, ll+.11], .012, M["line"], mask=(S > 250) & (S <= 348))
     GR = d["gr"]; MID = d["mid"]; VAR = d["var"]; er, el = np.minimum((OM-.5), FAR[:, 0]), np.minimum((OM-.5), FAR[:, 1]); fr = np.array([0, .06, .13, .2, .3, .4, .5, .62, .74, .87, 1]); span = lambda *q_: np.any([(S >= a) & (S <= b) for a, b in q_], 0)
-    ribbon("verge_r", [-(HW+(er-HW)*f) for f in fr[::-1]], 0, M["grass"]); ribbon("verge_l", [HW+(el-HW)*f for f in fr], 0, M["grass"])
+    def verga(W, e_):                                                 # pontos da grama presos ao pe do corte: plano ate a face, sobe so atras dela
+        pe_ = np.clip(W+1.05, HW+1.5, e_-.05) if hasattr(B, "COSTAS") else HW+(e_-HW)*.6; return [HW+(pe_-HW)*f for f in (0, .08, .18, .3, .42, .55, .7, .85, 1)]+[pe_+np.minimum(1.15, (e_-pe_)*.4)]+[pe_+np.minimum(1.6, (e_-pe_)*.6)+(e_-pe_-np.minimum(1.6, (e_-pe_)*.6))*f for f in (0, .12, .3, .6, 1)]
+    def baixa(W, sg, ls):                                          # dentro do barranco cortado o terreno fica no pe: nao fura a face
+        on = np.zeros(N, bool)
+        for c_ in getattr(B, "COSTAS", ()): on |= (c_[2] == sg) & (S >= c_[0]-1) & (S <= c_[1]+1)
+        g_ = h_at(ALL, sg*W); g_ = np.convolve(np.pad(g_, 5, mode="wrap"), np.ones(11)/11, "valid")
+        return np.stack([np.where(on & (l_ > W-.3) & (l_ < W+2.3), np.minimum(0, g_-.04-h_at(ALL, sg*l_)), 0) for l_ in ls], 1)
+    vr, vl_ = verga(WR, er), verga(WL, el); ribbon("verge_r", [-x for x in vr[::-1]], baixa(WR, -1, vr)[:, ::-1], M["grass"]); ribbon("verge_l", vl_, baixa(WL, 1, vl_), M["grass"])
     CO = d["CO"]; lg = span((110, 270), (2290, 2335)); M["conczebra"] = mat("conczebra", (1.75, 1.72, 1.66), .92, tex=asp)
     u = np.array([0, .1, .2, .35, .5, .65, .8, .9, 1]); sm = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pf = sm(u/.35)*sm((1-u)/.35)
     for e, sg in ((0, -1), (1, 1)):                                  # mesmo perfil da fisica
-        o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (2.4, 4), (KB[:, e] > .003) & ~lg); ribbon(f"kerbg{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (3.8, 4), (KB[:, e] > .003) & lg)
+        o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (9.6, 4) if PISTA == "taruma" else (2.4, 4), (KB[:, e] > .003) & ~lg); ribbon(f"kerbg{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (15.2, 4) if PISTA == "taruma" else (3.8, 4), (KB[:, e] > .003) & lg)
         uc = np.linspace(0, 1, 5) if sg > 0 else np.linspace(1, 0, 5); ribbon(f"conc{e}", [sg*(HW+np.where(KB[:, e] > .003, KB[:, 2+e], 0)-.05+(CO[:, e]+.05)*x) for x in uc], .014, M["conczebra"], (6, 6), CO[:, e] > .12)
     ribbon("apron_l", [HW+GL*f for f in np.linspace(0, 1, 13)], .008, M["asphalt2"], (12, 12), d["asl"]-HW > 1.9); ribbon("apron_r", [-(HW+GR*f) for f in np.linspace(1, 0, 9)], .008, M["asphalt2"], (12, 12), d["asr"]-HW > 1.9)
     for e, (Vv, w) in enumerate(B.VARIANTES):                        # variantes e escapes asfaltados, em (s, afastamento)
@@ -147,16 +161,41 @@ def main():
         drape(f"var{e}", g, w, M["asphalt2"], .045, .7)
     # barreiras medidas: pneus, concreto, cerca viva sobre o talude e grade; so desenha onde a barreira esta ao alcance
     perto = lambda w, f, e: (w < OM-1) & ~((f < w+1.) & (S > (1300 if e else 1400))); pr_, pl_ = perto(WR, FAR[:, 0], 0), perto(WL, FAR[:, 1], 1); tr, tl, cv, cr = span(*B.PNEUS_R), span(*B.PNEUS_L), span(*B.CERCA_VIVA_L), span(*B.CONCRETO_R)
-    wall("tyres_r", -WR, -.3, .85, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .85, M["tyres"], (4, 1), tl & pl_); wall("wall_r", -WR, -.3, 1.0, M["white"], (4, 4), cr & pr_); ribbon("wtop_r", [-WR-.3, -WR], 1.0, M["white"], mask=cr & pr_); wall("wback_r", -WR-.3, -1., 1.0, M["white"], (4, 4), cr & pr_)
-    rest = ~tr & ~cr & pr_; wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); wall("fence_r2", -WR-.15, .3, 1.8, M["fence"], (1.6, 1.6), rest); wall("fence_r", -WR-.25, .95, 3.2, M["fence"], (1.6, 1.6), span((2850, 3014), (0, 172)))
-    hd = cv & pl_; ribbon("viva_l", [WL, WL+.15, WL+.8, WL+1.0], np.broadcast_to(np.array([0, 1.15, 1.2, 0.]), (N, 4)), M["hedge"], (3, 3), hd); wall("murob_l", WL, -.3, 1.0, M["pitwall"], (4, 4), span((128, 385)) & pl_)
-    bx = MID > .1; fim = 12.3; wall("pitwall", MID, -.3, 1.0, M["white"], (4, 4), bx); wall("pitwall2", MID+.35, -.3, 1.0, M["white"], (4, 4), bx); ribbon("pitwall_t", [MID, MID+.35], 1.0, M["white"], mask=bx); wall("pitfence", MID+.2, 1., 2.6, M["fence"], (1.6, 1.6), bx)
+    wall("tyres_r", -WR, -.3, .85, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .85, M["tyres"], (4, 1), tl & pl_); pub = span((2950, 3014), (0, 126))                               # na frente da arquibancada a mureta e baixa (altura estimada)
+    for nm_, on_, al_ in (("", cr & pr_ & ~pub, 1.0), ("b", cr & pr_ & pub, .45)): wall("wall_r"+nm_, -WR, -.3, al_, M["white"], (8, 2), on_); ribbon("wtop_r"+nm_, [-WR-.3, -WR], al_, M["white"], mask=on_); wall("wback_r"+nm_, -WR-.3, -1., al_, M["white"], (8, 2), on_)
+    rest = ~tr & ~cr & pr_; wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); PV, PF = [], []
+    def alambrado(nome, lat, h, onde, z0=np.zeros(N)):                               # tela, postes a cada 3 m e tubo em cima (altura estimada)
+        wall(nome, lat, z0, z0+h, M["fence"], (1.6, 1.6), onde); l = np.broadcast_to(lat, N)
+        for idx in runs(onde):
+            for i in idx[::3]: g_ = float(h_at(np.array([i]), l[i:i+1])[0])+z0[i]; box(PV, PF, P[i]+NN[i]*l[i], T[i], .06, .06, g_-.3, g_+h+.05)
+        wall(nome+"t", lat, z0+h-.02, z0+h+.04, M["steel"], (4, 1), onde)
+    # barranco escavado: a malha do terreno tem 1 m e nao desenha corte reto, entao face, quina e topo sao malha propria por cima dela
+    CB, CF, alto = np.zeros((N, 2)), np.full((N, 2), B.FACE_SP), lambda a, b, r=3.: np.clip((S-a)/r+.5, 0, 1)*np.clip((b-S)/r+.5, 0, 1)
+    for a_, b_, sg, h_ in B.COSTAS: e = int(sg > 0); CB[:, e] = np.maximum(CB[:, e], h_*alto(a_, b_))
+    CF[tr, 0] = B.FACE; CF[tl, 1] = B.FACE; CF = np.stack([np.convolve(np.pad(CF[:, e], 4, mode="wrap"), np.ones(9)/9, "valid") for e in (0, 1)], 1); TOPO = np.zeros((N, 2))
+    for e, (sg, w_, on_) in enumerate(((-1, WR, pr_), (1, WL, pl_))):
+        on_ = on_ & (CB[:, e] > .05); g0 = h_at(ALL, sg*w_); g0 = np.convolve(np.pad(g0, 5, mode="wrap"), np.ones(11)/11, "valid"); f_ = w_+CF[:, e]; lt_ = np.where(FAR[:, e] < 46, np.clip(FAR[:, e]-f_+1, 2.2, 4.2), 4.2); H_ = CB[:, e]
+        rug = lambda k_: .05*np.sin(S*.9+k_)+.04*np.sin(S*2.3+2*k_)             # a pa da maquina deixa a face irregular
+        H_ = H_*(1+.07*np.sin(S*.21+e)+.05*np.sin(S*.57+2*e)); perf = [(f_, None), (f_+.14+rug(0), .27), (f_+.29+rug(1), .56), (f_+.46+rug(2), .81), (f_+.68+rug(3), .95), (f_+1., 1.), (f_+1.+(lt_-1.)*.5, 1.), (f_+lt_, 1.), (f_+lt_+.35, None)]; LT, ZZ = [], []
+        for l_, u_ in perf: h0 = h_at(ALL, sg*l_); LT.append(sg*l_); ZZ.append((h0-.35 if u_ is None and l_ is not f_ else g0-.35 if u_ is None else np.maximum(g0+H_*u_, h0+.03) if u_ == 1. else g0+H_*u_)-h0)
+        TOPO[:, e] = np.maximum(g0+H_, h_at(ALL, sg*(f_+1.8))+.03); o_ = 1 if sg > 0 else -1
+        for nm_, a_, b_, mt_ in (("corte", 0, 5, "earth"), ("topo", 4, 9, "grass")): ribbon(f"{nm_}{e}", LT[a_:b_][::o_], np.stack(ZZ[a_:b_][::o_], 1), M[mt_], mask=on_)
+    noalto = np.where(CB[:, 1] > .05, TOPO[:, 1]-h_at(ALL, WL+CF[:, 1]+1.8), 0)
+    alto_ = np.minimum(OM-.8, WL+4.8); alambrado("alamb_t", alto_, 2.4, pl_ & span((1726, 2010)), 0*WL)      # no Tala a cerca fica no alto do morro, na frente da arquibancada; no barranco so os pneus (usuario)
+    alambrado("alamb_l", WL+CF[:, 1]+1.8, 2.4, pl_ & ~span((2690, 3014), (0, 135), (880, 1110), (1400, 1640), (1726, 2010)), noalto);      # publico: so no miolo e na reta ate a entrada da 1
+    alambrado("fence_r9", -WR-.25, 3.2, span((2850, 3014), (0, 172))); mesh("postes", PV, PF, M["steel"])
+   
+    hd = cv & pl_; vl = [WL+CF[:, 1]+x_ for x_ in (.95, 1.05, 1.5, 1.6)]; ribbon("viva_l", vl, np.stack([TOPO[:, 1]-h_at(ALL, l_)+z_ for l_, z_ in zip(vl, (0, .9, .95, 0.))], 1), M["hedge"], (3, 3), hd); wall("murob_l", WL, -.3, 1.0, M["pitwall"], (4, 4), span((128, 385)) & pl_)
+    bx = MID > .1; fim = 12.3; wall("pitwall", MID, -.3, 1.0, M["white"], (8, 2), bx); wall("pitwall2", MID+.35, -.3, 1.0, M["white"], (8, 2), bx); ribbon("pitwall_t", [MID, MID+.35], 1.0, M["white"], mask=bx); wall("pitfence", MID+.2, 1., 2.6, M["fence"], (1.6, 1.6), bx)
     pa = span((2800, 3014), (0, 62)); ribbon("mureta", [MID+.35, np.full(N, fim)], .14, M["concrete"], mask=pa); wall("mureta_f", np.full(N, fim), -.1, .14, M["concrete"], (4, 4), pa); ribbon("mureta_l", [np.full(N, fim-.25), np.full(N, fim)], .15, M["line"], mask=pa); ribbon("box_l", [np.full(N, 20.55), np.full(N, 20.7)], .02, M["line"], mask=span((2872, 2998)))
-    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 352))); ribbon("arrancada_r", [np.full(N, -9.45), np.full(N, -9.3)], .02, M["line"], mask=span((2864, 3014), (0, 32)))
+    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 352))); lm = -np.interp(S, (0, 32, 42, 43, 2855, 2864, 3014), (9.3, 9.3, 6.05, 6.05, 6.05, 9.3, 9.3)); ribbon("arrancada_r", [lm-.15, lm], .02, M["line"], mask=span((2855, 3014), (0, 42)))
     cp = np.zeros((256, 256, 3)); ru = B.smooth2(rng.standard_normal((256, 256)), 3.); ru = (ru-ru.min())/np.ptp(ru); cp[:] = (.105, .16, .06); cp *= (.35+1.3*ru)[..., None]
     M["copa"] = mat("copa", rough=.95, tex=image("tar_copa", cp)); M["telha"] = mat("telha", (.42, .20, .12), .85)
     W = {k: (g-ORG[:2], t) for k, (g, t) in B.osm().items() if len(g)}
-    eixo = lambda a, b, c_: np.r_[np.arange(-2190-c_, a-60, 18.), np.arange(a-60, b+60, 3.6), np.arange(b+60, 2190-c_, 18.)]; x = eixo(P[:, 0].min(), P[:, 0].max(), ORG[0]); y = eixo(P[:, 1].min(), P[:, 1].max(), ORG[1]); X, Y = np.meshgrid(x, y); q = np.c_[X.ravel(), Y.ravel()]; k, lat, r = near(q); z = np.where(r < (OM-.5), h_at(k, np.clip(lat, -(OM-.1), (OM-.1))), ground(*q.T))-np.where(r < np.minimum(OM-5, np.where(lat > 0, FAR[k, 1], FAR[k, 0])+3), .7, .03); mesh("terrain", np.c_[q, z], faces(len(y), len(x), True), M["grass"], smooth=True)
+    eixo = lambda a, b, c_: np.r_[np.arange(-2190-c_, a-60, 18.), np.arange(a-60, b+60, 3.6), np.arange(b+60, 2190-c_, 18.)]; x = eixo(P[:, 0].min(), P[:, 0].max(), ORG[0]); y = eixo(P[:, 1].min(), P[:, 1].max(), ORG[1]); X, Y = np.meshgrid(x, y); q = np.c_[X.ravel(), Y.ravel()]; k, lat, r = near(q); z = np.where(r < (OM-.5), h_at(k, np.clip(lat, -(OM-.1), (OM-.1))), ground(*q.T))-np.where(r < np.minimum(OM-5, np.where(lat > 0, FAR[k, 1], FAR[k, 0])+3), .7, .03)
+    for a_, b_, sg, h_ in getattr(B, "COSTAS", ()):                  # malha grossa: atras do barranco cortado fica abaixo do pe, senao o triangulo passa na frente da face e cobre os pneus
+        w_ = (WL if sg > 0 else WR)[k]; m_ = (S[k] >= a_-5) & (S[k] <= b_+5) & (lat*sg > w_-6) & (lat*sg < w_+6.3) & (r < OM+2); z[m_] = np.minimum(z[m_], h_at(k[m_], sg*w_[m_])-.7)
+    mesh("terrain", np.c_[q, z], faces(len(y), len(x), True), M["grass"], smooth=True)
     V, F, RV, RF, DV, DF = [], [], [], [], [], []; HT = {260695299: 8, 260695341: 4.6, 260695334: 5, 260695346: 5}
     for w, (g, tg) in W.items():
         hw = tg.get("highway"); lim = np.hypot(*(g.mean(0)-P.mean(0))) < 2100
@@ -182,6 +221,33 @@ def main():
     for i in range(21): patch(2785.2+15.6*i, 16.6, 20.4, .12)
     for i in range(9): patch(2729+4*i, 6.5+.3*i, 7+1.2*i, .5)          # zebrado na entrada dos boxes
     for s_, l_ in ((2735, 7), (2768, 13), (122, 12.5)): patch(s_, l_, l_+4.6, .3)
+    patch(369, 5.9, 8.5, .3); patch(124.4, 5.2, 8.7, 3.4)              # fim da saida do box e ponta pintada da ilha
+    for a_ in range(38): s_ = 97+a_; l_ = float(np.interp(s_, (97, 110, 124, 135), (11.2, 10.4, 9., 8.2))); patch(s_, l_-.1, l_+.1, 1.02)
+    if PISTA == "taruma":
+        SEG = {"0": "abcdef", "1": "bc", "5": "acdfg"}
+        for s_, l_, t_ in ((406, 1.75, "100"), (460, 1.9, "50"), (1071, -1.75, "100"), (1112, -1.5, "50"), (1531, -1.25, "100"), (1580, -1.4, "50"), (2224, -1.2, "100"), (2273, 1.7, "50")):      # distancia pintada antes das curvas; posicao medida na foto
+            w_, g_, h_, e_ = (.80, .22, 2.2, .20) if len(t_) == 3 else (1.25, .25, 2.2, .24); x0 = l_+(len(t_)*w_+(len(t_)-1)*g_)/2
+            for c_ in t_:                                             # x0: esquerda do numero, visto de quem chega
+                b_ = x0-w_; X = {"a": (h_-e_*1.4, x0, b_, e_*1.4), "g": (h_/2-e_*.7, x0, b_, e_*1.4), "d": (0, x0, b_, e_*1.4), "f": (h_/2, x0, x0-e_, h_/2), "e": (0, x0, x0-e_, h_/2), "b": (h_/2, b_+e_, b_, h_/2), "c": (0, b_+e_, b_, h_/2)}
+                for k_ in SEG[c_]: u0, la, lb, L_ = X[k_]; patch(s_-h_/2+u0, lb, la, L_)
+                x0 -= w_+g_
+        import json                                                  # postos fiscais e placas de frenagem em cima do barranco ou atras do muro (posicao dos postos estimada; placas nas marcas pintadas da foto)
+        def sobre(s_, sg, rec):
+            k_ = np.array([int(round(s_/DS)) % N]); e = int(sg > 0); w_ = (WL if e else WR)[k_]; on_ = CB[k_[0], e] > .05; l_ = sg*(w_+CF[k_, e]+rec) if on_ else sg*(w_+rec); z_ = max(float(h_at(k_, l_)[0]), float(TOPO[k_[0], e]) if on_ else -99.)
+            p_ = P[k_[0]]+NN[k_[0]]*l_[0]; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
+        json.dump({"postos": [[s_, sg]+sobre(s_, sg, 2.2) for s_, sg in ((140, -1), (500, -1), (905, 1), (1125, -1), (1385, -1), (1650, 1), (1865, 1), (2112, -1), (2365, -1), (2700, -1))],
+                   "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
+        AV, AF, AU = [], [], []                                      # arquibancada: degraus de concreto no barranco da reta (faixa medida na foto; numero de degraus estimado)
+        for idx in runs(span((2956, 3014), (0, 122))):
+            pr = []; nd_ = 5
+            for k_ in range(nd_): z1 = np.maximum(h_at(idx, np.full(len(idx), -20.4-1.25*(k_+1)))+.12, h_at(idx, np.full(len(idx), -20.4))+.42*(k_+1)); z0_ = h_at(idx, np.full(len(idx), -20.4))-.2 if k_ == 0 else pr[-1][1]; pr += [(-20.4-1.25*k_, z0_), (-20.4-1.25*k_, z1), (-20.4-1.25*(k_+1), z1)]
+            v = np.stack([np.c_[P[idx]+NN[idx]*l_, z_] for l_, z_ in pr], 1); m_ = v.shape[1]; o = sum(len(a_) for a_ in AV); f_ = faces(len(idx), m_); AV.append(v.reshape(-1, 3)); AF.append(np.vstack([f_, f_[:, ::-1]])+o); AU.append(np.stack([np.repeat((np.arange(len(idx))*DS/8)[:, None], m_, 1), np.repeat((np.arange(m_)*.5/2)[None], len(idx), 0)], -1).reshape(-1, 2))
+        X0, Y0, Y1, nd_, pf_ = 97.3-ORG[0], 19.6-ORG[1], 63.-ORG[1], 5, .84       # arquibancada do Tala: faixa de degraus vista na foto aerea; altura e numero de degraus estimados
+        yy_ = np.arange(Y0, Y1+.1, 1.); hz = lambda x_: np.convolve(np.pad(surf(np.c_[np.full(len(yy_), x_), yy_]), 4, mode="edge"), np.ones(9)/9, "valid"); b0 = hz(X0); pr = []
+        for k_ in range(nd_): z1 = np.maximum(hz(X0+pf_*(k_+1))+.10, (pr[-1][1] if k_ else b0)+.40); pr += [(X0+pf_*k_, pr[-1][1] if k_ else b0-.5), (X0+pf_*k_, z1), (X0+pf_*(k_+1), z1)]
+        pr.append((X0+pf_*nd_, b0-1.)); v = np.stack([np.c_[np.full(len(yy_), x_), yy_, z_] for x_, z_ in pr], 1); m_ = v.shape[1]; o = sum(len(a_) for a_ in AV); f_ = faces(len(yy_), m_); tampa = np.array([[o+r_*m_+3*k_, o+r_*m_+3*k_+1, o+r_*m_+3*k_+2, o+r_*m_+3*k_+2] for r_ in (0, len(yy_)-1) for k_ in range(nd_)])
+        AV.append(v.reshape(-1, 3)); AF.append(np.vstack([f_, f_[:, ::-1]])+o); AU.append(np.stack([np.repeat((np.arange(len(yy_))/8.)[:, None], m_, 1), np.repeat((np.arange(m_)*.5/2)[None], len(yy_), 0)], -1).reshape(-1, 2)); print("arquibancada do Tala: base", b0.min().round(1), b0.max().round(1), "topo", pr[-2][1].max().round(1))
+        mesh("arquibancada", np.vstack(AV), np.vstack(AF), M["white"], np.vstack(AU))
     mesh("paint", V, F, M["line"]); ne = entorno(M, W); nt = trees(M, W); print("casas, copa:", ne); out = os.path.join(R, "game/models/taruma.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)
     print("arvores", nt, "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 

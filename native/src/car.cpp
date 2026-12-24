@@ -35,6 +35,13 @@ double Car::engine(double n, double thr) const {
     return thr * (tq + drag) - drag;
 }
 
+// Altura do chao para rodas e fundo do carro. Em circuito misto a face do barranco e parede: alem dela ninguem ganha a altura do topo.
+static TrackPoint solo_(const Track &t, double x, double y, double &hint) {
+    TrackPoint tp = t.query(x, y, hint); if (!t.kit || std::max(tp.lat - tp.inner, tp.outer - tp.lat) < 3) return tp;
+    double wr, wl; t.walls(tp.s, wr, wl); const int pn = t.pneus(tp.s); const bool e = tp.lat > 0; const double ex = tp.lat - (e ? tp.inner + wl + (pn & 2 ? .7 : .1) : tp.outer - wr - (pn & 1 ? .7 : .1));
+    if (e ? ex > 0 : ex < 0) { double h = tp.s; const TrackPoint q = t.query(x + tp.dir.y * ex, y - tp.dir.x * ex, h); tp.z = q.z; tp.n = q.n; }
+    return tp;
+}
 void Car::step(const Track &pista, const Controls &in, double dt) {
     // Box em superficie propria: troca ao cruzar a borda pintada, nos dois sentidos
     if (pista.via) {
@@ -106,11 +113,11 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
-        TrackPoint tp = t.query(hw.x, hw.y, w.hint);
+        const TrackPoint tp = solo_(t, hw.x, hw.y, w.hint);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
         const V3 n = R.t(tp.n), vh = v + cross(omg, hub) + V3{0, 0, w.vu};
         w.fz = comp > 0 ? std::max(0., c.kt * (.35 + .65 * pr[i]) * comp - c.ct * dot(vh, n)) : 0;           // a pressao faz a maior parte da rigidez
-        w.grass = t.grass(tp.s, tp.lat, tp.outer, tp.inner);
+        w.grass = t.grass(tp.s, tp.lat, tp.outer, tp.inner); w.brita = w.grass && t.brita(tp.s, tp.lat); w.terra = w.grass && t.terra(tp.s, tp.lat);
         const double cs = std::cos(dl), sn = std::sin(dl);
         V3 fwd = unit(V3{cs, sn, 0} - n * dot(V3{cs, sn, 0}, n)), side = cross(n, fwd);
         const V3 vc = v + cross(omg, {hub.x, hub.y, hub.z - gap}) + V3{0, 0, w.vu};
@@ -119,7 +126,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
         const double fora_t = std::max(0., std::fabs(tb[i] - c.t_bom) - 22) / 60, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * t.agua - .10 * (1 - t.agua) : 1 - (t.agua > .02 ? .10 + .34 * t.agua : 0);
-        const double mu = c.mu * (w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1);
+        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * t.agua) : w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1);
         const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
         w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
         w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / c.relax_x);
@@ -135,10 +142,11 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         tb[i] += dt / 5200 * (.42 * Ps + .0062 * w.fz * va - (18 + 1.15 * va + (26 + 1.3 * va) * t.agua) * (tb[i] - amb) - 55 * (tb[i] - tc[i])); tc[i] += dt / 16000 * (55 * (tb[i] - tc[i]) + .0062 * w.fz * va - (12 + .32 * va) * (tc[i] - amb)); tb[i] = std::clamp(tb[i], 0., 260.);
         pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / (c.t_bom - 5 + 273) * pneu[i];
         gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - t.agua) : 1) * (1 + std::max(0., tb[i] - c.t_bom - 25) / 30)); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
-        if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * 3); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
+        if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * t.agua : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         const V3 Fh = fwd * w.fx + side * w.fy; hubF[i] = Fh + n * w.fz;
         // Forcas horizontais entram no chassi pela area de contato; a vertical passa pela mola.
-        const V3 arm{hub.x, hub.y + def[i][1] * -.5, hub.z - gap}; V3 Fb{hubF[i].x, hubF[i].y, 0};
+        const V3 arm{hub.x, hub.y + def[i][1] * -.5, hub.z - gap}; V3 Fb{hubF[i].x, hubF[i].y, 0}; if (w.brita) { const double vh_ = std::hypot(vx, vy); Fb += (fwd * vx + side * vy) * (-.38 * w.fz / std::max(vh_, 2.)); }      // a roda afunda e empurra as pedras (E)
+       
         F += Fb; M += cross(arm, Fb); fn[i] = hubF[i].z;
         if (f) {
             const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
@@ -169,19 +177,22 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     hit = std::max(0., hit - dt * 3);
     TrackPoint me = t.query(pos.x, pos.y, hint_); s = me.s; lat = me.lat; dir = me.dir;
     if (via) { const Box &bx = pista.box; const double Lp = pista.length(), dp = bx["p_volta"] - bx["p_sai"], ds_ = std::fmod(bx["s_volta"] - bx["s_sai"] + Lp, Lp); sp = me.s; lp = me.lat; s = std::fmod(bx["s_sai"] + (sp - bx["p_sai"]) / dp * ds_ + Lp, Lp); lat = lp - 55; }
-    const double sl_ = me.s, la_ = me.lat; double dr, dl; t.walls(sl_, dr, dl); double wr = me.outer - dr - .3, wl = me.inner + dl + .3; const double md = t.mid(sl_), sf = t.soft(sl_);
+    const double sl_ = me.s, la_ = me.lat; double dr, dl; t.walls(sl_, dr, dl); double wr = me.outer - dr - .3, wl = me.inner + dl + .3; const int pn_ = t.pneus(sl_); if (const int pn = pn_) { if (pn & 1) wr -= Track::PNEU_FUNDO - .3; if (pn & 2) wl += Track::PNEU_FUNDO - .3; } const double md = t.mid(sl_), sf = t.soft(sl_);
     if (md > 0) { if (la_ < md + t.mid_t * .5) wl = std::min(wl, md); else wr = std::max(wr, md + t.mid_t); }   // muro do pit: vale dos dois lados
     wall_gap = std::min(la_ - wr, wl - la_) - .98;
+    double inc_ = 0; if (t.kit) { double r0, l0, r1, l1; t.walls(sl_ - 1, r0, l0); t.walls(sl_ + 1, r1, l1); inc_ = la_ - wr < wl - la_ ? (r0 - r1) * .5 : (l1 - l0) * .5; if (std::fabs(inc_) < .25) inc_ = 0; } const double cinc_ = 1 / std::sqrt(1 + inc_ * inc_);
     double toca[3] = {0, 0, 0};
     if (la_ < wr + 3.8 || la_ > wl - 3.8) {
         const V3 left = V3{-me.dir.y, me.dir.x, 0};
         for (int i = 0; i < 4; i++) {
-            const V3 r{i < 2 ? 1.95 : -2.1, (i & 1) ? -.98 : .98, -.2}; const double at = la_ + dot(R * r, left);
-            const bool rs = at < wr; const double d = rs ? wr - at : at - wl; const V3 nw = rs ? left : left * -1;
+            V3 r{i < 2 ? 1.95 : -2.1, (i & 1) ? -.98 : .98, -.2}; if (pn_ & (la_ - wr < wl - la_ ? 1 : 2)) {      // pneus com barranco atras: contato na altura do centro de massa e no plano do chao, inclinado ou nao
+                const V3 fr = std::fabs(R.x.z) < .9 ? unit(V3{R.x.x, R.x.y, 0}) : V3{1, 0, 0}, es{-fr.y, fr.x, 0}; r = R.t(fr * r.x + es * (r.y * std::max(.6, std::fabs(R.z.z)))); }
+            const double at = la_ + dot(R * r, left);
+            const bool rs = at < wr; const double d = (rs ? wr - at : at - wl) * cinc_; const V3 nw = inc_ ? unit((rs ? left : left * -1) + V3{me.dir.x, me.dir.y, 0} * (rs ? -inc_ : inc_)) : rs ? left : left * -1;
             if (d > 0) {
                 const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw); bate(r.x, r.y, -vn);
-                const double g = rs && md * (la_ - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia
-                const double fnm = std::clamp(4e5 * (1 - .68 * g) * d - (vn < 0 ? 1.2e4 : 1.2e4 + 2.6e4 * g) * vn, 0., 4e5 * (1 - .35 * g));
+                const double g = pn_ & (rs ? 1 : 2) ? 1.6 : rs && md * (la_ - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia
+                const double fnm = std::clamp(4e5 * std::max(.16, 1 - .68 * g) * d - (vn < 0 ? (g > 1 ? 3.5e3 : 1.2e4) : 1.2e4 + 2.6e4 * g) * vn + (g > 1 ? 5e5 * std::max(0., d - .1) : 0), 0., 4e5 * (1 - .35 * g) + (g > 1 ? 8e5 * std::clamp(d - .3, 0., .5) : 0));      // g > 1: o pneu amassa e o barranco segura
                 V3 vt = vp - nw * vn; vt.z *= .15; /* raspa no muro, quase nao escala */ const V3 Fw = nw * fnm - unit(vt) * (.3 * fnm * std::min(1., len(vt)));
                 const V3 fb = R.t(Fw); F += fb; M += cross(r, fb); { const double k_ = std::min(1., fnm / 4e4); const V3 en = cross(R.z, me.n); M += R.t(en * (std::min(1., 6 * len(en)) / std::max(1e-6, len(en)) * .22 * fnm)); M.x -= omg.x * 2600 * k_; M.y -= omg.y * 5200 * k_; } hit = std::max(hit, std::min(1., -vn / 12)); lap_valid = false;
             }
@@ -203,7 +214,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     // Carroceria no chao: so conta com o carro bem inclinado (capotando ou montado no muro)
     { const TrackPoint g0 = me; const V3 up = R.z; if (dot(up, g0.n) < .97) {
         for (int i = 0; i < 8; i++) {
-            const V3 r{(i & 1) ? 2.3 : -2.3, (i & 2) ? .95 : -.95, (i & 4) ? .62 : -c.cg + .06}; const V3 w = pos + R * r; double h_ = hint_; const TrackPoint tp = t.query(w.x, w.y, h_); const double d = (tp.z - w.z) * tp.n.z; if (d <= 0) continue;
+            const V3 r{(i & 1) ? 2.3 : -2.3, (i & 2) ? .95 : -.95, (i & 4) ? .62 : -c.cg + .06}; const V3 w = pos + R * r; double h_ = hint_; const TrackPoint tp = solo_(t, w.x, w.y, h_); const double d = (tp.z - w.z) * tp.n.z; if (d <= 0) continue;
             const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, tp.n), fn_ = std::clamp(9e4 * std::min(d, .25) - 6e3 * vn, 0., 3e4); const V3 vt = vp - tp.n * vn, Fw = tp.n * fn_ - unit(vt) * (.45 * fn_ * std::min(1., len(vt))), fb = R.t(Fw); F += fb; M += cross(r, fb);
         }
         M.x -= omg.x * 900; M.y -= omg.y * 1800; } }

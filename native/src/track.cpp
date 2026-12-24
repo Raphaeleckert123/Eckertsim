@@ -19,9 +19,9 @@ bool Track::load(const std::string &p, std::string &err) {
     if (h[0] < 8 || h[1] < 4 || h[0] > 100000 || h[1] > 1000 || b.size() != (v2 ? 80 : 48) + 4ull * h[0] * (4 + h[1] + (v2 ? COL : 0)) + (v2 && *(const float *)&b[68] > 0 ? (size_t)h[0] * h[1] : 0)) { err = "pista corrompida: " + p; return false; }
     n_ = h[0]; m_ = h[1]; ds_ = g[0]; o0_ = g[1]; do_ = g[2];
     c_.resize(4ull * n_); z_.resize((size_t)n_ * m_);
-    const size_t o = v2 ? 80 : 48; line_.clear(); mask_.clear(); wall_r = 0; wall_l = 1e9; grass_r = .5; grass_l = 12.7; kit = 0; kerb0 = rib = 0;
+    const size_t o = v2 ? 80 : 48; line_.clear(); mask_.clear(); wall_r = 0; wall_l = 1e9; grass_r = .5; grass_l = 12.7; kit = 0; kerb0 = rib = 0; zebra_ = false;
     std::memcpy(c_.data(), &b[o], c_.size() * 4); std::memcpy(z_.data(), &b[o + c_.size() * 4], z_.size() * 4);
-    if (v2) { float x[8]; std::memcpy(x, &b[48], 32); wall_r = x[0]; wall_l = x[1]; grass_r = x[2]; grass_l = x[3]; kit = (int)x[4]; kerb0 = x[6]; rib = x[7]; mid_t = !kit && x[0] > .3 && x[0] < 4 ? x[0] : .9;
+    if (v2) { float x[8]; std::memcpy(x, &b[48], 32); wall_r = x[0]; wall_l = x[1]; grass_r = x[2]; grass_l = x[3]; kit = (int)x[4]; zebra_ = x[5] > 1; kerb0 = x[6]; rib = x[7]; mid_t = !kit && x[0] > .3 && x[0] < 4 ? x[0] : .9;
         line_.resize((size_t)COL * n_); std::memcpy(line_.data(), &b[o + (c_.size() + z_.size()) * 4], line_.size() * 4);
         if (x[5] > 0) { const char *p0 = &b[o + (c_.size() + z_.size() + line_.size()) * 4]; mask_.assign(p0, p0 + (size_t)n_ * m_); }
         groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0; }
@@ -35,19 +35,27 @@ double Track::col(double s, int k) const {
     double f = s / ds_, i0 = std::floor(f), t = f - i0; size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
     return line_[COL * i + k] * (1 - t) + line_[COL * j + k] * t;
 }
-void Track::racing(double s, double &lat, double &v) const { lat = col(s, 0); v = col(s, 1); }
+void Track::racing(double s, double &lat, double &v) const {
+    lat = col(s, 0); v = col(s, 1); if (!zebra_ || margem <= 0) return;                 // linha que sobe na zebra: cada carro ataca ate a sua margem
+    double f = s / ds_, i0 = std::floor(f), t = f - i0; const size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
+    lat = std::clamp(lat, (double)(c_[4 * i + 2] * (1 - t) + c_[4 * j + 2] * t) + margem, (double)(c_[4 * i + 3] * (1 - t) + c_[4 * j + 3] * t) - margem);
+}
 void Track::walls(double s, double &r, double &l) const {
     r = wall_r; l = wall_l; if (!line_.empty()) { r = col(s, 2); l = col(s, 3); }
+}
+int Track::classe(double s, double lat) const {
+    if (mask_.empty()) return 0; const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_, j = std::clamp(std::lround((lat - o0_) / do_), 0L, (long)m_ - 1); return mask_[(size_t)i * m_ + j];
 }
 bool Track::grass(double s, double lat, double outer, double inner) const {
     if (!mask_.empty()) {                                      // mapa de pavimento (1 m) feito dos vetores do circuito
         if (lat >= outer && lat <= inner) return false;
-        const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_, j = std::clamp(std::lround((lat - o0_) / do_), 0L, (long)m_ - 1); return !mask_[(size_t)i * m_ + j];
+        const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_, j = std::clamp(std::lround((lat - o0_) / do_), 0L, (long)m_ - 1); return mask_[(size_t)i * m_ + j] != 1;
     }
     const bool own = !line_.empty(); return lat > inner + (own ? col(s, 5) : grass_l) || lat < outer - (own ? col(s, 4) : grass_r);
 }
 double Track::mid(double s) const { if (line_.empty()) return 0; const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_; return line_[COL * i + 10]; }
-double Track::soft(double s) const { return line_.empty() ? 0 : col(s, 11); }
+double Track::soft(double s) const { return line_.empty() || kit ? 0 : col(s, 11); }
+int Track::pneus(double s) const { if (line_.empty() || !kit) return 0; const long i = ((std::lround(s / ds_) % n_) + n_) % n_; return (int)std::lround(line_[i * COL + 11]); }
 void Track::line(double s, double o[4], double d1[2], double d2[2]) const {
     double f = s / ds_, i0 = std::floor(f), b[4], d[4], e[4]; bs(f - i0, b, d, e);
     int i = ((int)i0 % n_ + n_) % n_;

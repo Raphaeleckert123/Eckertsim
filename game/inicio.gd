@@ -14,7 +14,7 @@ var carro := "ir18"
 var tipo := "treino"
 var cfg := {}
 var corrida := {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1}
-var uso := {"litros": 100.0, "consumo": 1.0, "desgaste": 1.0, "composto": 0}
+var uso := {"litros": 100.0, "consumo": 1.0, "desgaste": 1.0, "composto": 0, "agua": 0.0}
 var carregando: Array[String] = []
 static var guardado: Array[Resource] = []        # segura os modelos ate a pista abrir
 var barra := ProgressBar.new()
@@ -246,6 +246,8 @@ func _atualiza() -> void:
 		_regua("Carros (servidor)", corrida, "carros", 2, mx, 1, num)
 		_regua("Voltas (servidor)", corrida, "voltas", 2, 200, 1, num)
 		return
+	if pista != "ims":                 # oval nao corre na chuva
+		_regua("Pista", uso, "agua", 0, 1, 0.25, func(x): return ["seca", "úmida", "molhada", "encharcada", "alagada"][roundi(x * 4)])
 	_regua("Tanque", uso, "litros", 5, 100, 5, func(x): return "%d%%" % int(x))
 	_regua("Consumo", uso, "consumo", 0, 3, 0.5, vezes)
 	_regua("Desgaste dos pneus", uso, "desgaste", 0, 3, 0.5, vezes)
@@ -286,7 +288,7 @@ func _ir() -> void:
 		f.close()
 	Main.track = pista
 	Main.car_id = carro
-	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro == "mc40" else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto)}
+	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro == "mc40" else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto), "agua": uso.get("agua", 0.0) if pista != "ims" else 0.0}
 	if tipo == "online":
 		Main.sessao = {"tipo": "online", "lugar": int(rede.largada.lugar)}
 	carregando = ["res://main.tscn", "res://models/%s.glb" % pista, "res://models/%s.glb" % Main.CARS[carro].model]

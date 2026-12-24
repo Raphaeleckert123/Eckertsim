@@ -23,9 +23,10 @@ var torre_t := 0.0
 var amarelo_em := 0.0
 
 func _ready() -> void:
-	if main.track != "ims":
-		return
 	pessoa = load("res://models/pessoa.glb")
+	if main.track != "ims":
+		_postos()
+		return
 	for s in POSTOS:
 		var f := _gente(Color(0.93, 0.93, 0.90), Color(0.9, 0.9, 0.9))
 		var dentro: float = 24.0 if s < 280.0 else main.sim.inner_wall(s) + 1.3
@@ -199,8 +200,6 @@ func limpa() -> void:
 			g.node.visible = false
 
 func atualiza(dt: float) -> void:
-	if main.track != "ims":
-		return
 	t += dt
 	var of: Array = main.sim.race_officials() if not main.race.is_empty() else []
 	var info: Dictionary = main.sim.race_info() if not of.is_empty() else {}
@@ -220,6 +219,9 @@ func atualiza(dt: float) -> void:
 			var on: bool = o.lights and (fmod(t * 2.6 + i * 0.37, 1.0) < 0.5) == l[1]
 			l[0].emission_energy_multiplier = l[2] * (3.0 if on else 0.04)
 		_resgate(o, c, info, dt)
+	if main.track != "ims":
+		_postos_mexe(info, dt)
+		return
 	torre_t -= dt
 	if torre_t < 0.0 and not main.hud.tower.is_empty():
 		torre_t = 0.5
@@ -256,6 +258,116 @@ func _resgate(o: Dictionary, c: Dictionary, info: Dictionary, dt: float) -> void
 		elif n.visible:
 			if o.v > 1.0 or _vai(g, porta, dt, 4.0):
 				n.visible = false
+
+# Postos fiscais de pista mista: abrigo, fiscal com bandeira e semaforo amarelo, que pisca enquanto o safety car esta na pista. Mais as placas de frenagem.
+var lampada: StandardMaterial3D
+var luzes := []
+func _caixa(pai: Node3D, tam: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = tam
+	var i := MeshInstance3D.new()
+	i.mesh = b
+	i.material_override = m
+	i.position = pos
+	i.visibility_range_end = 700.0
+	pai.add_child(i)
+	return i
+
+func _postos() -> void:
+	var arq := "res://data/postos_%s.json" % ("tar" if main.track == "taruma" else main.track)
+	if not FileAccess.file_exists(arq):
+		return
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	var branco := _liso(Color(0.80, 0.79, 0.75), 0.8, 0.0)
+	var preto := _liso(Color(0.02, 0.02, 0.022), 0.6, 0.0)
+	var ferro := _liso(Color(0.42, 0.43, 0.44), 0.5, 0.6)
+	var telha := _liso(Color(0.50, 0.12, 0.08), 0.7, 0.0)
+	lampada = _liso(Color(0.35, 0.22, 0.02), 0.3, 0.0)
+	lampada.emission_enabled = true
+	lampada.emission = Color(1.0, 0.60, 0.02)
+	for p in d.postos:                       # -Z olha para a pista, de frente para quem chega
+		var n := _base(p, 0.45)
+		_caixa(n, Vector3(2.2, 0.5, 2.0), Vector3(0, -0.17, 0), branco)
+		_caixa(n, Vector3(2.2, 0.85, 0.12), Vector3(0, 0.5, -0.94), branco)
+		for x in [-1.04, 1.04]:
+			for z in [-0.94, 0.94]:
+				_caixa(n, Vector3(0.07, 2.3, 0.07), Vector3(x, 1.2, z), ferro)
+		_caixa(n, Vector3(2.7, 0.07, 2.5), Vector3(0, 2.38, 0), telha)
+		_caixa(n, Vector3(0.09, 3.3, 0.09), Vector3(1.55, 1.4, -0.7), ferro)
+		_caixa(n, Vector3(0.52, 0.52, 0.20), Vector3(1.55, 2.95, -0.76), preto)
+		var l := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.19
+		c.bottom_radius = 0.19
+		c.height = 0.05
+		l.mesh = c
+		l.material_override = lampada
+		l.rotation.x = PI / 2
+		l.position = Vector3(1.55, 2.95, -0.88)
+		n.add_child(l)
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.62, 0.08)
+		o.omni_range = 14.0
+		o.position = Vector3(1.55, 2.95, -1.2)
+		o.distance_fade_enabled = true
+		o.distance_fade_begin = 180.0
+		n.add_child(o)
+		luzes.append(o)
+		var f := _gente(Color(0.95, 0.42, 0.03), Color(0.93, 0.93, 0.90))
+		f.node.transform = n.transform.translated_local(Vector3(-0.35, 0.09, -0.25))
+		f.bandeira = _bandeira(f)
+		fiscais.append(f)
+	for p in d.placas:
+		var n := _base(p, 0.12)
+		for x in [-0.42, 0.42]:
+			_caixa(n, Vector3(0.06, 2.0, 0.06), Vector3(x, 0.9, 0.05), ferro)
+		_caixa(n, Vector3(1.25, 0.85, 0.05), Vector3(0, 1.65, 0), branco)
+		var r := Label3D.new()
+		r.text = str(int(p[5]))
+		r.font_size = 160
+		r.outline_size = 14
+		r.outline_modulate = Color(0.03, 0.03, 0.03)
+		r.modulate = Color(0.03, 0.03, 0.03)
+		r.pixel_size = 0.0040
+		r.shaded = true
+		r.double_sided = false
+		r.rotation.y = PI
+		r.position = Vector3(0, 1.65, -0.035)
+		n.add_child(r)
+
+func _base(p: Array, vira: float) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var q := _quadro(p[0], 0.0)
+	var tras := q.basis.z                    # contra o sentido da corrida
+	var dentro := q.basis.x * signf(p[1])    # do posto para a pista
+	n.transform = Transform3D(Basis.looking_at(tras.lerp(dentro, vira).slide(Vector3.UP).normalized(), Vector3.UP), Vector3(p[2], p[3], p[4]))
+	return n
+
+func _postos_mexe(info: Dictionary, dt: float) -> void:
+	if lampada == null:
+		return
+	var f: int = info.get("phase", 1)
+	var amar: bool = f == 2
+	var acesa := amar and fmod(t * 1.5, 1.0) < 0.5
+	lampada.emission_energy_multiplier = 5.0 if acesa else 0.0
+	for o in luzes:
+		o.light_energy = 3.0 if acesa else 0.0
+	var mostra: bool = amar or (f == 1 and not info.is_empty() and info.green >= 0.0 and info.clock - info.green < 14.0)
+	for i in fiscais.size():
+		var g: Dictionary = fiscais[i]
+		g.f += dt
+		g.bandeira.get_parent().visible = mostra
+		if g.node.position.distance_squared_to(main.cam.global_position) > 180000.0:
+			continue
+		if mostra:
+			g.bandeira.material_override.set_shader_parameter("cor", Color(0.98, 0.80, 0.02) if amar else Color(0.02, 0.62, 0.16))
+			var a := sin(g.f * (4.2 if amar else 6.0) + i)
+			_pose(g, [3.0, 6.0, 118.0 + 22.0 * a, 14.0, 24.0 + 10.0 * a, 0, 0, 0, 0, 0])
+			g.braco_D.rotation.z = 0.35 + 0.55 * a
+		else:
+			var r := sin(g.f * 0.7 + i)
+			_pose(g, [2.0 + r, 4.0, 4.0, 12.0 + 4.0 * r, 14.0, 0, 0, 0, 0, 0])
 
 # Sinalizacao eletronica: barras de led verticais nos postes do alambrado (um poste sim, um nao) e paineis a cada 170 m (tamanho estimado).
 func _leds() -> void:

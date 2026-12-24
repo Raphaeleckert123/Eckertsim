@@ -7,6 +7,7 @@ enum { FL, FR, RL, RR };
 
 // Valores marcados (E) sao ESTIMATIVAS de engenharia, nao dados oficiais da Dallara/IndyCar.
 struct CarSpec {
+    double margem = 1.3;       // do centro do carro ate a borda que o piloto automatico respeita no misto (m); menor = ataca a zebra
     double mass = 900;                       // manual IR-18 da iRacing: com piloto e fluidos
     double mu_f = 18, mu_r = 21;             // (E) massa nao suspensa por roda
     double wheelbase = 3.05, front = 0.466;  // manual: 3023-3073 mm, 46,6% na frente
@@ -53,7 +54,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
 // MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 aspirado (~300 cv), Sadev ST90 6 marchas, tracao traseira.
 // Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado por volta de classificacao de ~1:05 e ritmo de prova de ~1:09 em Taruma.
 inline CarSpec mc40_spec() {
-    CarSpec c; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
+    CarSpec c; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
     c.mu = 1.64; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.0; c.cla = 2.30; c.aero_front = .42;
     c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 85; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
@@ -65,7 +66,7 @@ inline CarSpec mc40_spec() {
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up = false, down = false, boost = false; };
-struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false; };
+struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false, brita = false, terra = false; };
 
 // Ar que o carro encontra (E). def: fracao da velocidade do ar tirada pelo vacuo dos carros a frente; turb: intensidade das rajadas (fracao da velocidade). Quem preenche e a corrida.
 struct Air { double def = 0, turb = 0, df[3] = {1, 1, 1}; };       // df: vacuo em cada asa (dianteira esquerda, direita, traseira) dividido pelo do meio do carro

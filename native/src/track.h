@@ -25,15 +25,18 @@ public:
     V3 at(double s, double lat) const;
     int n() const { return n_; }
     // Distancia da borda ate o muro e ate a grama, por lado; kit 1 = circuito misto.
+    mutable double margem = 0;           // ver CarSpec::margem
     double wall_r = 0, wall_l = 1e9, grass_r = .5, grass_l = 12.7; int kit = 0; double kerb0 = 0, rib = 0, mid_t = .9;   // recuo da zebra a partir da borda; altura das ranhuras; espessura do muro entre pista e boxes
     bool has_line() const { return !line_.empty() && kit; }
     bool has_groove() const { return groove_ && !kit; }     // oval: linha de corrida medida na borracha do asfalto
     double mid(double s) const;      // muro entre pista e boxes (afastamento da face da pista; 0 = nao ha)
     double soft(double s) const;     // 1 = barreira SAFER
-    bool grass(double s, double lat, double outer, double inner) const;
+    static constexpr double PNEU_FUNDO = .95; int pneus(double s) const;      // barreira de pneus: 1 = lado direito, 2 = esquerdo (so em circuito misto); fundo: da frente dos pneus ate o muro
+    bool grass(double s, double lat, double outer, double inner) const; bool brita(double s, double lat) const { return classe(s, lat) == 2; } bool terra(double s, double lat) const { return classe(s, lat) == 3; } int classe(double s, double lat) const;      // mapa de pavimento: 0 grama, 1 asfalto, 2 brita, 3 terra
     void walls(double s, double &r, double &l) const;       // distancia da borda ate cada muro
     void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
 private:
+    bool zebra_ = false;
     enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
     double col(double s, int k) const;
     bool groove_ = false; int n_ = 0, m_ = 0; double ds_ = 2, o0_ = 0, do_ = 1;

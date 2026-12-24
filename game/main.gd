@@ -28,6 +28,7 @@ var tele := {}
 var hud: Control
 var menu: Control
 var kb_steer := 0.0
+var molhada := 0.0     # agua na pista: 0 seca, 1 alagada
 var chase_dir := Vector3.FORWARD
 var tv_s := -1.0
 var autopilot := false
@@ -46,6 +47,7 @@ var shake_t := 0.0
 var film_laps := 1     # voltas no video da corrida (--voltas=n)
 var equipe: Node3D
 var danos: Node3D
+var pneus: Node3D
 var lit0 := -1.0        # litros no comeco da volta
 var volta_t := 0
 var por_volta := 0.0
@@ -70,6 +72,9 @@ func _ready() -> void:
 	add_child(sim)
 	sim.set_car(spec.id)
 	var err: String = sim.load_track("res://data/%s.trk" % track)
+	molhada = 0.0 if track == "ims" else 0.7 if "--molhada" in OS.get_cmdline_user_args() else float(sessao.get("agua", 0.0))
+	sim.set_agua(molhada)
+	RenderingServer.global_shader_parameter_set("agua", molhada)
 	if err != "":
 		push_error(err)
 	_environment()
@@ -96,6 +101,9 @@ func _ready() -> void:
 	add_child(danos)
 	menu.aplica_acerto()
 	restart()
+	pneus = preload("res://pneus.gd").new()
+	add_child(pneus)
+	pneus.monta(sim)
 	_consumiveis()
 	if not sessao.is_empty():
 		_sessao.call_deferred()
@@ -115,6 +123,10 @@ func _ready() -> void:
 		var ru: Node = load("res://tests/rua.gd").new()
 		ru.main = self
 		add_child.call_deferred(ru)
+	if "--pneus" in OS.get_cmdline_user_args():
+		var pt: Node = load("res://tests/pneus.gd").new()
+		pt.main = self
+		add_child(pt)
 	if "--danos" in OS.get_cmdline_user_args():
 		var dn: Node = load("res://tests/danos.gd").new()
 		dn.main = self
@@ -157,7 +169,7 @@ func restart(speed := 0.0) -> void:
 	sim.reset_car(sim.track_length() - 30.0, 1.5 if track == "ims" else 0.0, speed if track == "ims" else minf(speed, 55.0))
 
 func _consumiveis() -> void:
-	sim.set_consumables(sessao.get("litros", -1.0), sessao.get("composto", 0), sessao.get("consumo", 1.0), sessao.get("desgaste", 1.0))
+	sim.set_consumables(sessao.get("litros", -1.0), 2 if float(sessao.get("agua", 0.0)) > 0.35 or "--molhada" in OS.get_cmdline_user_args() else sessao.get("composto", 0), sessao.get("consumo", 1.0), sessao.get("desgaste", 1.0))
 	lit0 = -1.0
 	por_volta = 0.0
 
@@ -239,7 +251,8 @@ func _environment() -> void:
 	clouds.noise = FastNoiseLite.new()
 	clouds.noise.frequency = 0.008
 	clouds.noise.fractal_octaves = 6
-	var sky_mat := _shader("res://sky.gdshader", {"noise": clouds, "cover": 0.5 if track == "ims" else 0.62})
+	var chuva: float = molhada
+	var sky_mat := _shader("res://sky.gdshader", {"noise": clouds, "cover": 0.5 if track == "ims" else lerpf(0.62, 1.0, minf(chuva * 2.0, 1.0)), "cinza": minf(chuva * 1.6, 1.0)})
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -258,13 +271,20 @@ func _environment() -> void:
 	env.fog_light_color = Color(0.78, 0.84, 0.90)
 	env.fog_density = 0.00012 if track == "ims" else 0.00045
 	env.fog_sky_affect = 0.0
+	if chuva > 0.0:                    # ceu fechado: luz difusa, neblina e reflexo das arvores no chao molhado
+		env.ssr_enabled = true
+		env.ssr_max_steps = 48
+		env.ssr_fade_in = 0.1
+		env.ssr_depth_tolerance = 0.6
+		env.fog_density *= 1.0 + 2.5 * chuva
+		env.fog_light_color = Color(0.62, 0.66, 0.70)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 40, 0)
 	sun.light_color = Color(1.0, 0.95, 0.87)
-	sun.light_energy = 2.4
+	sun.light_energy = lerpf(2.4, 0.55, minf(chuva * 1.6, 1.0))
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 450.0
@@ -289,23 +309,37 @@ func _scenery() -> void:
 	noise.noise = FastNoiseLite.new()
 	noise.noise.frequency = 0.06
 	noise.noise.fractal_octaves = 5
-	var turf := {"grain": noise, "blades": load("res://textures/grass_blades.png"), "blades_n": load("res://textures/grass_normal.png"), "tint": Color(0.66, 0.64, 0.60) if track == "ims" else Color(0.73, 0.69, 0.60), "dry": 0.45 if track == "ims" else 0.6}
+	var turf := {"grain": noise, "blades": load("res://textures/grass_blades.png"), "blades_n": load("res://textures/grass_normal.png"), "tint": Color(0.66, 0.64, 0.60) if track == "ims" else Color(0.70, 0.66, 0.62) if track == "taruma" else Color(0.73, 0.69, 0.60), "dry": 0.45 if track == "ims" else 0.6}
 	var solo_t := {}
 	if track == "taruma":                                             # classes do chao medidas (tools/geo/solo_taruma.py)
 		var o: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/taruma_org.json"))
-		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1]))}
+		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1])), "caixa": load("res://textures/tar_caixa.png"), "pedra": load("res://textures/tar_brita.png"), "pedra_n": load("res://textures/tar_brita_n.png")}
+		preload("res://mato.gd").planta(self)
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
 			if mat == null:
 				continue
 			match mat.resource_name:
+				"tyres" when track == "taruma":
+					m.visible = false                                 # as pilhas de verdade sao da fisica (pneus.gd)
+				"asphalt" when track == "taruma":
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"volta": 3014.0}.merged(_tar(["asf", "asf_n", "pista", "remendo"])).merged({"baixo": noise})))
+				"asphalt2", "apron", "conczebra" when track == "taruma":
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "tom": 1.9 if mat.resource_name == "conczebra" else 1.12}.merged(_tar(["asf", "asf_n", "pista", "remendo"])).merged({"baixo": noise})))
+				"kerb", "white" when track == "taruma":
+					var nm: String = {"kerb": "zebra", "white": "muro"}[mat.resource_name]
+					mat.albedo_texture = load("res://textures/tar_%s.png" % nm)
+					mat.albedo_color = Color.WHITE
+					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				"asphalt":
 					m.set_surface_override_material(i, _shader("res://road.gdshader", {"tex": mat.albedo_texture, "course": track != "ims", "rubber": load("res://textures/borracha.png")}))
 				"faixa":
 					m.set_surface_override_material(i, _shader("res://faixa.gdshader", {"tex": mat.albedo_texture, "ctl": load("res://textures/faixa.png")}.merged(turf)))
 				"ortho":
 					m.set_surface_override_material(i, _shader("res://ground.gdshader", {"ortho": mat.albedo_texture, "solo": load("res://textures/solo.png") if track == "ims" else null}.merged(turf)))
+				"hedge" when track == "taruma":
+					m.set_surface_override_material(i, _shader("res://grass.gdshader", {"earth": 0.0}.merged({"tint": Color(0.42, 0.50, 0.36)}).merged(turf)))
 				"grass", "earth":
 					m.set_surface_override_material(i, _shader("res://grass.gdshader", {"earth": 1.0 if mat.resource_name == "earth" else 0.0}.merged(solo_t).merged(turf)))
 				"leaf":
@@ -318,6 +352,12 @@ func _scenery() -> void:
 					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				"line", "bricks", "line_amarela":
 					mat.render_priority = 1
+
+func _tar(n: Array) -> Dictionary:
+	var r := {}
+	for k in n:
+		r[k] = load("res://textures/tar_%s.png" % k)
+	return r
 
 func _shader(path: String, params: Dictionary) -> ShaderMaterial:
 	var r := ShaderMaterial.new()
@@ -514,6 +554,7 @@ func _process(dt: float) -> void:
 	equipe.atualiza(dt)
 	_conta_tanque()
 	danos.atualiza()
+	pneus.atualiza()
 	if film >= 0.0:
 		_camera(dt)
 		if not rivals.is_empty():
@@ -877,13 +918,19 @@ func _look() -> void:
 		if arg.begins_with("--at="):
 			at = Array(arg.trim_prefix("--at=").split(",")).map(func(x): return float(x))
 	var alto := 1.0
+	var desv := 0.0                      # camera deslocada para o lado (m)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--desv="):
+			desv = float(arg.trim_prefix("--desv="))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--alto="):
 			alto = float(arg.trim_prefix("--alto="))
+	if "--amarela" in OS.get_cmdline_user_args() and track != "ims":        # confere postos com o safety car na pista
+		equipe._postos_mexe({"phase": 2}, 0.3)
 	for i in at.size():
 		var s: float = at[i]
-		var a: Vector3 = sim.track_point(s, 0.0) + Vector3.UP * alto
-		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), 0.0) + Vector3.UP * maxf(0.8, alto - 9.0)
+		var a: Vector3 = sim.track_point(s, desv) + Vector3.UP * alto
+		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), desv * 1.45) + Vector3.UP * maxf(0.8, alto - 9.0)
 		if "--topo" in OS.get_cmdline_user_args():                  # de cima, norte para cima: 150 m de altura de quadro, para comparar com a foto aerea
 			cam.far = 1000.0
 			cam.look_at_from_position(sim.track_point(s, 0.0) + Vector3.UP * 129.9, sim.track_point(s, 0.0), Vector3.FORWARD)

@@ -11,31 +11,40 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOOP = [112022834, 260695359, 260695312, 260695362, 260695315, 260695357, 260695325, 260695318, 260695358, 260695368, 260695352, 260695327, 260695361, 260695320, 260695350, 260695322, 260695376]
 LAT0, LON0 = -30.0486, -51.0190; KY = 110850.; KX = 111320*np.cos(np.radians(LAT0)); WIDTH = 14.0
 # Medidos na foto aerea (metros a partir da chegada, erro tipico +-2 m). Zebras: (inicio, fim, lado, altura, largura); alturas ESTIMADAS em onboards de moto e do MC40.
-KERBS = [(128, 252, 1, .075, .65), (306, 512, -1, .045, .95), (567, 638, 1, .04, .7), (680, 762, -1, .04, .8), (850, 880, -1, .03, .7), (897, 908, -1, .03, .7), (1145, 1300, 1, .045, .7), (1345, 1404, -1, .045, .9), (1567, 1590, 1, .03, .7), (1667, 1692, -1, .03, .7), (1742, 1767, 1, .035, .7),
-         (1811, 1883, -1, .045, .8), (1913, 1993, 1, .045, .9), (2117, 2141, 1, .04, .8), (2299, 2325, -1, .035, .9), (2414, 2486, 1, .04, .75), (2574, 2642, -1, .05, .9)]
+KERBS = [(42, 60, -1, 0.022, 0.7), (128, 252, 1, 0.05, 0.65), (306, 512, -1, 0.03, 0.95), (567, 638, 1, 0.028, 0.7), (680, 762, -1, 0.028, 0.8), (850, 880, -1, 0.022, 0.7), (897, 908, -1, 0.022, 0.7), (1145, 1300, 1, 0.03, 0.7), (1345, 1404, -1, 0.03, 0.9), (1567, 1590, 1, 0.022, 0.7), (1667, 1692, -1, 0.022, 0.7), (1742, 1767, 1, 0.025, 0.7), (1811, 1883, -1, 0.03, 0.8), (1913, 1993, 1, 0.03, 0.9), (2129, 2141, 1, 0.022, 0.7), (2299, 2325, -1, 0.025, 0.9), (2414, 2486, 1, 0.028, 0.75), (2574, 2642, -1, 0.035, 0.9)]
+# Corda: onde os carros tocam cada zebra (s, lado). A zebra existe porque se passa ali; as da boca das variantes ficam de fora.
+CORDA = [(51, -1), (205, 1), (430, -1), (608, 1), (725, -1), (1240, 1), (1375, -1), (1579, 1), (1680, -1), (1755, 1), (1850, -1), (1960, 1), (2312, -1), (2455, 1), (2612, -1)]
+# Caixas de brita por fora da curva 1, medidas na foto: poligonos (s, afastamento)
+BRITA = [[(33.5, -15.4), (42.6, -7.0), (61, -7.0), (100, -6.6), (122, -7.0), (123, -15.4)], [(176, -9.6), (224, -9.6), (227, -16), (217, -20), (216, -31), (205, -29.5), (184, -27.5), (168, -25), (168, -19)], [(232, -10), (302, -10.4), (302, -17.6), (262, -18.4), (240, -16)]]
 # Concreto claro atras da zebra, medido na foto: (inicio, fim, lado, largura alem da zebra)
 CONC = [(306, 512, -1, .8), (690, 790, -1, 1.), (1335, 1420, -1, 1.3), (1925, 2005, 1, 1.), (2112, 2146, 1, .7), (2574, 2652, -1, 1.1)]
 # Cota do eixo em relacao a chegada (m). A carta 1:25.000 erra ate 3,5 m no leito; valores conferidos com a pista que o usuario indicou como referencia de relevo.
 COTA = [(0, 0), (100, -1.4), (200, -2.9), (250, -3.5), (300, -3.9), (350, -4.4), (400, -4.5), (450, -4.), (500, -3.), (550, -1.9), (600, -1.5), (650, -1.5), (700, -1.7), (800, -1.9), (900, -2.2), (1000, -2.5), (1100, -2.5), (1200, -2.7), (1250, -3.1), (1300, -3.1), (1350, -3.), (1400, -2.7), (1500, -2.6), (1600, -3.), (1700, -3.6), (1750, -4.1), (1800, -5.1), (1850, -6.), (1900, -6.9), (1950, -7.9), (2000, -8.8), (2050, -9.4), (2100, -9.9), (2200, -11.1), (2300, -12.2), (2350, -12.4), (2400, -12.), (2450, -11.8), (2500, -11.6), (2550, -11.3), (2600, -10.5), (2650, -9.), (2700, -6.9), (2750, -4.7), (2800, -2.5), (2850, -.9), (2900, .2), (2950, .4)]
+# Saida da Tala Larga (1850 a 2060, esquerda): mais alta por indicacao do usuario, valor estimado.
 # Barrancos: (s, pe, crista, altura da crista, altura a 44 m); distancias ao eixo, alturas sobre o eixo. Forma pela foto, carta e onboards; altura conferida na referencia.
 BARR_L = [(0, 24, 40, 0, 0), (120, 24, 40, 0, 0), (165, 15, 24, -.6, -1.), (190, 14, 22, -3., -3.), (205, 14, 24, -4., -4.2), (250, 23, 34, -3.2, -4.), (300, 25, 34, -4., -5.5), (350, 24, 34, -3., -5.), (400, 25, 40, -1., -1.7), (450, 25, 40, 0, 0), (520, 25, 40, -.2, -.3), (600, 25, 40, -.7, -.9), (660, 28, 40, -.4, -.4), (700, 30, 40, 1.2, 1.5), (790, 30, 40, .9, 1.3), (850, 25, 40, -.3, -.4), (950, 20, 40, -.4, -.4), (1100, 20, 40, -.2, -.3), (1300, 20, 40, 0, 0), (1420, 20, 40, 0, .1), (1500, 18, 30, .3, .2), (1600, 19, 34, .6, .9), (1650, 25, 32, 1.5, 1.3), (1700, 28, 40, 4.2, 4.5), (1750, 30, 40, 6., 6.4),
-          (1800, 21, 36, 6.2, 7.2), (1850, 25, 40, 5.8, 6.5), (1900, 30, 42, 2.8, 3.2), (1950, 30, 42, 4.5, 5.), (2000, 30, 42, 3.2, 4.), (2060, 32, 43, .6, 1.), (2120, 33, 43, 1., 1.5), (2170, 30, 43, 2.8, 3.8), (2210, 23, 40, 6.5, 7.2), (2250, 15, 33, 6.8, 8.2), (2300, 13.5, 30, 7.8, 9.), (2350, 23, 37, 5.5, 6.6), (2400, 30, 42, 2.4, 3.), (2450, 32, 43, .2, .6), (2500, 28, 41, 2.8, 3.2), (2550, 18, 35, 5.8, 6.6), (2600, 13, 27, 6.4, 7.), (2650, 12, 23, 5.3, 5.5), (2700, 15, 25, 3.4, 3.6), (2750, 23, 33, 1.4, 1.6), (2800, 24, 40, .4, .6), (2850, 24, 40, 0, 0)]
+          (1800, 21, 36, 6.2, 7.2), (1850, 24, 38, 6.6, 7.4), (1900, 26, 39, 6.6, 7.4), (1950, 27, 39, 6.4, 7.2), (2000, 28, 40, 5., 5.8), (2060, 31, 42, 1.6, 2.2), (2120, 33, 43, 1., 1.5), (2170, 30, 43, 2.8, 3.8), (2210, 23, 40, 6.5, 7.2), (2250, 15, 33, 6.8, 8.2), (2300, 13.5, 30, 7.8, 9.), (2350, 23, 37, 5.5, 6.6), (2400, 30, 42, 2.4, 3.), (2450, 32, 43, .2, .6), (2500, 28, 41, 2.8, 3.2), (2550, 18, 35, 5.8, 6.6), (2600, 13, 27, 6.4, 7.), (2650, 12, 23, 5.3, 5.5), (2700, 15, 25, 3.4, 3.6), (2750, 23, 33, 1.4, 1.6), (2800, 24, 40, .4, .6), (2850, 24, 40, 0, 0)]
 BARR_R = [(0, 20, 34, 5.3, 6.4), (100, 21, 32, 5., 6.8), (150, 23, 32, 4.4, 4.8), (185, 28, 40, 0, -1.), (205, 29, 41, -2.5, -3.2), (250, 30, 41, .3, .3), (300, 28, 41, -1.5, -2.4), (350, 24, 42, -2.5, -3.), (400, 18.5, 40, -2.6, -3.5), (450, 13.5, 40, -4., -4.6), (500, 12, 40, -4.5, -5.4), (550, 12.5, 40, -2.4, -3.2), (600, 17.5, 28, 1.2, 1.), (640, 26, 38, .3, .1), (750, 26, 40, -.1, -.1), (950, 26, 40, -.1, -.1), (1090, 28, 40, .3, .6), (1150, 25, 31, 1.6, 1.4), (1200, 19.5, 25, 1.8, 1.3), (1250, 21, 28, 1.4, 1.6), (1300, 14.5, 18, 1.2, .8), (1350, 11.2, 15, 1., 0), (1400, 15.6, 19, .7, -.3), (1500, 13.6, 17, .7, -.6), (1600, 11.8, 14.6, .8, -.5), (1700, 12.2, 15.5, .7, -.5), (1800, 17.6, 21, .7, -.2),
           (1850, 19.6, 24, .7, .3), (1900, 14.2, 18, .9, .6), (1950, 11.4, 15, 1.1, 1.), (2050, 11.8, 15.2, 1.4, 1.5), (2140, 14, 17.5, 1.4, 1.5), (2200, 21.8, 25.5, 1.2, 1.), (2250, 21, 25, .8, .1), (2300, 20.2, 36, -2.5, -2.7), (2350, 14, 32, -6., -6.8), (2400, 10.5, 32, -8., -9.2), (2450, 11, 34, -7.8, -9.4), (2500, 17, 38, -7.4, -8.8), (2550, 17, 38, -6.8, -8.2), (2600, 14.4, 38, -3., -3.8), (2650, 15.8, 19.5, 1., -.2), (2700, 17.6, 21, 1.2, .7), (2750, 17.6, 21.5, .7, .4), (2800, 17.7, 21.5, 1.6, 1.2), (2850, 18, 26, 3., 2.9), (2900, 18.4, 26, 3.8, 3.7), (2950, 19, 29, 5., 5.5)]
 # Barreiras: (s, distancia ao eixo). 44 = fora do alcance (grama aberta ou barranco).
-MURO_R = [(0, 18.6), (60, 19.6), (128, 20), (165, 21), (172, 25), (190, 26), (205, 28), (220, 33), (237, 33), (256, 28), (290, 27), (300, 27), (350, 23), (400, 17.5), (430, 13.2), (462, 10.6), (500, 10.6), (550, 11), (595, 15.4), (623, 23.5), (640, 44), (1130, 44), (1160, 20), (1176, 17), (1200, 18), (1240, 20), (1290, 14), (1330, 9.4), (1345, 10), (1370, 14), (1420, 16), (1468, 16), (1501, 13), (1530, 11), (1583, 11), (1665, 12), (1747, 11), (1780, 13), (1804, 18), (1840, 20), (1873, 17), (1905, 13), (1938, 11), (1985, 10.4), (2037, 11.2), (2136, 12), (2152, 15),
+MURO_R = [(0, 18.6), (60, 19.6), (128, 20), (165, 21), (172, 25), (190, 26), (205, 28), (220, 33), (237, 33), (256, 28), (290, 27), (300, 27), (350, 23), (400, 17.5), (430, 13.2), (462, 10.6), (500, 10.6), (550, 11), (595, 15.4), (623, 23.5), (640, 25), (690, 26), (706, 44), (1130, 44), (1160, 20), (1176, 17), (1200, 18), (1240, 20), (1290, 14), (1330, 9.4), (1345, 10), (1370, 14), (1420, 16), (1468, 16), (1501, 13), (1530, 11), (1583, 11), (1665, 12), (1747, 11), (1780, 13), (1804, 18), (1840, 20), (1873, 17), (1905, 13), (1938, 11), (1985, 10.4), (2037, 11.2), (2136, 12), (2152, 15),
           (2185, 21.5), (2300, 19.5), (2325, 20), (2342, 15), (2360, 11), (2372, 9), (2444, 9), (2460, 12.5), (2480, 16), (2540, 16.6), (2590, 14), (2638, 13), (2660, 17), (2850, 17.3), (3014, 18.6)]
-MURO_L = [(0, 22), (62, 24), (90, 26), (128, 18.4), (155, 15.6), (187, 14.4), (214, 14.8), (235, 20), (262, 24), (300, 24.3), (350, 22.6), (381, 21.8), (395, 44), (880, 44), (900, 22.5), (932, 14.4), (966, 12.9), (1000, 14), (1030, 17.5), (1063, 21), (1100, 44), (1406, 44), (1436, 25), (1468, 18.6), (1508, 16.7), (1550, 18), (1600, 21), (1622, 22), (1632, 44), (1752, 44), (1775, 27.5), (1793, 26), (1815, 30), (1835, 36), (1855, 40), (1880, 39), (1900, 38), (1930, 38), (1950, 44), (2085, 44), (2220, 23), (2330, 24), (2400, 44), (2500, 27), (2540, 19), (2580, 13), (2605, 10.6), (2640, 10.6), (2670, 12.4), (2700, 15.4), (2722, 18), (2740, 20), (2790, 20.5), (2815, 24), (2870, 21.8), (3014, 22)]
-PNEUS_R = ((172, 466), (560, 628), (1100, 1290), (2262, 2420)); PNEUS_L = ((1632, 1870),); CERCA_VIVA_L = ((880, 1108), (1406, 1632), (2540, 2722)); CONCRETO_R = ((466, 560), (1290, 2262), (2420, 3014), (0, 172))
+MURO_L = [(0, 22), (62, 24), (90, 26), (128, 18.4), (155, 15.6), (187, 14.4), (214, 14.8), (235, 20), (262, 24), (300, 24.3), (350, 22.6), (381, 21.8), (395, 44), (880, 44), (900, 22.5), (932, 14.4), (966, 12.9), (1000, 14), (1030, 17.5), (1063, 21), (1100, 44), (1406, 44), (1424, 24), (1440, 17), (1460, 13), (1480, 11.8), (1508, 11.3), (1550, 11.5), (1590, 13), (1619, 15), (1628, 15.2), (1631, 30), (1634.5, 30), (1637.5, 19.5), (1648, 27), (1656, 32), (1664, 34), (1680, 31.5), (1700, 32), (1714, 36), (1726, 37.5), (1740, 35), (1750, 33.3), (1760, 31.2), (1770, 29), (1780, 27.2), (1795, 26.3), (1805, 27.5), (1815, 31), (1825, 37.5), (1845, 38.5), (1880, 38.5), (1910, 37.5), (1925, 33), (1940, 31), (1965, 31), (1985, 34.5), (2008, 37), (2022, 44), (2085, 44), (2220, 23), (2330, 24), (2400, 44), (2500, 27), (2540, 19), (2580, 13), (2605, 10.6), (2640, 10.6), (2670, 12.4), (2700, 15.4), (2722, 18), (2740, 20), (2790, 20.5), (2815, 24), (2870, 21.8), (3014, 22)]
+PNEUS_R = ((172, 466), (560, 690), (1100, 1290), (2120, 2500)); PNEUS_L = ((896, 1064), (1440, 1612), (1730, 1846)); CERCA_VIVA_L = ((2540, 2722),); CONCRETO_R = ((466, 560), (1290, 2120), (2500, 3014), (0, 172))
+# Barranco escavado que segura os pneus por tras: face quase reta, topo plano, cerca do publico em cima (descrito pelo usuario; o Assetto erra aqui). (inicio, fim, lado, altura acima do pe). Altura estimada.
+COSTAS = [(172, 466, -1, 1.7), (560, 690, -1, 1.7), (896, 1076, 1, 1.8), (1426, 1627, 1, 1.8), (1639, 1730, 1, 1.6), (1730, 2008, 1, 2.), (2120, 2500, -1, 1.8), (2540, 2690, 1, 1.5)]
+AGULHA = (1627, 1639); CAMINHO = [(1652, 9), (1645, 12), (1635, 18.5), (1624, 27), (1613, 35)]      # entrada do resgate antes do Tala, medida na foto aerea: vao no barranco e caminho de terra (s, afastamento)
+FACE, FACE_SP = 1.0, .35                                     # do limite do carro ate a face da terra: com pneus na frente e sem
 MURO_BOX = [(2766, 8.2), (2860, 8.4), (2905, 8.8), (3014, 9.), (35, 9.), (60, 8.7), (90, 8.4), (124, 7.7)]          # face do muro do lado da pista
 ASF_L = [(0, 21), (62, 22), (100, 18.6), (128, 17.8), (155, 15.2), (187, 13.6), (214, 13.), (235, 12), (300, 10.6), (356, 9.4), (358, 0), (2690, 0), (2726, 10), (2755, 15.5), (2775, 18.5), (2800, 20), (3014, 21)]   # saida dos boxes colada na zebra da curva 1
-ASF_R = [(0, 15.6), (121, 15.6), (123, 0), (2850, 0), (2866, 15), (3014, 15.6)]
+ASF_R = [(0, 15.6), (32.5, 15.6), (42.1, 6), (43, 0), (2854, 0), (2855, 6), (2864.5, 15), (3014, 15.6)]      # faixa da largada Le Mans: comeca e acaba em 45 graus; acaba na zebra de fora da entrada da 1
 VARIANTES = [([(891, -6), (897, -22), (904, -30), (912, -34), (922, -31), (930, -24), (952, -6)], 8), ([(2029, 6), (2043, 18), (2052, 25), (2062, 28), (2073, 25), (2086, 18), (2107, 6)], 11), ([(2402, 6), (2413, 18), (2424, 24), (2441, 26.5), (2456, 24.5), (2470, 19), (2493, 6)], 7)]
 # Inclinacao lateral (inicio, fim, graus, transicao); + = sobe para a esquerda, entao curva a esquerda inclinada para dentro e negativa.
 # 1, 2, Laco, Tala e 9: valores dados pelo usuario, que conhece a pista (projeto taruma_open_sim, 08/2026). 3, 5, 6 e 8: ESTIMADOS pela media do terreno na curva.
 INCL = [(96, 352, -3., 55), (512, 696, -3., 45), (816, 974, .8, 50), (1142, 1330, -3., 50), (1356, 1464, 1.8, 45), (1646, 1750, 1., 45), (1780, 1930, 5., 42), (2034, 2268, -1., 60), (2368, 2570, -6., 58)]
 MDT_D = (6., -7.)            # deslocamento do terreno em relacao a foto: curvas de nivel (2,-7), barrancos na foto (4,-5) e declive no leito (10,-8) concordam em +-4 m
 XY = lambda la, lo: ((lo-LON0)*KX, (la-LAT0)*KY)
+
 
 
 def osm():
@@ -127,19 +136,19 @@ def speed(k, ds, slope):
     return v
 
 
-def racing(q, n, lim, h=5.):
+def racing(q, n, lim, h=5., lim_dir=None, alvo=None, peso=None):
     """Linha de menor curvatura com limites: conjunto ativo primal-dual (sistemas de banda), relinearizado sobre a linha anterior."""
-    from scipy.sparse import csr_matrix, identity
+    from scipy.sparse import csr_matrix, diags, identity
     from scipy.sparse.linalg import spsolve
-    N = len(q); I = np.round(np.linspace(0, N, round(N/h), endpoint=False)).astype(int); P, U, lm = q[I], n[I], lim[I]; m = len(I); i = np.arange(m); a = np.zeros(m)
+    N = len(q); I = np.round(np.linspace(0, N, round(N/h), endpoint=False)).astype(int); P, U, lm, ld = q[I], n[I], lim[I], (lim if lim_dir is None else lim_dir)[I]; m = len(I); i = np.arange(m); a = np.zeros(m); pe = np.zeros(m) if peso is None else peso[I]; al = np.zeros(m) if alvo is None else alvo[I]
     for w in range(25):
         X = P+a[:, None]*U; L = np.hypot(*(np.roll(X, -1, 0)-X).T); Lp = np.roll(L, 1); d = (L+Lp)/2; M = np.roll(X, -1, 0)-np.roll(X, 1, 0); M /= np.hypot(*M.T)[:, None]; nn = np.c_[-M[:, 1], M[:, 0]]; W = 1/np.sqrt(d); ca, cb, cc = W/Lp, -W*(1/L+1/Lp), W/L; g = lambda V, c: c*(nn*V).sum(1)
-        J = csr_matrix((np.r_[g(np.roll(U, 1, 0), ca), g(U, cb), g(np.roll(U, -1, 0), cc)], (np.r_[i, i, i], np.r_[(i-1) % m, i, (i+1) % m])), (m, m)); r = g(np.roll(P, 1, 0), ca)+g(P, cb)+g(np.roll(P, -1, 0), cc); H = (J.T@J+1e-9*identity(m)).tocsr(); f = -(J.T@r); at = np.zeros(m, int); x = a.copy()
+        J = csr_matrix((np.r_[g(np.roll(U, 1, 0), ca), g(U, cb), g(np.roll(U, -1, 0), cc)], (np.r_[i, i, i], np.r_[(i-1) % m, i, (i+1) % m])), (m, m)); r = g(np.roll(P, 1, 0), ca)+g(P, cb)+g(np.roll(P, -1, 0), cc); H = (J.T@J+1e-9*identity(m)+diags(pe)).tocsr(); f = -(J.T@r)+pe*al; at = np.zeros(m, int); x = a.copy()
         for _ in range(60):
-            fr = at == 0; x = np.where(at > 0, lm, np.where(at < 0, -lm, 0.)); x[fr] = spsolve(H[fr][:, fr].tocsc(), (f-H@x)[fr]); mu = f-H@x; nv = np.where(fr, (x > lm).astype(int)-(x < -lm), np.where(mu*at > 0, at, 0))
+            fr = at == 0; x = np.where(at > 0, lm, np.where(at < 0, -ld, 0.)); x[fr] = spsolve(H[fr][:, fr].tocsc(), (f-H@x)[fr]); mu = f-H@x; nv = np.where(fr, (x > lm).astype(int)-(x < -ld), np.where(mu*at > 0, at, 0))
             if (nv == at).all(): break
             at = nv
-        x = np.clip(x, -lm, lm); p = x-a; a = a+p*(.6 if w < 4 else .85)
+        x = np.clip(x, -ld, lm); p = x-a; a = a+p*(.6 if w < 4 else .85)
         if abs(p).max() < .03: break
     print("linha: passos", w+1, "ultima mudanca %.3f m" % abs(p).max()); return periodic(np.interp(np.arange(N), np.r_[I, N], np.r_[a, a[0]]), 10, 1.)
 
@@ -151,6 +160,7 @@ def main():
     hw = (m["l"]+m["e"])/2; hw = np.where((ss > 2715) | (ss < 60), 6.1, np.clip(hw, 5.4, 7.8)); hw = np.where((ss > 120) & (ss < 200), np.minimum(hw, 7.4), hw); hw = periodic(np.r_[[np.median(np.take(hw, range(i-7, i+8), mode="wrap")) for i in range(N)]], 80, ds, 2)      # abaixo de 80 m as duas bordas medidas na foto nao concordam (0,04 a 0,35): e ruido
     lc = np.arange(-5, 5.1, 1.); Zc = carta(*(q[:, None]+n[:, None]*lc[None, :, None]).transpose(2, 0, 1)); li = np.arange(3, 12.1, 1.); Zi = carta(*(q[:, None]+n[:, None]*li[None, :, None]).transpose(2, 0, 1)); wi = np.clip(pulse(385, 565, 40)+pulse(1295, 1490, 40), 0, 1)     # barranco externo colado na pista: usa o lado de dentro, plano
     z = periodic(np.median(Zc, 1)*(1-wi)+np.median(Zi, 1)*wi, 210, ds, 3)          # rampa longa de pista: o mapa tem degraus que o asfalto nao tem
+    from scipy.ndimage import gaussian_filter1d as nd1           # aqui dentro: o Blender importa este arquivo e nao tem scipy
     zc = float(np.median(z-ap(COTA))); z = periodic(ap(COTA), 110, ds, 3)+zc      # nivel medio da carta, forma conferida
     b = sum(np.tan(np.radians(g_))*pulse(a_, b_, tr) for a_, b_, g_, tr in INCL); b = periodic(b, 40, ds, 2)      # o terreno de 2,5 m mistura barranco e ondula dentro da curva; nao serve para a inclinacao
     off = np.arange(-44., 44.01, 1.); X = q[:, None]+n[:, None]*off[None, :, None]; road = z[:, None]+b[:, None]*off
@@ -162,7 +172,7 @@ def main():
             if c.any(): far[i, e] = (la*sg)[c].min()/2
     lo = lambda f: np.min([np.roll(f, o) for o in range(-9, 10, 3)], 0); far = np.c_[lo(far[:, 0]), lo(far[:, 1])]; pts, dzs = [q], [z-carta(*q.T)]
     for e, sg, T_ in ((0, -1, BARR_R), (1, 1, BARR_L)):              # perfil: acostamento no plano da pista, pe, crista, 44 m
-        pe, cr, hc, h4 = (periodic(np.interp(ss, [x[0] for x in T_], [x[c_] for x in T_], period=L), 25, ds, 2)[:, None] for c_ in (1, 2, 3, 4)); a_ = (off[None]*sg); lb = np.maximum(asl if sg > 0 else asr, hw)[:, None]+1.; pe = np.maximum(pe, lb+.5); cr = np.maximum(cr, pe+2.5); beira = road[np.arange(N), (44+sg*np.clip(np.round(lb[:, 0]), 1, 43)).astype(int)][:, None]
+        pe, cr, hc, h4 = (periodic(np.interp(ss, [x[0] for x in T_], [x[c_] for x in T_], period=L), 25, ds, 2)[:, None] for c_ in (1, 2, 3, 4)); a_ = (off[None]*sg); lb = np.maximum(asl if sg > 0 else asr, hw)[:, None]+1.; pe = np.maximum(pe, lb+.5); pe = np.maximum(pe, np.where((ss > 1628) & (ss < 2008), ap(MURO_L)+.8, 0)[:, None]) if sg > 0 else pe; cr = np.maximum(cr, pe+2.5); beira = road[np.arange(N), (44+sg*np.clip(np.round(lb[:, 0]), 1, 43)).astype(int)][:, None]
         f1 = st5((a_-lb)/np.maximum(pe-lb, 4.)); acost = road*(1-f1)+np.minimum(road, beira*.5+z[:, None]*.5)*f1; f2 = st5((a_-pe)/(cr-pe)); H = acost*(1-f2)+(z[:, None]+hc)*f2+(h4-hc)*np.clip((a_-cr)/np.maximum(44-cr, 1.), 0, 1); Z = np.where(a_ > lb, H, Z)
         ok = far[:, e] > 46; o = q+sg*44*n; pts.append(o[ok]); dzs.append((Z[:, 88 if sg > 0 else 0]-carta(*o.T))[ok])
     pts, dzs = np.vstack(pts)[::4], np.concatenate(dzs)[::4]; gx = np.arange(241)*10.-1200; A_ = np.zeros((241, 241))
@@ -173,16 +183,31 @@ def main():
     for a_, b_, sg, h, w in KERBS: e = int(sg > 0); KB[:, e] = np.maximum(KB[:, e], h*pulse(a_, b_, 5)); KB[:, 2+e] = np.where((ss > a_-6) & (ss < b_+6), w, KB[:, 2+e])
     KB[:, 2:] = np.maximum(KB[:, 2:], .3); CO = np.zeros((N, 2))
     for a_, b_, sg, w in CONC: CO[:, int(sg > 0)] = np.maximum(CO[:, int(sg > 0)], w*pulse(a_, b_, 4))
-    wr, wl = (np.maximum(periodic(np.minimum(np.minimum(ap(T_), 43.6), far[:, e]-.25), 12, ds, 2), hw+KB[:, 2+e]+.6) for e, T_ in enumerate((MURO_R, MURO_L))); bx = (ss >= 2766) | (ss <= 124); mid = np.where(bx, ap(MURO_BOX), 0)
+    wr, wl = (np.maximum(periodic(np.minimum(np.minimum(ap(T_), 43.6), far[:, e]-.25), 12, ds, 2), hw+KB[:, 2+e]+.6) for e, T_ in enumerate((MURO_R, MURO_L))); viva = (ss > 1600) & (ss < 1850); wl[viva] = np.maximum(np.minimum(nd1(ap(MURO_L), 1.), far[:, 1]-.25), hw+KB[:, 3]+.6)[viva]; bx = (ss >= 2766) | (ss <= 124); mid = np.where(bx, ap(MURO_BOX), 0)
+    for a_, b_, sg, h_ in COSTAS:
+        w_ = (wl if sg > 0 else wr)[:, None]; d_ = off[None]*sg-w_-2.6; pe_ = Z[np.arange(N), (44+sg*np.clip(np.round(w_[:, 0]), 1, 43)).astype(int)][:, None]; p_ = pulse(a_, b_, 4)[:, None]
+        c_ = off[None]*sg-w_; ref = np.array([np.interp(sg*(w_[i, 0]-4), off, Z[i]) for i in range(N)])[:, None]; inc_ = np.array([np.interp(sg*(w_[i, 0]-4), off, Z[i])-np.interp(sg*(w_[i, 0]-6), off, Z[i]) for i in range(N)])[:, None]/2      # chao plano ate a face: o corte nao tem rampa na frente
+        plano = ref+np.clip(inc_, -.06, .04)*(c_+4); Z = np.where((c_ > -4) & (c_ < 2.7), Z+p_*np.minimum(0, plano-Z), Z); pe_ = plano+(0-c_)*np.clip(inc_, -.06, .04)
+        Z = np.where((d_ > 0) & (p_ > 0), Z+p_*np.maximum(0, pe_+h_*st5(d_/1.)-.05*np.maximum(0, d_-5)-Z), Z)
     asl, asr = np.minimum(asl, wl), np.minimum(asr, wr); mask = (off[None] <= np.maximum(asl, hw+KB[:, 3]+CO[:, 1])[:, None]+.3) & (off[None] >= -np.maximum(asr, hw+KB[:, 2]+CO[:, 0])[:, None]-.3); SS, OO = np.meshgrid(ss, off, indexing="ij"); mv = np.zeros_like(mask)
     for V, w in VARIANTES:
         for (s0, l0), (s1, l1) in zip(V[:-1], V[1:]): dx, dy = s1-s0, l1-l0; f = np.clip(((SS-s0)*dx+(OO-l0)*dy)/(dx*dx+dy*dy), 0, 1); mv |= np.hypot(SS-s0-f*dx, OO-l0-f*dy) < w/2
-    mask |= mv; gl, gr = np.maximum(asl-hw, np.where(KB[:, 1] > .003, KB[:, 3], .35)+CO[:, 1]), np.maximum(asr-hw, np.where(KB[:, 0] > .003, KB[:, 2], .35)+CO[:, 0])
-    a = racing(q, n, hw-1.3); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 14, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Z.min()])
+    mask |= mv; mask = mask.astype("u1"); bri = np.zeros_like(mask, bool)
+    for V in BRITA:
+        V = np.array(V, float); x1, y1 = np.roll(V[:, 0], -1), np.roll(V[:, 1], -1); c_ = np.zeros_like(bri)
+        for (ax, ay), bx_, by in zip(V, x1, y1): c_ ^= ((ay > OO) != (by > OO)) & (SS < (bx_-ax)*(OO-ay)/(by-ay+1e-9)+ax)
+        bri |= c_
+    mask[bri & (mask == 0)] = 2; gl, gr = np.maximum(asl-hw, np.where(KB[:, 1] > .003, KB[:, 3], .35)+CO[:, 1]), np.maximum(asr-hw, np.where(KB[:, 0] > .003, KB[:, 2], .35)+CO[:, 0])
+    # Limite do centro do carro: roda (0,94 m do centro) a 0,2 m da linha branca onde nao ha zebra; onde ha, sobe 0,5 m nela (so encosta na da curva 1, que e alta)
+    sobe = lambda e: periodic(np.where(KB[:, e] > .003, np.interp(KB[:, e], (.035, .05), (.5, .3)), -.2), 8, ds); ze, zd = sobe(1), sobe(0)
+    pes, alv = np.zeros(N), np.zeros(N)
+    for s_, sg in CORDA: j_ = np.abs((ss-s_+L/2) % L-L/2) < 9; pes[j_] = float(os.environ.get("CORDA", 1e-4)); alv[j_] = (hw-.94+ze)[j_] if sg > 0 else -(hw-.94+zd)[j_]
+    a = racing(q, n, hw-.94+ze, lim_dir=hw-.94+zd, alvo=alv, peso=pes); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 14, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Z.min()])
     with open(os.path.join(R, "game/data/taruma.trk"), "wb") as f:
-        f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 1, 0, 0))
-        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, mid, np.zeros(N)].astype("<f4").tobytes()); f.write(mask.astype("u1").tobytes())
-    np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, CO=CO, asl=asl, asr=asr, mask=mask, var=mv, b=b, ds=ds, org=org); json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
+        f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 2, 0, 0))
+        em = lambda z: np.any([(ss >= x0) & (ss <= x1) for x0, x1 in z], 0); PN = em(PNEUS_R)*1.+em(PNEUS_L)*2.
+        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, mid, PN].astype("<f4").tobytes()); f.write(mask.astype("u1").tobytes())
+    np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, CO=CO, asl=asl, asr=asr, mask=mask == 1, bri=mask == 2, var=mv, b=b, ds=ds, org=org); json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
     json.dump(org.tolist(), open(os.path.join(R, "game/data/taruma_org.json"), "w")); open(os.path.join(R, "game/data/taruma.box"), "w").write("via 0\ns_in 2570\ns_ent 2790\ns_volta 365\nlim0 2768\nlim1 122\nvlim 16.7\nvagas 20\nvaga0 2793\npasso 15.6\nlat_vaga 18.4\nlat_via 14.6\nsai_off 3.6\n")
     print(f"L {L:.0f} m (oficial 3016), desnivel {np.ptp(z):.1f} m, rampa {slope.min()*100:.1f}..{slope.max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, largura {2*hw.min():.1f}..{2*hw.max():.1f}, raio min {1/abs(k).max():.0f} m, muros {wr.min():.1f}/{wl.min():.1f}"); tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
 

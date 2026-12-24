@@ -39,7 +39,7 @@ struct Autopilot {
     // Perfil de velocidade do carro sobre a linha ideal: aderencia com carga aerodinamica, freada e potencia.
     std::vector<double> plan; double step = 2;
     void prepare(const Track &t, const CarSpec &c) {
-        plan.clear(); if (!t.has_line()) return;
+        plan.clear(); if (!t.has_line()) return; t.margem = c.margem;
         const int n = t.n(); const double ds = step = t.length() / n, g = 9.81; std::vector<V3> p(n); std::vector<double> k(n), q(n), v(n, 95.), sl(n); double a, b;
         for (int i = 0; i < n; i++) { t.racing(i * ds, a, b); p[i] = t.at(i * ds, a); }
         for (int i = 0; i < n; i++) { V3 A = p[(i - 6 + n) % n], B = p[i], C = p[(i + 6) % n], u = B - A, w = C - B, z = C - A; k[i] = 2 * std::fabs(u.x * w.y - u.y * w.x) / std::max(1e-9, std::hypot(u.x, u.y) * std::hypot(w.x, w.y) * std::hypot(z.x, z.y)); sl[i] = z.z / std::hypot(z.x, z.y); }

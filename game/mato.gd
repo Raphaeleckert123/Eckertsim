@@ -1,0 +1,51 @@
+extends RefCounted
+## Planta as arvores de Taruma: posicoes medidas (data/mato_tar.bin), especies modeladas e tres niveis de detalhe por talhao.
+const NOMES := ["euc_a", "euc_b", "pinus", "copa_a", "copa_b", "arbusto"]
+const LADO := 72.0
+const LONGE := [95.0, 260.0]
+
+static func planta(pai: Node3D) -> void:
+	var d := FileAccess.get_file_as_bytes("res://data/mato_tar.bin").to_float32_array()
+	if d.is_empty():
+		return
+	var cena: Node3D = load("res://models/arvores_tar.glb").instantiate()
+	var folha := ShaderMaterial.new()
+	folha.shader = load("res://folha.gdshader")
+	folha.set_shader_parameter("tex", load("res://textures/tar_folhas.png"))
+	var casca := ShaderMaterial.new()
+	casca.shader = load("res://casca.gdshader")
+	casca.set_shader_parameter("tex", load("res://textures/tar_casca.png"))
+	var talhao := {}
+	for i in range(0, d.size(), 6):
+		var c := Vector3i(floori(d[i] / LADO), floori(d[i + 2] / LADO), int(d[i + 5]))
+		if not talhao.has(c):
+			talhao[c] = []
+		talhao[c].append(Transform3D(Basis(Vector3.UP, d[i + 3]).scaled(Vector3.ONE * d[i + 4]), Vector3(d[i], d[i + 1], d[i + 2])))
+	var raiz := Node3D.new()
+	raiz.name = "Mato"
+	pai.add_child(raiz)
+	for c in talhao:
+		var l: Array = talhao[c]
+		var centro := Vector3.ZERO
+		for x: Transform3D in l:
+			centro += x.origin / l.size()
+		for nv in 3:
+			for parte in ["f", "c"]:
+				var o := cena.get_node_or_null("%s_%d_%s" % [NOMES[c.z], nv, parte]) as MeshInstance3D
+				if o == null:
+					continue
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = o.mesh
+				mm.instance_count = l.size()
+				for k in l.size():
+					mm.set_instance_transform(k, Transform3D(l[k].basis, l[k].origin - centro))
+				var n := MultiMeshInstance3D.new()
+				n.multimesh = mm
+				n.position = centro
+				n.material_override = folha if parte == "f" else casca
+				n.visibility_range_begin = 0.0 if nv == 0 else LONGE[nv - 1]
+				n.visibility_range_end = 0.0 if nv == 2 else LONGE[nv]
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nv < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				raiz.add_child(n)
+	cena.free()
