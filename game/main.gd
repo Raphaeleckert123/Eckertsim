@@ -38,6 +38,7 @@ var demo_on := false
 var demo_t := 0.0
 var film := 0.0        # duracao do video em gravacao (0 = jogo normal)
 var film_ms := 0.0
+var roteiro := Callable()
 var gear_log := {}
 var rivals := []       # corrida: {node, wheels, rest}
 static var gerador: AudioStreamGenerator      # um so para o jogo todo: a thread de audio ainda le o gerador depois que a cena sai (fechava o jogo na troca de pista)
@@ -633,7 +634,10 @@ func _process(dt: float) -> void:
 	aviso_t -= dt
 	if aviso_t < 0.0:
 		hud.aviso = ""
-	_keyboard(dt)
+	if roteiro.is_valid():             # pedais e volante por conta de um roteiro de gravacao
+		roteiro.call(dt)
+	else:
+		_keyboard(dt)
 	menu.vigia(dt)
 	if film != 0.0:
 		film_ms += dt * 1000.0
@@ -982,7 +986,7 @@ func _film() -> void:
 		t += get_process_delta_time()
 		if track != "ims":
 			var q: float = tele.s / sim.track_length()
-			cam_mode = Cam.TCAM if q > 0.30 and q < 0.43 and volta else Cam.CHASE if q > 0.60 and q < 0.72 and volta else Cam.COCKPIT
+			cam_mode = Cam.TCAM if q > 0.30 and q < 0.43 and volta else Cam.CHASE if q > 0.60 and q < 0.72 and volta and not "--onboard" in OS.get_cmdline_user_args() else Cam.COCKPIT
 			if not volta and q < 0.5:
 				volta = true
 			elif volta and fim == 0.0 and q < 0.02 and t > 30.0:
