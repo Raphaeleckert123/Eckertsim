@@ -122,7 +122,7 @@ def main():
     n = 1024; a = np.zeros((n, n))
     for f, amp in ((450, 1), (60, .5), (5, .5)):
         r = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None])*n; x = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((n, n)))*np.exp(-(r/f)**2), (n, n)); a += amp*x/x.std()
-    a = (.33 if PISTA == "taruma" else .44)+.026*a; asp = image("tar_asphalt", np.dstack([a*1.06, a, a*.93])); rw = np.zeros((16, 64, 3)); rw[:, :32] = (.62, .035, .03); rw[:, 32:] = (.74, .73, .69); rw = np.kron(rw, np.ones((8, 8, 1))); rw = rw*(1-.45*np.clip(rng.random((128, 512, 1))*1.6-.7, 0, 1))
+    a = (.33 if PISTA == "taruma" else .44)+.026*a; asp = image("tar_asphalt", np.dstack([a*1.06, a, a*.93])); rw = np.zeros((16, 64, 3)); rw[:, :26] = (.13, .125, .12); rw[:, 26:] = (.76, .75, .71); rw = np.kron(rw, np.ones((8, 8, 1))); rw = rw*(1-.45*np.clip(rng.random((128, 512, 1))*1.6-.7, 0, 1))
     ty = np.zeros((64, 256, 3)); ty[:, :128] = (.60, .04, .03); ty[:, 128:] = (.80, .80, .78); yy, xx = np.mgrid[:64, :256]; ty *= (.55+.45*np.abs(np.sin(xx/16*np.pi)))[..., None]*(.6+.4*np.abs(np.sin(yy/16*np.pi)))[..., None]
     lf = np.zeros((512, 1024, 4)); yy, xx = np.mgrid[:512, :1024]
     for h in (0, 1):                                                 # dois ramalhetes de folhas
@@ -135,22 +135,24 @@ def main():
     ribbon("road", np.linspace(-HW, HW, 13), 0, M["asphalt"], (12, 12), line=True); ribbon("line_r", [-HW+.12, -HW+.27], .01, M["line"]); ribbon("line_l", [HW-.27, HW-.12], .01, M["line"])
     GR = d["gr"]; MID = d["mid"]; VAR = d["var"]; er, el = np.minimum((OM-.5), FAR[:, 0]), np.minimum((OM-.5), FAR[:, 1]); fr = np.array([0, .06, .13, .2, .3, .4, .5, .62, .74, .87, 1]); span = lambda *q_: np.any([(S >= a) & (S <= b) for a, b in q_], 0)
     ribbon("verge_r", [-(HW+(er-HW)*f) for f in fr[::-1]], 0, M["grass"]); ribbon("verge_l", [HW+(el-HW)*f for f in fr], 0, M["grass"])
+    CO = d["CO"]; lg = span((110, 270), (2290, 2335)); M["conczebra"] = mat("conczebra", (1.75, 1.72, 1.66), .92, tex=asp)
     u = np.array([0, .1, .2, .35, .5, .65, .8, .9, 1]); sm = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pf = sm(u/.35)*sm((1-u)/.35)
     for e, sg in ((0, -1), (1, 1)):                                  # mesmo perfil da fisica
-        o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (5, 4), KB[:, e] > .003)
-    ribbon("apron_l", [HW+GL*f for f in np.linspace(0, 1, 13)], .008, M["asphalt2"], (12, 12), GL > 1.9); ribbon("apron_r", [-(HW+GR*f) for f in np.linspace(1, 0, 9)], .008, M["asphalt2"], (12, 12), GR > 1.9)
+        o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (2.4, 4), (KB[:, e] > .003) & ~lg); ribbon(f"kerbg{e}", [sg*(HW+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (3.8, 4), (KB[:, e] > .003) & lg)
+        uc = np.linspace(0, 1, 5) if sg > 0 else np.linspace(1, 0, 5); ribbon(f"conc{e}", [sg*(HW+np.where(KB[:, e] > .003, KB[:, 2+e], 0)-.05+(CO[:, e]+.05)*x) for x in uc], .014, M["conczebra"], (6, 6), CO[:, e] > .12)
+    ribbon("apron_l", [HW+GL*f for f in np.linspace(0, 1, 13)], .008, M["asphalt2"], (12, 12), d["asl"]-HW > 1.9); ribbon("apron_r", [-(HW+GR*f) for f in np.linspace(1, 0, 9)], .008, M["asphalt2"], (12, 12), d["asr"]-HW > 1.9)
     for e, (Vv, w) in enumerate(B.VARIANTES):                        # variantes e escapes asfaltados, em (s, afastamento)
         Vv = np.array(Vv, float); i = Vv[:, 0].astype(int) % N; g = P[i]+NN[i]*Vv[:, 1:]; t_ = np.linspace(0, 1, 60); c = np.r_[0, np.cumsum(np.hypot(*np.diff(g, axis=0).T))]; c /= c[-1]; g = np.c_[np.interp(t_, c, g[:, 0]), np.interp(t_, c, g[:, 1])]
         for _ in range(12): g[1:-1] = (g[:-2]+2*g[1:-1]+g[2:])/4
         drape(f"var{e}", g, w, M["asphalt2"], .045, .7)
     # barreiras medidas: pneus, concreto, cerca viva sobre o talude e grade; so desenha onde a barreira esta ao alcance
     perto = lambda w, f, e: (w < OM-1) & ~((f < w+1.) & (S > (1300 if e else 1400))); pr_, pl_ = perto(WR, FAR[:, 0], 0), perto(WL, FAR[:, 1], 1); tr, tl, cv, cr = span(*B.PNEUS_R), span(*B.PNEUS_L), span(*B.CERCA_VIVA_L), span(*B.CONCRETO_R)
-    wall("tyres_r", -WR, -.3, .95, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .95, M["tyres"], (4, 1), tl & pl_); wall("wall_r", -WR, -.3, 1.0, M["white"], (4, 4), cr & pr_); ribbon("wtop_r", [-WR-.3, -WR], 1.0, M["white"], mask=cr & pr_); wall("wback_r", -WR-.3, -1., 1.0, M["white"], (4, 4), cr & pr_)
+    wall("tyres_r", -WR, -.3, .85, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .85, M["tyres"], (4, 1), tl & pl_); wall("wall_r", -WR, -.3, 1.0, M["white"], (4, 4), cr & pr_); ribbon("wtop_r", [-WR-.3, -WR], 1.0, M["white"], mask=cr & pr_); wall("wback_r", -WR-.3, -1., 1.0, M["white"], (4, 4), cr & pr_)
     rest = ~tr & ~cr & pr_; wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); wall("fence_r2", -WR-.15, .3, 1.8, M["fence"], (1.6, 1.6), rest); wall("fence_r", -WR-.25, .95, 3.2, M["fence"], (1.6, 1.6), span((2850, 3014), (0, 172)))
     hd = cv & pl_; ribbon("viva_l", [WL, WL+.15, WL+.8, WL+1.0], np.broadcast_to(np.array([0, 1.15, 1.2, 0.]), (N, 4)), M["hedge"], (3, 3), hd); wall("murob_l", WL, -.3, 1.0, M["pitwall"], (4, 4), span((128, 385)) & pl_)
     bx = MID > .1; fim = 12.3; wall("pitwall", MID, -.3, 1.0, M["white"], (4, 4), bx); wall("pitwall2", MID+.35, -.3, 1.0, M["white"], (4, 4), bx); ribbon("pitwall_t", [MID, MID+.35], 1.0, M["white"], mask=bx); wall("pitfence", MID+.2, 1., 2.6, M["fence"], (1.6, 1.6), bx)
     pa = span((2800, 3014), (0, 62)); ribbon("mureta", [MID+.35, np.full(N, fim)], .14, M["concrete"], mask=pa); wall("mureta_f", np.full(N, fim), -.1, .14, M["concrete"], (4, 4), pa); ribbon("mureta_l", [np.full(N, fim-.25), np.full(N, fim)], .15, M["line"], mask=pa); ribbon("box_l", [np.full(N, 20.55), np.full(N, 20.7)], .02, M["line"], mask=span((2872, 2998)))
-    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 352))); ribbon("arrancada_r", [np.full(N, -9.45), np.full(N, -9.3)], .02, M["line"], mask=span((2872, 3014), (0, 30)))
+    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 352))); ribbon("arrancada_r", [np.full(N, -9.45), np.full(N, -9.3)], .02, M["line"], mask=span((2864, 3014), (0, 32)))
     cp = np.zeros((256, 256, 3)); ru = B.smooth2(rng.standard_normal((256, 256)), 3.); ru = (ru-ru.min())/np.ptp(ru); cp[:] = (.105, .16, .06); cp *= (.35+1.3*ru)[..., None]
     M["copa"] = mat("copa", rough=.95, tex=image("tar_copa", cp)); M["telha"] = mat("telha", (.42, .20, .12), .85)
     W = {k: (g-ORG[:2], t) for k, (g, t) in B.osm().items() if len(g)}
@@ -173,6 +175,10 @@ def main():
     for a_ in range(18):                                             # faixa quadriculada da chegada
         for b_ in range(3): (a_+b_) % 2 or patch(b_*.6-.9, -9.2+a_, -8.2+a_, .6)
     for i in range(38): s_ = 2996-7*i; c = 3.2 if i % 2 else -2.9; patch(s_, c-1.5, c+1.5, .18)   # grid medido: 14 m por coluna, 7 m de defasagem
+    for i in range(31):                                              # largada Le Mans das 12 Horas: vagas em diagonal na faixa da direita, medidas na foto (passo de 6 m)
+        s0 = 2861+6.05*i; cs = []
+        for ds_, l_ in ((0, -9.3), (.16, -9.3), (6.66, -5.6), (6.5, -5.6)): s_ = (s0+ds_) % L; j_ = int(s_/DS) % N; cs.append((*(P[j_]+NN[j_]*l_+T[j_]*(s_-S[j_])), float(h_at(np.array([j_]), np.array([l_]))[0])+.02))
+        o = len(V); V += cs; F.append((o, o+1, o+2, o+3))
     for i in range(21): patch(2785.2+15.6*i, 16.6, 20.4, .12)
     for i in range(9): patch(2729+4*i, 6.5+.3*i, 7+1.2*i, .5)          # zebrado na entrada dos boxes
     for s_, l_ in ((2735, 7), (2768, 13), (122, 12.5)): patch(s_, l_, l_+4.6, .3)
