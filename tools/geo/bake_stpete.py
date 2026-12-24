@@ -49,8 +49,11 @@ def main():
     wd = periodic(np.interp(np.arange(N)/N*sr[-1], sr, np.r_[w0, w0[0]]), 30, ds, 2)       # largura pela distancia percorrida: o ponto mais perto no mapa pode ser de outra curva
     i1 = ((q-marcos["T1"])**2).sum(1).argmin(); s0 = i1-round(185/ds); q, wd = np.roll(q, -s0, 0), np.roll(wd, -s0); t, n, k = frame(q); k = periodic(k, 6, ds); ss = np.arange(N)*ds; hw = wd/2
     sT = {c: float(((q-p)**2).sum(1).argmin()*ds) for c, p in marcos.items()}; off = np.arange(-28., 28.01, 1.); X = q[:, None]+n[:, None]*off[None, :, None]; G = ground(X[..., 0], X[..., 1])
-    m = abs(off)[None] < hw[:, None]+.5; mz = (G*m).sum(1)/m.sum(1); mo = (off*m).sum(1)/m.sum(1); b = (((off-mo[:, None])*(G-mz[:, None]))*m).sum(1)/(((off-mo[:, None])**2)*m).sum(1)
-    z = periodic(mz-b*mo, 26, ds, 4); b = np.clip(periodic(b, 40, ds, 4), -.05, .05); road = z[:, None]+b[:, None]*off; res = (G-road)[m]
+    m = abs(off)[None] < hw[:, None]+.5; w = m.astype(float)
+    for _ in range(6):                                            # ajuste robusto: canteiro, muro e carro parado que o laser misturou num lado da pista perdem peso
+        mz = (G*w).sum(1)/w.sum(1); mo = (off*w).sum(1)/w.sum(1); b = (((off-mo[:, None])*(G-mz[:, None]))*w).sum(1)/(((off-mo[:, None])**2)*w).sum(1)
+        z = periodic(mz-b*mo, 26, ds, 4); b = np.clip(periodic(b, 40, ds, 4), -.05, .05); road = z[:, None]+b[:, None]*off; w = m/(1+((G-road)/.04)**2)
+    res = (G-road)[m]
     st5 = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); dd = lambda a, c: (a-c+L/2) % L-L/2; pulse = lambda c, a, d, r: st5((dd(ss, c)+a)/r)*st5((d-dd(ss, c))/r)
     wr, wl = hw+.8, hw+.8; KB = np.zeros((N, 4)); KB[:, 2:] = .3
     for c, sg, h, wk, fora, a, d in CURVAS:
