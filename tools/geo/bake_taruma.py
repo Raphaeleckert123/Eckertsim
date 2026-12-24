@@ -35,7 +35,7 @@ PNEUS_R = ((207, 466), (560, 690), (1100, 1290), (2120, 2500)); PNEUS_L = ((896,
 COSTAS = [(2950, 3020, -1, 3.), (-6, 126, -1, 3.), (207, 466, -1, 1.7), (216, 384, 1, 1.4), (560, 690, -1, 1.7), (870, 1088, 1, 1.8), (1140, 1290, -1, 1.7), (1412, 1627, 1, 1.8), (1639, 1730, 1, 1.6), (1730, 2018, 1, 2.), (2120, 2655, -1, 1.8), (2095, 2690, 1, 1.6)]      # a cerca do miolo fica sempre em cima do morrinho (usuario)
 AGULHA = (1627, 1639); CAMINHO = [(1652, 9), (1645, 12), (1635, 18.5), (1624, 27), (1613, 35)]      # entrada do resgate antes do Tala, medida na foto aerea: vao no barranco e caminho de terra (s, afastamento)
 FACE, FACE_SP = 1.0, .35                                     # do limite do carro ate a face da terra: com pneus na frente e sem
-MURO_BOX = [(2766, 8.2), (2860, 8.4), (2905, 8.8), (3014, 9.), (35, 9.), (60, 8.7), (90, 8.4), (124, 7.7)]          # face do muro do lado da pista
+MURO_BOX = [(2766, 8.2), (2860, 8.4), (2905, 8.8), (3014, 9.), (35, 9.), (60, 8.7), (90, 8.4), (116, 7.5), (124, 7.05), (130, 7.05)]          # face do muro do lado da pista
 ASF_L = [(0, 21), (62, 22), (100, 18.6), (128, 17.8), (155, 15.2), (187, 13.6), (214, 13.), (235, 12), (300, 10.6), (356, 9.4), (358, 0), (2690, 0), (2726, 10), (2755, 15.5), (2775, 18.5), (2800, 20), (3014, 21)]   # saida dos boxes colada na zebra da curva 1
 ASF_R = [(0, 9.6), (38.5, 9.6), (42.1, 6), (43, 0), (2854, 0), (2855, 6), (2858.6, 9.6), (3014, 9.6)]      # faixa da largada Le Mans: comeca e acaba em 45 graus; acaba na zebra de fora da entrada da 1
 VARIANTES = [([(891, -6), (897, -22), (904, -30), (912, -34), (922, -31), (930, -24), (952, -6)], 8), ([(2029, 6), (2043, 18), (2052, 25), (2062, 28), (2073, 25), (2086, 18), (2107, 6)], 11), ([(2402, 6), (2413, 18), (2424, 24), (2441, 26.5), (2456, 24.5), (2470, 19), (2493, 6)], 7)]
@@ -186,7 +186,7 @@ def main():
     for a_, b_, sg, h, w in KERBS: e = int(sg > 0); KB[:, e] = np.maximum(KB[:, e], h*pulse(a_, b_, 5)); KB[:, 2+e] = np.where((ss > a_-6) & (ss < b_+6), w, KB[:, 2+e])
     KB[:, 2:] = np.maximum(KB[:, 2:], .3); CO = np.zeros((N, 2))
     for a_, b_, sg, w in CONC: CO[:, int(sg > 0)] = np.maximum(CO[:, int(sg > 0)], w*pulse(a_, b_, 4))
-    wr, wl = (np.maximum(periodic(np.minimum(np.minimum(ap(T_), 43.6), far[:, e]-.25), 12, ds, 2), hw+KB[:, 2+e]+.6) for e, T_ in enumerate((MURO_R, MURO_L))); viva = (ss > 1600) & (ss < 1850); wl[viva] = np.maximum(np.minimum(nd1(ap(MURO_L), 1.), far[:, 1]-.25), hw+KB[:, 3]+.6)[viva]; bx = (ss >= 2766) | (ss <= 124); mid = np.where(bx, ap(MURO_BOX), 0)
+    wr, wl = (np.maximum(periodic(np.minimum(np.minimum(ap(T_), 43.6), far[:, e]-.25), 12, ds, 2), hw+KB[:, 2+e]+.6) for e, T_ in enumerate((MURO_R, MURO_L))); viva = (ss > 1600) & (ss < 1850); wl[viva] = np.maximum(np.minimum(nd1(ap(MURO_L), 1.), far[:, 1]-.25), hw+KB[:, 3]+.6)[viva]; bx = (ss >= 2766) | (ss <= 129.5); mid = np.where(bx, ap(MURO_BOX), 0)
     for a_, b_, sg, h_ in COSTAS:
         w_ = (wl if sg > 0 else wr)[:, None]; d_ = off[None]*sg-w_-2.6; pe_ = Z[np.arange(N), (44+sg*np.clip(np.round(w_[:, 0]), 1, 43)).astype(int)][:, None]; p_ = pulse(a_, b_, 4)[:, None]
         c_ = off[None]*sg-w_; ref = np.array([np.interp(sg*(w_[i, 0]-4), off, Z[i]) for i in range(N)])[:, None]; inc_ = np.array([np.interp(sg*(w_[i, 0]-4), off, Z[i])-np.interp(sg*(w_[i, 0]-6), off, Z[i]) for i in range(N)])[:, None]/2      # chao plano ate a face: o corte nao tem rampa na frente

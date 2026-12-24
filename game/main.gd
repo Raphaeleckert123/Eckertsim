@@ -311,6 +311,8 @@ func _environment() -> void:
 	sun2.layers = preload("res://graficos.gd").CAMADA_SOL2
 	sun2.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(sun2)
+	sol2 = sun2
+	ceu_mat = sky_mat
 
 func _scenery() -> void:
 	var s: Node3D = load("res://models/%s.glb" % track).instantiate()
@@ -332,7 +334,7 @@ func _scenery() -> void:
 	var solo_t := {}
 	if track == "taruma":                                             # classes do chao medidas (tools/geo/solo_taruma.py)
 		var o: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/taruma_org.json"))
-		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1])), "caixa": load("res://textures/tar_caixa.png"), "pedra": load("res://textures/tar_brita.png"), "pedra_n": load("res://textures/tar_brita_n.png")}
+		solo_t = {"mapa": true, "real_g": load("res://textures/real_grama.jpg"), "real_gn": load("res://textures/real_grama_n.jpg"), "real_t": load("res://textures/real_terra.jpg"), "real_tn": load("res://textures/real_terra_n.jpg"), "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1])), "caixa": load("res://textures/tar_caixa.png"), "pedra": load("res://textures/tar_brita.png"), "pedra_n": load("res://textures/tar_brita_n.png")}
 		preload("res://mato.gd").planta(self)
 		preload("res://publico.gd").senta(self)
 		preload("res://ambiente.gd").monta(self)
@@ -345,9 +347,9 @@ func _scenery() -> void:
 				"tyres" when track == "taruma":
 					m.visible = false                                 # as pilhas de verdade sao da fisica (pneus.gd)
 				"asphalt" when track == "taruma":
-					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"volta": 3014.0}.merged(_tar(["asf", "asf_n", "pista", "remendo"])).merged({"baixo": noise})))
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"volta": 3014.0}.merged(_tar(["pista", "remendo"]).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg")})).merged({"baixo": noise})))
 				"asphalt2", "apron", "conczebra" when track == "taruma":
-					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "tom": 1.9 if mat.resource_name == "conczebra" else 1.12}.merged(_tar(["asf", "asf_n", "pista", "remendo"])).merged({"baixo": noise})))
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "tom": 1.9 if mat.resource_name == "conczebra" else 1.12}.merged(_tar(["pista", "remendo"]).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg")})).merged({"baixo": noise})))
 				"kerb", "white" when track == "taruma":
 					var nm: String = {"kerb": "zebra", "white": "muro"}[mat.resource_name]
 					mat.albedo_texture = load("res://textures/tar_%s.png" % nm)
@@ -439,6 +441,9 @@ var ret_vp: SubViewport
 var ret_cam: Camera3D
 var ret_modo := 1               # 0 desligado, 1 leve, 2 com sombra
 var sol: DirectionalLight3D
+var sol2: DirectionalLight3D
+var ceu_mat: ShaderMaterial
+var vinheta: ColorRect
 var ambiente_: Environment
 func _espelho(body: Node3D, m: MeshInstance3D, sup: int) -> void:
 	if DisplayServer.get_name() == "headless":

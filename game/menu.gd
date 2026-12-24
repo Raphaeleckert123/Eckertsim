@@ -6,7 +6,7 @@ const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "quadros": 0.0}
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0}
 var res := Label.new()
 var peso := Label.new()
 var status := Label.new()
@@ -234,10 +234,13 @@ func _imagem(v: VBoxContainer) -> void:
 	var g := _grade(v)
 	var G := preload("res://graficos.gd")
 	_regua(g, "Qualidade gráfica", cfg, "grafico", 0.0, 3.0, 1.0, func(x): return G.NOMES[int(x)], func(): aplica_imagem(); _grava())
+	_regua(g, "Filtro de imagem", cfg, "filtro", 0.0, 3.0, 1.0, func(x): return G.FILTROS[int(x)], func(): aplica_imagem(); _grava())
+	_regua(g, "Hora do dia (pista seca)", cfg, "hora", 0.0, 2.0, 1.0, func(x): return G.HORAS[int(x)], func(): aplica_imagem(); _grava())
 	_regua(g, "Limite de quadros por segundo", cfg, "quadros", 0.0, 240.0, 10.0, func(x): return "sem limite" if x < 1.0 else str(int(maxf(x, 30.0))), func(): aplica_imagem(); _grava())
 
 func aplica_imagem() -> void:
 	preload("res://graficos.gd").aplica(main, int(cfg.grafico), 0 if cfg.quadros < 1.0 else maxi(30, int(cfg.quadros)))
+	preload("res://graficos.gd").visual(main, int(cfg.filtro), int(cfg.hora))
 
 func aplica_som() -> void:
 	main.sim.set_mics(main.mic, PackedFloat32Array(cfg.mics))

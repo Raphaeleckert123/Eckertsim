@@ -49,6 +49,7 @@ Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, po
 
 ## 7. Se estiver lento
 **Esc**, aba **Imagem**: baixe a "Qualidade gráfica" (vale na hora) ou ponha um "Limite de quadros por segundo".
+Na mesma aba dá para trocar o "Filtro de imagem" e a "Hora do dia".
 
 ## Problemas comuns
 | Problema | O que fazer |

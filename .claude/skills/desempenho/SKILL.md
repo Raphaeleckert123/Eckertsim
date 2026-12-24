@@ -28,10 +28,10 @@ Olhe sempre o 1% pior e a variação, não só a média: é isso que o piloto se
 
 | Qualidade | Quadros por segundo | 1% pior |
 |---|---|---|
-| Baixa | 175 | 7,1 ms |
-| Média | 130 | 9,0 ms |
-| Alta | 81 | 13,1 ms |
-| Ultra | 62 | 17,0 ms |
+| Baixa | 157 | 8,9 ms |
+| Média | 123 | 10,1 ms |
+| Alta | 76 | 14,0 ms |
+| Ultra | 58 | 18,2 ms |
 
 Antes da correção: 72 quadros, 1% pior de 26,1 ms.
 

@@ -23,6 +23,8 @@ A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir.
 | Grama, terra e mato (classes lidas da foto) | `tools/geo/solo_taruma.py` |
 | Malha, cerca, arquibancada, público, túnel, carros do miolo | `tools/blender/taruma.py` |
 | Texturas sintéticas | `tools/geo/texturas_taruma.py` |
+| Texturas fotografadas | `tools/geo/texturas_reais.py` (originais em `build/polyhaven`) |
+| Árvores | `tools/blender/ramos.py` (folhas) e depois `tools/blender/arvores.py` (plantas) |
 | Vegetação, público, ambiente no jogo | `game/mato.gd`, `game/publico.gd`, `game/ambiente.gd` |
 
 ## 3. Refazer Tarumã, nesta ordem
@@ -42,6 +44,7 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Alambrado só na arquibancada da reta até a entrada da 1 e no miolo, onde fica o público.
 - O morro que divide a pista na curva 3 não tem cerca: só barranco e pneu dos dois lados.
 - Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
+- O muro do box termina na zebra da curva 1, sem linha branca do lado de dentro.
 - Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
 
 ## 5. Armadilhas já resolvidas

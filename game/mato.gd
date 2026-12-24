@@ -1,6 +1,6 @@
 extends RefCounted
 ## Planta as arvores de Taruma: posicoes medidas (data/mato_tar.bin), especies modeladas e tres niveis de detalhe por talhao.
-const NOMES := ["euc_a", "euc_b", "pinus", "copa_a", "copa_b", "arbusto"]
+const NOMES := [["euc_a", "euc_c"], ["euc_b", "euc_d"], ["pinus", "pinus_b"], ["copa_a", "copa_c"], ["copa_b", "copa_d"], ["arbusto", "arbusto_b"]]      # duas plantas de cada porte, alternadas por talhao
 const LADO := 120.0
 const LONGE := [150.0, 420.0]      # troca de detalhe (m), feita arvore por arvore no shader
 const FOLGA := 88.0                 # meia diagonal do talhao: ninguem some antes da propria troca
@@ -13,6 +13,7 @@ static func planta(pai: Node3D) -> void:
 	var folha := ShaderMaterial.new()
 	folha.shader = load("res://folha.gdshader")
 	folha.set_shader_parameter("tex", load("res://textures/tar_folhas.png"))
+	folha.set_shader_parameter("tex_n", load("res://textures/tar_folhas_n.png"))
 	var casca := ShaderMaterial.new()
 	casca.shader = load("res://casca.gdshader")
 	casca.set_shader_parameter("tex", load("res://textures/tar_casca.png"))
@@ -40,10 +41,11 @@ static func planta(pai: Node3D) -> void:
 		var centro := Vector3.ZERO
 		for x: Transform3D in l:
 			centro += x.origin / l.size()
+		var par := posmod(c.x * 7 + c.y * 3 + (c.x * c.y >> 1), 2)
 		for nv in 3:
-			var ch := Vector2i(c.z, nv)
+			var ch := Vector3i(c.z, nv, par)
 			if not malhas.has(ch):
-				malhas[ch] = _malha(cena, NOMES[c.z], nv, mats[nv])
+				malhas[ch] = _malha(cena, NOMES[c.z][par], nv, mats[nv])
 			var malha: ArrayMesh = malhas[ch]
 			if malha == null:
 				continue

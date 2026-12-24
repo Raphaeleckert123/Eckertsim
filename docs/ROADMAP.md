@@ -127,4 +127,8 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Taruma: barrancos refeitos sobre a foto aerea (anel do miolo, curvas 8 e 9, dique da curva 1), tunel sob a curva 1, brita ao lado das vagas da Le Mans, menos terra e mais grama
 - [x] Taruma: carros do publico, barracas, churrasco, bandeiras e som ambiente no miolo
 - [x] IA em pista mista: pelotao de 1:11,2 para 1:09 com o MC40, sem bater mais; nivel dos pilotos ate 105%
-- [ ] Texturas 8K, grama e capim em 3D perto da pista, predio dos boxes de Taruma com detalhe, equipes nos boxes de Taruma
+- [ ] Capim em 3D perto da pista, predio dos boxes de Taruma com detalhe, equipes nos boxes de Taruma
+- [x] Arvores: folhas modeladas e fotografadas no Blender (tools/blender/ramos.py), doze plantas, relevo nas folhas e casca nova
+- [x] Texturas fotografadas no asfalto, na grama, na terra e no muro de Taruma (Poly Haven, CC0: asphalt_track, sparse_grass, gravel_floor_04, concrete_wall_008), usadas em 4K e 2K
+- [x] Aba Imagem: filtro (Natural, Transmissao de TV, Cinema, Cores vivas) e hora do dia (Manha, Dia, Fim de tarde)
+- [x] Taruma: muro do box termina na zebra da curva 1, sem linha branca por dentro

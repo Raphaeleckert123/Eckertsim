@@ -9,8 +9,8 @@ uniform sampler2D baixo : filter_linear_mipmap_anisotropic, repeat_enable;      
 uniform float volta = 3014.0; uniform bool simples = false; uniform float tom = 1.0;
 void fragment() {
 	vec2 m = vec2(UV.x, 1.0 - UV.y) * 12.0;                    // metros: ao longo, para a esquerda
-	vec2 w = m / 1.25; vec3 a = texture(asf, w).rgb, a2 = texture(asf, w.yx * 0.31 + 0.27).rgb;
-	float g = texture(asf, m * vec2(0.008, 0.021)).g, perto = 1.0 - smoothstep(20.0, 70.0, -VERTEX.z);
+	vec2 w = m / 2.6; vec3 a = texture(asf, w).rgb, a2 = texture(asf, w.yx * 0.31 + 0.27, 3.5).rgb;
+	float g = texture(asf, m * vec2(0.008, 0.021), 3.0).g, perto = 1.0 - smoothstep(20.0, 70.0, -VERTEX.z);
 	vec3 c = mix(vec3(0.137), a, 0.35 + 0.35 * perto) * (0.90 + 0.75 * a2.g) * (0.86 + 1.0 * g) * tom * 0.92;
 	vec3 r = texture(remendo, m / 16.0).rgb; r.b = max(r.b, 0.8 * texture(remendo, m.yx / 21.0 + 0.4).b); float ro = 0.90;
 	c *= 1.0 + (r.g - 0.5) * 0.55; c = mix(c, vec3(0.045), r.r * 0.55); ro = mix(ro, 0.62, r.r * 0.6); c *= 1.0 - 0.34 * smoothstep(0.35, 1.0, r.b);

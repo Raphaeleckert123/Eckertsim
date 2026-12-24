@@ -82,37 +82,12 @@ def brita():                                                  # caixa de brita n
     im.resize((2240, 1960), Image.BOX).save(os.path.join(OUT, "tar_caixa.png"))
 
 
-def folhas():
-    """Quatro ramos (512 cada): eucalipto, pinus, copa larga, arbusto. O galho nasce embaixo, no meio."""
-    q, SS = 512, 3; A = np.zeros((q, 4*q, 4)); r = np.random.default_rng(21)
-    def folha(D, x, y, a, L, w, c):
-        t = np.linspace(0, 1, 9); m = w*np.sin(np.pi*t**.8); cur = .25*L*(t-.5)**2; ca, sa = np.cos(a), np.sin(a); pt = [(L*u, s_+k) for u, s_, k in zip(t, m, cur)]+[(L*u, -s_+k) for u, s_, k in zip(t[::-1], m[::-1], cur[::-1])]; D.polygon([(x+ca*u-sa*v, y+sa*u+ca*v) for u, v in pt], fill=c)
-    pal = [((94, 112, 72), .22), ((58, 82, 44), .2), ((62, 92, 34), .28), ((78, 100, 44), .28)]
-    for e in range(4):
-        n = q*SS; im = Image.new("RGBA", (n, n)); D = ImageDraw.Draw(im); base, var = np.array(pal[e][0]), pal[e][1]; ramos = []
-        def ramo(x, y, a, L, nivel):
-            k = 14; p = [(x, y)]
-            for _ in range(k): a += r.normal(0, .07)+(0. if e == 1 else .012*np.cos(a)); x += np.cos(a)*L/k; y += np.sin(a)*L/k; p.append((x, y)); ramos.append((x, y, a, nivel))
-            D.line(p, fill=(74, 58, 42, 255), width=int((7, 4, 3)[nivel]*SS*.6))
-            if nivel < 2:
-                for j in range(3, k, 2 if nivel == 0 else 3): ramo(*p[j], a+r.choice([-1, 1])*r.uniform(.5, 1.05), L*(.52 if nivel == 0 else .45)*(1.1-j/k*.6), nivel+1)
-        ramo(n/2, n*.985, -np.pi/2, n*.74, 0); o = [c for c in ramos if c[3] > 0 or c[1] < n*.72]; 
-        nf = (900, 0, 1500, 1700)[e]
-        if e == 1:
-            for x, y, a, nv in o:                              # tufos de agulhas compridas
-                for _ in range(26): b = a+r.normal(0, .75); L = r.uniform(34, 62)*SS; c = np.clip(base*(1+var*r.normal()), 0, 255).astype(int); D.line([(x, y), (x+np.cos(b)*L, y+np.sin(b)*L+.05*L)], fill=(*c, 255), width=int(1.5*SS))
-        for _ in range(nf):
-            x, y, a, nv = o[r.integers(len(o))]; pr = r.uniform(0, 1); c = np.clip(base*(.62+.62*pr)*(1+var*.5*r.normal(size=3)*(1, .7, 1)), 0, 255).astype(int)
-            if e == 0: folha(D, x, y, np.pi/2+r.normal(0, .55), r.uniform(44, 74)*SS, r.uniform(3.6, 5.6)*SS, (*c, 255))
-            else: folha(D, x+r.normal(0, 7)*SS, y+r.normal(0, 7)*SS, a+r.normal(0, 1.), r.uniform(17, 29)*SS*(1 if e == 2 else .8), r.uniform(5, 8.5)*SS*(1 if e == 2 else .75), (*c, 255))
-        f = np.array(im).astype(float)/255; f[..., :3] *= f[..., 3:]; f = f.reshape(q, SS, q, SS, 4).mean((1, 3)); al = f[..., 3:]; m = f[..., :3].sum((0, 1))/al.sum(); f[..., :3] = np.where(al > .02, f[..., :3]/np.maximum(al, .02), m); f[:3] = f[-1:, :, :]*0; f[:, :3, 3] = f[:, -3:, 3] = 0; f[:3, :, :3] = m; A[:, e*q:(e+1)*q] = f; print("ramo", e, "cobre %.0f%%" % (al.mean()*100))
-    grava("tar_folhas", A)
-
-
-def casca():                                                  # metade esquerda eucalipto (lisa, manchada), direita casca grossa
-    h, w = 1024, 512; f = ruido(h, w, 120, 31); g = ruido(h, w, 6, 32); v = nd.gaussian_filter(np.random.default_rng(33).standard_normal((h, w)), (26, 3), mode="wrap"); v /= v.std(); man = np.clip(g*1.4+.3*v, -1, 1)[..., None]; a = np.array((.50, .45, .38))*(1-man*.5+.5*man*0)+np.array((.12, .06, .02))*man; a = a*(1+.05*f+.08*v)[..., None]; s = np.clip(v*.6+f*.2, -1.2, 1.2)[..., None]; b = np.array((.215, .155, .115))*(1+.55*s); grava("tar_casca", np.hstack([a, b]))
+def casca():                                                  # metade esquerda eucalipto (lisa, creme e cinza, tiras que soltam), direita casca grossa com sulcos
+    h, w = 1024, 512; f = ruido(h, w, 150, 31); g = ruido(h, w, 5, 32); r = np.random.default_rng(33); tira = nd.gaussian_filter(r.standard_normal((h, w)), (90, 5), mode="wrap"); tira /= tira.std(); fino = nd.gaussian_filter(r.standard_normal((h, w)), (40, 1.2), mode="wrap"); fino /= fino.std()
+    k = np.clip((tira*.8+g*.5)*1.6+.5, 0, 1)[..., None]; a = np.array((.47, .44, .38))*k+np.array((.36, .32, .27))*(1-k); q = np.clip((tira-1.25)*3, 0, 1)[..., None]; a = a*(1-q)+np.array((.23, .17, .12))*q; a = a*(1+.05*f+.06*fino)[..., None]*1.65
+    s = nd.gaussian_filter(r.standard_normal((h, w)), (22, 3.2), mode="wrap"); s /= s.std(); sul = np.clip(abs(s)*1.5, 0, 1)[..., None]; b = np.array((.24, .19, .15))*(.35+.75*sul)*(1+.10*f+.10*g)[..., None]; grava("tar_casca", np.hstack([a, b]))
 
 
 if __name__ == "__main__":
-    for f in (asfalto, mapa_pista, remendos, zebra, concreto, pneus, brita, folhas, casca):
+    for f in (asfalto, mapa_pista, remendos, zebra, concreto, pneus, brita, casca):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
