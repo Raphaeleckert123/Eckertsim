@@ -1,0 +1,56 @@
+# Como instalar e abrir
+
+Só para Windows de 64 bits. Não precisa compilar nada: a física já vem pronta em `game/bin/indysim.dll`.
+
+## 1. Baixe o Godot
+Baixe o **Godot 4.7.1** (versão *Standard*, Windows 64 bits) em https://godotengine.org/download/archive/ e descompacte em qualquer pasta. Ele não tem instalador: é um `.exe` que abre direto.
+
+## 2. Baixe o jogo
+Na [página do projeto](https://github.com/Raphaeleckert123/Eckertsim), clique em **Code** e depois em **Download ZIP**. Descompacte em uma pasta com pelo menos 2 GB livres.
+
+## 3. Abra
+1. Abra o Godot e clique em **Importar**.
+2. Escolha o arquivo `project.godot`, dentro da pasta `game`.
+3. Na primeira vez o Godot prepara modelos e texturas. Demora alguns minutos; espere a barra terminar.
+4. Aperte **F5** para jogar.
+
+Nas próximas vezes, basta abrir o Godot, escolher o projeto e apertar F5.
+
+## 4. Dirigir
+No menu inicial escolha carro, pista e tipo de sessão, e clique em **Ir para a pista**.
+
+| Tecla | O que faz |
+|---|---|
+| Setas | volante, acelerador e freio |
+| Espaço | potência híbrida (só no IR-18) |
+| E / Q | sobe / desce marcha |
+| C | troca a câmera |
+| M | troca o ponto de escuta do som |
+| R | recomeça; em corrida, volta no fim da fila |
+| P | liga e desliga o piloto automático |
+| B | parada assistida no box (Indianápolis, no treino) |
+| 1 a 0 | ajustes durante a volta: altura, barras, freio e mapa do motor |
+| F9 | reinicia o FFB |
+| Esc | menu |
+
+## 5. Volante e pedais
+1. Ligue o volante antes de abrir o jogo.
+2. Na pista, aperte **Esc** e abra a aba **Controles e FFB**.
+3. Mapeie volante, acelerador e freio mexendo em cada um quando o jogo pedir.
+4. Ligue o FFB e faça o **teste de direção**, com as mãos firmes no volante. Até o teste ser feito, a força fica no mínimo.
+5. Ajuste o ganho aos poucos, começando baixo.
+
+O menu é usado com mouse e teclado. Se o volante desconectar, o jogo tenta recuperar sozinho; se não voltar, aperte F9.
+
+## Problemas comuns
+| Problema | O que fazer |
+|---|---|
+| Aviso de que `IndySim` ou `indysim.dll` não foi encontrado | confira se `game/bin/indysim.dll` existe; o antivírus pode ter separado o arquivo |
+| Erros vermelhos na primeira abertura | espere a preparação terminar, feche o Godot e abra de novo |
+| Tudo cinza ou sem textura | feche o Godot, apague a pasta `game/.godot` e abra de novo para refazer a preparação |
+
+## Corrida online
+Um jogador abre o servidor no menu e passa a URL `indysim://...` para os outros. Funciona em rede local. Pela internet ainda está em teste: quem hospeda precisa que a porta UDP 24680 seja alcançável de fora.
+
+## Compilar você mesmo
+Só para quem quer mexer na física: veja "Montar e testar" no [README](../README.md).

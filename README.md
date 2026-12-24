@@ -2,12 +2,16 @@
 Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, mais Tarumã, St. Petersburg e o MC Tubarão MC40.
 Godot 4.7.1 para imagem, som e menus; física a 1 kHz e FFB (DirectInput) em C++ próprio; modelos gerados por script no Blender 5.3.
 
+## Jogar
+Passo a passo de instalação, controles e volante: **[Como instalar e abrir](docs/INSTALAR.md)**. Windows de 64 bits, sem precisar compilar.
+
 ## Pastas
 - `native/src`: física, pneus, corrida, direção de prova, som e FFB. `native/tests`: testes sem o Godot.
 - `game`: projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.
 - `docs`: [roadmap](docs/ROADMAP.md), medidas e fontes.
 
 ## O que não vem no repositório
+Só faz falta para compilar ou refazer os modelos; para jogar não precisa.
 - `toolchain/`: compilador llvm-mingw para Windows x64.
 - `third_party/godot-cpp`: https://github.com/godotengine/godot-cpp, versão 10.0.1-stable.
 - `data/raw/`: laser, relevo e foto aérea; `python tools/geo/fetch.py` baixa de novo.
