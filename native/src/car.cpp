@@ -9,7 +9,7 @@ void Car::reset(const Track &t, double s0, double l0, double v) {
     double ratio = v / c.rr * 60 / (2 * PI); gear = 1;
     while (gear < 6 && ratio * c.gear[gear - 1] > c.rpm_max * .93) gear++;
     rpm = std::clamp(ratio * c.gear[gear - 1], c.rpm_idle, c.rpm_max);
-    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); dir = tp.dir; buffet = 0; wall_gap = 99;
+    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
 }
 
 void Car::bate(double x, double y, double v) {
@@ -18,9 +18,11 @@ void Car::bate(double x, double y, double v) {
         const double a = std::min(1., (v - 1.8) / 5.5); if (a > asa[l]) { if (asa[l] < .5 && a >= .5) solta |= 1u << l; asa[l] = a; }
         if (v > 3) { const double k = std::min(.10, (v - 3) * .009); if (k > std::fabs(toe[l])) toe[l] = lado * k; } if (v > 7.5) furo[l] = true;
     } else if (x < -1.5) {
-        const double a = std::min(1., (v - 3) / 8); if (a > asa[2]) { if (asa[2] < .5 && a >= .5) solta |= 4; asa[2] = a; }
+        amassado[3] = std::max(amassado[3], std::min(1., (v - 2) / 10));           // a asa traseira tem contato proprio, em pecas
         if (v > 4) { const double k = std::min(.08, (v - 4) * .008); if (k > std::fabs(toe[2 + l])) toe[2 + l] = lado * k; } if (v > 8.5) furo[2 + l] = true;
     }
+    if (x > 1.5) amassado[0] = std::max(amassado[0], std::min(1., (v - 2) / 10)); else if (std::fabs(x) <= 1.5) amassado[1 + l] = std::max(amassado[1 + l], std::min(1., (v - 2) / 9));
+    if (v > 12 && std::fabs(x) > 1.5) { const int k = (x > 0 ? 0 : 2) + l; if (!sem_roda[k]) { sem_roda[k] = true; pneu[k] = 0; furo[k] = true; solta |= 16u << k; } }     // suspensao arrebentada: roda arrancada
     if (v > 4 && hit < .35) solta |= 8;
 }
 
@@ -33,10 +35,23 @@ double Car::engine(double n, double thr) const {
     return thr * (tq + drag) - drag;
 }
 
-void Car::step(const Track &t, const Controls &in, double dt) {
+void Car::step(const Track &pista, const Controls &in, double dt) {
+    // Box em superficie propria: troca ao cruzar a borda pintada, nos dois sentidos
+    if (pista.via) {
+        const Box &bx = pista.box; const double Lp = pista.length();
+        if (!via) {
+            const bool ent = s > bx["s_in"] && s < bx["s_sai"] + 40, sai = s > bx["s_volta"] - 40 && s < bx["s_volta"] + 60;
+            if (ent || sai) { double h = s; const TrackPoint m = pista.query(pos.x, pos.y, h); if (m.lat < m.outer - .3) { double g = ent ? bx["p_sai"] : bx["p_volta"]; const TrackPoint k = pista.via->query(pos.x, pos.y, g); if (k.s > 5 && k.s < pista.via->length() - 5) { via = 1; hint_ = k.s; for (Wheel &w : wh) w.hint = k.s; } } }
+        } else if (hint_ < bx["p_bico0"] || hint_ > bx["p_bico1"]) {
+            double h = hint_ < bx["p_bico0"] ? bx["s_sai"] : bx["s_volta"]; const TrackPoint m = pista.query(pos.x, pos.y, h);
+            if (m.lat > m.outer - .1 || hint_ < 4 || hint_ > pista.via->length() - 4) { via = 0; hint_ = m.s; for (Wheel &w : wh) w.hint = m.s; }
+        }
+        (void)Lp;
+    }
+    const Track &t = via ? *pista.via : pista;
     M3 R = q.m(); V3 v = R.t(vel);
     const double a = c.wheelbase * (1 - c.front), b = c.wheelbase * c.front;
-    const double ms = c.mass - 2 * (c.mu_f + c.mu_r), g_n = R.z.z * G;
+    const double mt = massa(), ms = mt - 2 * (c.mu_f + c.mu_r), g_n = R.z.z * G;
     steer = std::clamp(in.steer, -c.steer_lock, c.steer_lock);
     const double delta = steer / c.steer_ratio;
 
@@ -49,8 +64,18 @@ void Car::step(const Track &t, const Controls &in, double dt) {
     const double gu = air.turb * .71 * (gust_[0] + gust_[2]), gv = air.turb * .71 * (gust_[1] + gust_[3]); buffet = std::hypot(gu, gv) * std::fabs(v.x);
     const double wall = 1 + .035 * std::exp(-std::max(0., wall_gap) / .9);          // (E) ar preso entre o carro e o muro
     auto dyn = [&](double k) { const double u = v.x * std::max(.3, 1 - k); return .5 * c.rho * u * std::fabs(u); };
-    const double af = asa[0] + asa[1], qd = dyn(air.def + .3 * gu) * wall * (1 + .10 * af - .12 * asa[2]), dff = std::fabs(dyn(1.15 * air.def + gu)) * c.cla * c.aero_front * (1 - .36 * af), dfr = std::fabs(dyn(.8 * air.def + .5 * gu)) * c.cla * (1 - c.aero_front) * (1 - .55 * asa[2]), vs = v.y - gv * std::fabs(v.x);
-    F.x -= qd * c.cda; F.z -= dff + dfr; M.y += dff * a - dfr * b;                  // empurra a frente para baixo: +pitch
+    // Asas que cedem: cada uma e uma mola com massa e pouco amortecimento; carga alta abre o angulo (menos carga e arrasto) e a rajada faz tremer (E)
+    const double q0 = .5 * c.rho * v.x * v.x / c.q_ref; double ced[3];
+    for (int i = 0; i < 3; i++) {
+        const double ar = 1 - air.def * air.df[i], ra = air.turb * gust_[i == 2 ? 2 : i], alvo = q0 * std::max(0., ar * ar + 2 * ra), w0 = i < 2 ? 175 : 110;       // 28 Hz na dianteira, 17 Hz na traseira
+        vfl[i] += (w0 * w0 * (alvo - fl[i]) - 2 * .09 * w0 * vfl[i]) * dt; fl[i] += vfl[i] * dt; fl[i] = std::clamp(fl[i], -.5, 6.); ced[i] = std::clamp(1 - c.dobra * (i < 2 ? .022 : .030) * (fl[i] - 1), .80, 1.06);
+    }
+    const double tz = std::min(1., .5 * (pla[0] + pla[1]) / .12), tp3 = std::min(1., pla[2] / .15);
+    asa[2] = std::max(queb[2] ? 1. : 0., std::min(1., (queb[0] ? .22 : 0) + (queb[1] ? .22 : 0) + .15 * tz + .45 * tp3));        // dano da asa traseira sai das pecas
+    const double alt = 1 + .9 * (c.alt_f - c.alt_r) - 1.6 * (c.alt_f + c.alt_r), eqa = 5. * (c.alt_r - c.alt_f);                   // altura: baixo da mais carga; traseira alta poe carga na frente
+    const double af = asa[0] + asa[1], qd = dyn(air.def + .3 * gu) * wall * (1 + .10 * af - .12 * asa[2]), dfe = std::fabs(dyn(1.15 * air.def * air.df[0] + air.turb * (.5 * gust_[0] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[0]) * ced[0], dfd = std::fabs(dyn(1.15 * air.def * air.df[1] + air.turb * (.5 * gust_[1] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[1]) * ced[1],
+        dff = dfe + dfd, dfr = std::fabs(dyn(.8 * air.def * air.df[2] + .5 * gu)) * c.cla * alt * (1 - c.aero_front * (1 + eqa)) * (1 - .55 * asa[2]) * (.45 + .55 * ced[2]), vs = v.y - gv * std::fabs(v.x);
+    M.x += (dfe - dfd) * -.45; F.x -= qd * c.cda * (.55 + .45 * ced[2]); F.z -= dff + dfr; M.y += dff * a - dfr * b;                  // empurra a frente para baixo: +pitch
     M.y -= qd * c.cda * .12; F.y -= .5 * c.rho * std::fabs(v.x) * vs * 1.6; M.z -= .5 * c.rho * std::fabs(v.x) * vs * -.25;
     F += R.t(push); M += twist;
 
@@ -64,47 +89,60 @@ void Car::step(const Track &t, const Controls &in, double dt) {
     const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = c.gear[gear - 1], we = rpm * 2 * PI / 60;
     double thr = std::clamp(in.throttle, 0., 1.);
     const bool cutting = shift_t_ > 0;
-    double te = engine(rpm, cutting ? 0 : thr);
+    if (tanque <= 0) thr = 0;
+    double te = engine(rpm, cutting ? 0 : thr); if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
-    else if (thr < .05 && v.x > 20) battery = std::min(1., battery + dt / 9.);
+    else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
     double cap = 900 * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1);
     if (wax * ratio < c.rpm_idle * 2 * PI / 60) cap *= std::clamp((rpm - c.rpm_idle) / 3500, 0., 1.);   // saida automatica
-    double tc = std::clamp((we - wax * ratio) * .4 * c.ie / dt, -cap, cap);
-    rpm = std::max(500., (we + (te - tc) / c.ie * dt) * 60 / (2 * PI));
-    const double taxle = tc * ratio * c.eff;
+    double tce = std::clamp((we - wax * ratio) * .4 * c.ie / dt, -cap, cap);
+    rpm = std::max(500., (we + (te - tce) / c.ie * dt) * 60 / (2 * PI));
+    const double taxle = tce * ratio * c.eff;
 
-    double fs[4], trq = 0; V3 hubF[4]; double fn[4];
+    double fs[4], trq = 0, tqp = 0; V3 hubF[4]; double fn[4];
     for (int i = 0; i < 4; i++) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
-        const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - .045 * (1 - pneu[i]), dl = (f ? delta : 0) + toe[i];
+        const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
         TrackPoint tp = t.query(hw.x, hw.y, w.hint);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
         const V3 n = R.t(tp.n), vh = v + cross(omg, hub) + V3{0, 0, w.vu};
-        w.fz = comp > 0 ? std::max(0., c.kt * comp - c.ct * dot(vh, n)) : 0;
+        w.fz = comp > 0 ? std::max(0., c.kt * (.35 + .65 * pr[i]) * comp - c.ct * dot(vh, n)) : 0;           // a pressao faz a maior parte da rigidez
         w.grass = t.grass(tp.s, tp.lat, tp.outer, tp.inner);
         const double cs = std::cos(dl), sn = std::sin(dl);
         V3 fwd = unit(V3{cs, sn, 0} - n * dot(V3{cs, sn, 0}, n)), side = cross(n, fwd);
         const V3 vc = v + cross(omg, {hub.x, hub.y, hub.z - gap}) + V3{0, 0, w.vu};
         const double vx = dot(vc, fwd), vy = dot(vc, side), av = std::max(std::fabs(vx), 2.);
         // Relaxacao: o escorregamento leva uma distancia para se formar
-        const double mu = c.mu * (w.grass ? .45 : 1) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1));
-        w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / c.relax_y * 1.) ;
+        // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
+        const double fora_t = std::max(0., std::fabs(tb[i] - c.t_bom) - 22) / 60, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
+        const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * t.agua - .10 * (1 - t.agua) : 1 - (t.agua > .02 ? .10 + .34 * t.agua : 0);
+        const double mu = c.mu * (w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1);
+        const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
+        w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
         w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / c.relax_x);
         w.tan_a = std::clamp(w.tan_a, -1.5, 1.5); w.kappa = std::clamp(w.kappa, -1.5, 1.5);
         const double sx = w.kappa / c.peak_k, sy = w.tan_a / c.peak_a, rho = std::hypot(sx, sy);
         w.slip = rho;
-        const double D = std::max(.3, mu) * w.fz, mf = std::sin(1.5 * std::atan(1.7320508 * rho)), k = rho > 1e-6 ? D * mf / rho : D * 2.598;
-        w.fx = k * sx; w.fy = k * sy;
+        const double D = std::max(.3, mu) * w.fz, mf = std::sin(1.5 * std::atan(1.7320508 * rho)) , k = rho > 1e-6 ? D * mf / rho : D * 2.598;
+        w.fx = k * sx; w.fy = k * sy * gc;
+        // Carcaca: afunda, anda de lado e torce como mola; o apoio desloca junto com ela
+        const double ky = 330e3 * (.4 + .6 * pr[i]) * (.3 + .7 * pneu[i]), kz = std::min(1., dt / .006); def[i][0] = comp > 0 ? comp : 0; def[i][1] += (w.fy / ky - def[i][1]) * kz; def[i][2] += (w.fx * r0 / 34e3 - def[i][2]) * kz;
+        // Calor: trabalho do escorregamento e da flexao aquecem; ar, asfalto e agua esfriam. A pressao segue a carcaca.
+        const double Ps = std::fabs(w.fx * w.kappa * av) + std::fabs(w.fy * w.tan_a * av), va = std::fabs(vx), amb = 28 - 6 * t.agua;
+        tb[i] += dt / 5200 * (.42 * Ps + .0062 * w.fz * va - (18 + 1.15 * va + (26 + 1.3 * va) * t.agua) * (tb[i] - amb) - 55 * (tb[i] - tc[i])); tc[i] += dt / 16000 * (55 * (tb[i] - tc[i]) + .0062 * w.fz * va - (12 + .32 * va) * (tc[i] - amb)); tb[i] = std::clamp(tb[i], 0., 260.);
+        pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / (c.t_bom - 5 + 273) * pneu[i];
+        gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - t.agua) : 1) * (1 + std::max(0., tb[i] - c.t_bom - 25) / 30)); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
+        if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * 3); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         const V3 Fh = fwd * w.fx + side * w.fy; hubF[i] = Fh + n * w.fz;
         // Forcas horizontais entram no chassi pela area de contato; a vertical passa pela mola.
-        const V3 arm{hub.x, hub.y, hub.z - gap}; V3 Fb{hubF[i].x, hubF[i].y, 0};
+        const V3 arm{hub.x, hub.y + def[i][1] * -.5, hub.z - gap}; V3 Fb{hubF[i].x, hubF[i].y, 0};
         F += Fb; M += cross(arm, Fb); fn[i] = hubF[i].z;
         if (f) {
             const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
-            trq -= w.fy * (c.trail_mech + tp_);
+            trq -= w.fy * (c.trail_mech + tp_); tqp -= w.fy * tp_;
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2;
@@ -118,10 +156,10 @@ void Car::step(const Track &t, const Controls &in, double dt) {
     wh[RL].w = mean + left; wh[RR].w = mean - left;           // eixo travado (oval) ou autoblocante
 
     // Molas, amortecedores e barras. u > 0 = roda sobe em relacao ao chassi.
-    const double pf = ms * G * (b - (c.mu_f - c.mu_r) * 0) / c.wheelbase / 2, pr = ms * G * a / c.wheelbase / 2;
+    const double ms0 = c.mass - 2 * (c.mu_f + c.mu_r), pf = ms0 * G * b / c.wheelbase / 2, pr_ = ms0 * G * a / c.wheelbase / 2;
     for (int i = 0; i < 4; i++) {
         const bool f = i < 2; const double other = wh[i ^ 1].u;
-        fs[i] = (f ? pf : pr) + (f ? c.kf : c.kr) * wh[i].u + (f ? c.cf : c.cr) * wh[i].vu + (f ? c.arb_f : c.arb_r) * (wh[i].u - other) * .5 + (i == RR ? c.kr * c.jack : 0);
+        fs[i] = (f ? pf : pr_) + (f ? c.kf : c.kr) * wh[i].u + (f ? c.cf : c.cr) * wh[i].vu + (f ? c.arb_f : c.arb_r) * (wh[i].u - other) * .5 + (i == RR ? c.kr * c.jack : 0);
         fs[i] = std::max(fs[i], -2000.);
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * ((i & 1) ? -.5 : .5);
         F.z += fs[i]; M += cross({x, y, 0}, {0, 0, fs[i]});
@@ -130,22 +168,35 @@ void Car::step(const Track &t, const Controls &in, double dt) {
     // Muros: contato nos quatro cantos do carro, dos dois lados quando existirem
     hit = std::max(0., hit - dt * 3);
     TrackPoint me = t.query(pos.x, pos.y, hint_); s = me.s; lat = me.lat; dir = me.dir;
-    double dr, dl; t.walls(s, dr, dl); double wr = me.outer - dr - .3, wl = me.inner + dl + .3; const double md = t.mid(s), sf = t.soft(s);
-    if (md > 0) { if (lat < md + t.mid_t * .5) wl = std::min(wl, md); else wr = std::max(wr, md + t.mid_t); }   // muro do pit: vale dos dois lados
-    wall_gap = std::min(lat - wr, wl - lat) - .98;
-    if (lat < wr + 3.8 || lat > wl - 3.8) {
+    if (via) { const Box &bx = pista.box; const double Lp = pista.length(), dp = bx["p_volta"] - bx["p_sai"], ds_ = std::fmod(bx["s_volta"] - bx["s_sai"] + Lp, Lp); sp = me.s; lp = me.lat; s = std::fmod(bx["s_sai"] + (sp - bx["p_sai"]) / dp * ds_ + Lp, Lp); lat = lp - 55; }
+    const double sl_ = me.s, la_ = me.lat; double dr, dl; t.walls(sl_, dr, dl); double wr = me.outer - dr - .3, wl = me.inner + dl + .3; const double md = t.mid(sl_), sf = t.soft(sl_);
+    if (md > 0) { if (la_ < md + t.mid_t * .5) wl = std::min(wl, md); else wr = std::max(wr, md + t.mid_t); }   // muro do pit: vale dos dois lados
+    wall_gap = std::min(la_ - wr, wl - la_) - .98;
+    double toca[3] = {0, 0, 0};
+    if (la_ < wr + 3.8 || la_ > wl - 3.8) {
         const V3 left = V3{-me.dir.y, me.dir.x, 0};
         for (int i = 0; i < 4; i++) {
-            const V3 r{i < 2 ? 1.95 : -2.1, (i & 1) ? -.98 : .98, -.2}; const double at = lat + dot(R * r, left);
+            const V3 r{i < 2 ? 1.95 : -2.1, (i & 1) ? -.98 : .98, -.2}; const double at = la_ + dot(R * r, left);
             const bool rs = at < wr; const double d = rs ? wr - at : at - wl; const V3 nw = rs ? left : left * -1;
             if (d > 0) {
                 const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw); bate(r.x, r.y, -vn);
-                const double g = rs && md * (lat - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia
+                const double g = rs && md * (la_ - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia
                 const double fnm = std::clamp(4e5 * (1 - .68 * g) * d - (vn < 0 ? 1.2e4 : 1.2e4 + 2.6e4 * g) * vn, 0., 4e5 * (1 - .35 * g));
                 V3 vt = vp - nw * vn; vt.z *= .15; /* raspa no muro, quase nao escala */ const V3 Fw = nw * fnm - unit(vt) * (.3 * fnm * std::min(1., len(vt)));
                 const V3 fb = R.t(Fw); F += fb; M += cross(r, fb); { const double k_ = std::min(1., fnm / 4e4); const V3 en = cross(R.z, me.n); M += R.t(en * (std::min(1., 6 * len(en)) / std::max(1e-6, len(en)) * .22 * fnm)); M.x -= omg.x * 2600 * k_; M.y -= omg.y * 5200 * k_; } hit = std::max(hit, std::min(1., -vn / 12)); lap_valid = false;
             }
         }
+        // Asa traseira encosta antes do resto quando a traseira vem primeiro: a lateral dobra, depois os planos; volta se foi pouco, entorta ou quebra se foi muito
+        for (int i = 0; i < 3; i++) if (!queb[i] && danos > 0) {
+            const V3 r{i < 2 ? -2.62 : -2.52, i == 0 ? .56 : i == 1 ? -.56 : 0, .50}; const double at = la_ + dot(R * r, left) , d = std::max(wr - at, at - wl) - pla[i]; if (d <= 0) continue;
+            const bool rs = wr - at > at - wl; const V3 nw = rs ? left : left * -1, vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw), kf_ = i < 2 ? 3.2e4 : 6.5e4, fn_ = std::clamp(kf_ * d - 700 * vn, 0., 1.1e4); toca[i] = d;
+            const V3 fb = R.t(nw * fn_); F += fb; M += cross(r, fb);
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        ela[i] = toca[i] > 0 ? toca[i] : ela[i] * std::exp(-dt * 30); const double cede = i < 2 ? .035 : .045, rompe = i < 2 ? .11 : .16;       // ate 3,5 cm volta; daqui em diante entorta; 11 cm arranca a lateral, 16 cm os planos
+        if (toca[i] > cede) pla[i] += (toca[i] - cede) * std::min(1., dt * 60) * danos * .8;
+        if (!queb[i] && (toca[i] + pla[i] > rompe)) { queb[i] = true; solta |= i == 2 ? 4u : 8u; if (i == 2) for (int k = 0; k < 2; k++) queb[k] = true; }
     }
     if (wh[FL].grass && wh[FR].grass && wh[RL].grass && wh[RR].grass) lap_valid = false;
 
@@ -158,7 +209,7 @@ void Car::step(const Track &t, const Controls &in, double dt) {
         M.x -= omg.x * 900; M.y -= omg.y * 1800; } }
 
     // Integracao (semi-implicita). No plano move a massa toda; na vertical, so a suspensa.
-    V3 acc{F.x / c.mass, F.y / c.mass, F.z / ms};
+    V3 acc{F.x / mt, F.y / mt, F.z / ms};
     V3 al{(M.x - (c.izz - c.iyy) * omg.y * omg.z) / c.ixx, (M.y - (c.ixx - c.izz) * omg.z * omg.x) / c.iyy, (M.z - (c.iyy - c.ixx) * omg.x * omg.y) / c.izz};
     for (int i = 0; i < 4; i++) {
         const bool f = i < 2; const double mu = f ? c.mu_f : c.mu_r;
@@ -170,10 +221,11 @@ void Car::step(const Track &t, const Controls &in, double dt) {
     (void)g_n;
     vel += (R * acc + V3{0, 0, -G}) * dt; omg += al * dt; pos += vel * dt; q.spin(omg, dt);
     if (v.x < 1.5 && in.throttle < .02 && std::fabs(v.y) < .5) { double k = std::exp(-dt * 4); vel = vel * k; }
+    tq_pneu = tqp / c.steer_ratio; tq_geo = (trq - tqp) / c.steer_ratio; { const double e = .5 * (wh[FL].vu - wh[FR].vu); zebra += (e - zebra) * std::min(1., dt * 400); }
     col_torque = trq / c.steer_ratio;                         // Nm no volante, sem direcao assistida
 
     // Cronometro
-    const double L = t.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
+    const double L = pista.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
     lap_time += dt; dist_ += ds;
     if (prev_s_ > L * .75 && s < L * .25) {
         if (dist_ > L * .98) { last_lap = lap_time; laps++; if (lap_valid && (best_lap == 0 || last_lap < best_lap)) best_lap = last_lap; }

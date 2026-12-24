@@ -5,7 +5,7 @@ func _initialize() -> void:
 func _run() -> void:
 	change_scene_to_file("res://main.tscn")
 	var ok := true
-	for want in [["ims", 4072.7, "ir18"], ["stpete", 2981.0, "ir18_road"], ["taruma", 3020.0, "ir18_road"], ["ims", 4072.7, "mc40"], ["stpete", 2981.0, "mc40"], ["taruma", 3020.0, "mc40"]]:
+	for want in [["ims", 4072.7, "ir18"], ["stpete", 2981.0, "ir18_road"], ["taruma", 3015.0, "ir18_road"], ["ims", 4072.7, "mc40"], ["stpete", 2981.0, "mc40"], ["taruma", 3015.0, "mc40"]]:
 		await create_timer(1.0).timeout
 		var m = current_scene
 		m.demo()

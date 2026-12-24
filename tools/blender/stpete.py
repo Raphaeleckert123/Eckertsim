@@ -29,6 +29,45 @@ def verge(name, lado, a, b, m, dz=0., mask=None, foto_=False, n=4):
         l = np.stack([x[idx] for x in lt], 1); i2 = np.repeat(idx[:, None], n, 1); xy = P[i2]+NN[i2]*l[..., None]; z = h_at(i2, l)+dz; p = xy.reshape(-1, 2); mesh(f"{name}_{r}", np.c_[p, z.ravel()], faces(len(idx), n), m, uvf(p) if foto_ else p/9, True)
 
 
+# boxes: outra superficie (tools/geo/bake_stpete_box.py)
+BX = np.load(os.path.join(R, "data/stpete/box.npz")); AB = d["aberto"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/data/stpete.box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
+def zb(i, l): f = np.clip(np.asarray(l, float)-OB[0], 0, len(OB)-1.001); j = f.astype(int); f = f-j; return ZB[i, j]*(1-f)+ZB[i, j+1]*f
+def tb(l): l = np.broadcast_to(l, MB); return PB+NB*l[:, None]
+def fita_box(nome, lats, dz, m, mask=None, uv=12):
+    idx = np.arange(MB) if mask is None else np.flatnonzero(mask); lats = [np.broadcast_to(l, MB)[idx] for l in lats]; k = len(lats); V = np.stack([np.c_[PB[idx]+NB[idx]*l[:, None], zb(idx, l)+dz] for l in lats], 1).reshape(-1, 3); mesh(nome, V, faces(len(idx), k), m, np.stack([np.c_[SB[idx]/uv, l/uv] for l in lats], 1).reshape(-1, 2), True)
+def muro_box(nome, l, z0, z1, m, uv, mask):
+    idx = np.flatnonzero(mask); l = np.broadcast_to(l, MB)[idx]; xy = PB[idx]+NB[idx]*l[:, None]; g = zb(idx, l); V = np.stack([np.c_[xy, g+z0], np.c_[xy, g+z1]], 1).reshape(-1, 3); f = faces(len(idx), 2); mesh(nome, V, np.vstack([f, f[:, ::-1]]), m, np.stack([np.c_[SB[idx]/uv[0], idx*0.], np.c_[SB[idx]/uv[0], idx*0+(z1-z0)/uv[1]]], 1).reshape(-1, 2))
+
+
+def boxes(M):
+    hr, hl, g0, g1, l0, l1 = BX["hr"], BX["hl"], INF["p_bico0"], INF["p_bico1"], INF["lim0"], INF["lim1"]; dentro = (SB > g0) & (SB < g1); area = (SB > l0+16) & (SB < l1-12); fr = np.linspace(-1, 1, 9)
+    fita_box("box_piso_via", [np.where(f < 0, hr, hl)*f+(BX["wr"]*-1*(f <= -1))+(.7*(f >= 1)) for f in fr], .03, M["asphalt"]); fita_box("box_faixa_v", [-4.08, -3.95], .045, M["line"], dentro); fita_box("box_faixa_e", [3.6, 3.73], .045, M["line"], dentro)
+    for i, x in enumerate((l0, l1)): fita_box(f"box_lim{i}", [-3.9, 3.6], .046, M["line"], (SB >= x) & (SB <= x+1))
+    muro_box("box_muro_e", hl+.8, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); muro_box("box_muro_e2", hl+1.2, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); fita_box("box_muro_t", [hl+.8, hl+1.2], 1.02, M["muro"], dentro); muro_box("box_muro_d", -hr-BX["wr"], -.3, .95, M["muro"], (7.2, 1.32), dentro)
+    V, F, EV, EF, TV, TF = [], [], [], [], [], []
+    for k in range(int(INF["vagas"])):                               # vaga pintada, pit wall com carrinho, pneus e aparelho de reabastecimento
+        a = int(round(INF["vaga0"]+INF["passo"]*k)); ax, nn = BX["T"][a], NB[a]; z = float(zb(a, -8.)); P0 = lambda u, l: PB[a]+ax*u+nn*l
+        for u0, u1, a0, a1 in ((-3.3, 3.3, -8.35, -8.25), (-3.3, 3.3, -5.4, -5.3), (3.2, 3.32, -8.35, -5.3), (-6.8, -6.7, -9.8, -4.0)): o = len(V); V += [(*P0(u, l), z+.047) for u, l in ((u0, a0), (u1, a0), (u1, a1), (u0, a1))]; F.append((o, o+1, o+2, o+3))
+        box(EV, EF, P0(1.2, -12.2), ax, 2.6, 1.1, z, z+1.75); box(EV, EF, P0(-2.6, -11.6), ax, .7, .7, z, z+2.3); box(EV, EF, P0(-2.6, -11.0), ax, .12, 1.5, z+2.2, z+2.3)
+        for u in (3.6, 4.4): box(TV, TF, P0(u, -11.4), ax, .68, .68, z, z+1.45)
+    mesh("vagas", V, F, M["line"]); mesh("box_equip", EV, EF, M["azul"]); mesh("box_pneus", TV, TF, M["dark"]); return area
+
+
+def palmeiras(q, M):
+    V, F, U, O, TV, TF = [], [], [], [], [], []; z = surf(q); n = 0
+    for (x, y), h0 in zip(q, z):
+        H = rng.uniform(8, 14); inc = rng.uniform(-.05, .05, 2)*H; t = len(TV)
+        for i in range(4): f = i/3; w = .24-.08*f; TV += [(x+inc[0]*f*f+w*np.cos(b), y+inc[1]*f*f+w*np.sin(b), h0-.3+(H+.3)*f) for b in np.arange(6)*np.pi/3]
+        for i in range(3): TF += [(t+6*i+j, t+6*i+(j+1) % 6, t+6*i+6+(j+1) % 6, t+6*i+6+j) for j in range(6)]
+        c = np.array([x+inc[0], y+inc[1], h0+H])
+        for k in range(15):                                          # folha arqueada em tres pedacos
+            a = k*2.4+rng.uniform(-.2, .2); el = rng.uniform(-.25, .95); L_ = rng.uniform(2.3, 3.1); dr = np.array([np.cos(a), np.sin(a), 0]); sd = np.array([-np.sin(a), np.cos(a), 0]); p = c.copy(); pts = [p.copy()]
+            for j in range(3): e = el-.75*j; p = p+(dr*np.cos(e)+np.array([0, 0, np.sin(e)]))*L_/3; pts.append(p.copy())
+            for j, w in enumerate((.18, .62, .55, .08)): V += [tuple(pts[j]-sd*w-[0, 0, .18*w]), tuple(pts[j]+sd*w-[0, 0, .18*w])]; U += [(0, j/3), (1, j/3)]; O += [(dr[0]*.4, dr[1]*.4, .9)]*2
+            F += [(n+2*j, n+2*j+1, n+2*j+3, n+2*j+2) for j in range(3)]; n += 8
+    mesh("palmas", V, F, M["palma"], U, nrm=np.array(O)/np.linalg.norm(O, axis=1)[:, None]); mesh("palmas_tronco", TV, TF, M["trunk"], smooth=True)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True); n = 1024; a = np.zeros((n, n))
     for f, amp in ((450, 1), (60, .5), (5, .5)): r = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None])*n; x = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((n, n)))*np.exp(-(r/f)**2), (n, n)); a += amp*x/x.std()
@@ -39,10 +78,11 @@ def main():
     xx, yy = np.meshgrid(np.arange(256), np.arange(256)); fw = ((xx+yy) % 32 < 2) | ((xx-yy) % 32 < 2) | (yy % 128 < 4) | (xx < 5); fe = np.zeros((256, 256, 4)); fe[..., :3] = .50; fe[..., 3] = fw*.85
     lf = np.zeros((256, 256, 4)); lf[..., :3] = (.13, .20, .07); yy, xx = np.mgrid[:256, :256]
     for _ in range(1100): q_ = 108*np.sqrt(rng.random()); b = rng.uniform(0, 6.28); cx, cy = 128+q_*np.cos(b), 128+q_*np.sin(b); m = ((xx-cx)/rng.uniform(3, 6))**2+((yy-cy)/rng.uniform(2, 4))**2 < 1; lf[m] = (*(np.array((.15, .24, .08))*rng.uniform(.6, 1.5)), 1)
+    pm = np.zeros((128, 128, 4)); yy, xx = np.mgrid[:128, :128]; pm[..., :3] = (.17, .25, .08); pm[..., 3] = ((np.abs(xx-63.5) < 3) | (((yy*1.0+np.abs(xx-63.5)*.8) % 11) < 6.5)); pm[..., :3] *= (.8+.4*rng.random((128, 1, 1)))
     im, C3 = foto(); cr = bpy.data.images.load(os.path.join(R, "game/models/ims_crowd.png"))
     M = {"asphalt": mat("asphalt", rough=.88, tex=asp), "apron": mat("apron", (.9, .9, .9), .9, tex=asp), "foto": mat("foto", rough=.95, tex=im), "kerb": mat("kerb", rough=.6, tex=image("stp_kerb", rw)), "muro": mat("muro", rough=.85, tex=image("stp_muro", mu)), "faixa_muro": mat("faixa_muro", rough=.6, tex=image("stp_faixa", fx)),
          "fachada": mat("fachada", rough=.6, tex=image("stp_fachada", fa)), "teto": mat("teto", (.36, .355, .34), .9), "fence": mat("fence", rough=.6, tex=image("stp_fence", fe), alpha=True), "steel": mat("steel", (.45, .46, .48), .45, .6), "line": mat("line", (.86, .86, .84), .6), "amarela": mat("line_amarela", (.75, .50, .05), .6),
-         "leaf": mat("leaf", rough=.9, tex=image("stp_folha", lf), alpha=True), "trunk": mat("trunk", (.22, .16, .11), .95), "crowd": mat("crowd", rough=.9, tex=cr), "azul": mat("azul", (.13, .34, .55), .5), "grass": mat("grass", (.2, .3, .1), .95), "agua": mat("agua", (.015, .06, .07), .08), "dark": mat("dark", (.03, .03, .035), .5)}
+         "leaf": mat("leaf", rough=.9, tex=image("stp_folha", lf), alpha=True), "trunk": mat("trunk", (.22, .16, .11), .95), "crowd": mat("crowd", rough=.9, tex=cr), "azul": mat("azul", (.13, .34, .55), .5), "palma": mat("leaf", rough=.8, tex=image("stp_palma", pm), alpha=True), "vidro": mat("vidro", (.10, .20, .26), .08, .3), "cru": mat("cru", (.55, .54, .51), .85), "grass": mat("grass", (.2, .3, .1), .95), "agua": mat("agua", (.015, .06, .07), .08), "dark": mat("dark", (.03, .03, .035), .5)}
     fr = np.linspace(-1, 1, 13); ribbon("road", [HWv*f for f in fr], 0, M["asphalt"], (12, 12), line=True)
     kl, kr = KB[:, 1] > .003, KB[:, 0] > .003; u = np.array([0, .1, .2, .35, .5, .65, .8, .9, 1]); sm = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pf = sm(u/.35)*sm((1-u)/.35)
     for e, sg in ((0, -1), (1, 1)): o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HWv+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (4, 4), KB[:, e] > .003)
@@ -52,13 +92,15 @@ def main():
     for c, e in LADO_C.items(): dd = (S-CT[c]+L/2) % L-L/2; cur[(dd > -28) & (dd < 30), e] = True
     for e, sg, W_ in ((0, -1, WR), (1, 1, WL)):
         for nm, mk, mt in (("m", ~cur[:, e], "muro"), ("v", cur[:, e], "faixa_muro")):
-            m2 = np.any([np.roll(mk, o) for o in (0, 1)], 0); wall(f"{nm}{e}", sg*W_, -.3, 1.02, M[mt], (7.2, 1.32), m2); wall(f"{nm}c{e}", sg*(W_+.6), -.3, 1.02, M[mt], (7.2, 1.32), m2); ribbon(f"{nm}t{e}", sorted([sg*W_, sg*(W_+.6)], key=lambda v: v[0]), 1.02, M["muro"], mask=m2)
-        wall(f"al{e}", sg*(W_+.35), 1.0, 4.2, M["fence"], (1.4, 1.4)); V, F = [], []
-        for i in range(0, N, 4): c = P[i]+NN[i]*sg*(W_[i]+.38); z = float(h_at(np.array([i]), np.array([sg*W_[i]]))[0]); box(V, F, c, T[i], .07, .07, z, z+4.25)
+            m2 = np.any([np.roll(mk, o) for o in (0, 1)], 0) & (True if e else ~AB); wall(f"{nm}{e}", sg*W_, -.3, 1.02, M[mt], (7.2, 1.32), m2); wall(f"{nm}c{e}", sg*(W_+.6), -.3, 1.02, M[mt], (7.2, 1.32), m2); ribbon(f"{nm}t{e}", sorted([sg*W_, sg*(W_+.6)], key=lambda v: v[0]), 1.02, M["muro"], mask=m2)
+        wall(f"al{e}", sg*(W_+.35), 1.0, 4.2, M["fence"], (1.4, 1.4), None if e else ~AB); V, F = [], []
+        for i in range(0, N, 4):
+            if not e and AB[i]: continue
+            c = P[i]+NN[i]*sg*(W_[i]+.38); z = float(h_at(np.array([i]), np.array([sg*W_[i]]))[0]); box(V, F, c, T[i], .07, .07, z, z+4.25)
         mesh(f"postes{e}", V, F, M["steel"])
     # chao com a foto aerea: grade de 3 m (12 m longe), abaixada sob a pista; de perto do muro ate 7 m para fora, faixa casada com a pista
-    verge("cal_l", 1, WL+.5, np.minimum(WL+7, np.minimum(27.5, FAR[:, 1])), M["foto"], .0, foto_=True); verge("cal_r", -1, WR+.5, np.minimum(WR+7, np.minimum(27.5, FAR[:, 0])), M["foto"], .0, foto_=True)
-    x = np.arange(X0+1.5, X0+LADO-1, 3.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 3.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); z = np.where(r < 27.5, h_at(k, np.clip(lat, -27.9, 27.9)), ground(*q.T)); z -= np.where(r < lim+3.5, .45, np.where(r < lim+7, .10, 0)); mesh("chao", np.c_[q, z], faces(len(y), len(x))[:, ::-1], M["foto"], uvf(q), True)
+    verge("cal_l", 1, WL+.5, np.minimum(WL+7, np.minimum(27.5, FAR[:, 1])), M["foto"], .0, foto_=True); verge("cal_r", -1, WR+.5, np.minimum(WR+7, np.minimum(27.5, FAR[:, 0])), M["foto"], .0, mask=~AB, foto_=True)
+    x = np.arange(X0+1.5, X0+LADO-1, 3.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 3.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); z = np.where(r < 27.5, h_at(k, np.clip(lat, -27.9, 27.9)), ground(*q.T)); z -= np.where(r < lim+3.5, .45, np.where(r < lim+7, .10, 0)); ib = np.concatenate([((q[a_:a_+4000, None]-PB[None, ::3])**2).sum(2).argmin(1)*3 for a_ in range(0, len(q), 4000)]); lb = ((q-PB[ib])*NB[ib]).sum(1); perto = (np.hypot(*(q-PB[ib]).T) < 24) & (lb > -BX["hr"][ib]-4) & (lb < 8); z = np.where(perto, np.minimum(z, zb(ib, lb)-.4), z); mesh("chao", np.c_[q, z], faces(len(y), len(x))[:, ::-1], M["foto"], uvf(q), True)
     zc = float(np.median(z)); o = 9000.; a0, a1, b0, b1 = X0-ORG[0]+1.5, X0+LADO-ORG[0]-1.5, Y0-ORG[1]+1.5, Y0+LADO-ORG[1]-1.5; V = [(-o, -o, zc-2), (o, -o, zc-2), (o, o, zc-2), (-o, o, zc-2)]; mesh("mar", V, [(0, 1, 2, 3)], M["agua"]); mesh("cidade", [(-o, -o, zc-.6), (a0+2, -o, zc-.6), (a0+2, o, zc-.6), (-o, o, zc-.6), (a0, -o, zc-.6), (a1+500, -o, zc-.6), (a1+500, b0+2, zc-.6), (a0, b0+2, zc-.6)], [(0, 1, 2, 3), (4, 5, 6, 7)], M["teto"])
     # predios: contorno do OSM, altura por etiqueta ou andares; sem etiqueta, pela area
     TONS = ((1, 1, 1), (.80, .62, .50), (.72, .78, .82), (.95, .86, .70)); PR = [([], [], []) for _ in TONS]; RV, RF = [], []; nb = 0
@@ -69,6 +111,11 @@ def main():
         if (rr < lm+1).any() or np.hypot(*p.mean(0)) > 1500: continue
         num = lambda s: float("".join(c for c in str(s).split(";")[0] if c in "0123456789.") or 0); h = num(tg.get("height", 0)) or num(tg.get("building:levels", 0))*3.4 or (5 if abs(ar) < 400 else 9 if abs(ar) < 1500 else 13); z = surf(p).min()-.5; H = np.round(h/3.4)*3.4; s = np.r_[0, np.cumsum(np.hypot(*(np.roll(p, -1, 0)-p).T))]/4.2
         for i in range(m): j = (i+1) % m; o_ = len(V); V += [(*p[i], z), (*p[j], z), (*p[j], z+h+.5), (*p[i], z+h+.5)]; U += [(s[i], 0), (s[i+1], 0), (s[i+1], H/3.4), (s[i], H/3.4)]; F.append((o_, o_+1, o_+2, o_+3))
+        DAL = "Dal" in tg.get("name", "") and "Museum" in tg.get("name", "")
+        if DAL:                                                      # museu Dali: caixa de concreto liso com a bolha de vidro
+            del V[-4*m:], U[-4*m:], F[-m:]; dz_ = p.mean(0); DV, DF = [], []
+            for i in range(m): j = (i+1) % m; o2 = len(DV); DV += [(*p[i], z), (*p[j], z), (*p[j], z+18), (*p[i], z+18)]; DF.append((o2, o2+1, o2+2, o2+3))
+            mesh("dali", DV, DF, M["cru"]); h = 17.5; k0 = near(dz_[None])[0][0]; dir_ = (P[k0]-dz_)/np.hypot(*(P[k0]-dz_)); al_ = ((p-dz_)@dir_).max(); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=(*(dz_+dir_*(al_-3)), z+9.5)); b_ = bpy.context.object; b_.name = "dali_vidro"; b_.scale = (9, 9, 12); b_.data.materials.append(M["vidro"])
         o_ = len(RV); RV += [(*v, z+h+.5) for v in p]; RF.append(list(range(o_, o_+m))); nb += 1
     for i, (V, F, U) in enumerate(PR): mesh(f"predios{i}", V, F, mat(f"fachada{i}", rough=.6, tex=image(f"stp_fachada{i}", fa*np.array(TONS[i]))), U)
     me = bpy.data.meshes.new("tetos"); me.from_pydata([tuple(map(float, v)) for v in RV], [], RF); me.materials.append(M["teto"]); bpy.context.collection.objects.link(bpy.data.objects.new("tetos", me))
@@ -93,7 +140,7 @@ def main():
         if any(np.hypot(*(p-o_)) < 6.5 for dx in (-1, 0, 1) for dy in (-1, 0, 1) for o_ in cell.get((c[0]+dx, c[1]+dy), [])): continue
         cell.setdefault(c, []).append(p); keep.append(p)
         if len(keep) >= 1500: break
-    q = np.array(keep); z = surf(q); V, F, U, O, TV, TF = [], [], [], [], [], []
+    q = np.array(keep); pal = rng.random(len(q)) < np.where(near(q)[2] < 60, .7, .35); palmeiras(q[pal], M); q = q[~pal]; boxes(M); z = surf(q); V, F, U, O, TV, TF = [], [], [], [], [], []
     for (x, y), h0 in zip(q, z):
         H = rng.uniform(6, 11); m = 9; a = rng.uniform(0, 6.28, m); rr = H*.28*np.sqrt(rng.random(m)); cen = np.c_[x+rr*np.cos(a), y+rr*np.sin(a), h0+H*rng.uniform(.5, .9, m)]; sz = H*.26; yaw = rng.uniform(0, 3.14, m); e1 = np.c_[np.cos(yaw), np.sin(yaw), rng.uniform(-.3, .3, m)]*sz; e2 = np.c_[rng.uniform(-.5, .5, (m, 2)), np.ones(m)]*sz*.8
         v = np.stack([cen-e1-e2, cen+e1-e2, cen+e1+e2, cen-e1+e2], 1).reshape(-1, 3); o_ = v-[x, y, h0+H*.45]; O.append(o_/np.linalg.norm(o_, axis=1)[:, None]); V.append(v); U.append(np.tile([(0, 0), (1, 0), (1, 1), (0, 1)], (m, 1))); t = len(TV); TV += [(x+w*np.cos(b), y+w*np.sin(b), h0+zz) for zz, w in ((-.4, .2), (H*.7, .1)) for b in (0, 1.57, 3.14, 4.71)]; TF += [(t+i, t+(i+1) % 4, t+4+(i+1) % 4, t+4+i) for i in range(4)]

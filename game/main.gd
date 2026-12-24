@@ -228,7 +228,11 @@ func _scenery() -> void:
 	noise.noise = FastNoiseLite.new()
 	noise.noise.frequency = 0.06
 	noise.noise.fractal_octaves = 5
-	var turf := {"grain": noise, "blades": load("res://textures/grass_blades.png"), "blades_n": load("res://textures/grass_normal.png"), "tint": Color(0.66, 0.64, 0.60) if track == "ims" else Color(1.08, 1.02, 0.80), "dry": 0.45 if track == "ims" else 0.9}
+	var turf := {"grain": noise, "blades": load("res://textures/grass_blades.png"), "blades_n": load("res://textures/grass_normal.png"), "tint": Color(0.66, 0.64, 0.60) if track == "ims" else Color(0.73, 0.69, 0.60), "dry": 0.45 if track == "ims" else 0.6}
+	var solo_t := {}
+	if track == "taruma":                                             # classes do chao medidas (tools/geo/solo_taruma.py)
+		var o: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/taruma_org.json"))
+		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1]))}
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
@@ -242,7 +246,7 @@ func _scenery() -> void:
 				"ortho":
 					m.set_surface_override_material(i, _shader("res://ground.gdshader", {"ortho": mat.albedo_texture, "solo": load("res://textures/solo.png") if track == "ims" else null}.merged(turf)))
 				"grass", "earth":
-					m.set_surface_override_material(i, _shader("res://grass.gdshader", {"earth": 1.0 if mat.resource_name == "earth" else 0.0}.merged(turf)))
+					m.set_surface_override_material(i, _shader("res://grass.gdshader", {"earth": 1.0 if mat.resource_name == "earth" else 0.0}.merged(solo_t).merged(turf)))
 				"leaf":
 					mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 					mat.alpha_scissor_threshold = 0.4
@@ -768,7 +772,11 @@ func _film() -> void:
 	sim.set_manual(true)
 	demo()
 	hud.note = ""
-	film = 42.0
+	film = 42.0 if track == "ims" else 100.0
+	if track != "ims":
+		demo_t = -1.0e9                    # volta inteira: cortes pela posicao na pista
+	var fim := 0.0
+	var volta := false
 	while tele.is_empty():
 		await get_tree().process_frame
 	var lines := []
@@ -777,6 +785,16 @@ func _film() -> void:
 	while t < film:
 		await get_tree().process_frame
 		t += get_process_delta_time()
+		if track != "ims":
+			var q: float = tele.s / sim.track_length()
+			cam_mode = Cam.TCAM if q > 0.30 and q < 0.43 and volta else Cam.CHASE if q > 0.60 and q < 0.72 and volta else Cam.COCKPIT
+			if not volta and q < 0.5:
+				volta = true
+			elif volta and fim == 0.0 and q < 0.02 and t > 30.0:
+				fim = t
+				print("volta completa: %.2f s, ultima %.3f" % [t, tele.get("last_lap", 0.0)])
+			if fim > 0.0 and t > fim + 3.0:
+				break
 		gear_log[tele.gear] = gear_log.get(tele.gear, 0.0) + get_process_delta_time()
 		if tele.gear != g:
 			g = tele.gear
@@ -825,9 +843,13 @@ func _look() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--at="):
 			at = Array(arg.trim_prefix("--at=").split(",")).map(func(x): return float(x))
+	var alto := 1.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--alto="):
+			alto = float(arg.trim_prefix("--alto="))
 	for i in at.size():
 		var s: float = at[i]
-		var a: Vector3 = sim.track_point(s, 0.0) + Vector3.UP * 1.0
+		var a: Vector3 = sim.track_point(s, 0.0) + Vector3.UP * alto
 		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), 0.0) + Vector3.UP * 0.8
 		cam.look_at_from_position(a, b)
 		for k in 6:

@@ -29,6 +29,10 @@ struct CarSpec {
     double trail_mech = 0.018, trail_pneu = 0.028;               // (E) m
     bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
     double iw_f = 0.95, iw_r = 1.35;                             // (E)
+    double uso = .775, freia = .72, traciona = .6;               // (E) fracao da aderencia que o piloto automatico usa na curva, na freada e na saida
+    double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
+    double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
+    double t_bom = 100, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 inline CarSpec short_spec() {       // oval curto: asa de misto com menos arrasto, eixo travado e pneu direito maior (E)
@@ -42,6 +46,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
     const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
     for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
     c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
+    c.mu = 1.93; c.uso = .87; c.freia = .82; c.traciona = .72; c.q_ref = 1800; c.gasta = 3.6; c.t_bom = 80;      // pneu de misto e rua, mais macio que o de oval; calibrado pelo ritmo real de St. Petersburg (E)
     return c;
 }
 // MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 aspirado (~300 cv), Sadev ST90 6 marchas, tracao traseira.
@@ -50,7 +55,7 @@ inline CarSpec mc40_spec() {
     CarSpec c; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
     c.mu = 1.64; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.0; c.cla = 2.30; c.aero_front = .42;
-    c.power = 221e3; c.hybrid = 0; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 85; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
     const double kmh[6] = {88, 117, 146, 174, 203, 236};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;
@@ -62,7 +67,7 @@ struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up
 struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false; };
 
 // Ar que o carro encontra (E). def: fracao da velocidade do ar tirada pelo vacuo dos carros a frente; turb: intensidade das rajadas (fracao da velocidade). Quem preenche e a corrida.
-struct Air { double def = 0, turb = 0; };
+struct Air { double def = 0, turb = 0, df[3] = {1, 1, 1}; };       // df: vacuo em cada asa (dianteira esquerda, direita, traseira) dividido pelo do meio do carro
 
 class Car {
 public:
@@ -73,7 +78,18 @@ public:
     int gear = 1;
     // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
     double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;
-    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; } solta = 0; }
+    // Asa traseira em pecas (E): lateral esquerda, direita e planos. ela: quanto esta dobrada agora (m); pla: torta de vez (m); queb: arrancada
+    double ela[3] = {0, 0, 0}, pla[3] = {0, 0, 0}; bool queb[3] = {false, false, false};
+    double fl[3] = {0, 0, 0}, vfl[3] = {0, 0, 0};       // quanto cada asa cede com o ar, em fracao da carga de referencia (1 = normal), com oscilacao propria
+    // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
+    double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
+    bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
+    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante
+    int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; gasto[i] = sujo[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
+    double massa() const { return c.mass + .79 * (tanque - .5 * c.tanque); }        // o peso de fabrica conta meio tanque
+    Car() { pneus_novos(); }
     void bate(double x, double y, double v);                    // pancada no ponto (x, y) do carro, a v m/s
     double avaria() const { double m = std::max({asa[0], asa[1], asa[2]}); for (int i = 0; i < 4; i++) m = std::max({m, 1 - pneu[i], std::fabs(toe[i]) * 20}); return m; }
     double lap_time = 0, last_lap = 0, best_lap = 0; int laps = 0; bool lap_valid = true;

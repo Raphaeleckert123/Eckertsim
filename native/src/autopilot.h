@@ -44,11 +44,11 @@ struct Autopilot {
         for (int i = 0; i < n; i++) { t.racing(i * ds, a, b); p[i] = t.at(i * ds, a); }
         for (int i = 0; i < n; i++) { V3 A = p[(i - 6 + n) % n], B = p[i], C = p[(i + 6) % n], u = B - A, w = C - B, z = C - A; k[i] = 2 * std::fabs(u.x * w.y - u.y * w.x) / std::max(1e-9, std::hypot(u.x, u.y) * std::hypot(w.x, w.y) * std::hypot(z.x, z.y)); sl[i] = z.z / std::hypot(z.x, z.y); }
         for (int r = 0; r < 3; r++) { for (int i = 0; i < n; i++) q[i] = (k[(i - 2 + n) % n] + k[(i - 1 + n) % n] + k[i] + k[(i + 1) % n] + k[(i + 2) % n]) / 5; k = q; }
-        auto grip = [&](double x) { return .775 * c.mu * (g + .5 * c.rho * c.cla * x * x / c.mass); };
+        auto grip = [&](double x) { return c.uso * c.mu * (g + .5 * c.rho * c.cla * x * x / c.mass); };
         for (int it = 0; it < 60; it++) for (int i = 0; i < n; i++) v[i] = std::min(95., std::sqrt(grip(v[i]) / std::max(k[i], 1e-5)));
         for (int r = 0; r < 2; r++) {
-            for (int i = n - 1; i >= 0; i--) { double u = v[(i + 1) % n], ay = u * u * k[(i + 1) % n], ax = .72 * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; v[i] = std::min(v[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
-            for (int i = 0; i < n; i++) { double u = v[i], ay = u * u * k[i], ax = std::min(.6 * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)), .9 * c.power / std::max(u, 20.) / c.mass) - .5 * c.rho * c.cda * u * u / c.mass - g * sl[i]; v[(i + 1) % n] = std::min(v[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
+            for (int i = n - 1; i >= 0; i--) { double u = v[(i + 1) % n], ay = u * u * k[(i + 1) % n], ax = c.freia * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; v[i] = std::min(v[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
+            for (int i = 0; i < n; i++) { double u = v[i], ay = u * u * k[i], ax = std::min(c.traciona * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)), .9 * c.power / std::max(u, 20.) / c.mass) - .5 * c.rho * c.cda * u * u / c.mass - g * sl[i]; v[(i + 1) % n] = std::min(v[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
         }
         plan = v;
     }

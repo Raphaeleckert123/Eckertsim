@@ -25,6 +25,10 @@ bool Track::load(const std::string &p, std::string &err) {
         line_.resize((size_t)COL * n_); std::memcpy(line_.data(), &b[o + (c_.size() + z_.size()) * 4], line_.size() * 4);
         if (x[5] > 0) { const char *p0 = &b[o + (c_.size() + z_.size() + line_.size()) * 4]; mask_.assign(p0, p0 + (size_t)n_ * m_); }
         groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0; }
+    if (p.size() > 4 && p.find("_box.") == std::string::npos) {
+        const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(raiz + ".box"); std::string k; double x; while (g >> k >> x) box.v[k] = x;
+        if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
+    }
     return true;
 }
 double Track::col(double s, int k) const {

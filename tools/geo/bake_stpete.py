@@ -24,8 +24,10 @@ def ground(x, y):
 
 
 # por curva: (nome, lado de dentro, zebra alta, larg.; recuo do muro de fora, antes e depois do meio da curva em m)
-CURVAS = [("T1", -1, .05, 1.3, 12, 22, 45), ("T2", 1, .05, 1.2, 6, 25, 30), ("T3", -1, .045, 1.2, 2.2, 30, 35), ("T4", -1, .03, .8, 5, 18, 16), ("T5", 1, .03, .8, 4, 18, 18), ("T6", 1, .03, .8, 2, 15, 12), ("T7", -1, .03, .8, 2.5, 12, 15),
-          ("T8", -1, .03, .8, 3, 14, 16), ("T9", -1, .03, .8, 3, 14, 18), ("T10", 1, .05, 1.2, 9, 22, 20), ("T11", -1, .04, .9, 2.2, 14, 12), ("T12", 1, .05, 1.2, 5, 14, 18), ("T13", -1, .05, 1.3, 7, 26, 28), ("T14", -1, .05, 1.3, 9, 24, 30)]
+CURVAS = [("T1", -1, .085, 1.9, 12, 28, 45), ("T2", 1, .075, 1.8, 6, 28, 32), ("T3", -1, .075, 1.8, 2.6, 32, 38), ("T4", -1, .07, 1.4, 5, 20, 18), ("T5", 1, .065, 1.3, 4, 20, 20), ("T6", 1, .055, 1.2, 2.2, 16, 14), ("T7", -1, .055, 1.2, 2.5, 14, 16),
+          ("T8", -1, .07, 1.4, 3, 16, 18), ("T9", -1, .07, 1.4, 3, 16, 20), ("T10", 1, .085, 1.9, 9, 24, 24), ("T11", -1, .065, 1.4, 2.4, 17, 16), ("T12", 1, .08, 1.8, 5, 17, 20), ("T13", -1, .085, 2., 7, 28, 30), ("T14", -1, .085, 2., 9, 26, 32)]
+# zebra do lado de fora na saida: (curva, comeco e fim em m depois do meio da curva, altura, largura); so onde o muro recua
+SAIDA = [("T1", 14, 62, .055, 1.6), ("T2", 14, 46, .05, 1.3), ("T3", 22, 52, .05, 1.1), ("T4", 8, 30, .05, 1.2), ("T5", 8, 30, .05, 1.2), ("T8", 8, 30, .05, 1.2), ("T9", 8, 32, .05, 1.2), ("T10", 10, 40, .06, 1.6), ("T12", 8, 32, .055, 1.4), ("T13", 14, 48, .055, 1.5), ("T14", 14, 52, .06, 1.6)]
 
 
 def racing(q, n, lim, h=4.):
@@ -43,8 +45,8 @@ def racing(q, n, lim, h=4.):
 
 
 def main():
-    raw, w0, nm = linha(.5); marcos = {k: raw[i] for k, i in nm.items()}; raw = raw[np.r_[True, np.hypot(*np.diff(raw, axis=0).T) > .01]]; q, L0 = resample(raw, 1.); q = periodic(q, 16, 1.); q, L = resample(q, 1.); ds = L/len(q); N = len(q)
-    r0, ww, _ = linha(.5); wd = np.array([ww[((r0-p)**2).sum(1).argmin()] for p in q]); wd = periodic(wd, 30, ds, 2)
+    raw, w0, nm = linha(.5); marcos = {k: raw[i] for k, i in nm.items()}; ok = np.r_[True, np.hypot(*np.diff(raw, axis=0).T) > .01]; raw, w0 = raw[ok], w0[ok]; sr = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([raw, raw[:1]]), axis=0).T))]; q, L0 = resample(raw, 1.); q = periodic(q, 16, 1.); q, L = resample(q, 1.); ds = L/len(q); N = len(q)
+    wd = periodic(np.interp(np.arange(N)/N*sr[-1], sr, np.r_[w0, w0[0]]), 30, ds, 2)       # largura pela distancia percorrida: o ponto mais perto no mapa pode ser de outra curva
     i1 = ((q-marcos["T1"])**2).sum(1).argmin(); s0 = i1-round(185/ds); q, wd = np.roll(q, -s0, 0), np.roll(wd, -s0); t, n, k = frame(q); k = periodic(k, 6, ds); ss = np.arange(N)*ds; hw = wd/2
     sT = {c: float(((q-p)**2).sum(1).argmin()*ds) for c, p in marcos.items()}; off = np.arange(-28., 28.01, 1.); X = q[:, None]+n[:, None]*off[None, :, None]; G = ground(X[..., 0], X[..., 1])
     m = abs(off)[None] < hw[:, None]+.5; mz = (G*m).sum(1)/m.sum(1); mo = (off*m).sum(1)/m.sum(1); b = (((off-mo[:, None])*(G-mz[:, None]))*m).sum(1)/(((off-mo[:, None])**2)*m).sum(1)
@@ -55,6 +57,11 @@ def main():
         s = sT[c]; e = int(sg > 0); p = pulse(s, a*.75, d*.75, 4); KB[:, e] = np.maximum(KB[:, e], h*p); on = (dd(ss, s) > -a*.75-3) & (dd(ss, s) < d*.75+3); KB[:, 2+e] = np.where(on, wk, KB[:, 2+e]); o = pulse(s, a+22, d+22, 22); i = pulse(s, a+6, d+6, 6)
         if sg > 0: wr = np.maximum(wr, hw+.8+(fora-.8)*o); wl = np.maximum(wl, hw+(wk+.7)*i)
         else: wl = np.maximum(wl, hw+.8+(fora-.8)*o); wr = np.maximum(wr, hw+(wk+.7)*i)
+    lado = {c[0]: c[1] for c in CURVAS}
+    for c, a, f, h, wk in SAIDA:
+        sg = -lado[c]; e = int(sg > 0); x = dd(ss, sT[c]); p = st5((x-a)/5)*st5((f-x)/5); novo = h*p > KB[:, e]; KB[:, e] = np.where(novo, h*p, KB[:, e]); KB[:, 2+e] = np.where(novo, wk, KB[:, 2+e]); o = st5((x-a+14)/14)*st5((f+14-x)/14)
+        if sg > 0: wl = np.maximum(wl, hw+(wk+.6)*o)
+        else: wr = np.maximum(wr, hw+(wk+.6)*o)
     far = np.full((N, 2), 99.)
     for i in range(N):
         r = q-q[i]; al, la = r@t[i], r@n[i]; g = abs(ss-ss[i]); g = np.minimum(g, L-g) > 90
@@ -63,7 +70,7 @@ def main():
             if c.any(): far[i, e] = (la*sg)[c].min()/2
     wr, wl = periodic(wr, 10, ds, 2), periodic(wl, 10, ds, 2); assert (wr < far[:, 0]).all() and (wl < far[:, 1]).all(), "muros se cruzam"
     lar = np.where(off[None] < 0, wr[:, None], wl[:, None]); u = st5((abs(off)[None]-lar-.5)/6); Z = road*(1-u)+G*u; Zr = Z.min()
-    a = racing(q, n, hw-1.25); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr])
+    a = T.racing(q, n, hw-1.25); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr])
     # grama so onde existe perto da pista: entre a pista do aeroporto e os boxes, e por dentro/fora das curvas 13 e 14
     gr = np.maximum(wr-hw+1, 1.); gl = np.maximum(wl-hw+1, 1.); h = (dd(ss, sT["T13"]) > -20) & (dd(ss, sT["T14"]) < 25); gr = np.where(h, KB[:, 2]+.1, gr); gl = np.where(h, 1.5, gl)
     with open(os.path.join(R, "game/data/stpete.trk"), "wb") as f:

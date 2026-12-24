@@ -12,7 +12,7 @@ int main(int n, char **a) {
         CHECK(mx < 1e-3, "ida e volta s/lat na superficie: erro max %.2e m", mx); CHECK(jn < .01, "normal continua: salto max %.4f", jn); }
     {   Car c; c.reset(t, 100, 0, 0); for (int i = 0; i < 8000; i++) c.step(t, {}, dt);
         double f = c.wh[0].fz + c.wh[1].fz, r = c.wh[2].fz + c.wh[3].fz;
-        CHECK(std::fabs(f + r - c.c.mass * 9.80665) < 60, "peso parado %.0f N (esperado %.0f), frente %.1f%%", f + r, c.c.mass * 9.80665, 100 * f / (f + r)); CHECK(c.speed() < .05, "parado fica parado: %.3f m/s", c.speed()); }
+        CHECK(std::fabs(f + r - c.massa() * 9.80665) < 60, "peso parado %.0f N (esperado %.0f), frente %.1f%%", f + r, c.massa() * 9.80665, 100 * f / (f + r)); CHECK(c.speed() < .05, "parado fica parado: %.3f m/s", c.speed()); }
     {   Car c; c.reset(t, 200, 0, 0); Autopilot d; d.target = 200; double t100 = 0, T = 0;
         while (T < 12 && c.speed() < 44.7) { c.step(t, d.drive(t, c), dt); T += dt; if (!t100 && c.speed() > 27.8) t100 = T; }
         CHECK(T < 7 && t100 > 1.5, "0-100 km/h %.2f s, 0-160 %.2f s, marcha %d", t100, T, c.gear); }

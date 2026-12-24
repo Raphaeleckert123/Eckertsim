@@ -1,17 +1,28 @@
-"""Gera game/data/taruma.trk (formato TRK2). Tracado: OpenStreetMap (ODbL). Relevo: Copernicus GLO-30.
-ESTIMADOS por falta de dado publico: inclinacao lateral e posicao da linha de chegada."""
+"""Gera game/data/taruma.trk (TRK2). Eixo, largura, zebras, barreiras e boxes medidos em foto aerea (taruma_tracado.py; a foto nao entra no jogo).
+Relevo e inclinacao: terreno de 2,5 m da base cartografica 1:25.000 do RS (fetch_taruma_mdt.py), conferido com curvas de nivel, pontos cotados e carta do Exercito.
+ESTIMADOS: altura das zebras. Longe da pista: Copernicus GLO-30 e OpenStreetMap (ODbL)."""
 import json, os, struct, xml.etree.ElementTree as E
-import bpy, numpy as np
+import sys, types
+try: import bpy
+except ImportError: sys.modules["bpy"] = bpy = types.ModuleType("bpy")
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); D = os.path.join(R, "data/taruma")
 LOOP = [112022834, 260695359, 260695312, 260695362, 260695315, 260695357, 260695325, 260695318, 260695358, 260695368, 260695352, 260695327, 260695361, 260695320, 260695350, 260695322, 260695376]
 LAT0, LON0 = -30.0486, -51.0190; KY = 110850.; KX = 111320*np.cos(np.radians(LAT0)); WIDTH = 14.0
-# Medidos em onboard de moto (R3, jul/2026), tempo -> distancia; erro tipico +-15 m. (inicio, fim, lado, altura, largura)
-KERBS = [(70, 150, -1, .04, 1.2), (300, 420, 1, .13, .75), (555, 665, -1, .045, 1.7), (745, 832, 1, .05, 1.8), (1370, 1482, 1, .05, 1.8), (1530, 1590, -1, .04, 1.3), (1985, 2062, -1, .06, 1.7), (2108, 2165, 1, .045, 1.5), (2600, 2700, 1, .06, 1.6)]
-BANKS = [(690, 900, 1, 1.8), (1560, 1835, 1, 3.), (1840, 1990, -1, 1.8), (2190, 2470, 1, 5.), (2690, 2865, 1, 4.)]
-# Inclinacao lateral por curva, em %: + = lado esquerdo mais baixo. ESTIMADA (nenhuma fonte publica): curva apoiada onde o terreno ajuda, quase plana onde ele cai para fora.
-CAMBER = [(0, .5), (250, .5), (360, 4.), (420, 4.), (520, 1), (680, 1), (740, 1.5), (860, 1.5), (930, 0), (1010, -1.5), (1150, -1.5), (1240, 0), (1350, 2), (1490, 2), (1540, 0), (1590, -1.5), (1660, -1.5), (1760, -1.), (1840, -3), (1890, -3), (1960, -3), (2005, -4), (2045, -4), (2120, 0), (2200, 1), (2390, 1), (2480, 1), (2580, 2.5), (2720, 2.5), (2820, 1), (3020, .5)]
-ESC_R = [(0, 5.5), (150, 5), (230, 3.2), (400, 4.), (500, 5), (560, 8.5), (620, 7), (690, 4), (760, 3), (880, 3), (940, 4.5), (1000, 11), (1150, 11), (1230, 7), (1330, 4.5), (1430, 3.5), (1500, 2), (1545, 2.5), (1620, 7), (1750, 7), (1830, 12), (2070, 12), (2115, 6.5), (2300, 5.5), (2430, 5), (2530, 4), (2600, 2.6), (2710, 2.8), (2760, 6), (2830, 11), (2900, 7), (3020, 5.5)]
-ESC_L = [(0, 12), (900, 12), (985, 9), (1050, 4.6), (1230, 4.6), (1330, 11), (1500, 12), (1790, 12), (1850, 5), (1960, 4), (2060, 4.5), (2130, 10), (3020, 12)]
+# Medidos na foto aerea (metros a partir da chegada, erro tipico +-2 m). Zebras: (inicio, fim, lado, altura, largura); alturas ESTIMADAS em onboards de moto e do MC40.
+KERBS = [(128, 252, 1, .13, .75), (306, 512, -1, .045, 1.5), (567, 638, 1, .05, 1.4), (680, 762, -1, .045, 1.5), (850, 880, -1, .04, 1.2), (897, 908, -1, .04, 1.2), (1160, 1270, 1, .05, 1.2), (1345, 1404, -1, .045, 1.6), (1567, 1590, 1, .04, 1.2), (1667, 1692, -1, .05, 1.2), (1742, 1767, 1, .04, 1.2),
+         (1811, 1883, -1, .06, 1.4), (1913, 1993, 1, .045, 1.5), (2117, 2141, 1, .045, 1.3), (2299, 2325, -1, .04, 1.2), (2415, 2474, 1, .06, 1.4), (2581, 2656, -1, .05, 1.6)]
+# Barreiras: (s, distancia ao eixo). 44 = fora do alcance (grama aberta ou barranco).
+MURO_R = [(0, 18.6), (60, 19.6), (128, 20), (165, 21), (172, 25), (190, 26), (205, 28), (220, 33), (237, 33), (256, 28), (290, 27), (300, 27), (350, 23), (400, 17.5), (430, 13.2), (462, 10.6), (500, 10.6), (550, 11), (595, 15.4), (623, 23.5), (640, 44), (1130, 44), (1160, 20), (1176, 17), (1200, 18), (1240, 20), (1290, 14), (1330, 9.4), (1345, 10), (1370, 14), (1420, 16), (1468, 16), (1501, 13), (1530, 11), (1583, 11), (1665, 12), (1747, 11), (1780, 13), (1804, 18), (1840, 20), (1873, 17), (1905, 13), (1938, 11), (1985, 10.4), (2037, 11.2), (2136, 12), (2152, 15),
+          (2185, 21.5), (2300, 19.5), (2325, 20), (2342, 15), (2360, 11), (2372, 9), (2444, 9), (2460, 12.5), (2480, 16), (2540, 16.6), (2590, 14), (2638, 13), (2660, 17), (2850, 17.3), (3014, 18.6)]
+MURO_L = [(0, 22), (62, 24), (90, 26), (128, 18.4), (155, 15.6), (187, 14.4), (214, 14.8), (235, 20), (262, 24), (300, 24.3), (350, 22.6), (381, 21.8), (395, 44), (880, 44), (900, 22.5), (932, 14.4), (966, 12.9), (1000, 14), (1030, 17.5), (1063, 21), (1100, 44), (1406, 44), (1436, 25), (1468, 18.6), (1508, 16.7), (1550, 18), (1600, 21), (1622, 22), (1632, 44), (1752, 44), (1775, 27.5), (1793, 26), (1815, 30), (1835, 36), (1855, 40), (1880, 39), (1900, 38), (1930, 38), (1950, 44), (2085, 44), (2220, 23), (2330, 24), (2400, 44), (2500, 27), (2540, 19), (2580, 13), (2605, 10.6), (2640, 10.6), (2670, 12.4), (2700, 15.4), (2722, 18), (2740, 20), (2790, 20.5), (2815, 24), (2870, 21.8), (3014, 22)]
+PNEUS_R = ((172, 466), (1110, 1176), (2305, 2372)); PNEUS_L = ((1740, 1830),); CERCA_VIVA_L = ((880, 1108), (1406, 1632), (2540, 2722)); CONCRETO_R = ((466, 628), (2640, 3014), (0, 172))
+MURO_BOX = [(2766, 8.2), (2860, 8.4), (2905, 8.8), (3014, 9.), (35, 9.), (60, 8.7), (90, 8.4), (124, 7.7)]          # face do muro do lado da pista
+ASF_L = [(0, 21), (62, 22), (100, 18.6), (128, 17.8), (155, 15.2), (187, 13.6), (214, 13.), (235, 12), (300, 10.6), (356, 9.4), (358, 0), (2690, 0), (2726, 10), (2755, 15.5), (2775, 18.5), (2800, 20), (3014, 21)]   # saida dos boxes colada na zebra da curva 1
+ASF_R = [(0, 15.6), (121, 15.6), (123, 0), (2850, 0), (2866, 15), (3014, 15.6)]
+VARIANTES = [([(891, -6), (897, -22), (904, -30), (912, -34), (922, -31), (930, -24), (952, -6)], 8), ([(2029, 6), (2043, 18), (2052, 25), (2062, 28), (2073, 25), (2086, 18), (2107, 6)], 11), ([(2402, 6), (2413, 18), (2424, 24), (2441, 26.5), (2456, 24.5), (2470, 19), (2493, 6)], 7)]
+MDT_D = (6., -7.)            # deslocamento do terreno em relacao a foto: curvas de nivel (2,-7), barrancos na foto (4,-5) e declive no leito (10,-8) concordam em +-4 m
 XY = lambda la, lo: ((lo-LON0)*KX, (la-LAT0)*KY)
 
 
@@ -33,7 +44,7 @@ def smooth2(a, s):
 
 
 _G = None
-def ground(x, y):
+def longe(x, y):
     """Relevo suave (B-spline cubica sobre o modelo de 30 m)."""
     global _G
     if _G is None: _G = smooth2(dem(), 1.1)
@@ -41,6 +52,21 @@ def ground(x, y):
     r = (np.asarray(y)/KY+LAT0+31)*3600-j0-.5+.5; c = (np.asarray(x)/KX+LON0+52)*3600-i0; r, c = np.clip(r, 2, _G.shape[0]-3.01), np.clip(c, 2, _G.shape[1]-3.01); j, i = r.astype(int), c.astype(int); t, u = r-j, c-i
     w = lambda t: ((1-t)**3/6, (3*t**3-6*t**2+4)/6, (3*(1-t)**3-6*(1-t)**2+4)/6, t**3/6); a, b = w(t), w(u)
     return sum(a[m]*b[n]*_G[j+m-1, i+n-1] for m in range(4) for n in range(4))
+
+
+_M = None
+def ground(x, y):
+    """Terreno oficial de 2,5 m (tools/geo/fetch_taruma_mdt.py) em volta do autodromo; fora dele, o modelo de 30 m."""
+    global _M
+    def bil(g, r, c): r, c = np.clip(r, 0, g.shape[0]-1.001), np.clip(c, 0, g.shape[1]-1.001); i, j = r.astype(int), c.astype(int); u, v = r-i, c-j; return (g[i, j]*(1-v)+g[i, j+1]*v)*(1-u)+(g[i+1, j]*(1-v)+g[i+1, j+1]*v)*u
+    if _M is None:
+        f = os.path.join(D, "mdt25_limpo.npy")
+        if not os.path.exists(f):                                    # tira as faixas do arquivo original (precisa de scipy; o Blender so le o resultado)
+            from scipy.ndimage import median_filter
+            g = np.load(os.path.join(D, "mdt25.npy")).astype(float); m = median_filter(g, 5); np.save(f, smooth2(np.where(abs(g-m) > .12, m, g), .7).astype("f4"))
+        g = np.load(f).astype(float); X, Y = np.meshgrid(np.arange(-1000., 1001, 100), np.arange(-900., 901, 100)); _M = g, float(np.median(bil(g, (Y+1000)/2.5, (X+1100)/2.5)-longe(X, Y)))
+    x, y = np.asarray(x, float), np.asarray(y, float); w = np.clip(np.minimum(1080-abs(x), 980-abs(y))/150, 0, 1); w = w*w*(3-2*w)
+    return bil(_M[0], (y+MDT_D[1]+1000)/2.5, (x+MDT_D[0]+1100)/2.5)*w+(longe(x, y)+_M[1])*(1-w)
 
 
 def periodic(a, wl, ds, p=6):                                   # passa-baixa suave na distancia
@@ -77,45 +103,53 @@ def speed(k, ds, slope):
     return v
 
 
+def racing(q, n, lim, h=5.):
+    """Linha de menor curvatura com limites: conjunto ativo primal-dual (sistemas de banda), relinearizado sobre a linha anterior."""
+    from scipy.sparse import csr_matrix, identity
+    from scipy.sparse.linalg import spsolve
+    N = len(q); I = np.round(np.linspace(0, N, round(N/h), endpoint=False)).astype(int); P, U, lm = q[I], n[I], lim[I]; m = len(I); i = np.arange(m); a = np.zeros(m)
+    for w in range(25):
+        X = P+a[:, None]*U; L = np.hypot(*(np.roll(X, -1, 0)-X).T); Lp = np.roll(L, 1); d = (L+Lp)/2; M = np.roll(X, -1, 0)-np.roll(X, 1, 0); M /= np.hypot(*M.T)[:, None]; nn = np.c_[-M[:, 1], M[:, 0]]; W = 1/np.sqrt(d); ca, cb, cc = W/Lp, -W*(1/L+1/Lp), W/L; g = lambda V, c: c*(nn*V).sum(1)
+        J = csr_matrix((np.r_[g(np.roll(U, 1, 0), ca), g(U, cb), g(np.roll(U, -1, 0), cc)], (np.r_[i, i, i], np.r_[(i-1) % m, i, (i+1) % m])), (m, m)); r = g(np.roll(P, 1, 0), ca)+g(P, cb)+g(np.roll(P, -1, 0), cc); H = (J.T@J+1e-9*identity(m)).tocsr(); f = -(J.T@r); at = np.zeros(m, int); x = a.copy()
+        for _ in range(60):
+            fr = at == 0; x = np.where(at > 0, lm, np.where(at < 0, -lm, 0.)); x[fr] = spsolve(H[fr][:, fr].tocsc(), (f-H@x)[fr]); mu = f-H@x; nv = np.where(fr, (x > lm).astype(int)-(x < -lm), np.where(mu*at > 0, at, 0))
+            if (nv == at).all(): break
+            at = nv
+        x = np.clip(x, -lm, lm); p = x-a; a = a+p*(.6 if w < 4 else .85)
+        if abs(p).max() < .03: break
+    print("linha: passos", w+1, "ultima mudanca %.3f m" % abs(p).max()); return periodic(np.interp(np.arange(N), np.r_[I, N], np.r_[a, a[0]]), 10, 1.)
+
+
 def main():
-    W = osm(); line = [tuple(p) for p in W[LOOP[0]][0]]; gaps = []
-    for w in LOOP[1:]: g = W[w][0]; gaps.append(float(np.hypot(*(g[0]-line[-1])))); line += [tuple(p) for p in g[int(gaps[-1] < .01):]]
-    gaps.append(float(np.hypot(*np.subtract(line[0], line[-1])))); print("emendas (m)", np.round(gaps, 2)); raw = np.array(line[:-1] if gaps[-1] < .01 else line)
-    fine, L0 = resample(raw, 1.); q = periodic(fine, 55, 1.); q, L = resample(q, 2.); ds = L/len(q); q = periodic(q, 45, ds)
-    d = np.array([np.hypot(*(q-p).T).min() for p in raw]); print(f"OSM {L0:.0f} m, suavizado {L:.0f} m; desvio dos nos: medio {d.mean():.2f}, max {d.max():.2f} m")
-    s0 = np.hypot(*(q-W[LOOP[0]][0][0]).T).argmin()-round(270/ds); q = np.roll(q, -s0, 0); t, n, k = frame(q)   # chegada ~270 m antes da curva 1 (E)
-    off = np.arange(-28., 28.01, 1.); hw = WIDTH/2; z = periodic(ground(*q.T), 160, ds, 4); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds)
-    bank = periodic(np.interp(np.arange(len(q))*ds, *zip(*CAMBER))/100, 50, ds); X = q[:, None]+n[:, None]*off[None, :, None]
-    G = ground(X[..., 0], X[..., 1]); road = z[:, None]-bank[:, None]*off; u = np.clip((abs(off)-hw-1.5)/11, 0, 1); u = u*u*(3-2*u); Z = road*(1-u)+G*u
-    ss = np.arange(len(q))*ds; st5 = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1))
-    pulse = lambda a, b, r: st5((ss-a)/r)*st5((b-ss)/r)
-    for a_, b_, sg, H in BANKS:                                   # barrancos (onboard de moto): comecam a ~4 m do asfalto
-        x = off*sg; Z = Z+pulse(a_, b_, 45)[:, None]*H*(st5((x-hw-3.5)/7.5)*st5((27.5-x)/6))
-    KB = np.zeros((len(q), 4))                                    # altura d/e, largura d/e
-    for a_, b_, sg, h, w in KERBS: p = pulse(a_, b_, 5); e = int(sg > 0); KB[:, e] = np.maximum(KB[:, e], h*p); KB[:, 2+e] = np.where((ss > a_-6) & (ss < b_+6), w, KB[:, 2+e])
-    KB[:, 2:] = np.maximum(KB[:, 2:], .3)
-    ap = lambda *p: np.interp(ss, *zip(*p))                       # asfalto a esquerda: reta colada no muro e saida dos boxes colada na zebra
-    gl = np.maximum(np.where(ss > 1500, ap((0, 0), (2760, 0), (2850, 5), (2950, 4.6), (L, 4.6)), ap((0, 4.6), (283, 4.6), (296, 14), (440, 13), (520, 9), (625, 0), (L, 0))), np.where(KB[:, 1] > .003, KB[:, 3], .35)); gr = np.where(KB[:, 0] > .003, KB[:, 2], .35)
-    far = np.full((len(q), 2), 99.)      # metade da distancia ate o trecho vizinho, por lado
-    for i in range(len(q)):
+    from scipy.ndimage import gaussian_filter1d
+    m = np.load(os.path.join(D, "medidas.npz")); q = m["q"]; N = len(q); q, L = resample(q, 1.) if len(q) != round(N) else (q, float(np.hypot(*(np.roll(q, -1, 0)-q).T).sum())); N = len(q); ds = L/N; ss = np.arange(N)*ds; t, n, k = frame(q); k = periodic(k, 10, ds)
+    ap = lambda T_: np.interp(ss, *zip(*sorted(T_)), period=L); st5 = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pulse = lambda a, b, r: st5((ss-a)/r+.5)*st5((b-ss)/r+.5)
+    hw = (m["l"]+m["e"])/2; hw = np.where((ss > 2715) | (ss < 60), 6.1, np.clip(hw, 5.4, 7.8)); hw = np.where((ss > 120) & (ss < 200), np.minimum(hw, 7.4), hw); hw = periodic(np.r_[[np.median(np.take(hw, range(i-7, i+8), mode="wrap")) for i in range(N)]], 24, ds, 2)
+    lc = np.arange(-5, 5.1, 1.); Zc = ground(*(q[:, None]+n[:, None]*lc[None, :, None]).transpose(2, 0, 1)); li = np.arange(3, 12.1, 1.); Zi = ground(*(q[:, None]+n[:, None]*li[None, :, None]).transpose(2, 0, 1)); wi = np.clip(pulse(385, 565, 40)+pulse(1295, 1490, 40), 0, 1)     # barranco externo colado na pista: usa o lado de dentro, plano
+    z = periodic(np.median(Zc, 1)*(1-wi)+np.median(Zi, 1)*wi, 90, ds, 4); b = gaussian_filter1d(np.median(np.gradient(Zc, axis=1), 1)*(1-wi)+np.median(np.gradient(Zi, axis=1), 1)*wi, 12, mode="wrap"); fav = -b*np.sign(k)
+    b = np.where(abs(k) < .0035, np.clip(b, -.025, .025), -np.sign(k)*np.clip(fav, -.03, .085)); b = periodic(b, 45, ds, 4)         # o terreno cartografico mistura barranco na borda: limita o que nao e pista
+    off = np.arange(-44., 44.01, 1.); X = q[:, None]+n[:, None]*off[None, :, None]; G = ground(X[..., 0], X[..., 1]); road = z[:, None]+b[:, None]*off
+    asl, asr = np.maximum(ap(ASF_L), hw), np.maximum(ap(ASF_R), hw); lar = np.where(off[None] < 0, asr[:, None], asl[:, None]); u = st5((abs(off)[None]-lar-1.)/8); Z = road*(1-u)+G*u
+    KB = np.zeros((N, 4))
+    for a_, b_, sg, h, w in KERBS: e = int(sg > 0); KB[:, e] = np.maximum(KB[:, e], h*pulse(a_, b_, 5)); KB[:, 2+e] = np.where((ss > a_-6) & (ss < b_+6), w, KB[:, 2+e])
+    KB[:, 2:] = np.maximum(KB[:, 2:], .3); far = np.full((N, 2), 99.)
+    for i in range(N):
         r = q-q[i]; al, la = r@t[i], r@n[i]; g = abs(ss-ss[i]); g = np.minimum(g, L-g) > 150
         for e, sg in enumerate((-1, 1)):
             c = g & (abs(al) < 6) & (la*sg > 0) & (la*sg < 70)
             if c.any(): far[i, e] = (la*sg)[c].min()/2
-    lo = lambda f: np.min([np.roll(f, o) for o in range(-6, 7)], 0); wr, wl = hw+np.interp(ss, *zip(*ESC_R)), hw+np.interp(ss, *zip(*ESC_L))
-    st = (ss > L-140) | (ss < 262); wl[(ss > L-70) | (ss < 285)] = 11.6; wl[(ss >= 285) & (ss < 560) | (ss > L-190) & (ss <= L-70)] = 23.  # reta: muro e boxes
-    wr, wl = np.minimum(wr, lo(far[:, 0])-.25), np.minimum(wl, lo(far[:, 1])-.25); wr, wl = periodic(wr, 14, ds, 2), periodic(wl, 14, ds, 2)
-    a = racing_line(q, n, hw-1.35); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 25, ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Z.min()])
+    lo = lambda f: np.min([np.roll(f, o) for o in range(-9, 10, 3)], 0); far = np.c_[lo(far[:, 0]), lo(far[:, 1])]; wr, wl = (np.maximum(periodic(np.minimum(np.minimum(ap(T_), 43.6), far[:, e]-.25), 12, ds, 2), hw+KB[:, 2+e]+.6) for e, T_ in enumerate((MURO_R, MURO_L))); bx = (ss >= 2766) | (ss <= 124); mid = np.where(bx, ap(MURO_BOX), 0)
+    asl, asr = np.minimum(asl, wl), np.minimum(asr, wr); mask = (off[None] <= np.maximum(asl, hw+KB[:, 3])[:, None]+.3) & (off[None] >= -np.maximum(asr, hw+KB[:, 2])[:, None]-.3); SS, OO = np.meshgrid(ss, off, indexing="ij"); mv = np.zeros_like(mask)
+    for V, w in VARIANTES:
+        for (s0, l0), (s1, l1) in zip(V[:-1], V[1:]): dx, dy = s1-s0, l1-l0; f = np.clip(((SS-s0)*dx+(OO-l0)*dy)/(dx*dx+dy*dy), 0, 1); mv |= np.hypot(SS-s0-f*dx, OO-l0-f*dy) < w/2
+    mask |= mv; gl, gr = np.maximum(asl-hw, np.where(KB[:, 1] > .003, KB[:, 3], .35)), np.maximum(asr-hw, np.where(KB[:, 0] > .003, KB[:, 2], .35))
+    a = racing(q, n, hw-1.3); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 14, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Z.min()])
     with open(os.path.join(R, "game/data/taruma.trk"), "wb") as f:
-        f.write(b"TRK2"+struct.pack("<ii3f3d", len(q), len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0))
-        f.write(np.c_[q-org[:2], np.full(len(q), -hw), np.full(len(q), hw)].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, np.zeros((len(q), 2))].astype("<f4").tobytes())
-    np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=lo(far.T.copy().T) if 0 else np.c_[lo(far[:, 0]), lo(far[:, 1])], line=a, KB=KB, gl=gl, ds=ds, org=org)
-    json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
-    print(f"desnivel {z.max()-z.min():.1f} m (publicado: 23 m), rampa max {abs(slope).max()*100:.1f}%  raio min {1/abs(k).max():.0f} m")
-    tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
-    for w in LOOP:
-        g, tg = W[w]; nm = tg.get("name")
-        if nm: i = np.hypot(*(q-g[len(g)//2]).T).argmin(); j = np.arange(i-20, i+21) % len(q); print(f"  {nm:20s} s={i*ds:5.0f} raio {1/abs(k[j]).max():4.0f} m {'esq' if k[i] > 0 else 'dir'}  altura {z[i]-z.min():4.1f} m  {v[j].min()*3.6:.0f} km/h")
+        f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 1, 0, 0))
+        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, mid, np.zeros(N)].astype("<f4").tobytes()); f.write(mask.astype("u1").tobytes())
+    np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, mask=mask, var=mv, b=b, ds=ds, org=org); json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
+    json.dump(org.tolist(), open(os.path.join(R, "game/data/taruma_org.json"), "w")); open(os.path.join(R, "game/data/taruma.box"), "w").write("via 0\ns_in 2570\ns_ent 2728\ns_volta 365\nlim0 2768\nlim1 122\nvlim 16.7\nvagas 20\nvaga0 2790\npasso 12.2\nlat_vaga 18.4\nlat_via 14.6\n")
+    print(f"L {L:.0f} m (oficial 3016), desnivel {np.ptp(z):.1f} m, rampa {slope.min()*100:.1f}..{slope.max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, largura {2*hw.min():.1f}..{2*hw.max():.1f}, raio min {1/abs(k).max():.0f} m, muros {wr.min():.1f}/{wl.min():.1f}"); tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
 
 
 if __name__ == "__main__": main()

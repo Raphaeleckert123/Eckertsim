@@ -1,5 +1,7 @@
 // Superficie da pista: B-splines cubicas (C2), para altura e normal sem degraus no FFB.
 #pragma once
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 #include "vec.h"
@@ -8,8 +10,14 @@ struct TrackPoint {
     V3 n{0, 0, 1}, dir{1, 0, 0};   // normal e direcao (no plano)
     double curv = 0, outer = -8, inner = 8;
 };
+// Box: numeros lidos de <pista>.box. Com via, o box e outra superficie (rua); sem via, corre ao lado da pista (oval), e as posicoes sao medidas a partir de s0.
+struct Box {
+    std::map<std::string, double> v; double operator[](const char *k) const { auto i = v.find(k); return i == v.end() ? 0 : i->second; }
+    bool ok() const { return !v.empty(); } double vaga(int k) const { return (*this)["vaga0"] + (*this)["passo"] * k; }
+};
 class Track {
 public:
+    Box box; std::shared_ptr<Track> via; double agua = 0;     // agua: 0 seca, 1 encharcada
     bool load(const std::string &path, std::string &err);
     double length() const { return n_ * ds_; }
     // 'hint' guarda o ultimo s de cada consulta; negativo = busca global.
