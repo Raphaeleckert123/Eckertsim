@@ -40,14 +40,33 @@ No menu inicial escolha carro, pista e tipo de sessão, e clique em **Ir para a 
 4. Ligue o FFB e faça o **teste de direção**, com as mãos firmes no volante. Até o teste ser feito, a força fica no mínimo.
 5. Ajuste o ganho aos poucos, começando baixo.
 
-O menu é usado com mouse e teclado. Se o volante desconectar, o jogo tenta recuperar sozinho; se não voltar, aperte F9.
+O volante não navega no menu: use mouse, teclado ou um controle. Se o volante desconectar, o jogo tenta recuperar sozinho; se não voltar, aperte F9.
 
-## 6. Spotter
+## 6. Controle (PS5, PS4, Xbox) e ajudas
+Ligue o controle por cabo ou Bluetooth e mexa nele: o jogo passa a usar o controle e liga as ajudas no nível **Aliviado**. Tocar nas setas do teclado devolve a direção ao teclado.
+
+| PS5 (Xbox) | Função |
+|---|---|
+| R2 / L2 (RT / LT) | acelera / freia |
+| Alavanca esquerda | vira |
+| R1 / L1 (RB / LB) | sobe / desce marcha |
+| X (A) | híbrido |
+| Triângulo (Y) | câmera |
+| Quadrado (X) | neutro; de novo, parado, ré; de novo, primeira |
+| Seta para cima | volta à pista |
+| Options (Menu) | abre o menu; nele, setas andam, X confirma, L1/R1 trocam de aba |
+
+**Ré automática:** pare, solte o freio e freie de novo. Para sair, acelere.
+**Teclado e volante:** N faz neutro e ré. Reduzir marcha com o carro parado também: primeira, neutro, ré.
+
+Em **Esc**, aba **Ajudas**, escolha Aliviado, Intermediário ou Real, ou ajuste uma por uma: ABS, tração, estabilidade, freada assistida, linha ideal, ré e câmbio. O controle guarda as ajudas dele separadas das do volante e teclado. A freada assistida e a linha funcionam em Tarumã e St. Petersburg, não no oval.
+
+## 7. Spotter
 Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, posição e última volta. O texto aparece na tela e a voz é a do próprio Windows.
 - Volume: **Esc**, aba **Som**, "Spotter: volume da voz". Em 0 ele fica desligado.
 - Só aparece o texto, sem voz? Instale a voz em português no Windows: Configurações, Hora e idioma, Fala.
 
-## 7. Se estiver lento
+## 8. Se estiver lento
 **Esc**, aba **Imagem**: baixe a "Qualidade gráfica" (vale na hora) ou ponha um "Limite de quadros por segundo".
 Na mesma aba dá para trocar o "Filtro de imagem" e a "Hora do dia".
 

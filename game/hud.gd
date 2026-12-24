@@ -66,11 +66,15 @@ func _draw() -> void:
 		if t.rpm > t.rpm_max * 0.98:
 			c = Color(0.25, 0.5, 1.0)
 		draw_circle(o + Vector2(22 + i * 29, 18), 8, c if on else Color(1, 1, 1, 0.1))
-	_txt(o + Vector2(14, 104), str(t.gear), 72, Color.WHITE, 60, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(o + Vector2(14, 104), "N" if t.gear == 0 else "R" if t.gear < 0 else str(t.gear), 72, Color.WHITE, 60, HORIZONTAL_ALIGNMENT_CENTER)
 	_txt(o + Vector2(84, 80), "%d" % (t.speed * (3.6 if kmh else 2.23694)), 44, Color.WHITE, 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	_txt(o + Vector2(180, 80), "km/h" if kmh else "mph", 16, Color(1, 1, 1, 0.7))
 	_txt(o + Vector2(84, 104), ("%d mph" % (t.speed * 2.23694) if kmh else "%d km/h" % (t.speed * 3.6)), 16, Color(1, 1, 1, 0.7), 90, HORIZONTAL_ALIGNMENT_RIGHT)
 	_txt(o + Vector2(84, 130), "%d rpm" % t.rpm, 16, Color(1, 1, 1, 0.7), 90, HORIZONTAL_ALIGNMENT_RIGHT)
+	if t.get("abs", false):
+		_txt(o + Vector2(268, 62), "ABS", 14, Color(1.0, 0.75, 0.1))
+	if t.get("tc", false):
+		_txt(o + Vector2(268, 82), "TC", 14, Color(1.0, 0.75, 0.1))
 	_bar(Rect2(o + Vector2(226, 42), Vector2(14, 90)), t.throttle, Color(0.25, 0.85, 0.35))
 	_bar(Rect2(o + Vector2(246, 42), Vector2(14, 90)), t.brake, Color(0.95, 0.2, 0.15))
 	if t.hybrid:

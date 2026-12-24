@@ -84,23 +84,24 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         dff = dfe + dfd, dfr = std::fabs(dyn(.8 * air.def * air.df[2] + .5 * gu)) * c.cla * alt * (1 - c.aero_front * (1 + eqa)) * (1 - .55 * asa[2]) * (.45 + .55 * ced[2]), vs = v.y - gv * std::fabs(v.x);
     M.x += (dfe - dfd) * -.45; F.x -= qd * c.cda * (.55 + .45 * ced[2]); F.z -= dff + dfr; M.y += dff * a - dfr * b;                  // empurra a frente para baixo: +pitch
     M.y -= qd * c.cda * .12; F.y -= .5 * c.rho * std::fabs(v.x) * vs * 1.6; M.z -= .5 * c.rho * std::fabs(v.x) * vs * -.25;
-    F += R.t(push); M += twist;
+    F += R.t(push); M += twist; M.z += guina;
 
     // Marchas
     if (shift_t_ > 0) shift_t_ -= dt;
-    if (in.up && !up_ && gear < 6 && shift_t_ <= 0) { gear++; shift_t_ = .045; toque_ = false; }
-    if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
+    if (in.up && !up_ && gear < 6 && shift_t_ <= 0 && (gear >= 0 || v.x > -3)) { gear++; shift_t_ = .045; toque_ = false; }
+    if (in.down && !dn_ && gear <= 1 && gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5) && shift_t_ <= 0) { gear--; shift_t_ = .12; toque_ = false; }       // 1a, neutro, re
+    else if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
     up_ = in.up; dn_ = in.down;
 
     // Motor <-> embreagem <-> eixo traseiro travado
-    const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = c.gear[gear - 1], we = rpm * 2 * PI / 60;
+    const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = relacao(c, gear), we = rpm * 2 * PI / 60;
     double thr = std::clamp(in.throttle, 0., 1.);
     const bool cutting = shift_t_ > 0;
     if (tanque <= 0) thr = 0;
     double te = engine(rpm, cutting ? (toque_ && we < wax * ratio && rpm < c.rpm_max * .97 ? 1 : 0) : thr); if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
     else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
-    double cap = 900 * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1);
+    double cap = 900 * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1) * (gear ? 1 : 0);
     if (wax * ratio < c.rpm_idle * 2 * PI / 60) cap *= std::clamp((rpm - c.rpm_idle) / 3500, 0., 1.);   // saida automatica
     double tce = std::clamp((we - wax * ratio) * .4 * c.ie / dt, -cap, cap);
     rpm = std::max(500., (we + (te - tce) / c.ie * dt) * 60 / (2 * PI));

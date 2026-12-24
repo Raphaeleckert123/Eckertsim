@@ -141,6 +141,10 @@ func _ready() -> void:
 	if auto_url != "" and rede.fase == Rede.LIVRE:
 		rede.entra.call_deferred(auto_url, auto_nome)
 
+func _input(e: InputEvent) -> void:
+	if preload("res://controle.gd").no_menu(e):
+		get_viewport().set_input_as_handled()
+
 func _texto(p: Node, s: String, tam: int, cor: Color) -> Label:
 	var l := Label.new()
 	l.text = s

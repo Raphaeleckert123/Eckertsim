@@ -66,6 +66,7 @@ inline CarSpec mc40_spec() {
 }
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
+inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
 struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up = false, down = false, boost = false; };
 struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false, brita = false, terra = false; };
 
@@ -78,6 +79,7 @@ public:
     V3 pos, vel, omg, dir{1, 0, 0}; Quat q; Wheel wh[4];
     double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
     double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
+    double guina = 0;       // momento da ajuda de estabilidade (Nm); so o carro do jogador
     int gear = 1; bool toque_ = false;      // toque de acelerador na reducao
     // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
     double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;
@@ -99,6 +101,7 @@ public:
     void reset(const Track &t, double s, double lat, double speed);
     void step(const Track &t, const Controls &in, double dt);   // use dt <= 0.5 ms
     double speed() const { return len(vel); }
+    bool engata(int g) { if (std::fabs(dot(vel, q.m() * V3{1, 0, 0})) > (g < 0 ? 1.5 : g ? 5. : 90.) || g == gear || g < -1 || g > 1) return false; gear = g; shift_t_ = .12; toque_ = false; return true; }      // re (-1) so parado; neutro (0) a qualquer hora
     void encaixa(const Track &t) {       // posicao posta por fora (rede): acha a pista outra vez, sem depender de onde o carro estava
         double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; } push = twist = {};
     }

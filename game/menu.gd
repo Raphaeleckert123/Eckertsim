@@ -6,7 +6,11 @@ const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0}
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7,
+	"ajuda_pad": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0, "auto": 1.0}, "ajuda_vol": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
+const PRONTAS := {"Aliviado": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0}, "Intermediário": {"abs": 0.8, "tc": 0.8, "est": 0.65, "freio": 0.0, "linha": 1.0, "re": 1.0}, "Real": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
+var abas: TabContainer
+var caixa_aj: VBoxContainer
 var res := Label.new()
 var peso := Label.new()
 var status := Label.new()
@@ -52,12 +56,14 @@ func _ready() -> void:
 	_button(h, "Recomeçar parado", func(): main.restart(); toggle())
 	_button(h, "Largada lançada", func(): main.restart(80.0); toggle())
 	_button(h, "Sair do jogo", func(): get_tree().quit())
-	var abas := TabContainer.new()
+	abas = TabContainer.new()
 	outer.add_child(abas)
 	_corrida(_aba(abas, "Corrida"))
 	_acerto(_aba(abas, "Acerto"))
 	_som(_aba(abas, "Som"))
 	_imagem(_aba(abas, "Imagem"))
+	caixa_aj = _aba(abas, "Ajudas")
+	_ajudas()
 	v = _aba(abas, "Controles e FFB")
 	if not main.car_id.begins_with("ir18"):
 		abas.set_tab_disabled(0, true)
@@ -104,7 +110,7 @@ func _ready() -> void:
 	live.modulate = Color(1, 1, 1, 0.6)
 	v.add_child(live)
 	var keys := Label.new()
-	keys.text = "Teclado: setas dirigem, E/Q marchas, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
+	keys.text = "Teclado: setas dirigem, E/Q marchas, N neutro e ré, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
 	keys.modulate = Color(1, 1, 1, 0.6)
 	keys.add_theme_font_size_override("font_size", 13)
 	outer.add_child(keys)
@@ -242,6 +248,83 @@ func aplica_imagem() -> void:
 	preload("res://graficos.gd").aplica(main, int(cfg.grafico), 0 if cfg.quadros < 1.0 else maxi(30, int(cfg.quadros)))
 	preload("res://graficos.gd").visual(main, int(cfg.filtro), int(cfg.hora))
 
+# As ajudas do controle e as do volante/teclado sao guardadas separadas.
+func _aj() -> Dictionary:
+	return cfg.ajuda_pad if main.controle.em_uso else cfg.ajuda_vol
+
+func nome_ajudas() -> String:
+	var a := _aj()
+	for k in PRONTAS:
+		if PRONTAS[k].keys().all(func(q): return is_equal_approx(float(a[q]), PRONTAS[k][q])):
+			return k
+	return "Personalizado"
+
+func aplica_ajudas() -> void:
+	var a := _aj()
+	main.sim.set_ajudas(a.abs, a.tc, a.est, a.freio, a.re > 0.5)
+	main.sim.set_auto_gear(a.auto > 0.5 if a.has("auto") else cfg.autogear)
+	main.linha.modo = int(a.linha)
+
+func _ajudas() -> void:
+	for n in caixa_aj.get_children():
+		caixa_aj.remove_child(n)
+		n.queue_free()
+	var a := _aj()
+	var l := Label.new()
+	l.text = "Ajudas para %s. Agora: %s" % ["o controle" if main.controle.em_uso else "volante e teclado", nome_ajudas()]
+	caixa_aj.add_child(l)
+	var h := HBoxContainer.new()
+	caixa_aj.add_child(h)
+	for k in PRONTAS:
+		_button(h, k, func():
+			a.merge(PRONTAS[k], true)
+			aplica_ajudas()
+			_grava()
+			_ajudas()
+			(caixa_aj.get_child(1).get_child(PRONTAS.keys().find(k)) as Control).grab_focus())
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 18)
+	caixa_aj.add_child(g)
+	var muda := func():
+		aplica_ajudas()
+		_grava()
+		l.text = "Ajudas para %s. Agora: %s" % ["o controle" if main.controle.em_uso else "volante e teclado", nome_ajudas()]
+	var pct := func(x): return "desligado" if x <= 0.0 else "%d%%" % roundi(x * 100.0)
+	var sn := func(x): return "sim" if x > 0.5 else "não"
+	_regua(g, "ABS (não trava as rodas)", a, "abs", 0, 1, 0.1, pct, muda)
+	_regua(g, "Controle de tração", a, "tc", 0, 1, 0.1, pct, muda)
+	_regua(g, "Estabilidade (segura a rodada)", a, "est", 0, 1, 0.05, pct, muda)
+	_regua(g, "Freada assistida (pistas mistas)", a, "freio", 0, 1, 0.1, pct, muda)
+	_regua(g, "Linha ideal na pista (pistas mistas)", a, "linha", 0, 2, 1, func(x): return ["desligada", "só nas freadas", "inteira"][int(x)], muda)
+	_regua(g, "Ré automática (parado, freie de novo)", a, "re", 0, 1, 1, sn, muda)
+	if a.has("auto"):
+		_regua(g, "Câmbio automático", a, "auto", 0, 1, 1, sn, muda)
+		_regua(g, "Vibração", cfg, "vibra", 0, 1, 0.1, pct, muda)
+		var b := Label.new()
+		b.text = preload("res://controle.gd").BOTOES
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.modulate = Color(1, 1, 1, 0.7)
+		caixa_aj.add_child(b)
+
+# Navegacao pelo controle: L1/R1 trocam de aba.
+func muda_aba(d: int) -> void:
+	var i := abas.current_tab
+	for k in abas.get_tab_count():
+		i = posmod(i + d, abas.get_tab_count())
+		if not abas.is_tab_disabled(i):
+			break
+	abas.current_tab = i
+	foca(abas.get_current_tab_control())
+
+func foca(p: Node = null) -> void:
+	if not main.controle.em_uso:
+		return
+	for n: Control in (p if p else self).find_children("*", "Control", true, false):
+		if (n is Button or n is Slider) and n.is_visible_in_tree() and n.focus_mode == Control.FOCUS_ALL and (p or n.text == "Dirigir"):
+			n.grab_focus()
+			return
+
 func aplica_som() -> void:
 	main.sim.set_mics(main.mic, PackedFloat32Array(cfg.mics))
 	main.spotter.volume = int(cfg.spotter)
@@ -294,9 +377,13 @@ func toggle() -> void:
 	visible = not visible
 	if not visible and main.demo_on:
 		main.stop_demo()
+	if visible:
+		_ajudas()
+		foca()
 	wait = {}
 	main.sim.set_paused(visible and main.sim.net_role() == 0)       # online o tempo nao para
-	get_viewport().gui_release_focus()
+	if not visible:
+		get_viewport().gui_release_focus()
 
 func _index(id: String) -> int:
 	var d: Array = main.sim.devices()
@@ -383,7 +470,7 @@ func _apply() -> void:
 	sim.set_range(cfg.range)
 	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
 	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
-	sim.set_auto_gear(cfg.autogear)
+	aplica_ajudas()
 	aplica_som()
 	aplica_imagem()
 	invert_box.set_pressed_no_signal(cfg.invert)

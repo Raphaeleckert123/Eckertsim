@@ -39,6 +39,8 @@ var demo_t := 0.0
 var film := 0.0        # duracao do video em gravacao (0 = jogo normal)
 var film_ms := 0.0
 var roteiro := Callable()
+var controle: Node
+var linha: MeshInstance3D
 var gear_log := {}
 var rivals := []       # corrida: {node, wheels, rest}
 static var gerador: AudioStreamGenerator      # um so para o jogo todo: a thread de audio ainda le o gerador depois que a cena sai (fechava o jogo na troca de pista)
@@ -96,6 +98,11 @@ func _ready() -> void:
 	layer.add_child(hud)
 	spotter.main = self
 	add_child(spotter)
+	controle = preload("res://controle.gd").new()
+	controle.main = self
+	add_child(controle)
+	linha = preload("res://linha.gd").new()
+	add_child(linha)
 	menu = preload("res://menu.gd").new()
 	menu.main = self
 	layer.add_child(menu)
@@ -538,15 +545,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_ESCAPE:
 			menu.toggle()
 		KEY_C:
-			demo_t = -1.0e9 # escolha manual de camera desliga o corte automatico
-			cam_mode = ((cam_mode + 1) % 4) as Cam
+			troca_camera()
+		KEY_N:
+			neutro_re()
 		KEY_F9:
 			menu.reset_ffb()
 		KEY_R:
-			if not race.is_empty():
-				sim.race_rejoin()
-			else:
-				restart()
+			volta_pista()
 		KEY_M:
 			mic = mic + 1 if mic < 4 else -1
 			menu.aplica_som()
@@ -572,6 +577,33 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_P:
 			autopilot = not autopilot
 			sim.set_autopilot(autopilot, 97.0, 1.5)
+
+func troca_camera() -> void:
+	demo_t = -1.0e9 # escolha manual de camera desliga o corte automatico
+	cam_mode = ((cam_mode + 1) % 4) as Cam
+
+func volta_pista() -> void:
+	if not race.is_empty():
+		sim.race_rejoin()
+	else:
+		restart()
+
+# Um toque: neutro. Outro toque, parado: re. Mais um: primeira.
+func neutro_re() -> void:
+	var g: int = tele.get("gear", 1)
+	if g > 0:
+		aviso("Neutro" if sim.engata(0) else "")
+	elif g == 0:
+		if sim.engata(-1):
+			aviso("Ré")
+		elif sim.engata(1):
+			aviso("Primeira")
+		else:
+			aviso("Pare o carro para engatar")
+	elif sim.engata(1):
+		aviso("Primeira")
+	else:
+		aviso("Pare o carro para sair da ré")
 
 func _ajusta(k: String, d: float, a: float, b: float) -> void:
 	ajuste[k] = clampf(ajuste[k] + d, a, b)
@@ -636,7 +668,7 @@ func _process(dt: float) -> void:
 		hud.aviso = ""
 	if roteiro.is_valid():             # pedais e volante por conta de um roteiro de gravacao
 		roteiro.call(dt)
-	else:
+	elif not controle.dirige():
 		_keyboard(dt)
 	menu.vigia(dt)
 	if film != 0.0:
@@ -645,6 +677,7 @@ func _process(dt: float) -> void:
 		film_ms -= int(film_ms)
 	tele = sim.telemetry()
 	_pit(dt)
+	linha.atualiza(sim, tele, film == 0.0 and not demo_on and not autopilot)
 	car.transform = tele.xform
 	car.position += car.basis.y * macaco
 	var w: PackedFloat32Array = tele.wheels
