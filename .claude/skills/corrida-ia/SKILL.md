@@ -45,3 +45,8 @@ Balançar o carro na reta (serpente) para fugir do vácuo só existe no oval. Es
 
 - Relargada: um dos quatro casos em Tarumã e os casos 0 e 1 em St. Pete.
 - `race_test` em Indianápolis: sementes 2 e 5.
+
+## Limite do carro
+
+O ritmo da IA não prova o carro: ela usa só parte da aderência (`uso`, `freia`, `traciona`) e o jogador usa o resto. Ao mudar aderência,
+asa, arrasto ou potência, rode também `limite_test <trk> <mc40|road>` e compare a volta prevista em 90% com a classificação real.

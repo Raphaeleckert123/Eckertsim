@@ -49,9 +49,18 @@ são do MC40: as pretas da matéria de 2022 sobre o carro de chassi MR18, as bra
 | Volta em Tarumã | Tempo | Máxima | Mínima |
 |---|---|---|---|
 | MC40 real, 2023 | 1:07,133 | 201 km/h | 93 km/h |
-| Modelo com 280 cv | 1:07,13 | 203 km/h | 86 km/h |
+| Modelo usando 82% da aderência | 1:07,30 | 201 km/h | 86 km/h |
+| Modelo, 90% da aderência (calculada, não rodada) | 1:04,8 | | |
+| GT40 P2 real, 2026 (outro carro, só como teto) | 1:03,82 | | |
 
 A matéria de 2022 cita motor Ford Duratec 2.3 de 280 cv; o Honda K20 turbo veio depois. Que o carro de 2023 ainda usava o Duratec é suposição.
+
+**Correção de 24/12/2026.** O modelo virava 1:02 na mão do jogador, mais rápido que o P2. O ritmo tinha sido acertado só pelo piloto
+da IA, que usava 77% da aderência, e o que sobrava ficava para quem dirige. Agora: aderência 1,43 (era 1,555), arrasto 1,48 (era 1,20) e
+IA a 86%. O limite se mede com `limite_test game/data/taruma.trk mc40`; rode sempre que mexer no carro, não só o `ritmo_test`.
+
+**Som.** O timbre vem da onboard `YxAD-SgC548`, que é do MC40 (Santa Cruz 200, 2026). O assobio do turbo era estimativa e soava como o P2;
+ficou quase nulo. Restam o ar da admissão e o alívio, ainda estimados.
 
 ## Como conferir
 

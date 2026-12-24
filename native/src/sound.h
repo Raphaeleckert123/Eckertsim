@@ -85,10 +85,10 @@ private:
         const double rr = v.rpm / v.rmax, gas = std::clamp((rr - .22) / .30, 0., 1.), alvo = v.cut > 0 ? v.turbo : pe * (.30 + .70 * gas) * std::min(1., .55 + .5 * rr) + .10 * rr, t = alvo > v.turbo ? .62 - .34 * gas : .95; v.turbo += (alvo - v.turbo) / (t * SR);
         const double p1 = pe > .25 ? std::max(0., v.turbo - .25) / .75 : 0; if (v.pres > .22 && (pe < .25 || v.cut > .02) && v.et > .12) { v.esp = std::min(1., v.pres * 1.25); v.et = 0; } v.pres += (p1 - v.pres) / ((p1 > v.pres ? .10 : .02) * SR); if (v.et < 9) v.et += 1 / SR;
     }
-    // Som da turbina: assobio do eixo e das pas, ar da admissao e o espirro da valvula (com o "chu-chu" curto do fim)
+    // Som da turbina: quase sem assobio (quem apita e o GT40 P2, nao o MC40), ar da admissao e o espirro da valvula (com o "chu-chu" curto do fim)
     double sopro(Voice &v, double nz) {
         if (v.cyl != 4) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * 27 * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / .15) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
-        const double t2 = v.turbo * v.turbo; return .055 * t2 * (std::sin(v.wt) + .30 * std::sin(v.wt * 2.004) + .25 * std::sin(v.wt * 1.013)) + .050 * v.pres * nz + .55 * e * (.55 * v.assob + .45 * (w - v.assob) * .5);
+        const double t2 = v.turbo * v.turbo; return .004 * t2 * (std::sin(v.wt) + .30 * std::sin(v.wt * 2.004) + .25 * std::sin(v.wt * 1.013)) + .035 * v.pres * nz + .40 * e * (.55 * v.assob + .45 * (w - v.assob) * .5);
     }
     double knock(Voice &v, double nz) {
         v.ct += 1 / SR; const double q = v.ct, a = std::exp(-q / .006), r = q - .050, b = r > 0 ? std::exp(-r / .030) : 0, m = r > 0 ? std::exp(-r / .012) : 0; if (q > .3) v.clk = 0;
