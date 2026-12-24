@@ -6,7 +6,7 @@ const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0}
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "quadros": 0.0}
 var res := Label.new()
 var peso := Label.new()
 var status := Label.new()
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_corrida(_aba(abas, "Corrida"))
 	_acerto(_aba(abas, "Acerto"))
 	_som(_aba(abas, "Som"))
+	_imagem(_aba(abas, "Imagem"))
 	v = _aba(abas, "Controles e FFB")
 	if not main.car_id.begins_with("ir18"):
 		abas.set_tab_disabled(0, true)
@@ -160,7 +161,7 @@ func _corrida(v: VBoxContainer) -> void:
 	_regua(g, "Carros", c, "carros", 2, 33, 1, num, _grava)
 	_regua(g, "Posição de largada", c, "posicao", 1, 33, 1, num, _grava)
 	_regua(g, "Voltas", c, "voltas", 2, 200, 1, num, _grava)
-	_regua(g, "Nível dos pilotos", c, "nivel", 0.90, 1.01, 0.01, func(x): return "%d%%" % roundi(x * 100.0), _grava)
+	_regua(g, "Nível dos pilotos", c, "nivel", 0.90, 1.05, 0.01, func(x): return "%d%%" % roundi(x * 100.0), _grava)
 	_regua(g, "Safety car", c, "regra", 0, 1, 1, func(x): return "ligado" if x > 0.5 else "desligado", _grava)
 	_regua(g, "Danos", c, "danos", 0, 1, 1, func(x): return "ligados" if x > 0.5 else "desligados", _grava)
 	_regua(g, "Batidas e quebras", c, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real da Indy 500", "condensada para prova curta"][int(x)], _grava)
@@ -228,6 +229,15 @@ func _som(v: VBoxContainer) -> void:
 		_regua(g, "Microfone: " + main.MICS[i], cfg.mics, i, 0.0, 2.0, 0.05, func(x): return "%d%%" % roundi(x * 100.0), func(): aplica_som(); _grava())
 	_slider(g, "Spotter: volume da voz (0 = desligado)", "spotter", 0.0, 100.0, 5.0)
 	aplica_som()
+
+func _imagem(v: VBoxContainer) -> void:
+	var g := _grade(v)
+	var G := preload("res://graficos.gd")
+	_regua(g, "Qualidade gráfica", cfg, "grafico", 0.0, 3.0, 1.0, func(x): return G.NOMES[int(x)], func(): aplica_imagem(); _grava())
+	_regua(g, "Limite de quadros por segundo", cfg, "quadros", 0.0, 240.0, 10.0, func(x): return "sem limite" if x < 1.0 else str(int(maxf(x, 30.0))), func(): aplica_imagem(); _grava())
+
+func aplica_imagem() -> void:
+	preload("res://graficos.gd").aplica(main, int(cfg.grafico), 0 if cfg.quadros < 1.0 else maxi(30, int(cfg.quadros)))
 
 func aplica_som() -> void:
 	main.sim.set_mics(main.mic, PackedFloat32Array(cfg.mics))
@@ -372,6 +382,7 @@ func _apply() -> void:
 	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
 	sim.set_auto_gear(cfg.autogear)
 	aplica_som()
+	aplica_imagem()
 	invert_box.set_pressed_no_signal(cfg.invert)
 	ffb_btn.text = "Desligar FFB" if sim.ffb_active() else "Ligar FFB"
 	test_btn.disabled = testando or not sim.ffb_active()

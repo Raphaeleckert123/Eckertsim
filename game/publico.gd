@@ -1,9 +1,9 @@
 extends RefCounted
 ## Publico de Taruma: posicoes escritas por tools/blender/taruma.py, cinco poses e dois niveis de detalhe.
 const POSES := ["em_pe", "filma", "torce", "sentado", "sentada"]
-const LADO := 40.0
-const TROCA := 45.0
-const LONGE := 420.0
+const LADO := 60.0
+const TROCA := 60.0
+const LONGE := 1100.0
 
 static func senta(pai: Node3D) -> int:
 	var d := FileAccess.get_file_as_bytes("res://data/publico_tar.bin").to_float32_array()
@@ -43,8 +43,8 @@ static func senta(pai: Node3D) -> int:
 			n.multimesh = mm
 			n.position = centro
 			n.material_override = mats[nv]
-			n.visibility_range_begin = 0.0 if nv == 0 else TROCA - 30.0
-			n.visibility_range_end = TROCA + 30.0 if nv == 0 else LONGE
+			n.visibility_range_begin = 0.0 if nv == 0 else TROCA - 45.0
+			n.visibility_range_end = TROCA + 45.0 if nv == 0 else LONGE
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nv == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			raiz.add_child(n)
 	cena.free()

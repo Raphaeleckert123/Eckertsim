@@ -1,9 +1,9 @@
 extends RefCounted
 ## Planta as arvores de Taruma: posicoes medidas (data/mato_tar.bin), especies modeladas e tres niveis de detalhe por talhao.
 const NOMES := ["euc_a", "euc_b", "pinus", "copa_a", "copa_b", "arbusto"]
-const LADO := 72.0
-const LONGE := [120.0, 320.0]      # troca de detalhe (m), feita arvore por arvore no shader
-const FOLGA := 62.0                 # meia diagonal do talhao: ninguem some antes da propria troca
+const LADO := 120.0
+const LONGE := [150.0, 420.0]      # troca de detalhe (m), feita arvore por arvore no shader
+const FOLGA := 88.0                 # meia diagonal do talhao: ninguem some antes da propria troca
 
 static func planta(pai: Node3D) -> void:
 	var d := FileAccess.get_file_as_bytes("res://data/mato_tar.bin").to_float32_array()
@@ -34,28 +34,41 @@ static func planta(pai: Node3D) -> void:
 	var raiz := Node3D.new()
 	raiz.name = "Mato"
 	pai.add_child(raiz)
+	var malhas := {}
 	for c in talhao:
 		var l: Array = talhao[c]
 		var centro := Vector3.ZERO
 		for x: Transform3D in l:
 			centro += x.origin / l.size()
 		for nv in 3:
-			for parte in ["f", "c"]:
-				var o := cena.get_node_or_null("%s_%d_%s" % [NOMES[c.z], nv, parte]) as MeshInstance3D
-				if o == null:
-					continue
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = o.mesh
-				mm.instance_count = l.size()
-				for k in l.size():
-					mm.set_instance_transform(k, Transform3D(l[k].basis, l[k].origin - centro))
-				var n := MultiMeshInstance3D.new()
-				n.multimesh = mm
-				n.position = centro
-				n.material_override = mats[nv][parte]
-				n.visibility_range_begin = 0.0 if nv == 0 else LONGE[nv - 1] * 0.8 - FOLGA
-				n.visibility_range_end = 0.0 if nv == 2 else LONGE[nv] * 1.15 + FOLGA
-				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nv < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				raiz.add_child(n)
+			var ch := Vector2i(c.z, nv)
+			if not malhas.has(ch):
+				malhas[ch] = _malha(cena, NOMES[c.z], nv, mats[nv])
+			var malha: ArrayMesh = malhas[ch]
+			if malha == null:
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = malha
+			mm.instance_count = l.size()
+			for k in l.size():
+				mm.set_instance_transform(k, Transform3D(l[k].basis, l[k].origin - centro))
+			var n := MultiMeshInstance3D.new()
+			n.multimesh = mm
+			n.position = centro
+			n.visibility_range_begin = 0.0 if nv == 0 else maxf(0.0, LONGE[nv - 1] * 0.8 - FOLGA)
+			n.visibility_range_end = 0.0 if nv == 2 else LONGE[nv] * 1.15 + FOLGA
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nv < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raiz.add_child(n)
 	cena.free()
+
+# Folha e casca na mesma malha: metade dos objetos na cena.
+static func _malha(cena: Node3D, nome: String, nv: int, mats: Dictionary) -> ArrayMesh:
+	var r := ArrayMesh.new()
+	for parte in ["f", "c"]:
+		var o := cena.get_node_or_null("%s_%d_%s" % [nome, nv, parte]) as MeshInstance3D
+		if o:
+			for s in o.mesh.get_surface_count():
+				r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o.mesh.surface_get_arrays(s))
+				r.surface_set_material(r.get_surface_count() - 1, mats[parte])
+	return r if r.get_surface_count() > 0 else null

@@ -122,3 +122,9 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [~] Relargada em pista mista: Taruma sai em 3 de 4 casos do `amarela_test`; falta quando ha novo acidente atras do safety car. St. Pete falha nos dois casos rodados
 - [x] Taruma: publico nas arquibancadas e no miolo, fotografos no morro da curva 3, arquibancadas no alto, barranco atras dos pneus
 - [x] Guia de instalacao (docs/INSTALAR.md) e fisica pronta no repositorio
+- [x] Desempenho: pecas dos carros e arvores juntadas, som em fio proprio, retrovisor em todo quadro (Taruma, 20 carros, 2560x1440, RTX 4060: de 72 fps oscilando para 81 fps estaveis na qualidade Alta)
+- [x] Aba Imagem no menu: qualidade grafica (Baixa a Ultra) e limite de quadros
+- [x] Taruma: barrancos refeitos sobre a foto aerea (anel do miolo, curvas 8 e 9, dique da curva 1), tunel sob a curva 1, brita ao lado das vagas da Le Mans, menos terra e mais grama
+- [x] Taruma: carros do publico, barracas, churrasco, bandeiras e som ambiente no miolo
+- [x] IA em pista mista: pelotao de 1:11,2 para 1:09 com o MC40, sem bater mais; nivel dos pilotos ate 105%
+- [ ] Texturas 8K, grama e capim em 3D perto da pista, predio dos boxes de Taruma com detalhe, equipes nos boxes de Taruma

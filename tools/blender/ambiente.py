@@ -1,0 +1,42 @@
+"""Vida em volta da pista -> game/models/ambiente.glb: carros comuns (sem marca), barraca, churrasqueira de tambor, mesa e mastro. Uso: blender -b --factory-startup -P tools/blender/ambiente.py"""
+import math, os
+import bpy, bmesh
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+bpy.ops.wm.read_factory_settings(use_empty=True); M = {}
+for n, c, r, m in (("tinta", (.8, .8, .8), .35, .1), ("vidro", (.02, .025, .03), .08, 0), ("pneu", (.02, .02, .02), .9, 0), ("roda", (.45, .45, .47), .4, .7), ("lona", (.8, .8, .8), .85, 0), ("metal", (.35, .36, .38), .5, .6), ("preto", (.03, .03, .03), .7, 0), ("luz", (.8, .75, .65), .2, 0), ("lant", (.4, .02, .02), .3, 0), ("madeira", (.32, .20, .11), .85, 0)):
+    k = bpy.data.materials.new(n); k.use_nodes = True; b = k.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = m; M[n] = k
+def novo(nome, V, F, mt, bev=0.):
+    me = bpy.data.meshes.new(nome); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); me.materials.append(M[mt]); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
+    if bev: d = o.modifiers.new("b", "BEVEL"); d.width = bev; d.segments = 2; d.limit_method = "ANGLE"; d.angle_limit = .5
+    for p in me.polygons: p.use_smooth = True
+    return o
+def caixa(n, x0, x1, y0, y1, z0, z1, mt, bev=0.): return novo(n, [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mt, bev)
+def perfil(n, pts, larg, mt, bev, afina=0.):      # pts (y, z), extrudado em x; afina: estreita para cima
+    z0 = min(p[1] for p in pts); V = [(s*(larg/2-afina*(z-z0)), y, z) for s in (-1, 1) for y, z in pts]; k = len(pts); return novo(n, V, [tuple(range(k)), tuple(range(2*k-1, k-1, -1))]+[(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)], mt, bev)
+def cil(n, c, r, h, eixo, mt, seg=16):
+    V, F = [], []; ex = {"x": lambda a, t: (c[0]+t, c[1]+r*math.cos(a), c[2]+r*math.sin(a)), "z": lambda a, t: (c[0]+r*math.cos(a), c[1]+r*math.sin(a), c[2]+t)}[eixo]
+    for t in (-h/2, h/2): V += [ex(2*math.pi*i/seg, t) for i in range(seg)]
+    return novo(n, V, [tuple(range(seg)), tuple(range(2*seg-1, seg-1, -1))]+[(i, (i+1) % seg, seg+(i+1) % seg, seg+i) for i in range(seg)], mt, .01)
+def junta(nome, os_):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in os_:
+        bpy.context.view_layer.objects.active = o; o.select_set(True)
+        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.object.join(); o = bpy.context.object; o.name = o.data.name = nome; m = o.modifiers.new("n", "WEIGHTED_NORMAL"); bpy.ops.object.modifier_apply(modifier="n"); print(nome, sum(len(p.vertices)-2 for p in o.data.polygons)); return o
+def carro(nome, comp, larg, alt, corpo, cab, vid, eixos):
+    ps = [perfil("c", corpo, larg, "tinta", .05), perfil("k", cab, larg-.12, "tinta", .05, .22), perfil("v", vid, larg-.10, "vidro", .02, .22)]
+    for y in eixos:
+        for s in (-1, 1): ps += [cil("p", (s*(larg/2-.10), y, .31), .31, .20, "x", "pneu"), cil("r", (s*(larg/2-.005), y, .31), .19, .03, "x", "roda", 10)]
+    f = max(p[0] for p in corpo); t = min(p[0] for p in corpo)
+    for s in (-1, 1): ps += [caixa("f", s*(larg/2-.32)-.16, s*(larg/2-.32)+.16, f-.10, f+.012, .60, .73, "luz", .02), caixa("l", s*(larg/2-.20)-.10, s*(larg/2-.20)+.10, t-.012, t+.08, .72, .90, "lant", .02)]
+    ps += [caixa("g", -.45, .45, f-.05, f+.010, .36, .50, "preto"), caixa("e", -.22, .22, t-.012, t+.02, .52, .62, "roda")]; return junta(nome, ps)
+# frente = +Y no Blender (-Z no jogo)
+carro("hatch", 3.9, 1.68, 1.48, [(1.95, .28), (1.97, .62), (1.80, .80), (.95, .93), (-1.75, .96), (-1.93, .80), (-1.95, .30)], [(.95, .90), (.25, 1.42), (.0, 1.47), (-1.25, 1.46), (-1.80, .92)], [(.86, .95), (.24, 1.37), (.0, 1.40), (-1.22, 1.39), (-1.72, .97)], (1.22, -1.20))
+carro("seda", 4.4, 1.72, 1.46, [(2.20, .28), (2.22, .62), (2.05, .79), (1.15, .92), (-1.55, .96), (-2.15, .93), (-2.20, .80), (-2.20, .30)], [(1.10, .90), (.35, 1.40), (.05, 1.45), (-.95, 1.43), (-1.75, .93)], [(1.0, .95), (.34, 1.35), (.05, 1.38), (-.92, 1.36), (-1.62, .97)], (1.38, -1.30))
+carro("picape", 4.7, 1.76, 1.62, [(2.35, .36), (2.37, .74), (2.20, .92), (1.30, 1.04), (-2.30, 1.04), (-2.34, .40)], [(1.28, 1.0), (.62, 1.54), (.35, 1.59), (-.35, 1.58), (-.55, 1.02)], [(1.18, 1.07), (.60, 1.49), (.35, 1.52), (-.33, 1.51), (-.46, 1.07)], (1.45, -1.45))
+pe = [cil("p", (x, y, 1.05), .025, 2.1, "z", "metal", 8) for x in (-1.45, 1.45) for y in (-1.45, 1.45)]; q = 1.55
+junta("barraca", pe+[novo("t", [(-q, -q, 2.1), (q, -q, 2.1), (q, q, 2.1), (-q, q, 2.1), (0, 0, 2.95), (-q, -q, 1.85), (q, -q, 1.85), (q, q, 1.85), (-q, q, 1.85)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 5, 6, 1), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 5, 0)], "lona")])
+junta("churrasqueira", [cil("t", (0, 0, .78), .29, .88, "x", "preto", 18), caixa("g", -.42, .42, -.24, .24, 1.02, 1.05, "metal")]+[cil("p", (x, y, .36), .018, .72, "z", "metal", 6) for x in (-.36, .36) for y in (-.18, .18)])
+junta("mesa", [caixa("t", -.75, .75, -.38, .38, .70, .74, "madeira", .01)]+[caixa("b", -.75, .75, y-.13, y+.13, .40, .44, "madeira", .01) for y in (-.68, .68)]+[caixa("p", x-.03, x+.03, -.70, .70, .0, .40, "madeira") for x in (-.55, .55)]+[caixa("q", x-.03, x+.03, -.05, .05, .40, .70, "madeira") for x in (-.55, .55)])
+junta("mastro", [cil("m", (0, 0, 3.), .035, 6., "z", "metal", 8)])
+out = os.path.join(R, "game/models/ambiente.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB"); print("KB", os.path.getsize(out)//1024)

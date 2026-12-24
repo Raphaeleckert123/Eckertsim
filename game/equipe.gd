@@ -61,7 +61,7 @@ func _gente(roupa: Color, casco: Color) -> Dictionary:
 	var n: Node3D = pessoa.instantiate()
 	add_child(n)
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		m.visibility_range_end = 420.0
+		m.visibility_range_end = 900.0
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
 			if mat and mat.resource_name in ["macacao", "capacete"]:
@@ -163,7 +163,7 @@ func _olha(f: Dictionary, p: Vector3) -> void:
 func _veiculos(of: Array) -> void:
 	while carros.size() < of.size():
 		var o: Dictionary = of[carros.size()]
-		var n: Node3D = load("res://models/%s.glb" % KIND[o.kind]).instantiate()
+		var n: Node3D = preload("res://junta.gd").modelo("res://models/%s.glb" % KIND[o.kind], ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"])
 		add_child(n)
 		var ws := []
 		for w in ["FL", "FR", "RL", "RR"]:
@@ -269,7 +269,7 @@ func _caixa(pai: Node3D, tam: Vector3, pos: Vector3, m: Material) -> MeshInstanc
 	i.mesh = b
 	i.material_override = m
 	i.position = pos
-	i.visibility_range_end = 700.0
+	i.visibility_range_end = 1500.0
 	pai.add_child(i)
 	return i
 

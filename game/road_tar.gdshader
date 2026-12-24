@@ -9,13 +9,13 @@ uniform sampler2D baixo : filter_linear_mipmap_anisotropic, repeat_enable;      
 uniform float volta = 3014.0; uniform bool simples = false; uniform float tom = 1.0;
 void fragment() {
 	vec2 m = vec2(UV.x, 1.0 - UV.y) * 12.0;                    // metros: ao longo, para a esquerda
-	vec2 w = m / 2.0; vec3 a = texture(asf, w).rgb, a2 = texture(asf, w.yx * 0.31 + 0.27).rgb;
+	vec2 w = m / 1.25; vec3 a = texture(asf, w).rgb, a2 = texture(asf, w.yx * 0.31 + 0.27).rgb;
 	float g = texture(asf, m * vec2(0.008, 0.021)).g, perto = 1.0 - smoothstep(20.0, 70.0, -VERTEX.z);
-	vec3 c = mix(vec3(0.137), a, 0.45 + 0.55 * perto) * (0.90 + 0.75 * a2.g) * (0.86 + 1.0 * g) * tom * 0.92;
+	vec3 c = mix(vec3(0.137), a, 0.35 + 0.35 * perto) * (0.90 + 0.75 * a2.g) * (0.86 + 1.0 * g) * tom * 0.92;
 	vec3 r = texture(remendo, m / 16.0).rgb; r.b = max(r.b, 0.8 * texture(remendo, m.yx / 21.0 + 0.4).b); float ro = 0.90;
-	c *= 1.0 + (r.g - 0.5) * 0.55; c = mix(c, vec3(0.028), r.r * 0.8); ro = mix(ro, 0.55, r.r * 0.8); c *= 1.0 - 0.72 * r.b;
+	c *= 1.0 + (r.g - 0.5) * 0.55; c = mix(c, vec3(0.045), r.r * 0.55); ro = mix(ro, 0.62, r.r * 0.6); c *= 1.0 - 0.34 * smoothstep(0.35, 1.0, r.b);
 	if (!simples) {
-		float j = min(min(abs(m.y - 3.6), abs(m.y + 3.4)), abs(m.y - 0.05)); c *= 1.0 - 0.38 * (1.0 - smoothstep(0.012, 0.05, j)); c *= m.y > 3.6 ? 1.05 : m.y > 0.05 ? 0.96 : m.y > -3.4 ? 1.03 : 0.95;
+		float j = min(min(abs(m.y - 3.6), abs(m.y + 3.4)), abs(m.y - 0.05)); c *= 1.0 - 0.20 * (1.0 - smoothstep(0.012, 0.05, j)); c *= m.y > 3.6 ? 1.05 : m.y > 0.05 ? 0.96 : m.y > -3.4 ? 1.03 : 0.95;
 		vec3 p = texture(pista, vec2(m.x / volta, clamp((m.y + 9.0) / 18.0, 0.003, 0.997))).rgb; float s = 0.75 + 0.5 * a.g / 0.14;
 		c *= 1.0 - clamp(p.r * 0.46, 0.0, 0.55); c = mix(c, vec3(0.022), p.g * clamp(s, 0.4, 1.0) * 0.72); c = mix(c, vec3(0.27, 0.155, 0.095) * (0.6 + 2.8 * a.g), p.b * 0.40); ro = mix(ro, 0.74, clamp(p.r + p.g, 0.0, 1.0));
 	}

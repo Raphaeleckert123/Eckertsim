@@ -47,6 +47,9 @@ Em corrida, o spotter avisa carro ao lado, carro parado à frente, bandeiras, po
 - Volume: **Esc**, aba **Som**, "Spotter: volume da voz". Em 0 ele fica desligado.
 - Só aparece o texto, sem voz? Instale a voz em português no Windows: Configurações, Hora e idioma, Fala.
 
+## 7. Se estiver lento
+**Esc**, aba **Imagem**: baixe a "Qualidade gráfica" (vale na hora) ou ponha um "Limite de quadros por segundo".
+
 ## Problemas comuns
 | Problema | O que fazer |
 |---|---|

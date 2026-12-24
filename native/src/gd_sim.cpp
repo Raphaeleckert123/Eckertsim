@@ -142,7 +142,7 @@ public:
         c.brake_front = std::clamp(b.brake_front + g("freio", 0), .40, .75); c.stagger = b.stagger + g("stagger", 0); c.jack = std::clamp(g("jack", 0), -.0127, .0127); c.power = b.power * g("mapa", 1); const double k = g("marchas", 1); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * k;
     }
     Dictionary tune_info() { std::lock_guard<std::mutex> l(mx_); Dictionary r; const double W = std::max(1., car_.wh[0].fz + car_.wh[1].fz + car_.wh[2].fz + car_.wh[3].fz); r["cross"] = (car_.wh[1].fz + car_.wh[2].fz) / W; r["front"] = (car_.wh[0].fz + car_.wh[1].fz) / W; return r; }
-    void race_level(double x) { std::lock_guard<std::mutex> l(mx_); race_.nivel = std::clamp(x, .85, 1.02); }
+    void race_level(double x) { std::lock_guard<std::mutex> l(mx_); race_.nivel = std::clamp(x, .85, 1.05); }
     // laps: 0 = sem fim; rule: 0 sem safety car, 1 com; full: amarela completa; chance: de um carro quebrar por volta. Chamar depois de race_setup.
     void race_rules(int laps, int rule, bool full, double chance) { std::lock_guard<std::mutex> l(mx_); race_.laps = laps; race_.rule = rule; race_.full = full; race_.azar = chance; }
     // litros < 0 = tanque cheio; consumo e desgaste: 1 = real, 0 = desligado, 2 = dobro

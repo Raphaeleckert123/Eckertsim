@@ -8,7 +8,7 @@ from taruma_tracado import foto, R
 import bake_taruma as T
 I = foto(); s = nd.uniform_filter(I, (5, 5, 1)); r, g, b = s[..., 0], s[..., 1], s[..., 2]; v = s.mean(2); f4 = lambda a, k=4: a[:a.shape[0]//k*k, :a.shape[1]//k*k].reshape(a.shape[0]//k, k, -1, k).mean((1, 3))
 rug = nd.uniform_filter(I.mean(2)**2, 25)-nd.uniform_filter(I.mean(2), 25)**2; vb = nd.uniform_filter(v, 17)
-terra = np.clip((r-g-3)/12, 0, 1)*np.clip((r-b-24)/14, 0, 1); clara = np.clip((v-118)/22, 0, 1)*np.clip((34-(r-g))/8, 0, 1); piso = np.clip((v-112)/25, 0, 1)*np.clip((34-(r-b))/10, 0, 1)*np.clip((6-(g-r))/6, 0, 1); mato = (vb < 72) & (g > b-2) | (vb < 88) & (rug > 230) & (g > r)
+terra = np.clip((r-g-14)/24, 0, 1)*np.clip((r-b-24)/14, 0, 1); clara = np.clip((v-118)/22, 0, 1)*np.clip((34-(r-g))/8, 0, 1); piso = np.clip((v-112)/25, 0, 1)*np.clip((34-(r-b))/10, 0, 1)*np.clip((6-(g-r))/6, 0, 1); mato = (vb < 72) & (g > b-2) | (vb < 88) & (rug > 230) & (g > r)
 d = np.load(os.path.join(T.D, "pista.npz")); q = d["q"]+d["org"][:2]; P = np.zeros(mato.shape, bool)                    # pista, zebras e boxes nao sao terra nem mato
 for k in np.arange(-34, 34.1, .25):
     ok = (k > -d["hw"]-d["gr"]-.4) & (k < d["hw"]+d["gl"]+.4); p = q[ok]+d["n"][ok]*k
@@ -22,7 +22,7 @@ for k in np.arange(20, 62, .25):
 N = len(q); K = nd.uniform_filter1d(d["k"], 25, mode="wrap"); saida = lambda sg: nd.uniform_filter1d(np.roll(np.clip(-sg*K*170, 0, 1), 35), 45, mode="wrap"); corda = lambda sg: np.clip(sg*K*150, 0, 1); rg = np.random.default_rng(4); ruido = lambda w_: (lambda z: z/z.std())(nd.gaussian_filter1d(rg.standard_normal(N), w_, mode="wrap")); D_ = np.zeros(P.shape, "f4"); alto = np.zeros((N, 2), bool)
 for a_, b_, sg, h_ in T.COSTAS: alto[(ss > a_) & (ss < b_), int(sg > 0)] = True
 for e, sg in enumerate((-1, 1)):
-    borda = d["hw"]+(d["gl"] if e else d["gr"]); W = d["wl"] if e else d["wr"]; larg = np.clip(.9+.45*ruido(9)+.3*ruido(3), .25, 2.2)+3.4*saida(sg)*np.clip(1+.35*ruido(8), .3, 1.8)+1.5*corda(sg)
+    borda = d["hw"]+(d["gl"] if e else d["gr"]); W = d["wl"] if e else d["wr"]; larg = .5*np.clip(.9+.45*ruido(9)+.3*ruido(3), .25, 2.2)+3.4*saida(sg)*np.clip(1+.35*ruido(8), .3, 1.8)+1.5*corda(sg)
     for k in np.arange(.25, 44, .25):
         x_ = k-borda; u_ = np.clip(1.15-x_/larg, 0, 1)*(x_ > -.3); pe_ = np.clip(1.25-np.abs(k-W-.4)/1.9, 0, 1)*alto[:, e]*np.clip(.85+.25*ruido(6), .3, 1); v_ = np.maximum(u_, pe_); ok = (v_ > .02) & (k < np.minimum(d["far"][:, e], 43))
         p = q[ok]+d["n"][ok]*(sg*k)

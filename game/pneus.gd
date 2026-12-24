@@ -73,7 +73,7 @@ func monta(s: Object) -> void:
 				m.set_instance_custom_data(i * 4 + k, cor(a + i, k))
 			lugar.append([m, i, p])
 		no.multimesh = m
-		no.visibility_range_end = 700.0
+		no.visibility_range_end = 1600.0
 		add_child(no)
 	movidas = _mm(malha, 1024)
 	soltos = _mm(malha, 320)

@@ -6,8 +6,8 @@ const CARS := {
 	"ir18": {"name": "Dallara IR-18 Speedway", "model": "ir18_speedway", "id": 0, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
 	"ir18_short": {"name": "Dallara IR-18 Short Oval", "model": "ir18_short", "id": 2, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
 	"ir18_road": {"name": "Dallara IR-18 Road", "model": "ir18_road", "id": 3, "cg": 0.29, "front": 3.05 * (1.0 - 0.466), "wheelbase": 3.05, "ratio": 11.0, "eye": Vector3(0, 0.80, 1.27), "top": Vector3(0, 1.22, 1.55), "tilt": -3.0, "pace": 0.95, "kmh": false},
-	"mc40": {"name": "MC Tubarão MC40 (2026)", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
-	"mc40_2022": {"name": "MC Tubarão MC40 (2022)", "model": "mc40_2022", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.32, 1.75), "tilt": -4.0, "pace": 0.953, "kmh": true},
+	"mc40": {"name": "MC Tubarão MC40 (2026)", "model": "mc40", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.30, 0.90), "tilt": -4.0, "pace": 0.953, "kmh": true},
+	"mc40_2022": {"name": "MC Tubarão MC40 (2022)", "model": "mc40_2022", "id": 1, "cg": 0.38, "front": 2.50 * (1.0 - 0.44), "wheelbase": 2.50, "ratio": 13.0, "eye": Vector3(0, 0.84, 1.33), "top": Vector3(0, 1.30, 0.90), "tilt": -4.0, "pace": 0.953, "kmh": true},
 }
 static var car_id := ""          # chave de CARS; sobrevive a troca de cena
 var spec: Dictionary
@@ -272,9 +272,15 @@ func _environment() -> void:
 	env.ssao_radius = 1.2
 	env.glow_enabled = true
 	env.glow_intensity = 0.25
+	if track == "taruma" and chuva <= 0.0:      # dia de sol no sul: mais contraste e cor, sombra marcada
+		env.adjustment_enabled = true
+		env.adjustment_contrast = 1.10
+		env.adjustment_saturation = 1.16
+		env.ambient_light_energy = 0.50
+		sky_mat.set_shader_parameter("cover", 0.42)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.84, 0.90)
-	env.fog_density = 0.00012 if track == "ims" else 0.00045
+	env.fog_density = 0.00012 if track == "ims" else 0.00026
 	env.fog_sky_affect = 0.0
 	if chuva > 0.0:                    # ceu fechado: luz difusa, neblina e reflexo das arvores no chao molhado
 		env.ssr_enabled = true
@@ -296,7 +302,15 @@ func _environment() -> void:
 	sun.directional_shadow_split_1 = 0.02
 	sun.directional_shadow_split_2 = 0.08
 	sun.directional_shadow_split_3 = 0.3
+	sun.layers = preload("res://graficos.gd").CAMADA_SOL
 	add_child(sun)
+	sol = sun
+	ambiente_ = env
+	var sun2 := sun.duplicate() as DirectionalLight3D      # luz do retrovisor leve, sem sombra
+	sun2.shadow_enabled = false
+	sun2.layers = preload("res://graficos.gd").CAMADA_SOL2
+	sun2.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(sun2)
 
 func _scenery() -> void:
 	var s: Node3D = load("res://models/%s.glb" % track).instantiate()
@@ -321,6 +335,7 @@ func _scenery() -> void:
 		solo_t = {"mapa": true, "solo": load("res://textures/solo_taruma.png"), "canto": Vector2(-560.0 - o[0], -(460.0 - o[1])), "longe": load("res://textures/solo_longe.png"), "canto2": Vector2(-2200.0 - o[0], -(2200.0 - o[1])), "caixa": load("res://textures/tar_caixa.png"), "pedra": load("res://textures/tar_brita.png"), "pedra_n": load("res://textures/tar_brita_n.png")}
 		preload("res://mato.gd").planta(self)
 		preload("res://publico.gd").senta(self)
+		preload("res://ambiente.gd").monta(self)
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
@@ -419,10 +434,12 @@ func _car() -> void:
 				mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-# Retrovisores: uma camera so, atras do carro, dividida entre os espelhos. Desenha quadro sim, quadro nao, e so com vista de dentro.
+# Retrovisores: uma camera so, atras do carro, dividida entre os espelhos. Desenha em todo quadro (alternar dava engasgo) e so com vista de dentro.
 var ret_vp: SubViewport
 var ret_cam: Camera3D
-var ret_vez := 0
+var ret_modo := 1               # 0 desligado, 1 leve, 2 com sombra
+var sol: DirectionalLight3D
+var ambiente_: Environment
 func _espelho(body: Node3D, m: MeshInstance3D, sup: int) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -454,8 +471,7 @@ func _espelho(body: Node3D, m: MeshInstance3D, sup: int) -> void:
 func _retrovisor() -> void:
 	if ret_vp == null:
 		return
-	ret_vez += 1
-	var usa: bool = cam_mode <= Cam.TCAM and not trailer_cam.is_valid() and ret_vez % 2 == 0
+	var usa: bool = cam_mode <= Cam.TCAM and not trailer_cam.is_valid() and ret_modo > 0
 	ret_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if usa else SubViewport.UPDATE_DISABLED
 	if usa:
 		ret_cam.global_transform = car.global_transform * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-1.5)), Vector3(0, 0.95 - spec.cg, 2.9))
@@ -478,6 +494,36 @@ func _audio() -> void:                     # gerado explosao por explosao no mod
 	add_child(a)
 	a.play()
 	synth = a.get_stream_playback()
+	if fio_som == null and DisplayServer.get_name() != "headless":
+		fio_som = Thread.new()
+		fio_som.start(_som_ao_lado)
+
+# O som e gerado fora do desenho: um quadro lento nao corta o som, e o som nao atrasa o quadro.
+var fio_som: Thread
+var som_fim := false
+var trava_som := Mutex.new()
+var ouvido := []                           # microfone, posicao, lado direito, velocidade, mudo
+func _som_ao_lado() -> void:
+	while not som_fim:
+		OS.delay_msec(4)
+		trava_som.lock()
+		var o := ouvido
+		trava_som.unlock()
+		if o.is_empty():
+			continue
+		var n := synth.get_frames_available()
+		if n < 192:
+			continue
+		var buf: PackedVector2Array = sim.render_audio(o[0], o[1], o[2], o[3], n)
+		if o[4]:
+			buf.fill(Vector2.ZERO)
+		synth.push_buffer(buf)
+
+func _exit_tree() -> void:
+	som_fim = true
+	if fio_som:
+		fio_som.wait_to_finish()
+		fio_som = null
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
@@ -647,12 +693,13 @@ func _rivals() -> void:
 	if not rivals.is_empty():
 		return
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://textures/pinturas/cores.json"))
-	var scene: PackedScene = load("res://models/%s.glb" % spec.model)
+	var junta := preload("res://junta.gd")
+	var moveis: Array = ["wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"] + preload("res://danos.gd").ASAS
 	for k in 32:
 		var root := Node3D.new()
 		add_child(root)
 		var mc: bool = car_id.begins_with("mc40")
-		var body: Node3D = (load("res://models/%s.glb" % ["mc40", "mc40_2022"][1 if k % 4 == 1 else 0]) if mc else scene).instantiate()
+		var body: Node3D = junta.modelo("res://models/%s.glb" % (["mc40", "mc40_2022"][1 if k % 4 == 1 else 0] if mc else spec.model), moveis)
 		body.position.y = -spec.cg
 		root.add_child(body)
 		var lv: int = k
@@ -776,6 +823,15 @@ func _camera(dt: float) -> void:
 			cam.fov = clampf(rad_to_deg(2.0 * atan(7.0 / p.distance_to(x.origin))), 5.0, 55.0)
 
 func _sound() -> void:
+	if fio_som and film == 0.0:
+		trava_som.lock()
+		ouvido = [cam_mode as int, cam.global_position, cam.global_transform.basis.x, Vector3.ZERO if cam_mode == Cam.TV else tele.vel, menu.visible]
+		trava_som.unlock()
+		return
+	if fio_som:                            # gravando video: o som acompanha o quadro, sem fio separado
+		som_fim = true
+		fio_som.wait_to_finish()
+		fio_som = null
 	var n := synth.get_frames_available()
 	if n <= 0:
 		return

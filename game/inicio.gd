@@ -241,7 +241,7 @@ func _atualiza() -> void:
 		_regua("Carros", corrida, "carros", 2, mx, 1, num)
 		_regua("Largada", corrida, "posicao", 1, mx, 1, num)
 		_regua("Voltas", corrida, "voltas", 2, 200, 1, num)
-		_regua("Nível dos pilotos", corrida, "nivel", 0.90, 1.01, 0.01, func(x): return "%d%%" % roundi(x * 100.0))
+		_regua("Nível dos pilotos", corrida, "nivel", 0.90, 1.05, 0.01, func(x): return "%d%%" % roundi(x * 100.0))
 		_regua("Danos", corrida, "danos", 0, 1, 1, func(x): return "ligados" if x > 0.5 else "desligados")
 		_regua("Batidas e quebras", corrida, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real", "condensada"][int(x)])
 	if tipo == "online":

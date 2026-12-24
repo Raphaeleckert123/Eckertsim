@@ -59,4 +59,6 @@ for nome, e, H, s in (("euc_a", 0, 25, 1), ("euc_b", 0, 19, 2), ("pinus", 1, 17,
             for i in P_: V.append(T.V[i]); F.append(T.F[i]-T.F[i].min()+o); o += len(T.V[i])
             mesh(f"{nome}_{nv}_c", np.vstack(V), np.vstack(F), MC, np.vstack([T.U[i] for i in P_]), True, np.vstack([T.W[i] for i in P_]))
         tot[f"{nome}_{nv}"] = 2*(n+(sum(len(x) for x in F) if P_ else 0))
+for o_ in list(bpy.data.objects):      # tronco e galhos: a casca pesava mais que a copa
+    if o_.type == "MESH" and o_.name.endswith("_c"): d_ = o_.modifiers.new("d", "DECIMATE"); d_.ratio = {"0": .42, "1": .36, "2": .22}[o_.name[-3]]
 print(tot); bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/models/arvores_tar.glb"), export_format="GLB", export_apply=True)

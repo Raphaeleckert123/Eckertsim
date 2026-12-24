@@ -19,14 +19,18 @@ void fragment() {
 		float tou = texture(grain, wp.xz * 0.24 + 0.17).r, pal = texture(grain, wp.xz * 0.031 + 0.4).r, fio = texture(blades, wp.xz * 0.21).g * 4.0;
 		vec3 s = c * mix(vec3(0.62, 0.66, 0.55), vec3(1.25, 1.12, 0.95), smoothstep(0.32, 0.66, tou)); s = mix(s, vec3(0.205, 0.175, 0.080) * (0.55 + 0.7 * clamp(fio, 0.0, 1.2)), smoothstep(0.40, 0.68, pal * 0.7 + tou * 0.35) * 0.62); c = mix(c, s, alto);
 	}
+	if (mapa) {                                               // cor da grama puxada para a da foto aerea: oliva, menos saturada, com manchas largas
+		float lg = dot(c, vec3(0.30, 0.59, 0.11)), man = texture(grain, wp.xz * 0.0065 + 0.7).r, man2 = texture(grain, wp.zx * 0.027 + 0.2).r;
+		c = mix(vec3(lg) * vec3(1.16, 1.06, 0.62), c, 0.42) * mix(0.92, 1.42, smoothstep(0.30, 0.70, man * 0.65 + man2 * 0.35));
+	}
 	float ny = normalize(wn).y, tufo = dot(texture(blades, wp.xz * 0.55).rgb, vec3(0.33)) / max(0.02, dot(textureLod(blades, vec2(0.5), 12.0).rgb, vec3(0.33)));
 	float seco = texture(grain, wp.xz * 0.0135 + 0.31).r;
-	float t = smoothstep(0.40, 0.62, k.g * 1.05 + (b - 0.5) * 0.75 + (d - 0.5) * 0.45 + (seco - 0.5) * 0.5 - (clamp(tufo, 0.4, 1.8) - 1.0) * 0.22), h = smoothstep(0.35, 0.6, k.r + (d - 0.5) * 0.25);
+	float t = smoothstep(0.36, 0.86, k.g * 1.05 + (b - 0.5) * 0.75 + (d - 0.5) * 0.45 + (seco - 0.5) * 0.5 - (clamp(tufo, 0.4, 1.8) - 1.0) * 0.22), h = smoothstep(0.35, 0.6, k.r + (d - 0.5) * 0.25);
 	if (mapa) {                                               // cor da terra pela razao medida na foto aerea entre ela e a grama ao lado
 		vec3 gm = textureLod(blades, vec2(0.5), 12.0).rgb; gm *= (0.45 + 4.2 * dot(gm, vec3(0.33))) * tint;
 		e = gm * mix(vec3(1.80, 0.80, 1.35), vec3(2.60, 1.60, 3.0), clamp(k.b * 1.3, 0.0, 1.0)) * (0.8 + 0.4 * d) * (0.88 + 0.24 * b);
 		vec2 q = ny < 0.6 ? vec2(wp.x + wp.z, wp.y * 1.6) : wp.xz;       // na face do corte a textura acompanha a parede
-		e = mix(e, mix(vec3(0.165, 0.066, 0.034), vec3(0.285, 0.135, 0.075), clamp(d * 0.6 + b * 0.6 - 0.1, 0.0, 1.0)), 0.72);      // argila vermelha (E)
+		e = mix(e, mix(vec3(0.165, 0.066, 0.034), vec3(0.250, 0.135, 0.085), clamp(d * 0.6 + b * 0.6 - 0.1, 0.0, 1.0)), 0.72);      // argila vermelha (E)
 		if (ny < 0.6) e *= 0.72 + 0.5 * texture(grain, vec2((wp.x + wp.z) * 0.9, wp.y * 0.12)).r;                        // riscos da pa e da enxurrada
 		vec3 pe = texture(pedra, q * 0.45).rgb; float lu = dot(pe, vec3(0.33)); e = mix(e, vec3(dot(e, vec3(0.33))), 0.06) * (0.85 + 1.9 * lu) * (0.8 + 0.4 * texture(grain, wp.xz * 0.011).r);      // cascalho miudo na terra
 	} else { e = mix(e, mix(vec3(0.30, 0.225, 0.145), vec3(0.40, 0.31, 0.21), d), clamp(k.b * 1.3, 0.0, 1.0)); }
