@@ -6,7 +6,8 @@ const PISTAS := {
 	"ims": {"onde": "Speedway, Indiana", "que": "Oval de 4.023 m", "carros": ["ir18", "ir18_short", "ir18_road"], "max": 33},
 	"stpete": {"onde": "St. Petersburg, Flórida", "que": "Rua, 2.927 m, 14 curvas", "carros": ["ir18_road", "mc40"], "max": 27},
 	"taruma": {"onde": "Viamão, Rio Grande do Sul", "que": "Misto, 3.014 m, 9 curvas", "carros": ["mc40", "ir18_road"], "max": 20}}
-const TIPOS := {"treino": "Treino livre", "corrida": "Corrida", "demo": "Volta demo"}
+const TIPOS := {"treino": "Treino livre", "corrida": "Corrida", "online": "Multijogador", "demo": "Volta demo"}
+const Rede := preload("res://rede.gd")
 const COR := Color(0.95, 0.42, 0.08)
 var pista := "ims"
 var carro := "ir18"
@@ -24,10 +25,31 @@ var b_carro := {}
 var b_tipo := {}
 var caixa_carro: HBoxContainer
 var opcoes: GridContainer
+var auto_url := ""
+var auto_nome := ""
+var rede: Node
+var painel: VBoxContainer
+var url_ := LineEdit.new()
+var nome_ := LineEdit.new()
+var estado := Label.new()
+var serv := Label.new()
+var b_serv := Button.new()
+var b_copia := Button.new()
+var t_serv := 0.0
+var minha_url := ""
+var pronto := false
 var salva := true          # os testes nao mexem nas escolhas do jogador
 
 func _ready() -> void:
-	if not OS.get_cmdline_user_args().is_empty() and not "--inicio" in OS.get_cmdline_user_args():
+	if "--servidor" in OS.get_cmdline_user_args():
+		get_tree().change_scene_to_file.call_deferred("res://servidor.tscn")
+		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--entrar="):
+			auto_url = a.trim_prefix("--entrar=")
+		if a.begins_with("--nome="):
+			auto_nome = a.trim_prefix("--nome=")
+	if auto_url == "" and not OS.get_cmdline_user_args().is_empty() and not "--inicio" in OS.get_cmdline_user_args():
 		get_tree().change_scene_to_file.call_deferred("res://main.tscn")      # atalho de linha de comando: direto para a pista
 		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -83,6 +105,7 @@ func _ready() -> void:
 	opcoes.add_theme_constant_override("h_separation", 16)
 	opcoes.add_theme_constant_override("v_separation", 8)
 	v.add_child(opcoes)
+	_monta_rede(v)
 	var vazio := Control.new()
 	vazio.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(vazio)
@@ -106,8 +129,15 @@ func _ready() -> void:
 	sai.custom_minimum_size = Vector2(150, 54)
 	sai.pressed.connect(func(): get_tree().quit())
 	h.add_child(sai)
+	rede = Rede.pega(get_tree())
+	rede.mudou.connect(_mudou)
+	if rede.fase != Rede.LIVRE or auto_url != "" or rede.aviso != "":
+		tipo = "online"
 	_atualiza()
+	_mudou()
 	ir.grab_focus()
+	if auto_url != "" and rede.fase == Rede.LIVRE:
+		rede.entra.call_deferred(auto_url, auto_nome)
 
 func _texto(p: Node, s: String, tam: int, cor: Color) -> Label:
 	var l := Label.new()
@@ -196,6 +226,8 @@ func _atualiza() -> void:
 	for c in opcoes.get_children():
 		opcoes.remove_child(c)
 		c.queue_free()
+	painel.visible = tipo == "online"
+	ir.text = "Entrar na corrida" if tipo == "online" else "Ir para a pista"
 	if tipo == "demo":
 		return
 	var mx: int = PISTAS[pista].max
@@ -210,6 +242,10 @@ func _atualiza() -> void:
 		_regua("Nível dos pilotos", corrida, "nivel", 0.90, 1.01, 0.01, func(x): return "%d%%" % roundi(x * 100.0))
 		_regua("Danos", corrida, "danos", 0, 1, 1, func(x): return "ligados" if x > 0.5 else "desligados")
 		_regua("Batidas e quebras", corrida, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real", "condensada"][int(x)])
+	if tipo == "online":
+		_regua("Carros (servidor)", corrida, "carros", 2, mx, 1, num)
+		_regua("Voltas (servidor)", corrida, "voltas", 2, 200, 1, num)
+		return
 	_regua("Tanque", uso, "litros", 5, 100, 5, func(x): return "%d%%" % int(x))
 	_regua("Consumo", uso, "consumo", 0, 3, 0.5, vezes)
 	_regua("Desgaste dos pneus", uso, "desgaste", 0, 3, 0.5, vezes)
@@ -229,7 +265,20 @@ func _regua(nome: String, d: Dictionary, k: String, lo: float, hi: float, passo:
 	s.value_changed.connect(func(x): d[k] = x; n.text = mostra.call(x))
 
 func _ir() -> void:
+	if tipo == "online" and rede.fase != Rede.PISTA:
+		if rede.fase == Rede.SALA:
+			pronto = not pronto
+			rede.pronto(pronto)
+			_mudou()
+		elif rede.fase == Rede.LIVRE:
+			var u := url_.text if url_.text.strip_edges() != "" else minha_url
+			if u.strip_edges() == "":
+				estado.text = "Cole a URL da corrida ou abra um servidor neste PC."
+			elif rede.entra(u, nome_.text) and u == minha_url:
+				rede.tentar.push_front("127.0.0.1")
+		return
 	cfg["corrida"] = corrida
+	cfg["nome"] = nome_.text
 	cfg["inicio"] = {"pista": pista, "carro": carro, "tipo": tipo, "uso": uso}
 	var f := FileAccess.open(FILE, FileAccess.WRITE) if salva else null
 	if f:
@@ -238,6 +287,8 @@ func _ir() -> void:
 	Main.track = pista
 	Main.car_id = carro
 	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro == "mc40" else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto)}
+	if tipo == "online":
+		Main.sessao = {"tipo": "online", "lugar": int(rede.largada.lugar)}
 	carregando = ["res://main.tscn", "res://models/%s.glb" % pista, "res://models/%s.glb" % Main.CARS[carro].model]
 	if pista == "ims":
 		carregando.append("res://models/ims_longe.glb")
@@ -247,7 +298,14 @@ func _ir() -> void:
 	ir.text = "Carregando"
 	barra.visible = true
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if auto_url != "" and rede and rede.fase == Rede.SALA and not pronto:
+		pronto = true
+		rede.pronto(true)
+	t_serv += dt
+	if t_serv > 0.5 and Rede.pid > 0:
+		t_serv = 0.0
+		_ve_servidor()
 	if carregando.is_empty():
 		return
 	var soma := 0.0
@@ -265,3 +323,83 @@ func _process(_dt: float) -> void:
 		guardado.append(ResourceLoader.load_threaded_get(c))
 	carregando.clear()
 	get_tree().change_scene_to_packed(guardado[0])
+
+# --- multijogador ---
+func _monta_rede(v: Node) -> void:
+	painel = VBoxContainer.new()
+	painel.add_theme_constant_override("separation", 10)
+	v.add_child(painel)
+	var h := _fila(painel, 10)
+	url_.placeholder_text = "URL da corrida (indysim://...)"
+	url_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(url_)
+	nome_.placeholder_text = "Seu nome"
+	nome_.max_length = 12
+	nome_.custom_minimum_size.x = 180
+	nome_.text = str(cfg.get("nome", ""))
+	h.add_child(nome_)
+	var g := _fila(painel, 10)
+	b_serv.pressed.connect(_servidor)
+	g.add_child(b_serv)
+	b_copia.text = "Copiar URL"
+	b_copia.pressed.connect(func(): DisplayServer.clipboard_set(minha_url))
+	g.add_child(b_copia)
+	serv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	serv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	serv.add_theme_font_size_override("font_size", 14)
+	g.add_child(serv)
+	estado.add_theme_font_size_override("font_size", 15)
+	estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	painel.add_child(estado)
+	_ve_servidor()
+
+func _servidor() -> void:
+	if Rede.pid > 0:
+		OS.kill(Rede.pid)
+		Rede.pid = 0
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://servidor.txt"))
+		Rede.pid = OS.create_process(OS.get_executable_path(), ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"), "--", "--servidor", "--pista=" + pista, "--carro=" + carro, "--voltas=%d" % int(corrida.voltas), "--carros=%d" % int(corrida.carros)])
+	_ve_servidor()
+
+func _ve_servidor() -> void:
+	minha_url = ""
+	b_serv.text = "Fechar servidor" if Rede.pid > 0 else "Abrir servidor neste PC"
+	serv.text = "Abrindo..." if Rede.pid > 0 else ""
+	if Rede.pid > 0 and FileAccess.file_exists("user://servidor.txt"):
+		var l := FileAccess.get_file_as_string("user://servidor.txt").split("\n")
+		if l.size() > 2 and l[0] == "OK":
+			minha_url = l[1]
+			serv.text = "Servidor aberto. Alcance: " + l[2]
+		elif l.size() > 1:
+			serv.text = l[1]
+			Rede.pid = 0
+			b_serv.text = "Abrir servidor neste PC"
+	b_copia.visible = minha_url != ""
+
+func _mudou() -> void:
+	if tipo != "online" or not carregando.is_empty():
+		return
+	match rede.fase:
+		Rede.PISTA:
+			if ir.disabled:
+				return
+			pista = rede.largada.pista
+			carro = rede.largada.carro
+			_ir()
+			return
+		Rede.SALA:
+			ir.text = "Pronto (clique para desfazer)" if pronto else "Estou pronto"
+			if rede.sala.is_empty():
+				estado.text = rede.aviso if rede.aviso != "" else "Na sala, esperando a próxima largada"
+			else:
+				var s: Dictionary = rede.sala
+				estado.text = "%s, %d voltas, %d carros. Larga em %d s.\n%s" % [Main.NAMES[s.pista], int(s.voltas), int(s.n), int(s.falta), ", ".join(s.gente.map(func(x): return str(x[0]) + (" (pronto)" if x[1] else "")))]
+		Rede.LIVRE:
+			pronto = false
+			ir.text = "Entrar na corrida"
+			estado.text = rede.aviso
+		_:
+			estado.text = rede.aviso
+	if rede.resultado != "":
+		estado.text += "\nÚltima corrida: " + ", ".join(Array(rede.resultado.split("\n")).slice(0, 5).map(func(x): return x.strip_edges()))

@@ -73,7 +73,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "base_nm", "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -156,6 +156,18 @@ public:
     PackedFloat32Array debris() {         // por pedaco: tipo, posicao, giro
         std::lock_guard<std::mutex> l(mx_); PackedFloat32Array r; for (auto &a : race_.dest.p) { const Vector3 v = gv(a.pos); for (double x : {(double)a.tipo, (double)v.x, (double)v.y, (double)v.z, a.ang[0], a.ang[1], a.ang[2]}) r.push_back(x); } return r;
     }
+    // Rede: 1 = servidor, 2 = jogador. Os pacotes sao feitos em rede.inc
+    static PackedByteArray pba(const Race::Bytes &b) { PackedByteArray r; r.resize(b.size()); if (!b.empty()) std::memcpy(r.ptrw(), b.data(), b.size()); return r; }
+    void net_start(int papel, int lug) { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.rede(papel, lug); }
+    int net_role() { std::lock_guard<std::mutex> l(mx_); return race_.papel; }
+    bool net_joined() { std::lock_guard<std::mutex> l(mx_); return race_.papel == 2 && race_.entrei; }
+    void net_human(int k, bool on) { std::lock_guard<std::mutex> l(mx_); race_.humano(k, on); }
+    PackedByteArray net_state() { std::lock_guard<std::mutex> l(mx_); return pba(race_.manda_estado()); }
+    bool net_recv_state(int k, PackedByteArray b) { std::lock_guard<std::mutex> l(mx_); return race_.recebe_estado(k, b.ptr(), b.size()); }
+    PackedByteArray net_snap() { std::lock_guard<std::mutex> l(mx_); return pba(race_.manda_todos()); }
+    bool net_recv_snap(PackedByteArray b, double atraso) { std::lock_guard<std::mutex> l(mx_); return race_.recebe_todos(b.ptr(), b.size(), std::clamp(atraso, 0., .5)); }
+    PackedByteArray net_info() { std::lock_guard<std::mutex> l(mx_); return pba(race_.manda_prova()); }
+    bool net_recv_info(PackedByteArray b) { std::lock_guard<std::mutex> l(mx_); return race_.recebe_prova(b.ptr(), b.size()); }
     void race_rejoin() { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.rejoin(track_); }
     void race_yellow() { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.yellow(race_.car[0]->s, race_.car[0]->lat); }
     void race_breakdown(int i) { std::lock_guard<std::mutex> l(mx_); if (race_.on()) race_.breakdown(i); }
@@ -164,7 +176,7 @@ public:
         std::lock_guard<std::mutex> l(mx_); Array r; if (!race_.on()) return r;
         for (auto o : race_.crew) {
             { const double x = o.v * race_.sub(); o.s = Autopilot::wrap(o.s + x, track_.length()); o.spin += x / .36; }
-            const V3 p = track_.at(o.s, o.lat), q = track_.at(Autopilot::wrap(o.s + 1.5, track_.length()), o.lat), e = track_.at(o.s, o.lat + .8), f = unit(q - p), n = unit(cross(f, e - p)), s = cross(f, n); Dictionary d; Basis b; b.set_column(0, gv(s)); b.set_column(1, gv(n)); b.set_column(2, gv(f * -1));
+            const V3 p = track_.at(o.s, o.lat), q = track_.at(Autopilot::wrap(o.s + 1.5, track_.length()), o.lat + 1.5 * std::tan(o.rumo)), e = track_.at(o.s, o.lat + .8), f = unit(q - p), n = unit(cross(f, e - p)), s = cross(f, n); Dictionary d; Basis b; b.set_column(0, gv(s)); b.set_column(1, gv(n)); b.set_column(2, gv(f * -1));
             d["kind"] = o.kind; d["xform"] = Transform3D(b, gv(p)); d["spin"] = o.spin; d["lights"] = o.lights; d["v"] = o.v; d["mode"] = o.mode; d["s"] = o.s; d["lat"] = o.lat; r.push_back(d);
         }
         return r;
@@ -182,7 +194,7 @@ public:
         return r;
     }
     Dictionary race_info() { std::lock_guard<std::mutex> l(mx_); Dictionary r; r["on"] = race_.on(); r["clock"] = race_.clock; r["green"] = race_.green; r["touches"] = race_.touches;
-        r["phase"] = (int)race_.phase; r["step"] = race_.step_y; r["laps"] = race_.laps; r["over"] = race_.over; r["yellows"] = race_.yellows; r["inc_s"] = race_.inc_s; r["inc_lat"] = race_.inc_lat; r["ahead"] = race_.on() ? race_.ahead() : 0; r["manual"] = race_.on() && race_.manual();
+        r["phase"] = (int)race_.phase; r["step"] = race_.step_y; r["laps"] = race_.laps; r["over"] = race_.over; r["yellows"] = race_.yellows; r["inc_s"] = race_.inc_s; r["inc_lat"] = race_.inc_lat; r["ahead"] = race_.on() ? race_.ahead() : 0; r["manual"] = race_.on() && race_.manual(); r["takeover"] = std::max(0., race_.toma - race_.clock);
         if (race_.on()) { r["lead"] = race_.lead0(); r["zone"] = race_.inzone(); r["to_hand"] = std::max(0., -(race_.progress(0) + track_.length() - 2200)); r["fin"] = race_.drv[0].fin; r["pen"] = race_.drv[0].pen; int f = -1; for (size_t k = 1; k < race_.queue.size(); k++) if (race_.queue[k] == 0) f = race_.queue[k - 1]; r["follow"] = f; }
         return r; }
     // Som dos motores ouvido do ponto de captura mic (0 capacete, 1 santantonio, 2 atras do carro, 3 beira da pista)

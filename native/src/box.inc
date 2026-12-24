@@ -5,7 +5,7 @@
     bool no_box(int i) const { return drv[i].box >= 2 && (car[i]->via || car[i]->lat > at(hi_, car[i]->s) + 1.6); }
     // Quer parar? combustivel no fim, pneu gasto, dano, ou amarela com meio tanque
     void estrategia(int i) {
-        Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->box.ok() || d.box || d.out || d.crash) return; if (d.lit0 > 0) { const double g = d.lit0 - c.tanque; if (g > 0) d.volta_l = d.volta_l > 0 ? .5 * (d.volta_l + g) : g; } d.lit0 = c.tanque; if (!i) return;
+        Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->box.ok() || d.box || d.out || d.crash) return; if (d.lit0 > 0) { const double g = d.lit0 - c.tanque; if (g > 0) d.volta_l = d.volta_l > 0 ? .5 * (d.volta_l + g) : g; } d.lit0 = c.tanque; if (!bot(i)) return;
         const double faltam = laps ? laps - std::floor(progress(i) / L_) : 999; if (faltam < 2) return; double g = 0; for (double x : c.gasto) g = std::max(g, x); if (g > d.gasto0 && d.gasto0 >= 0) d.volta_g = std::max(.6 * d.volta_g, g - d.gasto0); d.gasto0 = g;
         const bool seco = d.volta_l > 0 && c.tanque < d.volta_l * (1.7 + .6 * d.fome) && c.tanque < d.volta_l * faltam, gasto = (g > .74 + .1 * d.fome && faltam > 4) || (d.volta_g > 0 && g + d.volta_g * (2.2 + .3 * d.fome) > 1 && g + d.volta_g * faltam > 1), dano = c.avaria() > .3, chuva = misto && ((agua > .35) != (c.composto == 2)), janela = phase == YELLOW && c.tanque < .55 * c.c.tanque && c.tanque < d.volta_l * faltam;
         if (seco || gasto || dano || chuva || janela) d.box = 1;

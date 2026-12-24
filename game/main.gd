@@ -127,6 +127,10 @@ func _ready() -> void:
 		var tr: Node = load("res://trailer.gd").new()
 		tr.main = self
 		add_child(tr)
+	elif "--largada" in OS.get_cmdline_user_args():
+		var la: Node = load("res://largada.gd").new()
+		la.main = self
+		add_child(la)
 	elif "--final" in OS.get_cmdline_user_args():
 		var fi: Node = load("res://final.gd").new()
 		fi.main = self
@@ -147,6 +151,9 @@ func _ready() -> void:
 		demo.call_deferred()
 
 func restart(speed := 0.0) -> void:
+	if sim.net_role() == 2:            # na corrida online so se volta pelo fim da fila
+		sim.race_rejoin()
+		return
 	sim.reset_car(sim.track_length() - 30.0, 1.5 if track == "ims" else 0.0, speed if track == "ims" else minf(speed, 55.0))
 
 func _consumiveis() -> void:
@@ -160,6 +167,10 @@ func _sessao() -> void:
 			menu._larga()
 		"demo":
 			demo()
+		"online":
+			preload("res://rede.gd").eu.na_pista(self)
+			if "--piloto" in OS.get_cmdline_user_args():
+				sim.set_autopilot(true, 110.0, 0.0)
 		_:
 			menu.visible = false
 			sim.set_paused(false)
@@ -548,10 +559,13 @@ func _rivals() -> void:
 		var body: Node3D = scene.instantiate()
 		body.position.y = -spec.cg
 		root.add_child(body)
-		var c: Array = info.cor[k]
-		var b: Array = info.base[k]
+		var lv: int = k
+		if sessao.get("tipo", "") == "online":            # todos veem a mesma pintura no mesmo carro
+			lv = (k if k < int(sessao.lugar) else k + 1) % 32
+		var c: Array = info.cor[lv]
+		var b: Array = info.base[lv]
 		var acc := Color(c[0], c[1], c[2]).linear_to_srgb()
-		race_nums.append(info.num[k])
+		race_nums.append(info.num[lv])
 		race_cols.append(Color(b[0], b[1], b[2]).linear_to_srgb())
 		var own := {}
 		for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
@@ -562,7 +576,7 @@ func _rivals() -> void:
 				if not own.has(mat.resource_name):
 					var d: StandardMaterial3D = mat.duplicate()
 					if mat.resource_name == "paint":
-						d.albedo_texture = load("res://textures/pinturas/%02d.jpg" % (k + 1))
+						d.albedo_texture = load("res://textures/pinturas/%02d.jpg" % (lv + 1))
 					else:
 						d.albedo_color = acc
 					own[mat.resource_name] = d
@@ -605,7 +619,7 @@ func _race_update() -> void:
 	hud.dica = ""
 	if info.over:
 		hud.flag = "QUADRICULADA: VOCÊ EM %dº" % (int(race[27]) + 1)
-		if film >= 0.0 and not menu.visible and info.fin > 0.0 and info.clock > info.fin + 6.0:
+		if film >= 0.0 and sim.net_role() == 0 and not menu.visible and info.fin > 0.0 and info.clock > info.fin + 6.0:
 			menu.resultado(sim.race_result())
 	elif info.phase == 0:
 		hud.flag = "FORMAÇÃO: 11 FILAS DE 3" if track == "ims" else "FORMAÇÃO: FILA DUPLA"
@@ -625,6 +639,8 @@ func _race_update() -> void:
 		hud.flag = "BANDEIRA VERDE"
 	elif hud.lap > 1 and fposmod(race[28], len_) < 350.0:
 		hud.flag = "VOLTA %d" % hud.lap if hud.lap != info.laps else "ÚLTIMA VOLTA"
+	if info.takeover > 0.0:
+		hud.dica = "Você assume o volante em %d s" % ceili(info.takeover)
 	if info.pen > 0.0:
 		hud.dica = "Punição: +%d s" % int(info.pen)
 

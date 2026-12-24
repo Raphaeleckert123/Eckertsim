@@ -38,7 +38,11 @@ func _ready() -> void:
 	v.add_child(title)
 	var h := HBoxContainer.new()
 	v.add_child(h)
-	_button(h, "Menu inicial", func(): main.sair_da_pista())
+	_button(h, "Menu inicial", func():
+		var Rede := preload("res://rede.gd")
+		if is_instance_valid(Rede.eu):
+			Rede.eu.sai()
+		main.sair_da_pista())
 	_button(h, "Dirigir", toggle)
 	_button(h, "Volta demo", func(): main.demo())
 	_button(h, "Recomeçar parado", func(): main.restart(); toggle())
@@ -147,6 +151,9 @@ func _corrida(v: VBoxContainer) -> void:
 	v.add_child(res)
 
 func _larga() -> void:
+	if main.sim.net_role() == 2:
+		main.aviso("Corrida online: quem larga é o servidor")
+		return
 	var c: Dictionary = cfg.corrida
 	var k: float = 0.0 if c.chance < 0.5 else 1.0 if c.chance < 1.5 else clampf(200.0 / c.voltas, 1.0, 10.0)
 	main.demo_on = false
@@ -253,7 +260,7 @@ func toggle() -> void:
 	if not visible and main.demo_on:
 		main.stop_demo()
 	wait = {}
-	main.sim.set_paused(visible)
+	main.sim.set_paused(visible and main.sim.net_role() == 0)       # online o tempo nao para
 	get_viewport().gui_release_focus()
 
 func _index(id: String) -> int:

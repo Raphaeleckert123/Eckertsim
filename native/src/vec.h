@@ -19,6 +19,7 @@ struct M3 {                       // colunas = eixos do carro no mundo (x frente
 };
 struct Quat {
     double w = 1, x = 0, y = 0, z = 0;
+    Quat operator*(const Quat &b) const { Quat r; r.w = w * b.w - x * b.x - y * b.y - z * b.z; r.x = w * b.x + x * b.w + y * b.z - z * b.y; r.y = w * b.y - x * b.z + y * b.w + z * b.x; r.z = w * b.z + x * b.y - y * b.x + z * b.w; return r; }
     M3 m() const {
         return {{1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)},
                 {2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)},

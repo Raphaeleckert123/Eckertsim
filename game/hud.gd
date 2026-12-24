@@ -89,7 +89,7 @@ func _draw() -> void:
 				draw_rect(Rect2(Vector2(24, y - 2), Vector2(126, 26)), Color(0.9, 0.35, 0.05, 0.85))
 			_txt(Vector2(28, y + 18), str(i + 1), 17, Color.WHITE, 28, HORIZONTAL_ALIGNMENT_RIGHT)
 			draw_rect(Rect2(Vector2(66, y + 3), Vector2(8, 17)), e[1])
-			_txt(Vector2(84, y + 18), "#" + e[0], 17)
+			_txt(Vector2(84, y + 18), ("#" + e[0]) if str(e[0]).is_valid_int() else str(e[0]).left(9), 17 if str(e[0]).is_valid_int() else 13)
 		if lap > 0:
 			var y0 := 44.0 + n * 26.0
 			draw_rect(Rect2(Vector2(24, y0), Vector2(190, 84)), Color(0.02, 0.03, 0.05, 0.68))

@@ -97,6 +97,9 @@ public:
     void reset(const Track &t, double s, double lat, double speed);
     void step(const Track &t, const Controls &in, double dt);   // use dt <= 0.5 ms
     double speed() const { return len(vel); }
+    void encaixa(const Track &t) {       // posicao posta por fora (rede): acha a pista outra vez, sem depender de onde o carro estava
+        double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; } push = twist = {};
+    }
 private:
     double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false;
     double engine(double rpm, double thr) const;

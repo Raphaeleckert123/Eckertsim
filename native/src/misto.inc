@@ -60,11 +60,11 @@ private:
         if (phase == FORM && car[lead]->s > L_ - 40) { phase = GREEN; green = clock; } if (phase == FORM && clock > 12) { phase = GREEN; green = clock; }
         for (int i = 0; i < n; i++) if (!drv[i].out) {
             Driver &d = drv[i]; Car &c = *car[i]; const double v = c.speed(); d.still = d.box >= 2 ? 0 : v < 3.5 ? d.still + T : 0;
-            if (!rule && (i || !human) && !d.box) {                                            // sem roda ou destruido: encosta fora da linha e abandona
+            if (!rule && (papel ? bot(i) : i || !human) && !d.box) {                                            // sem roda ou destruido: encosta fora da linha e abandona
                 if (d.crash == 0 && phase == GREEN && (c.sem_roda[0] || c.sem_roda[1] || c.sem_roda[2] || c.sem_roda[3] || c.avaria() > 1.45)) { d.crash = 2; d.pass = -1; }
                 if (d.crash == 2 && d.still > 2.5) { d.out = true; c.pos.z -= 60; continue; }
             }
-            if (!rule && (i || !human) && !d.box && d.still > 4) {                                      // preso ou virado: volta a linha quando houver espaco (provisorio, ate ter resgate nas ruas)
+            if (!rule && (papel ? bot(i) : i || !human) && !d.box && d.still > 4) {                                      // preso ou virado: volta a linha quando houver espaco (provisorio, ate ter resgate nas ruas)
                 bool livre = true; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > -45 && x < 14) livre = false; }
                 if (livre || d.still > 14) { if (++volta_pista_[i] > 3) { d.out = true; c.pos.z -= 60; continue; } const double s = c.s; c.reset(t, s, at(base_, s), 10); if (c.avaria() > .1) c.conserta(); d.off = 0; d.pass = -1; d.still = 0; d.sl = c.s; }
             }
