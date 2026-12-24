@@ -192,7 +192,8 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
             if (d > 0) {
                 const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw); bate(r.x, r.y, -vn);
                 const double g = pn_ & (rs ? 1 : 2) ? 1.6 : rs && md * (la_ - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia
-                const double fnm = std::clamp(4e5 * std::max(.16, 1 - .68 * g) * d - (vn < 0 ? (g > 1 ? 3.5e3 : 1.2e4) : 1.2e4 + 2.6e4 * g) * vn + (g > 1 ? 5e5 * std::max(0., d - .1) : 0), 0., 4e5 * (1 - .35 * g) + (g > 1 ? 8e5 * std::clamp(d - .3, 0., .5) : 0));      // g > 1: o pneu amassa e o barranco segura
+                const double face = g > 1 ? 1.6e6 * std::max(0., d - .4) : 0;      // d conta da face da terra, ja atras dos pneus: terra compacta, endurece com o quanto o carro afunda
+                const double fnm = std::clamp(4e5 * std::max(.16, 1 - .68 * g) * d - (vn < 0 ? (g > 1 ? 3.5e3 : 1.2e4) : 1.2e4 + 2.6e4 * g) * vn + (g > 1 ? 5e5 * std::max(0., d - .1) : 0) + face, 0., 4e5 * (1 - .35 * g) + (g > 1 ? 8e5 * std::clamp(d - .3, 0., .5) : 0) + face);      // g > 1: o pneu amassa e o barranco segura
                 V3 vt = vp - nw * vn; vt.z *= .15; /* raspa no muro, quase nao escala */ const V3 Fw = nw * fnm - unit(vt) * (.3 * fnm * std::min(1., len(vt)));
                 const V3 fb = R.t(Fw); F += fb; M += cross(r, fb); { const double k_ = std::min(1., fnm / 4e4); const V3 en = cross(R.z, me.n); M += R.t(en * (std::min(1., 6 * len(en)) / std::max(1e-6, len(en)) * .22 * fnm)); M.x -= omg.x * 2600 * k_; M.y -= omg.y * 5200 * k_; } hit = std::max(hit, std::min(1., -vn / 12)); lap_valid = false;
             }
