@@ -1,13 +1,15 @@
 extends RefCounted
 ## Vida em volta de Taruma: carros do publico, barracas, churrasqueiras, bandeiras e som de gente e de mato.
 ## Posicoes em data/ambiente_tar.bin (tools/blender/taruma.py), modelos em models/ambiente.glb, sons de tools/make_ambiente.py.
-const TIPOS := ["hatch", "seda", "picape", "barraca", "churrasqueira", "mesa", "mastro"]
+const TIPOS := ["hatch", "seda", "picape", "barraca", "churrasqueira", "mesa", "mastro", "barco", "veleiro", "aviao", "tenda"]
+const CASCOS := [Color(0.82, 0.83, 0.83), Color(0.82, 0.83, 0.83), Color(0.78, 0.78, 0.74), Color(0.80, 0.81, 0.82), Color(0.82, 0.83, 0.83), Color(0.76, 0.77, 0.78), Color(0.82, 0.83, 0.83), Color(0.05, 0.10, 0.24)]
+const TENDAS := [Color(0.86, 0.86, 0.84), Color(0.86, 0.86, 0.84), Color(0.86, 0.86, 0.84), Color(0.10, 0.24, 0.50)]
 const CARROS := [Color(0.80, 0.80, 0.80), Color(0.05, 0.05, 0.055), Color(0.42, 0.43, 0.45), Color(0.45, 0.03, 0.03), Color(0.05, 0.10, 0.28), Color(0.62, 0.63, 0.64), Color(0.20, 0.21, 0.23), Color(0.80, 0.80, 0.80)]
 const LONAS := [Color(0.85, 0.85, 0.82), Color(0.10, 0.22, 0.55), Color(0.60, 0.07, 0.06), Color(0.05, 0.32, 0.14), Color(0.80, 0.55, 0.05)]
 const PANOS := [Color(0.02, 0.35, 0.12), Color(0.65, 0.05, 0.04), Color(0.80, 0.62, 0.04), Color(0.85, 0.85, 0.85)]
 
 static func monta(main: Node3D) -> void:
-	var d := FileAccess.get_file_as_bytes("res://data/ambiente_tar.bin").to_float32_array()
+	var d := FileAccess.get_file_as_bytes("res://data/ambiente_%s.bin" % ("tar" if main.track == "taruma" else "stp")).to_float32_array()
 	if d.is_empty():
 		return
 	var cena: Node3D = load("res://models/ambiente.glb").instantiate()
@@ -38,8 +40,9 @@ static func monta(main: Node3D) -> void:
 		for j in l.size():
 			var i: int = l[j]
 			var p := Vector3(d[i], d[i + 1], d[i + 2])
-			mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, d[i + 3]), p))
-			var cores: Array = CARROS if k < 3 else LONAS
+			var tam := 0.78 + 0.5 * fposmod(d[i + 5] * 13.0, 1.0) if k in [7, 8] else 1.0
+			mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, d[i + 3]).scaled(Vector3.ONE * tam), p))
+			var cores: Array = CARROS if k < 3 else CASCOS if k in [7, 8, 9] else TENDAS if k == 10 else LONAS
 			mm.set_instance_color(j, cores[int(d[i + 5] * cores.size()) % cores.size()])
 			if k == 6:
 				_pano(raiz, p, PANOS[j % PANOS.size()])
@@ -47,7 +50,10 @@ static func monta(main: Node3D) -> void:
 		n.multimesh = mm
 		raiz.add_child(n)
 	cena.free()
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and main.track == "stpete":
+		for a in [[2570.0, -60.0], [2900.0, -60.0], [620.0, -20.0], [1690.0, -20.0], [1500.0, -20.0]]:
+			_som(raiz, "publico", main.sim.track_point(a[0], a[1]) + Vector3.UP * 4.0, 0.0, 34.0)
+	elif DisplayServer.get_name() != "headless":
 		_som(raiz, "publico", meio + Vector3.UP * 3.0, -4.0, 30.0)
 		_som(raiz, "publico", main.sim.track_point(20.0, -23.0) + Vector3.UP * 4.0, 0.0, 34.0)
 		_som(raiz, "publico", main.sim.track_point(1760.0, 40.0) + Vector3.UP * 4.0, -3.0, 28.0)

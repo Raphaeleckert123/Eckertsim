@@ -288,7 +288,7 @@ func _environment() -> void:
 	env.ssao_radius = 1.2
 	env.glow_enabled = true
 	env.glow_intensity = 0.25
-	if track == "taruma" and chuva <= 0.0:      # dia de sol no sul: mais contraste e cor, sombra marcada
+	if track != "ims" and chuva <= 0.0:      # dia de sol no sul: mais contraste e cor, sombra marcada
 		env.adjustment_enabled = true
 		env.adjustment_contrast = 1.10
 		env.adjustment_saturation = 1.16
@@ -354,6 +354,20 @@ func _scenery() -> void:
 		preload("res://mato.gd").planta(self)
 		preload("res://publico.gd").senta(self)
 		preload("res://ambiente.gd").monta(self)
+	if track == "stpete":
+		preload("res://mato.gd").planta(self, "stp")
+		preload("res://publico.gd").senta(self, "stp")
+		preload("res://ambiente.gd").monta(self)
+		var ond := NoiseTexture2D.new()
+		ond.width = 512
+		ond.height = 512
+		ond.seamless = true
+		ond.as_normal_map = true
+		ond.bump_strength = 6.0
+		ond.generate_mipmaps = true
+		ond.noise = FastNoiseLite.new()
+		ond.noise.frequency = 0.018
+		agua_ = _shader("res://agua.gdshader", {"onda": ond})
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var mat: StandardMaterial3D = m.mesh.surface_get_material(i)
@@ -371,6 +385,13 @@ func _scenery() -> void:
 					mat.albedo_texture = load("res://textures/tar_%s.png" % nm)
 					mat.albedo_color = Color.WHITE
 					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				"agua" when track == "stpete":
+					m.set_surface_override_material(i, agua_)
+				"asphalt", "apron" when track == "stpete":
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "rua": mat.resource_name == "asphalt", "tom": 1.0 if mat.resource_name == "asphalt" else 1.10}.merged(_tar(["pista", "remendo"])).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg"), "baixo": noise})))
+				"line" when track == "stpete":
+					mat.albedo_color = Color(0.60, 0.60, 0.57)
+					mat.render_priority = 1
 				"asphalt":
 					m.set_surface_override_material(i, _shader("res://road.gdshader", {"tex": mat.albedo_texture, "course": track != "ims", "rubber": load("res://textures/borracha.png")}))
 				"faixa":
@@ -461,6 +482,7 @@ var sol2: DirectionalLight3D
 var ceu_mat: ShaderMaterial
 var vinheta: ColorRect
 var ambiente_: Environment
+var agua_: ShaderMaterial
 func _espelho(body: Node3D, m: MeshInstance3D, sup: int) -> void:
 	if DisplayServer.get_name() == "headless":
 		return

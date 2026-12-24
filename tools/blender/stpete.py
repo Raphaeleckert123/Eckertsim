@@ -68,21 +68,77 @@ def palmeiras(q, M):
     mesh("palmas", V, F, M["palma"], U, nrm=np.array(O)/np.linalg.norm(O, axis=1)[:, None]); mesh("palmas_tronco", TV, TF, M["trunk"], smooth=True)
 
 
+def vida(M, C3, GP, rp):
+    """Barcos, avioes, carros, tendas, bandeiras e agua. Lugar dos barcos, avioes e patios: medido na foto aerea; tendas e lotacao: estimadas."""
+    AM = []; loc = lambda x, y: np.array([X0+x*LADO/1400-ORG[0], Y0+LADO-y*LADO/1400-ORG[1]]); claro = C3.mean(2)
+    def poe(p, giro, kind, dz=0., z=None): AM.append((p[0], (float(surf(np.array([p]))[0]) if z is None else z)+dz, -p[1], giro, kind, rp.random()))
+    nivel = float(np.median(ground(*np.array([loc(900, 480), loc(850, 560), loc(950, 420), loc(450, 600)]).T))); print("nivel da agua", round(nivel, 2))
+    def brilho(p): i, j = ((np.asarray(p)+ORG[:2]-[X0, Y0])/.3).astype(int); return float(claro[max(j-5, 0):j+6, max(i-5, 0):i+6].mean()) if 5 < i < 3994 and 5 < j < 3994 else 0.
+    nb = 0
+    for v_, c, a, b, off in [(1, x, 522, 742, 6.) for x in (495, 545, 609, 687, 769)]+[(1, 445, 128, 178, 5.5), (1, 494, 128, 180, 5.5), (1, 396, 192, 272, 5.5), (1, 455, 200, 280, 6.), (1, 523, 196, 280, 6.5), (1, 641, 250, 328, 5.5), (0, 77, 442, 528, 5.5), (0, 57, 582, 742, 6.), (0, 117, 554, 734, 5.5)]:
+        for w in np.arange(a, b, 5.1):
+            for s in (-1, 1):
+                p0 = loc(c, w) if v_ else loc(w, c); p = p0+(np.array([s*off, 0]) if v_ else np.array([0, s*off]))
+                if brilho(p) < .20: continue
+                f = np.array([s, 0.]) if v_ else np.array([0., s]); f = -f if rp.random() < .35 else f; poe(p, np.arctan2(-f[0], f[1])+rp.normal(0, .03), 8 if rp.random() < .42 else 7, 0, nivel); nb += 1
+    for x, y, g in [(705+13*i, 1137, .1) for i in range(8)]+[(735, 1103, 1.2), (762, 1093, 1.2), (790, 1093, 1.2)]+[(296+9.5*i, 1142-4.5*i, 2.6) for i in range(6)]+[(212, 1163, 0), (228, 1163, 0), (243, 1161, 0), (178, 1192, .4), (222, 1216, 2.1), (236, 1212, 2.1), (248, 1206, 2.1), (283, 1238, 2.1), (297, 1236, 2.1), (226, 1322, .3), (330, 1350, 1.), (346, 1364, 1.), (398, 1340, 1.6), (420, 1365, 1.6), (500, 1345, .2)]:
+        p = loc(x, y); k, l, r = near(p[None]); (r[0] > (WL if l[0] > 0 else WR)[k[0]]+7) and poe(p, g, 9)
+    dentro = lambda q, g: np.array([sum(((g[i-1, 1] > y_) != (g[i, 1] > y_)) and x_ < (g[i-1, 0]-g[i, 0])*(y_-g[i, 1])/(g[i-1, 1]-g[i, 1]+1e-9)+g[i, 0] for i in range(len(g))) % 2 == 1 for x_, y_ in q])
+    W_ = [(g, t) for g, t in osm()]; predio = [g for g, t in W_ if "building" in t and len(g) > 3]; livre = lambda q: ~np.any([dentro(q, g) for g in predio if np.hypot(*(g.mean(0)-q.mean(0))) < 260], 0); nc = 0
+    PATIOS = (((157, 408), (222, 408), (222, 522), (157, 522)), ((236, 412), (300, 412), (300, 494), (236, 494)), ((262, 1000), (360, 952), (390, 1005), (385, 1034), (275, 1034)), ((160, 850), (200, 838), (232, 905), (176, 945)), ((384, 432), (458, 432), (458, 476), (384, 476)), ((44, 900), (105, 900), (105, 950), (44, 950)))
+    for g in PATIOS:                                                  # estacionamentos marcados na foto: vagas em pares de filas, no sentido do lado maior
+        g = np.array([loc(*x) for x in g+g[:1]]); e = np.diff(g, axis=0); ax = e[np.hypot(*e.T).argmax()]; ax = ax/np.hypot(*ax); ay = np.array([-ax[1], ax[0]]); u, v = (g-g[0])@ax, (g-g[0])@ay
+        uu, vv = np.meshgrid(np.arange(u.min()+3, u.max()-2, 2.8), [x+y for x in np.arange(v.min()+4, v.max()-3, 16.5) for y in (0, 5.4)]); q = g[0]+uu.ravel()[:, None]*ax+vv.ravel()[:, None]*ay
+        if not len(q): continue
+        k, l, r = near(q); q = q[dentro(q, g) & (r > np.where(l > 0, WL[k], WR[k])+5) & (r < 420) & (rp.random(len(q)) < .62)]
+        if not len(q): continue
+        for p in q[livre(q)]: poe(p, np.arctan2(-ay[0], ay[1])+(np.pi if rp.random() < .5 else 0)+rp.normal(0, .03), int(rp.choice((0, 1, 1, 2)))); nc += 1
+    nt = 0
+    for s in np.arange(5, L, 9.):                                     # tendas e bandeiras atras dos muros, onde ha espaco livre
+        i = int(s/DS) % N
+        for sg, wm in ((1, WL), (-1, WR)):
+            if sg < 0 and SM[i]: continue
+            bloco = np.sin(s*.021+sg)+np.sin(s*.0083)
+            if bloco < .35: continue
+            p = P[i]+NN[i]*sg*(wm[i]+11+rp.uniform(0, 5)); k, l, r = near(p[None]); z = float(surf(p[None])[0])
+            if r[0] < (WL if l[0] > 0 else WR)[k[0]]+8 or z < nivel+.5 or not livre(p[None])[0] or np.min(np.hypot(*(np.array([(a_[0], -a_[2]) for a_ in GP]) - p).T)) < 7: continue
+            poe(p, float(np.arctan2(-T[i][0], T[i][1])), 10); nt += 1
+            if nt % 3 == 0: poe(P[i]+NN[i]*sg*(wm[i]+3.2), 0., 6)
+            for _ in range(int(rp.integers(1, 6))):                  # gente em volta das tendas e encostada na cerca
+                c = p+rp.normal(0, 3.2, 2) if rp.random() < .5 else P[i]+NN[i]*sg*(wm[i]+rp.uniform(1.6, 2.6))+T[i]*rp.normal(0, 3); d_ = P[i]-c+rp.normal(0, 4, 2); k, l, r = near(c[None])
+                if r[0] > (WL if l[0] > 0 else WR)[k[0]]+1.3: GP.append((c[0], float(surf(c[None])[0]), -c[1], np.arctan2(-d_[0], d_[1]), int(rp.choice((0, 1, 2), p=(.65, .2, .15))), rp.random()))
+    np.array(AM, "<f4").tofile(os.path.join(R, "game/data/ambiente_stp.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_stp.bin")); print("barcos", nb, "carros", nc, "tendas", nt, "publico", len(GP))
+    x = np.arange(X0+1.5, X0+LADO-1, 4.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 4.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, l, r = near(q); ag = ((ground(*q.T) < nivel+.12) & (r > np.where(l > 0, WL[k], WR[k])+1.5)).reshape(len(y), len(x))
+    f = faces(len(y), len(x))[:, ::-1]; cel = (ag[:-1, :-1] | ag[1:, :-1] | ag[:-1, 1:] | ag[1:, 1:]).ravel()      # passa por baixo da margem: quem desenha a beira e o relevo
+    mesh("agua_marina", np.c_[q, np.full(len(q), nivel+.10)], f[cel], M["agua"], uvf(q)); print("agua: celulas", int(cel.sum()))
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True); n = 1024; a = np.zeros((n, n))
     for f, amp in ((450, 1), (60, .5), (5, .5)): r = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None])*n; x = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((n, n)))*np.exp(-(r/f)**2), (n, n)); a += amp*x/x.std()
     a = .265+.022*a; asp = image("stp_asphalt", np.dstack([a*1.03, a, a*.97])); rw = np.zeros((16, 64, 3)); rw[:, :32] = (.62, .035, .03); rw[:, 32:] = (.76, .75, .72); rw = np.kron(rw, np.ones((8, 8, 1))); rw *= 1-.35*np.clip(rng.random((128, 512, 1))*1.6-.7, 0, 1)
     mu = np.ones((128, 512, 3))*(.70, .69, .66); mu *= (.93+.07*rng.random((128, 512, 1))); mu[:, 250:254] *= .45; mu[:, 508:] *= .45; mu[:14] *= .72                         # bloco de concreto de ~3,6 m
     fx = np.ones((128, 512, 3))*(.78, .06, .05); fx[:, 256:] = (.88, .87, .84); fx[:, 250:254] *= .5; fx[:, 508:] *= .5; fx[:16] *= .7
-    fa = np.ones((128, 128, 3))*(.80, .77, .71); fa[34:100, 18:110] = (.10, .16, .20); fa[34:100, 62:66] = (.72, .70, .66); fa[:6] *= .86
+    def fachada(par, vid, x0, x1, y0, y1, varanda, div):               # modulo de 4,2 x 3,4 m em 128 pontos; quatro por quatro para nao repetir igual
+        f = np.ones((512, 512, 3))*par; f *= (1-.10*np.clip(B.smooth2(rng.standard_normal((512, 512)), 9.)*9, 0, 1))[..., None]; g_ = np.linspace(0, 1, 128)[:, None, None]
+        for a in range(4):
+            for b in range(4):
+                m = f[a*128:a*128+128, b*128:b*128+128]; v = np.array(vid)*(.55+.9*g_)*rng.uniform(.75, 1.3); v = np.broadcast_to(v, (128, 128, 3)).copy(); ct = rng.random()
+                if ct < .45: v[int(y1-(y1-y0)*rng.uniform(.25, .9)):y1] = np.array((.62, .58, .50))*rng.uniform(.45, .9)
+                m[y0:y1, x0:x1] = v[y0:y1, x0:x1]
+                for d_ in range(1, div): x_ = x0+(x1-x0)*d_//div; m[y0:y1, x_-2:x_+2] = np.array(par)*.55
+                m[y0-5:y0, x0-3:x1+3] *= 1.12; m[y1:y1+4, x0-2:x1+2] *= .55; m[:5] *= .72
+                if varanda: m[4:16] = np.array(par)*.92; m[16:44, 4:124] = m[16:44, 4:124]*.55+np.array((.35, .42, .45))*.45; m[y1-10:y1] *= .55
+        return np.clip(f, 0, 1)
+    FAC = (fachada((.80, .77, .71), (.10, .16, .20), 18, 110, 36, 104, False, 2), fachada((.60, .34, .24), (.08, .11, .14), 34, 94, 34, 98, False, 2), fachada((.62, .68, .72), (.16, .27, .34), 4, 124, 14, 122, False, 3), fachada((.88, .84, .76), (.12, .20, .25), 10, 118, 16, 110, True, 3)); fa = FAC[0]
     xx, yy = np.meshgrid(np.arange(256), np.arange(256)); fw = ((xx+yy) % 32 < 2) | ((xx-yy) % 32 < 2) | (yy % 128 < 4) | (xx < 5); fe = np.zeros((256, 256, 4)); fe[..., :3] = .50; fe[..., 3] = fw*.85
     lf = np.zeros((256, 256, 4)); lf[..., :3] = (.13, .20, .07); yy, xx = np.mgrid[:256, :256]
     for _ in range(1100): q_ = 108*np.sqrt(rng.random()); b = rng.uniform(0, 6.28); cx, cy = 128+q_*np.cos(b), 128+q_*np.sin(b); m = ((xx-cx)/rng.uniform(3, 6))**2+((yy-cy)/rng.uniform(2, 4))**2 < 1; lf[m] = (*(np.array((.15, .24, .08))*rng.uniform(.6, 1.5)), 1)
     pm = np.zeros((128, 128, 4)); yy, xx = np.mgrid[:128, :128]; pm[..., :3] = (.17, .25, .08); pm[..., 3] = ((np.abs(xx-63.5) < 3) | (((yy*1.0+np.abs(xx-63.5)*.8) % 11) < 6.5)); pm[..., :3] *= (.8+.4*rng.random((128, 1, 1)))
     im, C3 = foto(); cr = bpy.data.images.load(os.path.join(R, "game/models/ims_crowd.png"))
     M = {"asphalt": mat("asphalt", rough=.88, tex=asp), "apron": mat("apron", (.9, .9, .9), .9, tex=asp), "foto": mat("foto", rough=.95, tex=im), "kerb": mat("kerb", rough=.6, tex=image("stp_kerb", rw)), "muro": mat("muro", rough=.85, tex=image("stp_muro", mu)), "faixa_muro": mat("faixa_muro", rough=.6, tex=image("stp_faixa", fx)),
-         "fachada": mat("fachada", rough=.6, tex=image("stp_fachada", fa)), "teto": mat("teto", (.36, .355, .34), .9), "fence": mat("fence", rough=.6, tex=image("stp_fence", fe), alpha=True), "steel": mat("steel", (.45, .46, .48), .45, .6), "line": mat("line", (.86, .86, .84), .6), "amarela": mat("line_amarela", (.75, .50, .05), .6),
-         "leaf": mat("leaf", rough=.9, tex=image("stp_folha", lf), alpha=True), "trunk": mat("trunk", (.22, .16, .11), .95), "crowd": mat("crowd", rough=.9, tex=cr), "azul": mat("azul", (.13, .34, .55), .5), "palma": mat("leaf", rough=.8, tex=image("stp_palma", pm), alpha=True), "vidro": mat("vidro", (.10, .20, .26), .08, .3), "cru": mat("cru", (.55, .54, .51), .85), "grass": mat("grass", (.2, .3, .1), .95), "agua": mat("agua", (.015, .06, .07), .08), "dark": mat("dark", (.03, .03, .035), .5)}
+         "fachada": mat("fachada", rough=.6, tex=image("stp_fachada", fa)), "teto": mat("teto", (.24, .235, .225), .9), "fence": mat("fence", rough=.6, tex=image("stp_fence", fe), alpha=True), "steel": mat("steel", (.45, .46, .48), .45, .6), "line": mat("line", (.86, .86, .84), .6), "amarela": mat("line_amarela", (.50, .31, .035), .7),
+         "leaf": mat("leaf", rough=.9, tex=image("stp_folha", lf), alpha=True), "trunk": mat("trunk", (.22, .16, .11), .95), "crowd": mat("crowd", rough=.9, tex=cr), "azul": mat("azul", (.13, .34, .55), .5), "palma": mat("leaf", rough=.8, tex=image("stp_palma", pm), alpha=True), "vidro": mat("vidro", (.10, .20, .26), .08, .3), "cru": mat("cru", (.55, .54, .51), .85), "grass": mat("grass", (.2, .3, .1), .95), "agua": mat("agua", (.015, .06, .07), .08), "alum": mat("alum", (.27, .275, .28), .55, .3), "dark": mat("dark", (.03, .03, .035), .5)}
     fr = np.linspace(-1, 1, 13); ribbon("road", [HWv*f for f in fr], 0, M["asphalt"], (12, 12), line=True)
     kl, kr = KB[:, 1] > .003, KB[:, 0] > .003; u = np.array([0, .1, .2, .35, .5, .65, .8, .9, 1]); sm = lambda x: np.clip(x, 0, 1)**2*(3-2*np.clip(x, 0, 1)); pf = sm(u/.35)*sm((1-u)/.35)
     for e, sg in ((0, -1), (1, 1)): o = u if sg > 0 else u[::-1]; ribbon(f"kerb{e}", [sg*(HWv+KB[:, 2+e]*x) for x in o], KB[:, e:e+1]*pf[None]+.012, M["kerb"], (4, 4), KB[:, e] > .003)
@@ -109,20 +165,21 @@ def main():
     zc = float(np.median(z)); o = 9000.; a0, a1, b0, b1 = X0-ORG[0]+1.5, X0+LADO-ORG[0]-1.5, Y0-ORG[1]+1.5, Y0+LADO-ORG[1]-1.5; V = [(-o, -o, zc-2), (o, -o, zc-2), (o, o, zc-2), (-o, o, zc-2)]; mesh("mar", V, [(0, 1, 2, 3)], M["agua"]); mesh("cidade", [(-o, -o, zc-.6), (a0+2, -o, zc-.6), (a0+2, o, zc-.6), (-o, o, zc-.6), (a0, -o, zc-.6), (a1+500, -o, zc-.6), (a1+500, b0+2, zc-.6), (a0, b0+2, zc-.6)], [(0, 1, 2, 3), (4, 5, 6, 7)], M["teto"])
     # predios: contorno do OSM, altura por etiqueta ou andares; sem etiqueta, pela area
     TONS = ((1, 1, 1), (.80, .62, .50), (.72, .78, .82), (.95, .86, .70)); PR = [([], [], []) for _ in TONS]; RV, RF = [], []; nb = 0
+    def tipo(tg, ar, k): h_ = float("".join(c for c in str(tg.get("height", 0)) if c in "0123456789.") or 0); return (2, 3)[k % 2] if h_ > 34 or tg.get("building") in ("hotel", "apartments") else 0 if abs(ar) > 3000 else (0, 1, 3)[k % 3]
     for g, tg in osm():
         if "building" not in tg or len(g) < 4: continue
-        p = g[:-1] if np.allclose(g[0], g[-1]) else g; ar = .5*np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]); p = p if ar > 0 else p[::-1]; m = len(p); V, F, U = PR[int(abs(p[0]).sum()) % len(TONS)]
+        p = g[:-1] if np.allclose(g[0], g[-1]) else g; ar = .5*np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]); p = p if ar > 0 else p[::-1]; m = len(p); V, F, U = PR[tipo(tg, ar, int(abs(p[0]).sum()))]
         kk, la, rr = near(np.linspace(p, np.roll(p, -1, 0), 6).reshape(-1, 2)); lm = np.where(la > 0, WL[kk], WR[kk])
         if (rr < lm+1).any() or np.hypot(*p.mean(0)) > 1500: continue
         num = lambda s: float("".join(c for c in str(s).split(";")[0] if c in "0123456789.") or 0); h = num(tg.get("height", 0)) or num(tg.get("building:levels", 0))*3.4 or (5 if abs(ar) < 400 else 9 if abs(ar) < 1500 else 13); z = surf(p).min()-.5; H = np.round(h/3.4)*3.4; s = np.r_[0, np.cumsum(np.hypot(*(np.roll(p, -1, 0)-p).T))]/4.2
-        for i in range(m): j = (i+1) % m; o_ = len(V); V += [(*p[i], z), (*p[j], z), (*p[j], z+h+.5), (*p[i], z+h+.5)]; U += [(s[i], 0), (s[i+1], 0), (s[i+1], H/3.4), (s[i], H/3.4)]; F.append((o_, o_+1, o_+2, o_+3))
+        for i in range(m): j = (i+1) % m; o_ = len(V); V += [(*p[i], z), (*p[j], z), (*p[j], z+h+.5), (*p[i], z+h+.5)]; U += [(s[i]/4, 0), (s[i+1]/4, 0), (s[i+1]/4, H/13.6), (s[i]/4, H/13.6)]; F.append((o_, o_+1, o_+2, o_+3))
         DAL = "Dal" in tg.get("name", "") and "Museum" in tg.get("name", "")
         if DAL:                                                      # museu Dali: caixa de concreto liso com a bolha de vidro
             del V[-4*m:], U[-4*m:], F[-m:]; dz_ = p.mean(0); DV, DF = [], []
             for i in range(m): j = (i+1) % m; o2 = len(DV); DV += [(*p[i], z), (*p[j], z), (*p[j], z+18), (*p[i], z+18)]; DF.append((o2, o2+1, o2+2, o2+3))
             mesh("dali", DV, DF, M["cru"]); h = 17.5; k0 = near(dz_[None])[0][0]; dir_ = (P[k0]-dz_)/np.hypot(*(P[k0]-dz_)); al_ = ((p-dz_)@dir_).max(); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=(*(dz_+dir_*(al_-3)), z+9.5)); b_ = bpy.context.object; b_.name = "dali_vidro"; b_.scale = (9, 9, 12); b_.data.materials.append(M["vidro"])
         o_ = len(RV); RV += [(*v, z+h+.5) for v in p]; RF.append(list(range(o_, o_+m))); nb += 1
-    for i, (V, F, U) in enumerate(PR): mesh(f"predios{i}", V, F, mat(f"fachada{i}", rough=.6, tex=image(f"stp_fachada{i}", fa*np.array(TONS[i]))), U)
+    for i, (V, F, U) in enumerate(PR): mesh(f"predios{i}", V, F, mat(f"fachada{i}", rough=.6, tex=image(f"stp_fachada{i}", FAC[i])), U)
     me = bpy.data.meshes.new("tetos"); me.from_pydata([tuple(map(float, v)) for v in RV], [], RF); me.materials.append(M["teto"]); bpy.context.collection.objects.link(bpy.data.objects.new("tetos", me))
     # predio azul dos boxes (contorno medido na foto) e arquibancadas
     lc = lambda px, py: np.array([750+px*.3-ORG[0], 1300-py*.3-ORG[1]]); c = [lc(*p) for p in ((1285, 3015), (1335, 3090), (1955, 2770), (1900, 2700))]; z = float(surf(np.array(c)).mean()); V, F = [], []; ax = (c[2]-c[1])/np.hypot(*(c[2]-c[1])); lg = np.hypot(*(c[2]-c[1])); ct = sum(c)/4
@@ -135,11 +192,23 @@ def main():
             for i, zz in zip(idx, zb): p0, p1 = P[i]+NN[i]*sg*l0, P[i]+NN[i]*sg*l1; V += [(*p0, zz-.42), (*p0, zz), (*p1, zz)]
             m = len(idx); ss_ = np.arange(m)*DS; U += [v for q_ in ss_ for v in ((q_/12, a_*.09), (q_/12, a_*.09+.05), (q_/12, a_*.09+.09))]
             for i in range(m-1): b = o_+i*3; f = [(b, b+3, b+4, b+1), (b+1, b+4, b+5, b+2)]; F += f if sg < 0 else [t_[::-1] for t_ in f]
-        mesh(nome, V, F, M["crowd"], U)
+        # publico sentado de verdade em cada degrau, blocos mais cheios e mais vazios; estrutura metalica atras (lotacao sorteada)
+        for a_ in range(nd):
+            l0 = (W_[idx].max() if base is None else base)+gap+a_*.85; gr_ = rp.random(60); u_ = .8
+            while u_ < len(idx)*DS-1:
+                q_ = int(u_/DS)
+                if (u_ % 14) > 1.3 and rp.random() < .22+.62*gr_[int(u_/14)*3 % 60]: sn = rp.random() < .72; p_ = P[idx[q_]]+NN[idx[q_]]*sg*(l0+(.12 if sn else .5)); d_ = P[idx[q_]]-p_; GP.append((*p_[:1], float(V[(a_*len(idx)+q_)*3+1][2])-(.40 if sn else 0), -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), int(rp.choice((3, 4))) if sn else int(rp.choice((0, 1, 2), p=(.45, .2, .35))), rp.random()))
+                u_ += rp.uniform(.66, 1.1)
+        BV, BF = [], []; lt_ = (W_[idx].max() if base is None else base)+gap+nd*.85
+        for i in range(0, len(idx), 3):
+            zt_ = V[((nd-1)*len(idx)+i)*3+1][2]; q0 = P[idx[i]]+NN[idx[i]]*sg*(lt_+.05); zg = float(surf(q0[None])[0]); box(BV, BF, q0, T[idx[i]], .10, .10, zg-.5, zt_+1.1)
+            for f_ in (.25, .5, .75): q1 = P[idx[i]]+NN[idx[i]]*sg*(lt_-nd*.85*f_); box(BV, BF, q1, T[idx[i]], .08, .08, zg-.5, zt_-.42*nd*f_-.45)
+        mesh(nome+"_ferro", BV, BF, M["steel"]); mesh(nome, V, F, M["alum"], U)
+    GP = []; rp = np.random.default_rng(31)
     c_ = CT; arq("arq_reta", L-420, L-300, -1, base=57.); arq("arq_reta2", L-120, L+60, -1, base=57.);      # atras da pista de box
     arq("arq_t4", c_["T4"]-120, c_["T4"]-35, -1); arq("arq_t10", c_["T10"]+45, c_["T10"]+170, -1); arq("arq_t9", c_["T9"]+260, c_["T9"]+330, -1)
     # arvores onde a foto mostra copa (verde escuro)
-    g8 = C3[:4000, :4000].reshape(500, 8, 500, 8, 3).mean((1, 3)); g8 = (g8/.8)**(1/1.45); lum = g8.mean(2); veg = (g8[..., 1] > g8[..., 0]*1.02) & (g8[..., 1] > g8[..., 2]*1.12) & (lum > .12) & (lum < .36); jj, ii = np.nonzero(veg); q = np.c_[X0+(ii+.5)*2.4, Y0+(jj+.5)*2.4]-ORG[:2]; q = q[rng.permutation(len(q))]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); q = q[(r > lim+3.2)]; keep = []
+    g8 = C3[:4000, :4000].reshape(500, 8, 500, 8, 3).mean((1, 3)); g8 = (g8/.8)**(1/1.45); lum = g8.mean(2); veg = (g8[..., 1] > g8[..., 0]*1.02) & (g8[..., 1] > g8[..., 2]*1.12) & (lum > .12) & (lum < .36); jj, ii = np.nonzero(veg); q = np.c_[X0+(ii+.5)*2.4, Y0+(jj+.5)*2.4]-ORG[:2]; q = q[ground(*q.T) > .45]; q = q[rng.permutation(len(q))]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); q = q[(r > lim+3.2)]; keep = []
     cell = {}
     for p in q:
         c = tuple((p//6.5).astype(int))
@@ -147,10 +216,11 @@ def main():
         cell.setdefault(c, []).append(p); keep.append(p)
         if len(keep) >= 1500: break
     q = np.array(keep); pal = rng.random(len(q)) < np.where(near(q)[2] < 60, .7, .35); palmeiras(q[pal], M); q = q[~pal]; boxes(M); z = surf(q); V, F, U, O, TV, TF = [], [], [], [], [], []
-    for (x, y), h0 in zip(q, z):
+    for (x, y), h0 in ():
         H = rng.uniform(6, 11); m = 9; a = rng.uniform(0, 6.28, m); rr = H*.28*np.sqrt(rng.random(m)); cen = np.c_[x+rr*np.cos(a), y+rr*np.sin(a), h0+H*rng.uniform(.5, .9, m)]; sz = H*.26; yaw = rng.uniform(0, 3.14, m); e1 = np.c_[np.cos(yaw), np.sin(yaw), rng.uniform(-.3, .3, m)]*sz; e2 = np.c_[rng.uniform(-.5, .5, (m, 2)), np.ones(m)]*sz*.8
         v = np.stack([cen-e1-e2, cen+e1-e2, cen+e1+e2, cen-e1+e2], 1).reshape(-1, 3); o_ = v-[x, y, h0+H*.45]; O.append(o_/np.linalg.norm(o_, axis=1)[:, None]); V.append(v); U.append(np.tile([(0, 0), (1, 0), (1, 1), (0, 1)], (m, 1))); t = len(TV); TV += [(x+w*np.cos(b), y+w*np.sin(b), h0+zz) for zz, w in ((-.4, .2), (H*.7, .1)) for b in (0, 1.57, 3.14, 4.71)]; TF += [(t+i, t+(i+1) % 4, t+4+(i+1) % 4, t+4+i) for i in range(4)]
-    v = np.vstack(V); mesh("trees", v, np.arange(len(v)).reshape(-1, 4), M["leaf"], np.vstack(U), nrm=np.vstack(O)); mesh("trunks", TV, TF, M["trunk"], smooth=True)
+    np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/data/mato_stp.bin"))      # copas: mesmas plantas modeladas de Taruma
+    vida(M, C3, GP, rp)
     # pinturas: linhas da pista do aeroporto, amarela dupla das ruas, chegada, grid; portico
     ye = np.zeros(N, bool)
     for a_, b_ in ((c_["T3"]+25, c_["T4"]-22), (c_["T9"]+25, c_["T10"]-25)): ye |= (S > a_) & (S < b_)

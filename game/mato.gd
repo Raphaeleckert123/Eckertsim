@@ -5,8 +5,8 @@ const LADO := 120.0
 const LONGE := [150.0, 420.0]      # troca de detalhe (m), feita arvore por arvore no shader
 const FOLGA := 88.0                 # meia diagonal do talhao: ninguem some antes da propria troca
 
-static func planta(pai: Node3D) -> void:
-	var d := FileAccess.get_file_as_bytes("res://data/mato_tar.bin").to_float32_array()
+static func planta(pai: Node3D, lugar := "tar") -> void:
+	var d := FileAccess.get_file_as_bytes("res://data/mato_%s.bin" % lugar).to_float32_array()
 	if d.is_empty():
 		return
 	var cena: Node3D = load("res://models/arvores_tar.glb").instantiate()

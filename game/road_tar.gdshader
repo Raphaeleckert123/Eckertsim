@@ -6,7 +6,7 @@ uniform sampler2D pista : filter_linear_mipmap_anisotropic, repeat_enable;      
 uniform sampler2D remendo : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float agua;                                    // 0 seco, 1 encharcado
 uniform sampler2D baixo : filter_linear_mipmap_anisotropic, repeat_enable;      // onde a agua para
-uniform float volta = 3014.0; uniform bool simples = false; uniform float tom = 1.0;
+uniform float volta = 3014.0; uniform bool simples = false; uniform bool rua = false; uniform float tom = 1.0;
 void fragment() {
 	vec2 m = vec2(UV.x, 1.0 - UV.y) * 12.0;                    // metros: ao longo, para a esquerda
 	vec2 w = m / 2.6; vec3 a = texture(asf, w).rgb, a2 = texture(asf, w.yx * 0.31 + 0.27, 3.5).rgb;
@@ -19,6 +19,7 @@ void fragment() {
 		vec3 p = texture(pista, vec2(m.x / volta, clamp((m.y + 9.0) / 18.0, 0.003, 0.997))).rgb; float s = 0.75 + 0.5 * a.g / 0.14;
 		c *= 1.0 - clamp(p.r * 0.46, 0.0, 0.55); c = mix(c, vec3(0.022), p.g * clamp(s, 0.4, 1.0) * 0.72); c = mix(c, vec3(0.27, 0.155, 0.095) * (0.6 + 2.8 * a.g), p.b * 0.40); ro = mix(ro, 0.74, clamp(p.r + p.g, 0.0, 1.0));
 	}
+	if (rua) { float t_ = exp(-pow(UV2.x * 12.0 / 1.8, 2.0)); c *= 1.0 - 0.42 * t_; ro = mix(ro, 0.74, t_); }      // borracha na linha ideal
 	ALBEDO = c; ROUGHNESS = ro; SPECULAR = 0.32; NORMAL_MAP = texture(asf_n, w).rgb; NORMAL_MAP_DEPTH = 0.75 * perto;
 	if (agua > 0.0) {                                          // molhado escurece e brilha; agua parada nas partes baixas e nas trincas
 		float mo = smoothstep(0.0, 0.5, agua), on = texture(baixo, m * vec2(0.0045, 0.022)).r * 0.75 + texture(baixo, m * vec2(0.021, 0.06) + 0.3).r * 0.25, pc = smoothstep(0.66 - 0.16 * agua, 0.76 - 0.14 * agua, on) * smoothstep(0.3, 0.8, agua);

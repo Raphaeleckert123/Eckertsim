@@ -5,8 +5,8 @@ const LADO := 60.0
 const TROCA := 60.0
 const LONGE := 1100.0
 
-static func senta(pai: Node3D) -> int:
-	var d := FileAccess.get_file_as_bytes("res://data/publico_tar.bin").to_float32_array()
+static func senta(pai: Node3D, lugar := "tar") -> int:
+	var d := FileAccess.get_file_as_bytes("res://data/publico_%s.bin" % lugar).to_float32_array()
 	var cena: Node3D = load("res://models/publico.glb").instantiate()
 	var mats := []
 	for nv in 2:
