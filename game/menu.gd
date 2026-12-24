@@ -51,7 +51,7 @@ func _ready() -> void:
 	_acerto(_aba(abas, "Acerto"))
 	_som(_aba(abas, "Som"))
 	v = _aba(abas, "Controles e FFB")
-	if main.track != "ims" or not main.car_id.begins_with("ir18"):
+	if not main.car_id.begins_with("ir18"):
 		abas.set_tab_disabled(0, true)
 		abas.current_tab = 3
 	var g := GridContainer.new()

@@ -13,7 +13,7 @@ var spec: Dictionary
 enum Cam { COCKPIT, TCAM, CHASE, TV }
 
 static var track := ""           # "ims" ou "taruma"; sobrevive a troca de cena
-const NAMES := {"ims": "Indianápolis (oval)", "taruma": "Tarumã"}
+const NAMES := {"ims": "Indianápolis (oval)", "stpete": "St. Petersburg (rua)", "taruma": "Tarumã"}
 var sim: Node
 var car := Node3D.new()
 var wheels: Array[Node3D] = []
@@ -57,10 +57,10 @@ const RS := 29         # numeros por carro em race_state
 
 func _ready() -> void:
 	if track == "":
-		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "ims"
+		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "stpete" if "--stpete" in OS.get_cmdline_user_args() else "ims"
 	if car_id == "":
 		var a := OS.get_cmdline_user_args()
-		car_id = "mc40" if "--mc40" in a else "ir18_short" if "--short" in a else "ir18_road" if "--road" in a or track == "taruma" else "ir18"
+		car_id = "mc40" if "--mc40" in a else "ir18_short" if "--short" in a else "ir18_road" if "--road" in a or track != "ims" else "ir18"
 	spec = CARS[car_id]
 	sim = ClassDB.instantiate("IndySim")
 	add_child(sim)
@@ -92,6 +92,22 @@ func _ready() -> void:
 	add_child(danos)
 	menu.aplica_acerto()
 	restart()
+	if "--volante" in OS.get_cmdline_user_args():
+		var vo: Node = load("res://tests/volante.gd").new()
+		vo.main = self
+		add_child.call_deferred(vo)
+	if "--fps" in OS.get_cmdline_user_args():
+		var fp: Node = load("res://tests/fps.gd").new()
+		fp.main = self
+		add_child.call_deferred(fp)
+	if "--foto-menu" in OS.get_cmdline_user_args():
+		var fm: Node = load("res://tests/foto_menu.gd").new()
+		fm.main = self
+		add_child.call_deferred(fm)
+	if "--rua" in OS.get_cmdline_user_args():
+		var ru: Node = load("res://tests/rua.gd").new()
+		ru.main = self
+		add_child.call_deferred(ru)
 	if "--danos" in OS.get_cmdline_user_args():
 		var dn: Node = load("res://tests/danos.gd").new()
 		dn.main = self
@@ -123,7 +139,8 @@ func restart(speed := 0.0) -> void:
 	sim.reset_car(sim.track_length() - 30.0, 1.5 if track == "ims" else 0.0, speed if track == "ims" else minf(speed, 55.0))
 
 func switch_track() -> void:
-	track = "taruma" if track == "ims" else "ims"
+	var pistas := NAMES.keys()
+	track = pistas[(pistas.find(track) + 1) % pistas.size()]
 	if car_id != "mc40":                 # kit certo para o tipo de pista; "Trocar carro" escolhe outro
 		car_id = "ir18" if track == "ims" else "ir18_road"
 	sim.stop_ffb()
@@ -219,7 +236,7 @@ func _scenery() -> void:
 				continue
 			match mat.resource_name:
 				"asphalt":
-					m.set_surface_override_material(i, _shader("res://road.gdshader", {"tex": mat.albedo_texture, "course": track == "taruma", "rubber": load("res://textures/borracha.png")}))
+					m.set_surface_override_material(i, _shader("res://road.gdshader", {"tex": mat.albedo_texture, "course": track != "ims", "rubber": load("res://textures/borracha.png")}))
 				"faixa":
 					m.set_surface_override_material(i, _shader("res://faixa.gdshader", {"tex": mat.albedo_texture, "ctl": load("res://textures/faixa.png")}.merged(turf)))
 				"ortho":
@@ -463,6 +480,9 @@ func _process(dt: float) -> void:
 # Corrida: 33 carros, largada lancada em filas de tres. auto = o piloto automatico guia o carro 26.
 func start_race(auto := true, slot := 10, seed_ := 3, n := 33, op := {}) -> void:
 	menu.visible = false
+	if track != "ims":                  # grade em fila dupla na reta: cabem menos carros
+		n = mini(n, 27 if track == "stpete" else 20)
+		slot = mini(slot, n - 1)
 	_rivals()
 	sim.race_rules(op.get("voltas", film_laps), op.get("regra", 1), op.get("completa", false), op.get("chance", 0.0))
 	sim.race_level(op.get("nivel", 1.0))
@@ -545,7 +565,7 @@ func _race_update() -> void:
 		if film >= 0.0 and not menu.visible and info.fin > 0.0 and info.clock > info.fin + 6.0:
 			menu.resultado(sim.race_result())
 	elif info.phase == 0:
-		hud.flag = "FORMAÇÃO: 11 FILAS DE 3"
+		hud.flag = "FORMAÇÃO: 11 FILAS DE 3" if track == "ims" else "FORMAÇÃO: FILA DUPLA"
 		if info.zone:
 			hud.dica = "Zona de largada: %s" % ("você é o líder, acelere quando quiser" if info.lead else "o líder decide")
 		elif info.to_hand > 0.0:
@@ -820,7 +840,7 @@ func _look() -> void:
 func _fotos() -> void:
 	menu.visible = false
 	hud.visible = false
-	sim.reset_car(260.0 if track == "taruma" else sim.track_length() - 130.0, 0.0, 0.0)
+	sim.reset_car(260.0 if track == "taruma" else 40.0 if track == "stpete" else sim.track_length() - 130.0, 0.0, 0.0)
 	sim.set_paused(false)
 	await get_tree().create_timer(1.5).timeout
 	set_process(false)

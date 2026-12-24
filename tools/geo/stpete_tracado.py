@@ -1,0 +1,34 @@
+"""Tracado de St. Petersburg medido na foto aerea NAIP de 30 cm: vertices (pixel da foto), raio da curva (m) e largura (m).
+Pixel -> metro local: x = 750+px*0,3, y = 1300-py*0,3 a partir do canto da extensao."""
+import math, os, sys
+import numpy as np
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+V = [  # px, py, raio, largura depois do vertice, nome
+    (812, 3549, 25, 13.5, "T1"), (812, 3085, 34, 12, "T2"), (600, 2965, 60, 12, ""), (440, 2835, 60, 12, ""), (353, 2700, 42, 13, "T3"), (353, 2270, 400, 13, ""),
+    (361, 1412, 13, 12, "T4"), (640, 1405, 20, 12, "T5"), (645, 1270, 26, 11, "T6"), (556, 1160, 24, 10.5, "T7"), (590, 765, 12.5, 12, "T8"), (955, 752, 14, 11.5, "T9"), (890, 1300, 500, 11.5, ""), (862, 1735, 70, 11.5, ""),
+    (1405, 2600, 13, 11, "T10"), (2225, 2370, 22, 11, "T11"), (2400, 2452, 20, 11.5, "T12"), (3056, 2108, 22, 14, "T13"), (3042, 2404, 23, 20, "T14")]
+px2m = lambda p: np.array([750+p[0]*.3, 1300-p[1]*.3]); m2px = lambda q: np.c_[(q[:, 0]-750)/.3, (1300-q[:, 1])/.3]
+
+
+def linha(passo=.5):
+    P = [px2m(v) for v in V]; n = len(P); out, w, nomes = [], [], {}
+    for i in range(n):
+        a, b, c = P[i-1], P[i], P[(i+1) % n]; u, v = (a-b)/np.hypot(*(a-b)), (c-b)/np.hypot(*(c-b)); ang = math.acos(np.clip(u@v, -1, 1)); r = V[i][2]; d = r/math.tan(ang/2)
+        lim = .49*min(np.hypot(*(a-b)), np.hypot(*(c-b)))
+        if d > lim: r *= lim/d; d = lim
+        o = b+(u+v)/np.hypot(*(u+v))*r/math.sin(ang/2); p0, p1 = b+u*d, b+v*d; a0 = math.atan2(*(p0-o)[::-1]); da = math.remainder(math.atan2(*(p1-o)[::-1])-a0, 2*math.pi); m = max(3, int(abs(da)*r/passo))
+        if V[i][4]: nomes[V[i][4]] = len(out)+m//2
+        for k in range(m+1): out.append(o+r*np.array([math.cos(a0+da*k/m), math.sin(a0+da*k/m)])); w.append(V[i-1][3]+(V[i][3]-V[i-1][3])*k/m)
+    return np.array(out), np.array(w), nomes
+
+
+def main():
+    from PIL import Image, ImageDraw
+    q, w, nm = linha(); L = np.hypot(*(np.roll(q, -1, 0)-q).T).sum(); print("comprimento %.0f m (publicado 2897)" % L); t = np.roll(q, -1, 0)-np.roll(q, 1, 0); t /= np.hypot(*t.T)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]
+    I = Image.open(os.path.join(RAIZ, "data/raw/stpete/foto_v.png")); W = Image.new("RGB", (3400, 4000)); W.paste(I, (0, 0)); [W.paste(Image.open(os.path.join(RAIZ, "data/raw/stpete/v_3_%d.png" % j)).convert("RGB"), (3000, 3000-1000*j)) for j in range(4)]; D = ImageDraw.Draw(W)
+    for s, c in ((-1, "red"), (1, "cyan")): a = m2px(q+n*w[:, None]/2*s); D.line([tuple(p) for p in a]+[tuple(a[0])], fill=c, width=5)
+    for k, i in nm.items(): D.text(tuple(m2px(q[i:i+1])[0]), k, fill="yellow", font_size=60)
+    W.crop((200, 600, 3400, 3800)).resize((1600, 1600)).save(os.path.join(RAIZ, "build/tmp/tr.png")); W.save(os.path.join(RAIZ, "build/tmp/tr_grande.png"))
+
+
+if __name__ == "__main__": main()

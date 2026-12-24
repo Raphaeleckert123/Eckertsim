@@ -1,10 +1,10 @@
 """Cenario de Taruma -> game/models/taruma.glb. Medido: tracado, boxes, ruas e predios (OSM), relevo (GLO-30).
 Estimado a partir de voltas onboard: arvores, zebras, pneus, muros, barrancos, portico e altura dos predios."""
-import os, sys
+import importlib, os, sys
 import bpy, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(R, "tools/geo"))
-import bake_taruma as B
-d = np.load(os.path.join(R, "data/taruma/pista.npz")); C, NN, T, K, Z, OFF, WR, WL, FAR, LINE, ORG = (d[k] for k in ("q", "n", "t", "k", "Z", "off", "wr", "wl", "far", "line", "org")); KB, GL = d["KB"], d["gl"]; DS = float(d["ds"]); N = len(C); S = np.arange(N)*DS; L = N*DS; HW = B.WIDTH/2; ALL = np.arange(N); rng = np.random.default_rng(3)
+PISTA = os.environ.get("CENARIO", "taruma"); B = importlib.import_module("bake_"+PISTA)
+d = np.load(os.path.join(R, "data", PISTA, "pista.npz")); C, NN, T, K, Z, OFF, WR, WL, FAR, LINE, ORG = (d[k] for k in ("q", "n", "t", "k", "Z", "off", "wr", "wl", "far", "line", "org")); KB, GL = d["KB"], d["gl"]; DS = float(d["ds"]); N = len(C); S = np.arange(N)*DS; L = N*DS; HW = B.WIDTH/2; ALL = np.arange(N); rng = np.random.default_rng(3)
 k3 = lambda a: (np.roll(a, 1, 0)+4*a+np.roll(a, -1, 0))/6
 P = k3(C); Zp = np.c_[2*Z[:, :1]-Z[:, 1:2], Z, 2*Z[:, -1:]-Z[:, -2:-1]]; Zs = k3((Zp[:, :-2]+4*Zp[:, 1:-1]+Zp[:, 2:])/6)
 def h_at(i, lat): f = np.clip(lat-OFF[0], 0, len(OFF)-1.001); j = f.astype(int); f = f-j; return Zs[i, j]*(1-f)+Zs[i, j+1]*f
@@ -153,4 +153,4 @@ def main():
     print("arvores", nt, "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 
 
-main()
+if __name__ == "__main__": main()

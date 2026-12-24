@@ -83,3 +83,16 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 
 ## 9. Depois
 - [ ] Taruma: relevo, barreiras e zebras; volante do MC40 (precisa de fotos)
+
+## 10. Fisica: o que flexiona (pedido em 24/12/2026, logo depois dos bonecos)
+- [ ] Pneu flexivel: carcaca que deforma na vertical, de lado e em torcao, com o modelo 3D acompanhando
+- [ ] Asas e assoalho que flexionam com a carga do ar, mudando arrasto, carga e equilibrio
+- [ ] Turbulencia do carro da frente agindo em cada asa separada, com a asa tremendo
+- [ ] Asa traseira em pecas (planos, laterais, suportes): dobra contra o muro e volta, entorta de vez ou quebra conforme a pancada
+
+## 11. St. Petersburg (24/12/2026)
+- [x] Tracado medido em foto aerea de 30 cm, relevo de 1 m, muros conferidos em onboard de 2025, pinturas da pista 7/25 medidas
+- [x] Corrida com ate 27 carros em circuito misto e de rua (tambem em Taruma, ate 20), largada lancada em fila dupla
+- [ ] Ritmo: piloto automatico faz 74,6 s; volta mais rapida da prova de 2025 foi 61,69 s
+- [ ] Boxes, safety car, resgate e fiscais na rua
+- [ ] Predios reais (museu, estadio), palmeiras, passarelas; linhas amarelas de taxi
