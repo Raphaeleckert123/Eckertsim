@@ -76,8 +76,11 @@ func _draw() -> void:
 	texto(x + 266, y + 416, 250, "km/h" if kmh else "mph", 26, CINZA)
 	# --- esquerda: motor
 	bloco(x + 10, y + 98, 248, 80, "RPM", str(rpm_txt), VERMELHO if f > 0.95 else Color.WHITE, 54)
-	bloco(x + 10, y + 182, 248, 80, "TPS %", "%d" % roundi(clampf(tele.throttle, 0.0, 1.0) * 100.0))
-	bloco(x + 10, y + 266, 248, 80, "FREIO %", "%d" % roundi(clampf(tele.brake, 0.0, 1.0) * 100.0))
+	bloco(x + 10, y + 182, 122, 80, "TPS %", "%d" % roundi(clampf(tele.throttle, 0.0, 1.0) * 100.0))
+	bloco(x + 136, y + 182, 122, 80, "FREIO %", "%d" % roundi(clampf(tele.brake, 0.0, 1.0) * 100.0))
+	var nivel := func(k): return "OFF" if tele.get(k, 0) == 0 else str(tele[k])
+	bloco(x + 10, y + 266, 122, 80, "ABS", nivel.call("n_abs"), AMARELO if tele.get("abs", false) else Color.WHITE)
+	bloco(x + 136, y + 266, 122, 80, "TC", nivel.call("n_tc"), AMARELO if tele.get("tc", false) else Color.WHITE)
 	if tele.has("fuel"):
 		bloco(x + 10, y + 350, 248, 80, "COMBUSTÍVEL L", "%.1f" % tele.fuel)
 	# --- direita: tempos

@@ -3,6 +3,7 @@
 #include "autopilot.h"
 struct Ajudas {
     double abs = 0, tc = 0, est = 0, freio = 0; bool re_auto = false;       // intensidades de 0 (desligada) a 1
+    bool propria = false; double cabs = 0, ctc = 0;       // ABS e tracao do proprio carro: mandam no lugar das ajudas de ABS e tracao
     double lb = 1, lt = 1, vol = 0, af = 0, xs = 0; bool solto = false; double luz_abs = 0, luz_tc = 0;
     void zera() { lb = lt = 1; vol = af = xs = 0; solto = false; luz_abs = luz_tc = 0; }
     // Alavanca do controle (-1 a 1, + = esquerda) vira volante. Solta: a roda aponta para onde o carro vai (contra-esterco natural).
@@ -26,7 +27,7 @@ struct Ajudas {
             const double e = vx - ap.planned(c.s + vx * .15) * (1 - .10 * freio) * (1 - .22 * t.agua);
             if (e > 0) { u.throttle *= std::clamp(1 - e / 2.5, 0., 1.); u.brake = std::max(u.brake, freio * std::clamp(e * .22 - .10, 0., 1.)); }
         }
-        double tr = 0, pa = 0;
+        const double abs = propria ? cabs : this->abs, tc = propria ? ctc : this->tc; double tr = 0, pa = 0;
         for (int i = 0; i < 4; i++) { const Wheel &w = c.wh[i]; const double s = w.kappa / c.c.peak_k; if (s < -.25) tr = std::max(tr, std::max(-s, w.slip)); if (i >= 2 && s > .25) pa = std::max(pa, std::max(s, w.slip)); }
         if (std::fabs(vx) < 3) tr = 0;
         segura(lb, u.brake > .02 ? tr : 0, 1.35 - .35 * abs, dt); segura(lt, u.throttle > .02 && c.gear > 0 ? pa : 0, 1.40 - .45 * tc, dt);

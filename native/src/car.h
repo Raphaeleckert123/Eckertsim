@@ -27,6 +27,7 @@ struct CarSpec {
     double gear[6] = {10.5, 7.6, 5.8, 4.31, 4.244, 4.18};         // (E) relacao total de oval: 4a, 5a e 6a proximas, para escolher nas curvas
     double down_at = .962;                    // reduz se a marcha de baixo ficar abaixo desta fracao do giro maximo
     double brake = 7800, brake_front = 0.562;                    // (E) Nm totais
+    double abs = 0, tc = 0;                                      // eletronica de fabrica, 0 a 1
     double steer_ratio = 11.0, steer_lock = 3.4;                 // (E) rad no volante, por lado
     double trail_mech = 0.018, trail_pneu = 0.028;               // (E) m
     bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
@@ -61,6 +62,7 @@ inline CarSpec mc40_spec() {
     c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 86; c.janela = 7; c.queda = 15; c.esquenta = 1.9; c.gasta = 2.5; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
     const double kmh[6] = {88, 117, 146, 174, 203, 236};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.abs = .8; c.tc = .7;                                       // o MC40 tem ABS e controle de tracao de serie (usuario); intensidade (E)
     c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;
     return c;
 }

@@ -74,7 +74,7 @@ protected:
     static void _bind_methods() {
 #define B(m, ...) ClassDB::bind_method(D_METHOD(#m, ##__VA_ARGS__), &IndySim::m)
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
-        B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
+        B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(set_eletronica, "abs", "tc"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
         B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
@@ -89,7 +89,7 @@ public:
         std::lock_guard<std::mutex> l(mx_); std::string e;
         race_.stop(); std::string f(ProjectSettings::get_singleton()->globalize_path(p).utf8().get_data());
         loaded_ = track_.load(f, e); if (!loaded_) return us(e);
-        car_.c = model_ == 1 ? mc40_spec() : model_ == 2 ? short_spec() : model_ == 3 ? road_spec() : CarSpec(); ap_.prepare(track_, car_.c); base_ = car_.c; car_.reset(track_, 0, 0, 0); snap_ = car_;
+        car_.c = model_ == 1 ? mc40_spec() : model_ == 2 ? short_spec() : model_ == 3 ? road_spec() : CarSpec(); ap_.prepare(track_, car_.c); base_ = car_.c; aj_.cabs = car_.c.abs; aj_.ctc = car_.c.tc; aj_.propria = car_.c.abs > 0 || car_.c.tc > 0; car_.reset(track_, 0, 0, 0); snap_ = car_;
         if (!run_) { run_ = true; th_ = std::thread(&IndySim::loop, this); }
         return "";
     }
@@ -120,6 +120,7 @@ public:
     void set_keyboard(double s, double t, double b, bool bo) { std::lock_guard<std::mutex> l(mx_); kb_.steer = s; kb_.throttle = t; kb_.brake = b; kb_.boost = bo; }
     void set_pad(bool on, double x, double t, double b, bool bo) { std::lock_guard<std::mutex> l(mx_); if (on != pad_) aj_.zera(); pad_ = on; if (on) { padx_ = std::clamp(x, -1., 1.); kb_.throttle = t; kb_.brake = b; kb_.boost = bo; } }
     void set_ajudas(double abs, double tc, double est, double freio, bool re) { std::lock_guard<std::mutex> l(mx_); aj_.abs = std::clamp(abs, 0., 1.); aj_.tc = std::clamp(tc, 0., 1.); aj_.est = std::clamp(est, 0., 1.); aj_.freio = std::clamp(freio, 0., 1.); aj_.re_auto = re; }
+    void set_eletronica(double abs, double tc) { std::lock_guard<std::mutex> l(mx_); aj_.cabs = car_.c.abs > 0 ? std::clamp(abs, 0., 1.) : 0; aj_.ctc = car_.c.tc > 0 ? std::clamp(tc, 0., 1.) : 0; }      // so nos carros que tem
     bool engata(int g) { std::lock_guard<std::mutex> l(mx_); return car_.engata(g); }
     void shift(int d) { std::lock_guard<std::mutex> l(mx_); (d > 0 ? kick_up_ : kick_dn_) = 8; }
     void set_autopilot(bool on, double v, double lane) { std::lock_guard<std::mutex> l(mx_); auto_ = on; ap_.target = v; ap_.lane = lane; }

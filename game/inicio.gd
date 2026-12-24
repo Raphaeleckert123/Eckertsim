@@ -1,7 +1,8 @@
 extends Control
 # Menu inicial: pista, carro e sessao. A pista so carrega quando o jogador manda ir.
 const Main := preload("res://main.gd")
-const FILE := "user://controles.json"
+const Menu := preload("res://menu.gd")
+const Controle := preload("res://controle.gd")
 const PISTAS := {
 	"ims": {"onde": "Speedway, Indiana", "que": "Oval de 4.023 m", "carros": ["ir18", "ir18_short", "ir18_road"], "max": 33},
 	"stpete": {"onde": "St. Petersburg, Flórida", "que": "Rua, 2.927 m, 14 curvas", "carros": ["ir18_road", "mc40", "mc40_2022"], "max": 27},
@@ -39,6 +40,10 @@ var publico := LineEdit.new()   # endereco do tunel ou do roteador, quando houve
 var t_serv := 0.0
 var minha_url := ""
 var pronto := false
+var corpo: MarginContainer
+var config: Control         # painel de configuracoes, quando aberto
+var oficina: Node3D
+var b_cfg := Button.new()
 var salva := true          # os testes nao mexem nas escolhas do jogador
 
 func _ready() -> void:
@@ -55,8 +60,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://main.tscn")      # atalho de linha de comando: direto para a pista
 		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if FileAccess.file_exists(FILE):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if FileAccess.file_exists(Menu.arquivo):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(Menu.arquivo))
 		if d is Dictionary:
 			cfg = d
 			if d.get("corrida") is Dictionary:
@@ -77,6 +82,7 @@ func _ready() -> void:
 	for l in ["top", "bottom"]:
 		m.add_theme_constant_override("margin_" + l, 30)
 	add_child(m)
+	corpo = m
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	m.add_child(v)
@@ -126,6 +132,10 @@ func _ready() -> void:
 	var meio := Control.new()
 	meio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(meio)
+	b_cfg.text = "Configurações"
+	b_cfg.custom_minimum_size = Vector2(190, 54)
+	b_cfg.pressed.connect(configura)
+	h.add_child(b_cfg)
 	var sai := Button.new()
 	sai.text = "Sair do jogo"
 	sai.custom_minimum_size = Vector2(150, 54)
@@ -142,8 +152,55 @@ func _ready() -> void:
 		rede.entra.call_deferred(auto_url, auto_nome)
 
 func _input(e: InputEvent) -> void:
-	if preload("res://controle.gd").no_menu(e):
+	if config and e.is_pressed() and not e.is_echo():
+		if e is InputEventKey and e.keycode == KEY_ESCAPE or e is InputEventJoypadButton and Controle.eh_controle(e.device) and e.button_index == JOY_BUTTON_B:
+			get_viewport().set_input_as_handled()
+			config.toggle()
+			return
+		if e is InputEventJoypadButton and Controle.eh_controle(e.device) and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			config.muda_aba(1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1)
+	if Controle.no_menu(e):
 		get_viewport().set_input_as_handled()
+
+# Mesmo painel da pista, com o carro e a pista escolhidos aqui.
+func configura() -> void:
+	if config or not carregando.is_empty():
+		return
+	_guarda()
+	oficina = preload("res://oficina.gd").new()
+	add_child(oficina)
+	var err: String = oficina.abre(pista, carro)
+	if err != "":
+		push_error(err)
+	oficina.fechar = _fecha_config
+	corpo.visible = false
+	config = Menu.new()
+	config.main = oficina
+	add_child(config)
+	config.foca()
+
+func _fecha_config() -> void:
+	config.queue_free()
+	oficina.queue_free()
+	config = null
+	corpo.visible = true
+	var d = JSON.parse_string(FileAccess.get_file_as_string(Menu.arquivo))
+	if d is Dictionary:
+		cfg = d
+		if d.get("corrida") is Dictionary:
+			corrida.merge(d.corrida, true)
+	_atualiza()
+	_mudou()
+	b_cfg.grab_focus()
+
+func _guarda() -> void:
+	cfg["corrida"] = corrida
+	cfg["nome"] = nome_.text
+	cfg["inicio"] = {"pista": pista, "carro": carro, "tipo": tipo, "uso": uso}
+	var f := FileAccess.open(Menu.arquivo, FileAccess.WRITE) if salva else null
+	if f:
+		f.store_string(JSON.stringify(cfg))
+		f.close()
 
 func _texto(p: Node, s: String, tam: int, cor: Color) -> Label:
 	var l := Label.new()
@@ -285,13 +342,7 @@ func _ir() -> void:
 			elif rede.entra(u, nome_.text) and u == minha_url:
 				rede.tentar.push_front("127.0.0.1")
 		return
-	cfg["corrida"] = corrida
-	cfg["nome"] = nome_.text
-	cfg["inicio"] = {"pista": pista, "carro": carro, "tipo": tipo, "uso": uso}
-	var f := FileAccess.open(FILE, FileAccess.WRITE) if salva else null
-	if f:
-		f.store_string(JSON.stringify(cfg))
-		f.close()
+	_guarda()
 	Main.track = pista
 	Main.car_id = carro
 	Main.sessao = {"tipo": tipo, "litros": uso.litros * 0.01 * (60.0 if carro.begins_with("mc40") else 70.0), "consumo": uso.consumo, "desgaste": uso.desgaste, "composto": int(uso.composto), "agua": uso.get("agua", 0.0) if pista != "ims" else 0.0}

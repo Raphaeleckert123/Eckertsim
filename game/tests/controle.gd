@@ -15,13 +15,14 @@ func botao(b: int) -> void:
 		await process_frame
 func _initialize() -> void:
 	var foto := "--foto" in OS.get_cmdline_user_args()
+	load("res://menu.gd").arquivo = "user://teste_controle.json"        # nao mexe nas escolhas do jogador
 	m = load("res://main.tscn").instantiate()
 	root.add_child(m)
 	while m.tele.is_empty():
 		await process_frame
 	m.controle.pad = 0
 	m.controle._troca(true)
-	diz(m.menu.nome_ajudas() == "Aliviado" or FileAccess.file_exists("user://controles.json"), "ajudas do controle: " + m.menu.nome_ajudas())
+	diz(m.menu.nome_ajudas() == "Aliviado", "ajudas do controle: " + m.menu.nome_ajudas())
 	m.menu.visible = true
 	m.menu._ajudas()
 	for i in m.menu.abas.get_tab_count():

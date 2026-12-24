@@ -63,6 +63,10 @@ var pit := 0            # box assistido: 0 nao, 1 entrando, 2 parado, 3 saindo
 var mic := -1           # -1 = mistura do ponto de vista; 0 a 4 = so aquele microfone
 var ajuste := {"jack": 0.0, "barra_f": 1.0, "barra_t": 1.0, "freio": 0.0, "mapa": 1.0}      # ajustes a bordo
 var aviso_t := 0.0
+var bordo := 0          # ajuste escolhido no volante ou no controle
+# Ajustes a bordo: nome, passo, minimo, maximo
+const BORDO := {"abs": ["ABS", 0.1, 0.0, 1.0], "tc": ["TC", 0.1, 0.0, 1.0], "jack": ["Weight jacker", 0.00159, -0.0127, 0.0127], "freio": ["Freio na frente", 0.005, -0.05, 0.05],
+	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0]}
 const MICS := ["capacete", "santantônio", "escapamento", "câmbio", "asa traseira"]
 const RS := 29         # numeros por carro em race_state
 
@@ -561,15 +565,19 @@ func _unhandled_input(e: InputEvent) -> void:
 				pit = 1
 				aviso("Box assistido: o piloto automático leva o carro")
 		KEY_1, KEY_2:
-			_ajusta("jack", 0.00159 if e.keycode == KEY_2 else -0.00159, -0.0127, 0.0127)
+			_ajusta("jack", 1 if e.keycode == KEY_2 else -1)
 		KEY_3, KEY_4:
-			_ajusta("barra_f", 0.1 if e.keycode == KEY_4 else -0.1, 0.5, 1.5)
+			_ajusta("barra_f", 1 if e.keycode == KEY_4 else -1)
 		KEY_5, KEY_6:
-			_ajusta("barra_t", 0.1 if e.keycode == KEY_6 else -0.1, 0.5, 1.5)
+			_ajusta("barra_t", 1 if e.keycode == KEY_6 else -1)
 		KEY_7, KEY_8:
-			_ajusta("freio", 0.005 if e.keycode == KEY_8 else -0.005, -0.05, 0.05)
+			_ajusta("freio", 1 if e.keycode == KEY_8 else -1)
 		KEY_9, KEY_0:
-			_ajusta("mapa", 0.02 if e.keycode == KEY_0 else -0.02, 0.84, 1.0)
+			_ajusta("mapa", 1 if e.keycode == KEY_0 else -1)
+		KEY_F1, KEY_F2:
+			_ajusta("abs", 1 if e.keycode == KEY_F2 else -1)
+		KEY_F3, KEY_F4:
+			_ajusta("tc", 1 if e.keycode == KEY_F4 else -1)
 		KEY_E, KEY_PAGEUP:
 			sim.shift(1)
 		KEY_Q, KEY_PAGEDOWN:
@@ -605,8 +613,33 @@ func neutro_re() -> void:
 	else:
 		aviso("Pare o carro para sair da ré")
 
-func _ajusta(k: String, d: float, a: float, b: float) -> void:
-	ajuste[k] = clampf(ajuste[k] + d, a, b)
+# ABS e TC so existem no MC40; weight jacker so no IR-18.
+func _tem(k: String) -> bool:
+	return k != "jack" if spec.id == 1 else k != "abs" and k != "tc"
+
+func _bordo_k() -> String:
+	var l := BORDO.keys().filter(_tem)
+	return l[posmod(bordo, l.size())]
+
+func bordo_troca() -> void:
+	bordo += 1
+	_ajusta(_bordo_k(), 0)
+
+func bordo_muda(d: int) -> void:
+	_ajusta(_bordo_k(), d)
+
+func _ajusta(k: String, d: int) -> void:
+	if not _tem(k):
+		aviso("%s: este carro não tem" % BORDO[k][0])
+		return
+	if k == "abs" or k == "tc":
+		var el: Dictionary = menu.cfg.eletronica
+		el[k] = snappedf(clampf(el[k] + 0.1 * d, 0.0, 1.0), 0.1)
+		menu.aplica_ajudas()
+		menu._grava()
+		aviso("%s: %s" % [BORDO[k][0], str(roundi(el[k] * 10.0)) if el[k] > 0.0 else "desligado"])
+		return
+	ajuste[k] = clampf(ajuste[k] + d * BORDO[k][1], BORDO[k][2], BORDO[k][3])
 	menu.aplica_acerto()
 	match k:
 		"jack": aviso("Weight jacker: %+d" % roundi(ajuste.jack / 0.00159))
@@ -671,11 +704,15 @@ func _process(dt: float) -> void:
 	elif not controle.dirige():
 		_keyboard(dt)
 	menu.vigia(dt)
+	menu.botoes_bordo()
 	if film != 0.0:
 		film_ms += dt * 1000.0
 		sim.advance(int(film_ms))
 		film_ms -= int(film_ms)
 	tele = sim.telemetry()
+	if spec.id == 1:
+		tele.n_abs = roundi(menu.cfg.eletronica.abs * 10.0)
+		tele.n_tc = roundi(menu.cfg.eletronica.tc * 10.0)
 	_pit(dt)
 	linha.atualiza(sim, tele, film == 0.0 and not demo_on and not autopilot)
 	car.transform = tele.xform

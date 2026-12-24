@@ -1,7 +1,7 @@
 extends Node
 ## Controle (PS5, PS4, Xbox): le alavanca, gatilhos e botoes, faz vibrar e navega nos menus. Volante de corrida nunca entra aqui.
 const VOLANTES := ["wheel", "g25", "g27", "g29", "g920", "g923", "racing", "fanatec", "thrustmaster", "simucube", "simagic", "moza", "cammus", "asetek", "pedal", "shifter", "handbrake"]
-const BOTOES := "R2 acelera   L2 freia   alavanca esquerda vira   R1/L1 marchas   X híbrido   triângulo câmera   quadrado neutro e ré   seta para cima volta à pista   Options menu"
+const BOTOES := "R2 acelera   L2 freia   alavanca esquerda vira   R1/L1 marchas   X híbrido   triângulo câmera   quadrado neutro e ré   seta para cima volta à pista   seta para baixo escolhe o ajuste a bordo, esquerda/direita mudam   Options menu"
 var main: Node3D
 var pad := -1              # controle em uso; -1 = nenhum
 var em_uso := false        # o jogador esta dirigindo com ele
@@ -113,6 +113,12 @@ func _input(e: InputEvent) -> void:
 				main.neutro_re()
 			JOY_BUTTON_DPAD_UP:
 				main.volta_pista()
+			JOY_BUTTON_DPAD_DOWN:
+				main.bordo_troca()
+			JOY_BUTTON_DPAD_LEFT:
+				main.bordo_muda(-1)
+			JOY_BUTTON_DPAD_RIGHT:
+				main.bordo_muda(1)
 
 # Le o controle e manda para a fisica. Devolve false quando quem dirige e o teclado ou o volante.
 func dirige() -> bool:

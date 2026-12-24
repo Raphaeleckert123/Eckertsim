@@ -1,12 +1,15 @@
 extends PanelContainer
 # Menu: dirigir, mapear volante/pedais por movimento e configurar FFB com seguranca.
-const FILE := "user://controles.json"
+static var arquivo := "user://controles.json"
 const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
 const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
+const BTNS_BORDO := ["Escolher ajuste a bordo", "Ajuste a bordo: menos", "Ajuste a bordo: mais"]
+var antes_b := [true, true, true]
+var fora := false        # aberto no menu inicial, sem pista
 var main: Node3D
 var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
-	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7,
+	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 80.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7, "eletronica": {"abs": 0.8, "tc": 0.7},
 	"ajuda_pad": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0, "auto": 1.0}, "ajuda_vol": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
 const PRONTAS := {"Aliviado": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0}, "Intermediário": {"abs": 0.8, "tc": 0.8, "est": 0.65, "freio": 0.0, "linha": 1.0, "re": 1.0}, "Real": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
 var abas: TabContainer
@@ -35,17 +38,25 @@ func _ready() -> void:
 	st.set_corner_radius_all(8)
 	st.set_content_margin_all(24)
 	add_theme_stylebox_override("panel", st)
+	fora = main.get("fora") == true
 	_load()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	add_child(v)
 	var outer := v
 	var title := Label.new()
-	title.text = "IndySim: %s em " % main.spec.name + main.NAMES[main.track]
+	title.text = ("Configurações: %s em " if fora else "IndySim: %s em ") % main.spec.name + main.NAMES[main.track]
 	title.add_theme_font_size_override("font_size", 26)
 	v.add_child(title)
 	var h := HBoxContainer.new()
 	v.add_child(h)
+	if fora:
+		_button(h, "Voltar", toggle)
+	else:
+		_botoes_pista(h)
+	_abas(outer)
+
+func _botoes_pista(h: Node) -> void:
 	_button(h, "Menu inicial", func():
 		var Rede := preload("res://rede.gd")
 		if is_instance_valid(Rede.eu):
@@ -56,6 +67,8 @@ func _ready() -> void:
 	_button(h, "Recomeçar parado", func(): main.restart(); toggle())
 	_button(h, "Largada lançada", func(): main.restart(80.0); toggle())
 	_button(h, "Sair do jogo", func(): get_tree().quit())
+
+func _abas(outer: Node) -> void:
 	abas = TabContainer.new()
 	outer.add_child(abas)
 	_corrida(_aba(abas, "Corrida"))
@@ -64,7 +77,7 @@ func _ready() -> void:
 	_imagem(_aba(abas, "Imagem"))
 	caixa_aj = _aba(abas, "Ajudas")
 	_ajudas()
-	v = _aba(abas, "Controles e FFB")
+	var v := _aba(abas, "Controles e FFB")
 	if not main.car_id.begins_with("ir18"):
 		abas.set_tab_disabled(0, true)
 		abas.current_tab = 3
@@ -74,7 +87,7 @@ func _ready() -> void:
 	v.add_child(g)
 	for a in AXES:
 		_map_row(g, a, "axes")
-	for b in BTNS:
+	for b in BTNS + BTNS_BORDO:
 		_map_row(g, b, "buttons")
 	var s := GridContainer.new()
 	s.columns = 3
@@ -110,14 +123,14 @@ func _ready() -> void:
 	live.modulate = Color(1, 1, 1, 0.6)
 	v.add_child(live)
 	var keys := Label.new()
-	keys.text = "Teclado: setas dirigem, E/Q marchas, N neutro e ré, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
+	keys.text = "Teclado: setas dirigem, E/Q marchas, N neutro e ré, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: F1/F2 ABS e F3/F4 TC (MC40), 1/2 weight jacker (IR-18), 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
 	keys.modulate = Color(1, 1, 1, 0.6)
 	keys.add_theme_font_size_override("font_size", 13)
 	outer.add_child(keys)
 	var err: String = main.sim.open_input()
 	status.text = err if err != "" else _found()
 	# O FFB ligado pelo jogador volta sozinho ao trocar de pista ou carro. Teste, video e servidor nunca mexem no volante.
-	if err == "" and cfg.ffb and cfg.tested and _jogando():
+	if err == "" and cfg.ffb and cfg.tested and _jogando() and not fora:
 		_liga_ffb()
 	_apply()
 
@@ -172,7 +185,8 @@ func _corrida(v: VBoxContainer) -> void:
 	_regua(g, "Danos", c, "danos", 0, 1, 1, func(x): return "ligados" if x > 0.5 else "desligados", _grava)
 	_regua(g, "Batidas e quebras", c, "chance", 0, 2, 1, func(x): return ["nunca", "frequência real da Indy 500", "condensada para prova curta"][int(x)], _grava)
 	_regua(g, "Regra da amarela", c, "completa", 0, 1, 1, func(x): return "completa" if x else "curta", _grava)
-	_button(v, "Largar", _larga)
+	if not fora:
+		_button(v, "Largar", _larga)
 	res.add_theme_font_size_override("font_size", 14)
 	v.add_child(res)
 
@@ -245,6 +259,8 @@ func _imagem(v: VBoxContainer) -> void:
 	_regua(g, "Limite de quadros por segundo", cfg, "quadros", 0.0, 240.0, 10.0, func(x): return "sem limite" if x < 1.0 else str(int(maxf(x, 30.0))), func(): aplica_imagem(); _grava())
 
 func aplica_imagem() -> void:
+	if fora:                 # sem pista nao ha imagem para mudar; vale quando ela abrir
+		return
 	preload("res://graficos.gd").aplica(main, int(cfg.grafico), 0 if cfg.quadros < 1.0 else maxi(30, int(cfg.quadros)))
 	preload("res://graficos.gd").visual(main, int(cfg.filtro), int(cfg.hora))
 
@@ -262,6 +278,7 @@ func nome_ajudas() -> String:
 func aplica_ajudas() -> void:
 	var a := _aj()
 	main.sim.set_ajudas(a.abs, a.tc, a.est, a.freio, a.re > 0.5)
+	main.sim.set_eletronica(cfg.eletronica.abs, cfg.eletronica.tc)
 	main.sim.set_auto_gear(a.auto > 0.5 if a.has("auto") else cfg.autogear)
 	main.linha.modo = int(a.linha)
 
@@ -270,6 +287,11 @@ func _ajudas() -> void:
 		caixa_aj.remove_child(n)
 		n.queue_free()
 	var a := _aj()
+	if fora:
+		var q := HBoxContainer.new()
+		caixa_aj.add_child(q)
+		for k in 2:
+			_button(q, ["Volante e teclado", "Controle"][k], func(): main.controle.em_uso = k == 1; _ajudas(); (caixa_aj.get_child(0).get_child(k) as Control).grab_focus())
 	var l := Label.new()
 	l.text = "Ajudas para %s. Agora: %s" % ["o controle" if main.controle.em_uso else "volante e teclado", nome_ajudas()]
 	caixa_aj.add_child(l)
@@ -281,7 +303,7 @@ func _ajudas() -> void:
 			aplica_ajudas()
 			_grava()
 			_ajudas()
-			(caixa_aj.get_child(1).get_child(PRONTAS.keys().find(k)) as Control).grab_focus())
+			(caixa_aj.get_child(2 if fora else 1).get_child(PRONTAS.keys().find(k)) as Control).grab_focus())
 	var g := GridContainer.new()
 	g.columns = 3
 	g.add_theme_constant_override("h_separation", 18)
@@ -292,8 +314,12 @@ func _ajudas() -> void:
 		l.text = "Ajudas para %s. Agora: %s" % ["o controle" if main.controle.em_uso else "volante e teclado", nome_ajudas()]
 	var pct := func(x): return "desligado" if x <= 0.0 else "%d%%" % roundi(x * 100.0)
 	var sn := func(x): return "sim" if x > 0.5 else "não"
-	_regua(g, "ABS (não trava as rodas)", a, "abs", 0, 1, 0.1, pct, muda)
-	_regua(g, "Controle de tração", a, "tc", 0, 1, 0.1, pct, muda)
+	if main.spec.id == 1:
+		_regua(g, "ABS do MC40 (F1/F2 andando)", cfg.eletronica, "abs", 0, 1, 0.1, pct, muda)
+		_regua(g, "TC do MC40 (F3/F4 andando)", cfg.eletronica, "tc", 0, 1, 0.1, pct, muda)
+	else:
+		_regua(g, "Ajuda de ABS", a, "abs", 0, 1, 0.1, pct, muda)
+		_regua(g, "Ajuda de tração", a, "tc", 0, 1, 0.1, pct, muda)
 	_regua(g, "Estabilidade (segura a rodada)", a, "est", 0, 1, 0.05, pct, muda)
 	_regua(g, "Freada assistida (pistas mistas)", a, "freio", 0, 1, 0.1, pct, muda)
 	_regua(g, "Linha ideal na pista (pistas mistas)", a, "linha", 0, 2, 1, func(x): return ["desligada", "só nas freadas", "inteira"][int(x)], muda)
@@ -318,10 +344,10 @@ func muda_aba(d: int) -> void:
 	foca(abas.get_current_tab_control())
 
 func foca(p: Node = null) -> void:
-	if not main.controle.em_uso:
+	if not main.controle.em_uso and not fora:
 		return
 	for n: Control in (p if p else self).find_children("*", "Control", true, false):
-		if (n is Button or n is Slider) and n.is_visible_in_tree() and n.focus_mode == Control.FOCUS_ALL and (p or n.text == "Dirigir"):
+		if (n is Button or n is Slider) and n.is_visible_in_tree() and n.focus_mode == Control.FOCUS_ALL and (p or n.text in ["Dirigir", "Voltar"]):
 			n.grab_focus()
 			return
 
@@ -331,7 +357,7 @@ func aplica_som() -> void:
 	main.spotter.ligado = cfg.spotter > 0.0
 
 func _grava() -> void:
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	var f := FileAccess.open(arquivo, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(cfg))
 
@@ -373,7 +399,25 @@ func _slider(g: Node, text: String, key: String, lo: float, hi: float, st: float
 	g.add_child(n)
 	s.value_changed.connect(func(x): cfg[key] = x; n.text = str(snappedf(x, 0.01)); _apply())
 
+# Botoes do volante para os ajustes a bordo: um escolhe, dois mudam.
+func botoes_bordo() -> void:
+	for k in 3:
+		var m: Dictionary = cfg.buttons.get(BTNS_BORDO[k], {})
+		var i := _index(m.id) if m.has("id") else -1
+		if i < 0:
+			continue
+		var on: bool = int(m.button) in main.sim.device_state(i).pressed
+		if on and not antes_b[k] and not visible:
+			if k == 0:
+				main.bordo_troca()
+			else:
+				main.bordo_muda(-1 if k == 1 else 1)
+		antes_b[k] = on
+
 func toggle() -> void:
+	if fora:
+		main.fecha()
+		return
 	visible = not visible
 	if not visible and main.demo_on:
 		main.stop_demo()
@@ -467,6 +511,9 @@ func _apply() -> void:
 		var m: Dictionary = cfg.buttons.get(BTNS[i], {})
 		sim.map_button(i, _index(m.id) if m.has("id") else -1, int(m.get("button", 0)))
 		rows[BTNS[i]].text = "não mapeado" if m.is_empty() else "botão %d de %s" % [m.button, m.id]
+	for b in BTNS_BORDO:
+		var m: Dictionary = cfg.buttons.get(b, {})
+		rows[b].text = "não mapeado" if m.is_empty() else "botão %d de %s" % [m.button, m.id]
 	sim.set_range(cfg.range)
 	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
 	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
@@ -569,8 +616,8 @@ func _test() -> void:
 	_apply()
 
 func _load() -> void:
-	if FileAccess.file_exists(FILE):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if FileAccess.file_exists(arquivo):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(arquivo))
 		if d is Dictionary:
 			if d.has("nm"):                # arquivo da escala antiga, em Nm: o ganho nao vale mais
 				d.erase("nm")
