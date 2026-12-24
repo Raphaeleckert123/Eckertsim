@@ -1,0 +1,57 @@
+---
+name: pista
+description: Como medir e corrigir uma pista do IndySim (Tarumã, St. Pete, Indianápolis), da foto aérea ao jogo. Use antes de mexer em traçado, zebra, muro, barranco, cerca, área de escape, brita, terreno, árvores, público ou ambientação de uma pista.
+---
+
+# Pista no IndySim
+
+Posição sai de medida na foto aérea ou no laser. Quem conhece a pista (o usuário) corrige o que a foto não mostra: altura, cor, função.
+
+## 1. Antes de mudar
+
+1. Desenhe o que o jogo tem hoje por cima da foto aérea, trecho por trecho, com marcas de distância. O erro aparece na hora.
+2. Anote cada diferença em posição na volta (`s`, em metros) e afastamento do eixo (`l`, positivo para a esquerda).
+3. Altura que não foi medida é estimativa: marque como estimada no código e avise o usuário.
+
+A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir. Nenhum pixel nem malha delas entra no jogo ou no repositório.
+
+## 2. Onde fica cada coisa em Tarumã
+
+| O quê | Onde |
+|---|---|
+| Zebra, concreto, brita, muros, barrancos, inclinação | tabelas no começo de `tools/geo/bake_taruma.py` |
+| Grama, terra e mato (classes lidas da foto) | `tools/geo/solo_taruma.py` |
+| Malha, cerca, arquibancada, público, túnel, carros do miolo | `tools/blender/taruma.py` |
+| Texturas sintéticas | `tools/geo/texturas_taruma.py` |
+| Vegetação, público, ambiente no jogo | `game/mato.gd`, `game/publico.gd`, `game/ambiente.gd` |
+
+## 3. Refazer Tarumã, nesta ordem
+
+1. `tools/geo/bake_taruma.py`
+2. `tools/geo/solo_taruma.py` (escreve a terra também no mapa da física: sempre depois do anterior)
+3. `brita()` de `texturas_taruma.py`, se as caixas de brita mudaram
+4. `tools/blender/taruma.py` no Blender
+5. Importação do Godot
+
+O modelo leva cerca de 90 segundos. Rode em segundo plano.
+
+## 4. Fatos de Tarumã dados pelo usuário
+
+- Os pneus de Tala, 8, 9, 3, 2 e 1 ficam encostados em barranco escavado, meio quadrado. A cerca do miolo fica em cima do barranco.
+- No Tala a cerca fica no alto do morro, na frente da arquibancada. As duas arquibancadas ficam metros acima da pista.
+- Alambrado só na arquibancada da reta até a entrada da 1 e no miolo, onde fica o público.
+- O morro que divide a pista na curva 3 não tem cerca: só barranco e pneu dos dois lados.
+- Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
+- Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
+
+## 5. Armadilhas já resolvidas
+
+- Barranco além de 44 m do eixo não cabe na faixa da pista: vira malha própria (veja `ANEL`).
+- Filtro de cor sensível demais conta grama seca como terra.
+- Tirar árvores expõe a mata distante: confira o horizonte depois.
+
+## 6. Conferência
+
+1. `passareto`, `barreira` e `linha` sem falha (o carro não atravessa nem sobe em nada).
+2. Fotos com `tests/vistas.gd` nos pontos alterados, na altura do piloto.
+3. Medida de quadros (skill `desempenho`) se entrou objeto novo.

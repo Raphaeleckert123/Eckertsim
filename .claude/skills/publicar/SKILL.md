@@ -1,0 +1,37 @@
+---
+name: publicar
+description: Como publicar o IndySim no GitHub (Raphaeleckert123/Eckertsim) sem quebrar quem baixa. Use quando o usuário pedir para mandar, atualizar ou publicar o jogo, e ao terminar uma mudança que deva ir para o repositório.
+---
+
+# Publicar o IndySim
+
+O repositório é público e o usuário quer o PC e o GitHub sempre iguais.
+
+## 1. Antes de enviar
+
+1. Se o código nativo mudou, gere a DLL e inclua `game/bin/indysim.dll` no mesmo envio: quem baixa não compila.
+2. Rode os testes do Godot sem janela: `smoke`, `jogador`, `jogador_rua`, `ffb`, `inicio`, `switch`, `spotter`.
+3. Atualize `docs/ROADMAP.md`, e `docs/INSTALAR.md` se mudou algo que o jogador vê.
+4. Veja a lista de arquivos que vão entrar, incluindo `data/`.
+
+## 2. Nunca enviar
+
+- Foto aérea, imagem comercial, pista ou carro de outro simulador, áudio copiado, logotipo de marca.
+- Senha, chave, e-mail ou caminho pessoal.
+- Arquivo com mais de 100 MB: o GitHub recusa. Textura original 8K fica em `build/polyhaven`, fora do repositório.
+
+## 3. Depois de enviar
+
+1. Confirme que o PC e o GitHub estão no mesmo ponto.
+2. Em mudança grande, baixe uma cópia nova em outra pasta, importe e rode `smoke`.
+3. Diga ao usuário o que mudou, o que não foi testado e o que ainda falha.
+
+## 4. Precisa de permissão do usuário
+
+- Baixar programa ou arquivo novo (diga nome, origem e tamanho).
+- Forçar envio, apagar histórico ou ramo.
+- Mexer em roteador, firewall ou conta.
+
+## 5. Pendente
+
+Executável pronto para baixar: falta o pacote de exportação do Godot (1,28 GB), ainda não autorizado.

@@ -1,0 +1,47 @@
+---
+name: corrida-ia
+description: Como ajustar e testar os pilotos da IA, largada, amarela, safety car, resgate e relargada no IndySim. Use antes de mudar ritmo, ultrapassagem, desvio de acidente ou regra de corrida, e quando o usuário disser que a IA está lenta, batendo ou travada.
+---
+
+# Corrida e IA no IndySim
+
+## 1. Onde mexer
+
+- Pista mista e de rua: `native/src/misto.inc`
+- Oval, bandeiras, safety car e resgate: `native/src/race.h`
+- Avisos do spotter: `game/spotter.gd`
+
+## 2. Alvos
+
+| Carro e pista | Ritmo de prova |
+|---|---|
+| MC40 em Tarumã | líder em 1:08, pelotão até 1:09,5 |
+| MC40 em classificação | 1:05, volta que frita o pneu |
+
+Balançar o carro na reta (serpente) para fugir do vácuo só existe no oval. Esquentar pneu na amarela existe em todas.
+
+## 3. Testar
+
+| Teste | Mostra |
+|---|---|
+| `ritmo_test <trk> <mc40 ou road> carros voltas nivel semente` | volta do líder, do pelotão e do último; onde foi a primeira batida |
+| `rua_test <trk> carros voltas semente` | quem termina, toques, ultrapassagens |
+| `amarela_test <trk> <0..3>` | acidente, resgate e relargada |
+| `aquece_test <trk>` | temperatura ganha na amarela |
+| `race_test <trk>` | prova no oval |
+
+1. Meça a versão atual com pelo menos 5 sementes.
+2. Mude uma coisa por vez e compare as variantes em paralelo, com as mesmas sementes.
+3. Só aceite se nenhuma semente piorar em batida. Uma corrida boa não prova nada.
+4. Rode também a outra pista mista e o IR-18.
+
+## 4. O que já foi aprendido
+
+- A folga atrás de outro carro nas curvas é necessária: sem ela o pelotão bate.
+- As batidas por excesso de ritmo aconteceram na curva 1 da primeira volta. Por isso o ritmo só é solto depois dela.
+- O piloto precisa olhar o grupo inteiro de carros parados, não só o mais próximo.
+
+## 5. Falhas conhecidas
+
+- Relargada: um dos quatro casos em Tarumã e os casos 0 e 1 em St. Pete.
+- `race_test` em Indianápolis: sementes 2 e 5.
