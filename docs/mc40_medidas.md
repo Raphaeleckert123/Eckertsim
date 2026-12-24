@@ -35,7 +35,23 @@ Origem: **M** medido em foto com a câmera calculada (4 fotos: duas de 2022, dua
 | Painel | FuelTech FT700: 219 x 138 x 84, tela de 7 pol., 12 + 8 leds | P |
 | Resto do interior | gaiola, banco, console | E |
 
-Não achei foto do cockpit do MC40, então não sei qual volante e qual painel a equipe usa. Esses dois vieram de pedido, não de medida no carro.
+O cockpit real aparece na onboard do MC40 em Tarumã de 2023 (vídeo VJF_HBjRKBY do canal MC Tubarão): faixa de sol larga, barra
+da gaiola em diagonal à direita do para-brisa, tela atrás do volante, fio espiralado saindo do volante, cronômetro azul e painel
+de chaves à direita. O modelo ainda não tem o fio, o cronômetro nem essa posição das chaves. Volante e painel do modelo vieram de
+pedido (Lotse e FuelTech), não de medida no carro.
+
+## MC40 não é o GT40 P2
+
+A equipe tem outro carro parecido, o GT40 P2, com motor Audi 20v turbo. Os vídeos `zMmRp-0mA5U` e `dk5TwhO8HZ8` são dele. O tempo de
+1:09,84 e as velocidades de 210 a 215 km/h usados no começo do projeto vinham do primeiro e foram descartados. As quatro fotos medidas
+são do MC40: as pretas da matéria de 2022 sobre o carro de chassi MR18, as brancas da matéria do título de 2026.
+
+| Volta em Tarumã | Tempo | Máxima | Mínima |
+|---|---|---|---|
+| MC40 real, 2023 | 1:07,133 | 201 km/h | 93 km/h |
+| Modelo com 280 cv | 1:07,13 | 203 km/h | 86 km/h |
+
+A matéria de 2022 cita motor Ford Duratec 2.3 de 280 cv; o Honda K20 turbo veio depois. Que o carro de 2023 ainda usava o Duratec é suposição.
 
 ## Como conferir
 

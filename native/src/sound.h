@@ -39,14 +39,15 @@ public:
         if (n <= 0) return;
         const bool cut = mic != mic_ || v_.size() != cars.size(); mic_ = mic; const bool inside = mic <= MIC_TCAM;
         if (v_.size() != cars.size()) { v_.assign(cars.size(), Voice()); for (auto &v : v_) { v.ph = .5 + .5 * rnd(); v.next = 0; v.next = 6; for (double &t : v.tilt) t = .10 * rnd(); } }
-        if (dl_.empty()) { dl_.assign(8192, 0); const int L[6] = {1687, 2053, 2389, 2861, 3301, 3709}; for (int i = 0; i < 6; i++) rv_[i].assign(L[i], 0); wl_.set(900); wet_[0].set(900); wet_[1].set(90); wlo_[0].set(3500); tyre_[0].set(420); tyre_[1].set(420); wh_.set(140); wm_.set(3500); rum_.set(90); crowd1_.set(900); crowd2_.set(250); scr_.set(3000); scb_.set(1100, 1.2); }
+        if (dl_.empty()) { dl_.assign(8192, 0); const int L[6] = {1687, 2053, 2389, 2861, 3301, 3709}; for (int i = 0; i < 6; i++) rv_[i].assign(L[i], 0); wl_.set(900); wet_[0].set(900); wet_[1].set(90); wlo_[0].set(3500); tyre_[0].set(420); tyre_[1].set(420); wh_.set(140); wm_.set(3500); rum_.set(90); crowd1_.set(900); crowd2_.set(250); scr_.set(3000); scb_.set(520, .6); }
         std::vector<double> L(n, 0.), R(n, 0.), own(n, 0.), KL(n, 0.), KR(n, 0.); std::vector<std::pair<double, int>> order;
         for (int i = 0; i < (int)cars.size(); i++) { const V3 d = pos - cars[i].pos; order.push_back({std::sqrt(dot(d, d)), i}); }
         std::sort(order.begin(), order.end()); std::vector<char> play(cars.size(), 0); for (int k = 0; k < (int)order.size() && k < 16; k++) play[order[k].second] = 1; if (inside) play[0] = 1;
         for (int i = 0; i < (int)cars.size(); i++) if (play[i]) voice(i, cars[i], cars[i].pos, mic, pos, right, vel, n, cut, L, R, own, KL, KR); else v_[i].gain = 0;
+        // Pneu: so soa quando escorrega de verdade (acima de 1 = passou do pico de aderencia); liso de corrida nao raspa no limite.
         // Vento no capacete / no microfone, rajadas do ar sujo, pneus
         const SoundCar &m = cars[0]; const double sp = std::sqrt(dot(m.vel, m.vel)) / 100, wt = mic == MIC_COCKPIT ? (m.cyl == 4 ? .24 : .15) : mic == MIC_TCAM ? .30 : mic == MIC_REAR ? .13 : 0, k = 1 - std::exp(-1 / (.03 * SR)), kc = 1 - std::exp(-1 / (.25 * SR));
-        const double slip = inside || mic == MIC_REAR ? std::clamp((m.slip - .85) * 1.5, 0., 1.) * std::min(1., sp * 3) * .20 : 0;
+        const double slip = inside || mic == MIC_REAR ? std::clamp((m.slip - 1.15) * 1.2, 0., 1.) * std::min(1., sp * 3) * (m.cyl == 4 ? .10 : .05) : 0;
         const double duckk = std::exp(-1 / (.075 * SR)); const double refl = mic == MIC_TRACK ? .16 : (mic == MIC_REAR ? .07 : .028) + .115 * std::min(1.2, m.amb + m.arq), wg = mic == MIC_TRACK ? 0 : .55 / (1 + std::max(0., m.gap) / 1.6);
         for (int j = 0; j < n; j++) {
             t_ += 1 / SR; wind_ += (wt * sp * sp * (1 - 1.5 * m.def) - wind_) * k; gust_ += (rnd() * 60 - gust_) * .0009; scrub_ += (slip - scrub_) * k; rvg_ += (refl - rvg_) * k; wall_ += (wg - wall_) * k; amb_ += (m.amb - amb_) * k * .3; arq_ += (m.arq - arq_) * k * .3; lado_ += (m.lado - lado_) * k; gap_ += (std::clamp(m.gap, .3, 15.) - gap_) * k * .3;

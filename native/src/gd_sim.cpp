@@ -24,7 +24,7 @@ class IndySim : public Node {
     WheelInput wheel_; Track track_; Car car_, snap_; Autopilot ap_; Controls kb_, used_; Race race_; RaceSound sound_;
     Axis ax_[4]; Btn bt_[3];
     std::thread th_; std::mutex mx_; std::atomic<bool> run_{false}, paused_{true};
-    bool loaded_ = false, auto_ = false, use_dev_ = false, autogear_ = false; double range_ = 540, base_nm_ = 8, gain_ = .5, damp_ = .15, test_ = 0, over_ms_ = 0;
+    bool loaded_ = false, auto_ = false, use_dev_ = false, autogear_ = false; double range_ = 540, lim_ = .3, ffb_x_ = 0, gain_ = .5, damp_ = .15, test_ = 0, over_ms_ = 0;
     bool invert_ = false, g_up_ = false, g_dn_ = false; int kick_up_ = 0, kick_dn_ = 0;
 
     static double read(const Axis &a, const DeviceState &s) {
@@ -50,8 +50,9 @@ class IndySim : public Node {
                     if (race_.on()) { const bool ia = auto_ || !race_.manual(); race_.step(track_, ia ? nullptr : &u); if (ia) u = race_.drv[0].u; } else { eu_.assign(1, &car_); car_.push = car_.twist = {}; race_.barr.passo(track_, eu_, .001); car_.step(track_, u, .0005); car_.step(track_, u, .0005); race_.dest.passo(track_, eu_, .001); } used_ = u;
                     rate_ += ((u.steer - last_steer_) * 1000 - rate_) * .06; last_steer_ = u.steer;
                     // Positivo = empurra para a esquerda. Amortecimento evita oscilar nas retas.
-                    double nm = car_.col_torque * gain_ - damp_ * rate_;
-                    if (!auto_) wheel_.set_torque((float)((invert_ ? 1 : -1) * nm / base_nm_)); else wheel_.set_torque(0);
+                    // Escala: 100% = o maior esforco normal deste carro usa a base inteira. Perto do teto a forca arredonda em vez de cortar, para o detalhe nao sumir.
+                    ffb_x_ = car_.col_torque / car_.c.ffb_ref * gain_ - damp_ * rate_ / 6; const double lm = std::max(lim_, .01), ax = std::fabs(ffb_x_) / lm, f = lm * (ax < .8 ? ax : .8 + .2 * std::tanh((ax - .8) / .2));
+                    if (test_ != 0) wheel_.set_torque((float)test_); else if (!auto_) wheel_.set_torque((float)((invert_ ? 1 : -1) * std::copysign(f, ffb_x_))); else wheel_.set_torque(0);
                 } else wheel_.set_torque((float)test_);
     }
     void loop() {
@@ -71,7 +72,7 @@ protected:
     static void _bind_methods() {
 #define B(m, ...) ClassDB::bind_method(D_METHOD(#m, ##__VA_ARGS__), &IndySim::m)
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
-        B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "base_nm", "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
+        B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
         B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
@@ -109,7 +110,7 @@ public:
     void use_devices(bool on) { std::lock_guard<std::mutex> l(mx_); use_dev_ = on; }
     String start_ffb(int d) { std::string e; return wheel_.start_ffb(d, e) ? String() : us(e); }
     void stop_ffb() { wheel_.stop_ffb(); }
-    void set_ffb(double nm, double g, double lim, double damp, bool inv) { std::lock_guard<std::mutex> l(mx_); base_nm_ = std::max(1., nm); gain_ = std::clamp(g, 0., 2.); damp_ = std::clamp(damp, 0., 2.); invert_ = inv; wheel_.set_limit((float)lim); }
+    void set_ffb(double g, double lim, double damp, bool inv) { std::lock_guard<std::mutex> l(mx_); lim_ = std::clamp(lim, 0., 1.); gain_ = std::clamp(g, 0., 2.); damp_ = std::clamp(damp, 0., 2.); invert_ = inv; wheel_.set_limit((float)lim); }
     void test_torque(double v) { std::lock_guard<std::mutex> l(mx_); test_ = std::clamp(v, -.12, .12); }
     double ffb_output() const { return wheel_.output(); }
     bool ffb_active() const { return wheel_.ffb_active(); }
@@ -223,7 +224,7 @@ public:
         Car c; Controls u; double ms; { std::lock_guard<std::mutex> l(mx_); c = snap_; u = used_; ms = over_ms_; }
         M3 R = c.q.m(); Dictionary r; Basis b; b.set_column(0, gv(R.y * -1)); b.set_column(1, gv(R.z)); b.set_column(2, gv(R.x * -1));
         r["xform"] = Transform3D(b, gv(c.pos)); r["vel"] = gv(c.vel); r["speed"] = c.speed(); r["rpm"] = c.rpm; r["gear"] = c.gear; r["rpm_max"] = c.c.rpm_max; r["hybrid"] = c.c.hybrid > 0; r["steer"] = c.steer; r["wheel_angle"] = c.steer / c.c.steer_ratio;
-        r["throttle"] = u.throttle; r["brake"] = u.brake; r["clutch"] = u.clutch; r["battery"] = c.battery; r["torque"] = c.col_torque; r["ffb"] = wheel_.output(); r["def"] = c.air.def; r["turb"] = c.air.turb;
+        r["throttle"] = u.throttle; r["brake"] = u.brake; r["clutch"] = u.clutch; r["battery"] = c.battery; r["torque"] = c.col_torque; r["ffb"] = wheel_.output(); r["ffb_sat"] = std::fabs(ffb_x_) > lim_; r["def"] = c.air.def; r["turb"] = c.air.turb;
         r["s"] = c.s; r["lat"] = c.lat; r["hit"] = c.hit; r["lap"] = c.lap_time; r["last"] = c.last_lap; r["best"] = c.best_lap; r["laps"] = c.laps; r["valid"] = c.lap_valid; r["step_ms"] = ms;
         PackedFloat32Array w; for (auto &x : c.wh) { w.push_back(x.u); w.push_back(x.spin); w.push_back(x.fz); w.push_back(x.slip); w.push_back(x.grass ? 1 : 0); } r["wheels"] = w;
         r["fuel"] = c.tanque; r["fuel_max"] = c.c.tanque; r["compound"] = c.composto; PackedFloat32Array g; for (int i = 0; i < 4; i++) { g.push_back(c.gasto[i]); g.push_back(c.tb[i]); g.push_back(c.pr[i]); } r["tyres"] = g; r["tyre_good"] = c.c.t_bom;

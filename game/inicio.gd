@@ -42,6 +42,7 @@ var pronto := false
 var salva := true          # os testes nao mexem nas escolhas do jogador
 
 func _ready() -> void:
+	preload("res://menu.gd").sem_controle_no_menu()
 	if "--servidor" in OS.get_cmdline_user_args():
 		get_tree().change_scene_to_file.call_deferred("res://servidor.tscn")
 		return

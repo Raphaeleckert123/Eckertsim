@@ -63,6 +63,7 @@ const MICS := ["capacete", "santantônio", "escapamento", "câmbio", "asa trasei
 const RS := 29         # numeros por carro em race_state
 
 func _ready() -> void:
+	preload("res://menu.gd").sem_controle_no_menu()
 	if track == "":
 		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "stpete" if "--stpete" in OS.get_cmdline_user_args() else "ims"
 	if car_id == "":
@@ -440,6 +441,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_C:
 			demo_t = -1.0e9 # escolha manual de camera desliga o corte automatico
 			cam_mode = ((cam_mode + 1) % 4) as Cam
+		KEY_F9:
+			menu.reset_ffb()
 		KEY_R:
 			if not race.is_empty():
 				sim.race_rejoin()
@@ -533,6 +536,7 @@ func _process(dt: float) -> void:
 	if aviso_t < 0.0:
 		hud.aviso = ""
 	_keyboard(dt)
+	menu.vigia(dt)
 	if film != 0.0:
 		film_ms += dt * 1000.0
 		sim.advance(int(film_ms))

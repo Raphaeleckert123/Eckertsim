@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kn5
-SAI = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, "build/assetto2")
+SAI = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, "build/assetto")
 G = np.diag([-1., 1., -1.])                                 # glTF (x direita, z tras) -> AC
 def spec():                                                 # um numero so: o do C++
     t = open(os.path.join(R, "native/src/car.h"), encoding="utf8").read(); t = t[t.index("inline CarSpec mc40_spec()"):]; t = t[:t.index("return c;")]

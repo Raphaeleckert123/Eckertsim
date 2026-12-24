@@ -4,7 +4,7 @@ const FILE := "user://controles.json"
 const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
 const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 var main: Node3D
-var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "nm": 8.0, "gain": 0.3, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
+var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "invert": false, "tested": false, "autogear": true,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
 	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0]}
 var res := Label.new()
@@ -15,6 +15,10 @@ var rows := {}
 var wait := {}
 var ffb_btn := Button.new()
 var test_btn := Button.new()
+var testando := false
+var tinha := false      # o volante mapeado ja apareceu nesta sessao
+var sumiu := 0.0
+var procura := 0.0
 var invert_box := CheckBox.new()
 
 func _ready() -> void:
@@ -70,14 +74,18 @@ func _ready() -> void:
 	s.add_theme_constant_override("h_separation", 18)
 	v.add_child(s)
 	_slider(s, "Giro do volante (graus)", "range", 180, 1080, 10)
-	_slider(s, "Torque máximo da base (Nm)", "nm", 2, 25, 0.5)
-	_slider(s, "Ganho do FFB (1 = torque real)", "gain", 0, 1.5, 0.05)
-	_slider(s, "Teto de segurança", "limit", 0.05, 1, 0.05)
-	_slider(s, "Amortecimento", "damp", 0, 1, 0.05)
+	var pct := func(x): return "%d%%" % roundi(x * 100.0)
+	_regua(s, "Força do FFB (100% = curva mais forte usa a base toda)", cfg, "gain", 0, 1.5, 0.05, pct, _apply)
+	_regua(s, "Teto de segurança", cfg, "limit", 0.05, 1, 0.05, pct, _apply)
+	_regua(s, "Amortecimento", cfg, "damp", 0, 1, 0.05, pct, _apply)
 	var f := HBoxContainer.new()
 	v.add_child(f)
 	ffb_btn.pressed.connect(_toggle_ffb)
 	f.add_child(ffb_btn)
+	var rb := Button.new()
+	rb.text = "Resetar FFB (F9)"
+	rb.pressed.connect(reset_ffb)
+	f.add_child(rb)
 	test_btn.text = "Testar direção da força"
 	test_btn.pressed.connect(_test)
 	f.add_child(test_btn)
@@ -95,13 +103,24 @@ func _ready() -> void:
 	live.modulate = Color(1, 1, 1, 0.6)
 	v.add_child(live)
 	var keys := Label.new()
-	keys.text = "Teclado: setas dirigem, E/Q marchas, espaço híbrido, C câmera, M microfone, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
+	keys.text = "Teclado: setas dirigem, E/Q marchas, espaço híbrido, C câmera, M microfone, F9 reseta o FFB, R volta à pista, P piloto automático, B box assistido (treino), Esc menu\nA bordo: 1/2 weight jacker, 3/4 barra dianteira, 5/6 barra traseira, 7/8 freio, 9/0 mapa do motor"
 	keys.modulate = Color(1, 1, 1, 0.6)
 	keys.add_theme_font_size_override("font_size", 13)
 	outer.add_child(keys)
 	var err: String = main.sim.open_input()
 	status.text = err if err != "" else _found()
+	# O FFB ligado pelo jogador volta sozinho ao trocar de pista ou carro. Teste, video e servidor nunca mexem no volante.
+	if err == "" and cfg.ffb and cfg.tested and _jogando():
+		_liga_ffb()
 	_apply()
+
+# O Godot liga eixos e botoes de qualquer controle ao menu; com volante isso muda ajuste sozinho. Menu so por mouse e teclado.
+static func sem_controle_no_menu() -> void:
+	for a in InputMap.get_actions():
+		if String(a).begins_with("ui_"):
+			for e in InputMap.action_get_events(a):
+				if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+					InputMap.action_erase_event(a, e)
 
 func _aba(p: TabContainer, nome: String) -> VBoxContainer:
 	var b := VBoxContainer.new()
@@ -347,26 +366,86 @@ func _apply() -> void:
 		rows[BTNS[i]].text = "não mapeado" if m.is_empty() else "botão %d de %s" % [m.button, m.id]
 	sim.set_range(cfg.range)
 	# Antes de confirmar o sentido, a forca fica limitada a 8%: sentido errado joga o volante para o lado.
-	sim.set_ffb(cfg.nm, cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
+	sim.set_ffb(cfg.gain, cfg.limit if cfg.tested else minf(cfg.limit, 0.08), cfg.damp, cfg.invert)
 	sim.set_auto_gear(cfg.autogear)
 	invert_box.set_pressed_no_signal(cfg.invert)
 	ffb_btn.text = "Desligar FFB" if sim.ffb_active() else "Ligar FFB"
-	test_btn.disabled = not sim.ffb_active()
+	test_btn.disabled = testando or not sim.ffb_active()
 	_grava()
 
 func _toggle_ffb() -> void:
 	if main.sim.ffb_active():
 		main.sim.stop_ffb()
+		cfg.ffb = false
 		status.text = "FFB desligado."
 	else:
-		var m: Dictionary = cfg.axes.get("Volante", {})
-		var err: String = "Mapeie o volante primeiro." if m.is_empty() else main.sim.start_ffb(_index(m.id))
-		status.text = err if err != "" else ("FFB ligado." if cfg.tested else "FFB ligado com força mínima. Faça o teste de direção para liberar o resto.")
+		_liga_ffb()
+	_apply()
+
+func _jogando() -> bool:
+	return DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty()
+
+# Procura os aparelhos de novo, limpa o efeito preso na base e religa a forca (sobe em 1,5 s).
+func reset_ffb() -> void:
+	main.sim.test_torque(0.0)
+	main.sim.stop_ffb()
+	var err: String = main.sim.open_input()
+	if err != "":
+		status.text = err
+	else:
+		_apply()
+		_liga_ffb()
+	main.aviso(status.text)
+
+# Vigia o volante mapeado: se cair, pausa (fora do online), procura a cada 2 s em qualquer porta USB e religa a forca.
+func vigia(dt: float) -> void:
+	var m: Dictionary = cfg.axes.get("Volante", {})
+	if m.is_empty() or not _jogando():
+		return
+	var i := _index(m.id)
+	if i >= 0 and main.sim.device_state(i).connected:
+		if sumiu > 0.5:
+			_apply()
+			status.text = "Volante de volta."
+			if cfg.ffb:
+				_liga_ffb()
+			main.aviso(status.text)
+		tinha = true
+		sumiu = 0.0
+		return
+	if not tinha:
+		return
+	var antes := sumiu
+	sumiu += dt
+	if antes <= 0.5 and sumiu > 0.5:
+		procura = 0.0
+		status.text = "Volante desconectado. Procurando..."
+		main.aviso(status.text)
+		if not visible and main.sim.net_role() == 0 and not main.demo_on:
+			toggle()
+	if sumiu > 0.5:
+		procura -= dt
+		if procura <= 0.0:
+			procura = 2.0
+			main.sim.stop_ffb()
+			main.sim.open_input()
+
+func _liga_ffb() -> void:
+	var m: Dictionary = cfg.axes.get("Volante", {})
+	var err: String = "Mapeie o volante primeiro." if m.is_empty() else main.sim.start_ffb(_index(m.id))
+	if err == "":
+		cfg.ffb = true
+	status.text = err if err != "" else ("FFB ligado." if cfg.tested else "FFB ligado com força mínima. Faça o teste de direção para liberar o resto.")
 	_apply()
 
 func _test() -> void:
 	var m: Dictionary = cfg.axes["Volante"]
 	var i := _index(m.id)
+	if i < 0:
+		status.text = "Volante desconectado."
+		return
+	testando = true
+	test_btn.disabled = true
 	status.text = "Solte o volante..."
 	await get_tree().create_timer(1.5).timeout
 	var a: float = main.sim.device_state(i).axes[m.axis]
@@ -374,6 +453,8 @@ func _test() -> void:
 	await get_tree().create_timer(1.9).timeout
 	var d: float = main.sim.device_state(i).axes[m.axis] - a
 	main.sim.test_torque(0.0)
+	testando = false
+	test_btn.disabled = not main.sim.ffb_active()
 	if abs(d) < 0.01:
 		status.text = "O volante quase não se moveu. Confira se a base está ligada e tente de novo."
 		return
@@ -386,6 +467,9 @@ func _load() -> void:
 	if FileAccess.file_exists(FILE):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		if d is Dictionary:
+			if d.has("nm"):                # arquivo da escala antiga, em Nm: o ganho nao vale mais
+				d.erase("nm")
+				d.gain = 0.6
 			for k in d:                    # por secao: opcao nova que falta no arquivo antigo fica com o padrao
 				if cfg.get(k) is Dictionary and d[k] is Dictionary:
 					cfg[k].merge(d[k], true)

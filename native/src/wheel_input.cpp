@@ -35,6 +35,7 @@ struct WheelInput::Impl {
         DWORD x_actuator = DIJOFS_X;
         bool exclusive = false;
         long long retry_at = 0;
+        bool voltou = false;           // readquirido depois de cair: o efeito de forca precisa ser iniciado de novo
     };
     IDirectInput8W *di = nullptr;
     HWND hwnd = nullptr;
@@ -79,7 +80,7 @@ struct WheelInput::Impl {
         if (SUCCEEDED(hr)) hr = d.dev->GetDeviceState(sizeof j, &j);
         if (FAILED(hr)) {
             d.st = DeviceState{};                     // desconectado: nada de pedal preso
-            if (now_us() >= d.retry_at) { d.dev->Acquire(); d.retry_at = now_us() + 250000; }
+            if (now_us() >= d.retry_at) { if (SUCCEEDED(d.dev->Acquire())) d.voltou = true; d.retry_at = now_us() + 250000; }
             return;
         }
         const LONG v[8] = {j.lX, j.lY, j.lZ, j.lRx, j.lRy, j.lRz, j.rglSlider[0], j.rglSlider[1]};
@@ -130,7 +131,7 @@ void WheelInput::close() {
     if (th_.joinable()) th_.join();
     std::lock_guard<std::mutex> l(mx_);
     for (auto &x : d_->devs) { x.dev->Unacquire(); x.dev->Release(); }
-    d_->devs.clear();
+    d_->devs.clear(); { std::lock_guard<std::mutex> p(pm_); pub_.clear(); }
     if (d_->di) { d_->di->Release(); d_->di = nullptr; }
 }
 
@@ -141,8 +142,8 @@ std::vector<DeviceInfo> WheelInput::devices() const {
     return r;
 }
 DeviceState WheelInput::state(int i) const {
-    std::lock_guard<std::mutex> l(mx_);
-    return i >= 0 && i < (int)d_->devs.size() ? d_->devs[i].st : DeviceState{};
+    std::lock_guard<std::mutex> l(pm_);
+    return i >= 0 && i < (int)pub_.size() ? pub_[i] : DeviceState{};
 }
 
 bool WheelInput::start_ffb(int i, std::string &error) {
@@ -162,6 +163,7 @@ bool WheelInput::start_ffb(int i, std::string &error) {
     d.dev->SetProperty(DIPROP_AUTOCENTER, &ac.diph);   // opcional: nem toda base aceita
     hr = d.dev->Acquire();
     if (FAILED(hr)) { d_->drop_fx(); error = hr_text("volante em uso por outro programa", hr); return false; }
+    d.dev->SendForceFeedbackCommand(DISFFC_RESET); d.dev->SendForceFeedbackCommand(DISFFC_SETACTUATORSON); d.voltou = false;      // limpa efeito preso de antes
     DWORD axis = d.x_actuator; LONG dir = 1;           // sinal vai na magnitude
     DICONSTANTFORCE cf{0};
     DIEFFECT e{}; e.dwSize = sizeof e;
@@ -198,9 +200,11 @@ void WheelInput::loop() {
         {
             std::lock_guard<std::mutex> l(mx_);
             for (auto &x : d_->devs) d_->read(x);
+            { std::lock_guard<std::mutex> p(pm_); pub_.resize(d_->devs.size()); for (size_t i = 0; i < pub_.size(); i++) pub_[i] = d_->devs[i].st; }
             if (ffb_on_ && d_->fx) {
                 // Travas: sem dado novo da fisica por 100 ms a forca vai a zero; ao (re)ligar
                 // sobe em 1,5 s; teto do usuario; e no maximo 1,0 -> 0 em ~17 ms por passo.
+                if (auto &fd = d_->devs[d_->ffb_dev]; fd.voltou && fd.st.connected) { fd.voltou = false; d_->fx->Start(1, 0); fade = out = 0; sent = 9; }
                 const bool alive = now_us() - fed_us_ < 100000;
                 fade = alive ? std::min(1.f, fade + 0.002f / 1.5f) : 0.f;
                 const float lim = limit_, goal = alive ? std::clamp(torque_ * fade, -lim, lim) : 0.f;

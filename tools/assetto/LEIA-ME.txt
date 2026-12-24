@@ -1,4 +1,6 @@
-MC Tubarao MC40 (2026 e 2022) para Assetto Corsa - versao 0.1, do Eckertsim
+MC Tubarao MC40 (2026 e 2022) para Assetto Corsa - versao 0.2, do Eckertsim
+
+0.2: arrasto corrigido pela onboard do MC40 real em Taruma (1:07,133 em 2023); a 0.1 andava demais na reta.
 
 Instalar: arraste o zip para o Content Manager, ou copie a pasta "content" para dentro da pasta do Assetto Corsa.
 

@@ -6,7 +6,7 @@
 #include <deque>
 #include "race.h"
 int main(int a, char **v) {
-    Track t; std::string e; if (a < 3 || !t.load(v[1], e)) return 1; const int caso = std::atoi(v[2]), n = t.has_line() ? 20 : 33, nj = 3; const double dur = a > 3 ? std::atof(v[3]) : 420;
+    Track t; std::string e; if (a < 3 || !t.load(v[1], e)) return 1; const int caso = std::atoi(v[2]), n = t.has_line() ? 20 : 33, nj = 3; const double dur = a > 3 ? std::atof(v[3]) : 700;
     auto spec = [&](Car &c) { if (t.has_line()) c.c = mc40_spec(); };
     Car sc; spec(sc); Race S; S.laps = 60; S.setup(t, &sc, n, 0, 2); S.rede(1, 0);
     struct J { Car me; Race R; int k; std::deque<Race::Bytes> sobe; }; std::vector<std::unique_ptr<J>> js;

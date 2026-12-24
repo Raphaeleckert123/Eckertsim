@@ -42,7 +42,8 @@ public:
 private:
     struct Impl;
     std::unique_ptr<Impl> d_;
-    mutable std::mutex mx_;
+    mutable std::mutex mx_, pm_;                    // pm_: so a copia das leituras; a fisica nunca espera o driver do volante
+    std::vector<DeviceState> pub_;
     std::thread th_;
     std::atomic<bool> run_{false}, ffb_on_{false};
     std::atomic<float> torque_{0}, limit_{0.3f}, out_{0};

@@ -73,7 +73,7 @@ func _draw() -> void:
 	if t.hybrid:
 		_bar(Rect2(o + Vector2(266, 42), Vector2(14, 90)), t.battery, Color(0.2, 0.7, 1.0))
 	if ffb:
-		_bar(Rect2(o + Vector2(286, 42), Vector2(10, 90)), abs(t.ffb), Color(1.0, 0.8, 0.2))
+		_bar(Rect2(o + Vector2(286, 42), Vector2(10, 90)), abs(t.ffb), Color(1.0, 0.2, 0.15) if t.ffb_sat else Color(1.0, 0.8, 0.2))
 	_consumo(t)
 	if flag != "":
 		var fc := Color(0.1, 0.65, 0.2) if flag.begins_with("BANDEIRA V") else Color(0.92, 0.92, 0.92) if flag.begins_with("QUAD") else Color(0.95, 0.75, 0.05)
