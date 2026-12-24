@@ -36,7 +36,7 @@ func _ready() -> void:
 	sim = ClassDB.instantiate("IndySim")
 	add_child(sim)
 	sim.set_car(MODELO[op.carro])
-	var e: String = sim.load_track("res://data/%s.trk" % op.pista)
+	var e: String = sim.load_track(Rede.pista_no_disco(op.pista))
 	sim.set_paused(true)
 	peer.set_bind_ip("*")                              # uma porta so, em IPv6 e IPv4
 	var err := peer.create_server(int(op.porta), 40)
@@ -72,10 +72,10 @@ func _convite() -> void:
 		if tem.has(q[0]):
 			pub.append(q[1])
 	var alc := "SÓ REDE LOCAL OU VPN: este computador não tem endereço público, quem está fora não consegue entrar"
-	if not pub.is_empty():
-		alc = "endereço público em " + " e ".join(pub) + " (a porta UDP %s precisa estar liberada no roteador e no firewall)" % op.porta
-	elif not fixos.is_empty():
+	if not fixos.is_empty():
 		alc = "endereço informado: " + str(op.endereco)
+	elif not pub.is_empty():
+		alc = "endereço público em " + " e ".join(pub) + " (a porta UDP %s precisa estar liberada no roteador e no firewall)" % op.porta
 	print("SERVIDOR ", op.pista, " ", op.carro, " ", n, " carros, porta UDP ", op.porta, "\nALCANCE ", alc, "\nURL ", url)
 	_arquivo("OK\n%s\n%s" % [url, alc])
 

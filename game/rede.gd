@@ -49,9 +49,34 @@ static func tipo(ip: String) -> String:
 		return "local"
 	return "v4"
 
+# "host", "host:porta" (tunel) ou "[ipv6]:porta" -> [host, porta]
+static func separa(e: String, porta: int) -> Array:
+	var i := e.rfind(":")
+	if e.begins_with("["):
+		var f := e.find("]")
+		return [e.substr(1, f - 1), clampi(int(e.substr(f + 2)), 1, 65535) if f > 0 and e.length() > f + 2 else porta]
+	if i > 0 and e.count(":") == 1:
+		return [e.left(i), clampi(int(e.substr(i + 1)), 1, 65535)]
+	return [e, porta]
+
+# A fisica le a pista do disco. No jogo exportado ela esta dentro do pacote: tira uma copia para user://.
+static func pista_no_disco(k: String) -> String:
+	var de := "res://data/%s" % k
+	if not OS.has_feature("template"):
+		return de + ".trk"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://pistas"))
+	var para := "user://pistas/" + k
+	for x in [".trk", ".box", "_box.trk"]:
+		if FileAccess.file_exists(de + x) and FileAccess.get_md5(de + x) != FileAccess.get_md5(para + x):      # servidor e jogo dividem a copia: so escreve se mudou
+			var f := FileAccess.open(para + x, FileAccess.WRITE)
+			if f:
+				f.store_buffer(FileAccess.get_file_as_bytes(de + x))
+				f.close()
+	return para + ".trk"
+
 static func monta_url(chave: String, porta: int, ate: int, fixos: Array, ips: Array) -> String:
 	var e: Array = fixos.duplicate()
-	for q in ["v6", "v4", "local"]:
+	for q in ["v6", "v4", "local"] if fixos.is_empty() else []:     # com endereco informado, os deste computador nao vao na URL
 		for ip in ips:
 			if tipo(ip) == q and not ip in e:
 				e.append(ip)
@@ -102,7 +127,8 @@ func _proximo() -> void:
 	peer = ENetMultiplayerPeer.new()
 	fase = LIGANDO
 	t_liga = 0.0
-	if peer.create_client(alvo, convite.p) != OK:
+	var hp := separa(alvo, convite.p)
+	if peer.create_client(hp[0], hp[1]) != OK:
 		peer = null
 		_proximo.call_deferred()
 		return

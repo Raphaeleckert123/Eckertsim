@@ -1,7 +1,7 @@
 # modelo projetado sobre as fotos: compara40.py modelo.npz saida.jpg A(m do eixo dianteiro em y)
 import sys,numpy as np; sys.path.insert(0,'build/tmp'); import cam40 as K
 from PIL import Image,ImageDraw
-D='C:/Users/Raphael/.claude/projects/P--doghfight-project/a9bd00fe-377a-4e7e-98de-331dae28c075/tool-results/mcp-Claude_Browser-blob-'
+import os; D=os.environ.get('MC40_FOTOS','')          # pasta e prefixo das fotos de referencia, que nao vao no repositorio
 IM={'lado22':D+'1798135387943-we70ii.jpg','tras22':D+'1798135387943-jc3pb1.jpg','lado26':D+'1798135407156-ilqjvb.jpg','frente26':D+'1798135407156-2jd5s1.jpg'}
 REC={'lado22':(50,200,920,530),'tras22':(30,190,960,670),'lado26':(120,350,1060,610),'frente26':(90,300,890,680)}
 d=np.load(sys.argv[1]); V,T,C=d['V'],d['T'],d['C']; A=float(sys.argv[3]); P=np.c_[(V[:,1]-A),-V[:,0],V[:,2]]*1000   # f, l, z

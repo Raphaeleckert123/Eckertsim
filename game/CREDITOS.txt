@@ -1,0 +1,7 @@
+IndySim: projeto de fã, gratuito e sem vínculo com as marcas, equipes e pistas citadas.
+
+Mapa: (c) colaboradores do OpenStreetMap, licença ODbL, https://www.openstreetmap.org/copyright
+Laser, relevo e foto aérea dos EUA: USGS 3DEP e NAIP (domínio público)
+Relevo de Tarumã: ANA e IEDE-RS. Relevo distante: Copernicus GLO-30
+Corpos: Human Base Meshes, Blender Studio (CC0). Animações: Universal Animation Library, Quaternius (CC0)
+Motor: Godot Engine, licença MIT, https://godotengine.org/license

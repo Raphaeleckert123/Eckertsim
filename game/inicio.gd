@@ -35,6 +35,7 @@ var estado := Label.new()
 var serv := Label.new()
 var b_serv := Button.new()
 var b_copia := Button.new()
+var publico := LineEdit.new()   # endereco do tunel ou do roteador, quando houver
 var t_serv := 0.0
 var minha_url := ""
 var pronto := false
@@ -342,6 +343,10 @@ func _monta_rede(v: Node) -> void:
 	h.add_child(nome_)
 	var g := _fila(painel, 10)
 	b_serv.pressed.connect(_servidor)
+	publico.placeholder_text = "Endereço público (host:porta), se houver"
+	publico.custom_minimum_size.x = 340
+	publico.text = str(cfg.get("endereco", ""))
+	g.add_child(publico)
 	g.add_child(b_serv)
 	b_copia.text = "Copiar URL"
 	b_copia.pressed.connect(func(): DisplayServer.clipboard_set(minha_url))
@@ -361,7 +366,11 @@ func _servidor() -> void:
 		Rede.pid = 0
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://servidor.txt"))
-		Rede.pid = OS.create_process(OS.get_executable_path(), ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"), "--", "--servidor", "--pista=" + pista, "--carro=" + carro, "--voltas=%d" % int(corrida.voltas), "--carros=%d" % int(corrida.carros)])
+		var arg := ["--headless", "--audio-driver", "Dummy"]
+		if not OS.has_feature("template"):
+			arg.append_array(["--path", ProjectSettings.globalize_path("res://")])
+		cfg["endereco"] = publico.text.strip_edges()
+		Rede.pid = OS.create_process(OS.get_executable_path(), arg + ["--", "--endereco=" + str(cfg.endereco), "--horas=24", "--servidor", "--pista=" + pista, "--carro=" + carro, "--voltas=%d" % int(corrida.voltas), "--carros=%d" % int(corrida.carros)])
 	_ve_servidor()
 
 func _ve_servidor() -> void:

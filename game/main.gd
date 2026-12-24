@@ -72,7 +72,7 @@ func _ready() -> void:
 	sim = ClassDB.instantiate("IndySim")
 	add_child(sim)
 	sim.set_car(spec.id)
-	var err: String = sim.load_track("res://data/%s.trk" % track)
+	var err: String = sim.load_track(preload("res://rede.gd").pista_no_disco(track))
 	molhada = 0.0 if track == "ims" else 0.7 if "--molhada" in OS.get_cmdline_user_args() else float(sessao.get("agua", 0.0))
 	sim.set_agua(molhada)
 	RenderingServer.global_shader_parameter_set("agua", molhada)
