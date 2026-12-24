@@ -13,7 +13,7 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 - [x] Safety car com ritmo variavel, box fechado e aberto, fila, relargada, punicao
 - [x] Batidas e quebras sorteadas pela frequencia real da Indy 500 (docs/incidentes_indy500.md)
 - [x] Caminhonetes de resgate, ambulancias, socorristas e fiscais com bandeira
-- [~] Parada de box animada e assistida no treino (tecla B); falta efeito em pneu e combustivel, e parada dos outros pilotos na corrida
+- [~] Parada de box animada e assistida no treino (tecla B); os outros pilotos param na corrida nas tres pistas, com pneu e combustivel (testado em simulacao, ainda nao conferido na tela); falta ligar o efeito ao carro do jogador e a equipe em Taruma e St. Pete
 - [x] Muros internos pelo mapa (visual e colisao), linha do box reta, coberturas, predios, arvores, boxes das equipes, torre de posicoes
 - [x] Linhas da faixa de rolagem nas quatro curvas (borda medida no laser), entrada e saida do box, 33 vagas numeradas
 - [x] Barras e paineis de led no alambrado seguindo a direcao de prova (posicao e tamanho estimados)
@@ -82,7 +82,10 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [ ] Relargada e safety car em misto e rua (hoje a direcao de prova so conhece o oval de Indianapolis)
 
 ## 9. Depois
-- [ ] Taruma: relevo, barreiras e zebras; volante do MC40 (precisa de fotos)
+- [x] Taruma: relevo oficial de 2,5 m, barreiras, zebras, areas de escape medidas e entorno de 4,4 km
+- [ ] Volante do MC40 (precisa de fotos); ritmo do MC40 em 1:05 de classificacao e 1:09 de corrida (hoje 1:07)
+- [x] Entorno de Indianapolis: 7,2 km de terreno, 11.671 casas, 1.942 predios, mata e centro da cidade no horizonte
+- [ ] Entorno distante de St. Petersburg
 
 ## 10. Fisica: o que flexiona (pedido em 24/12/2026, logo depois dos bonecos)
 - [ ] Pneu flexivel: carcaca que deforma na vertical, de lado e em torcao, com o modelo 3D acompanhando

@@ -73,7 +73,7 @@ func _ready() -> void:
 	_car()
 	_audio()
 	cam.near = 0.03
-	cam.far = 7000.0
+	cam.far = 16000.0 if track == "ims" else 7000.0
 	add_child(cam)
 	cam.make_current()
 	var layer := CanvasLayer.new()
@@ -222,6 +222,11 @@ func _environment() -> void:
 func _scenery() -> void:
 	var s: Node3D = load("res://models/%s.glb" % track).instantiate()
 	add_child(s)
+	if track == "ims":                                                # cidade ao redor (tools/blender/entorno_ims.py)
+		var e: Node3D = load("res://models/ims_longe.glb").instantiate()
+		add_child(e)
+		for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var noise := NoiseTexture2D.new()
 	noise.width = 512
 	noise.height = 512
@@ -852,7 +857,7 @@ func _look() -> void:
 	for i in at.size():
 		var s: float = at[i]
 		var a: Vector3 = sim.track_point(s, 0.0) + Vector3.UP * alto
-		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), 0.0) + Vector3.UP * 0.8
+		var b: Vector3 = sim.track_point(fmod(s + 30.0, len_), 0.0) + Vector3.UP * maxf(0.8, alto - 9.0)
 		cam.look_at_from_position(a, b)
 		for k in 6:
 			await get_tree().process_frame

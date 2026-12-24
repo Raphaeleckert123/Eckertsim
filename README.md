@@ -1,5 +1,5 @@
 # IndySim
-Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, mais Tarumã e o MC Tubarão MC40.
+Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, mais Tarumã, St. Petersburg e o MC Tubarão MC40.
 Godot 4.7.1 para imagem, som e menus; física a 1 kHz e FFB (DirectInput) em C++ próprio; modelos gerados por script no Blender 5.3.
 
 ## Pastas
@@ -23,4 +23,4 @@ godot --headless --path game -s res://tests/smoke.gd
 ```
 
 ## Dados
-Mapa: © colaboradores do OpenStreetMap (ODbL). Laser, relevo e foto aérea de Indianápolis: USGS 3DEP e NAIP. Relevo de Tarumã: Copernicus GLO-30.
+Mapa: © colaboradores do OpenStreetMap (ODbL). Laser, relevo e foto aérea de Indianápolis: USGS 3DEP e NAIP. Relevo de Tarumã: ANA (2,5 m) e IEDE-RS (1:25.000).

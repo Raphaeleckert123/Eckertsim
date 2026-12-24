@@ -240,6 +240,9 @@ def marcas_box(M_):
 
 
 LY_ = None
+from entorno_ims import casa_fora
+
+
 def buildings(M_):
     els = json.load(open(os.path.join(RAW, "osm.json"), encoding="utf-8"))["elements"]; ns = nb = 0
     SV, SF, SU, FV, FF = [], [], [], [], []; BV, BF, BU = [], [], []; FU = []
@@ -271,10 +274,11 @@ def buildings(M_):
                     for x, y in ((0, 1), (2, 3)): q = (fb+4*a+x, fb+4*a+y, fb+4*a+4+y, fb+4*a+4+x); FF.extend([q, q[::-1]])
                 for a in (0, len(rows)-1): q = tuple(fb+4*a+x for x in range(4)); FF.extend([q, q[::-1]])
                 continue
+        if near > 110 and abs(np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]))/2 < 330 and casa_fora(c, P[::8, :2]): continue      # casa de bairro: entorno_ims.py
         if near < 12: continue                               # passarelas/erros sobre a pista
         try: H = float(t.get("height", "").replace("m", "") or 0)
         except ValueError: H = 0
-        H = H or 3.4*float(t.get("building:levels", 0) or 0) or (9 if near < 200 else 6)
+        H = H or 3.4*float(t.get("building:levels", 0) or 0) or (3.4 if abs(np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]))/2 < 450 else 9 if near < 200 else 6)
         if (area := np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1])) < 0: p = p[::-1]
         g = float(np.min(ground(p[:, 0], p[:, 1]))); base = len(BV); n = len(p); nb += 1; per = np.r_[0, np.cumsum(np.hypot(*(np.roll(p, -1, 0)-p).T))]
         for a in range(n):
