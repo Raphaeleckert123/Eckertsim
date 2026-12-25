@@ -9,7 +9,7 @@
 #include "som.h"
 class Jogo {
 public:
-    struct Opcoes { std::string dir = "game", foto, video, pista, carro, pontos; double mede = 0, hora = -1; int vista = -1, w = 1600, h = 900, carros = 0; bool depura = false, so4k = false, velhas = false, mudo = false; };
+    struct Opcoes { std::string dir = "game", foto, video, pista, carro, pontos; double mede = 0, hora = -1, fixo = 0; int vista = -1, w = 1600, h = 900, carros = 0; bool depura = false, so4k = false, velhas = false, mudo = false; };
     explicit Jogo(const Opcoes &o); int joga(); int fotos(); int mede(); int telas(); int prova(); int grava();
 private:
     enum Estado { MENU, PISTA, PAUSA, FIM }; void carrega(); void rivais(int n); void larga(); void quadro(double dt, bool vsync); void poe(double dt); void dirige(double dt); void teclas(); Camera camera(double dt); void ordem(Ordem o); void neutro_re(); static double relogio();
