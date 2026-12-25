@@ -69,7 +69,7 @@ void Sim::linha() {
 }
 void Sim::anda(int ms) { Trava l(mx_); for (int i = 0; i < ms; i++) { passo(); guarda(); } }
 const Tela &Sim::tela(double dt) {
-    Trava l(mx_); const double u = nq_ - 1.; if (manual_) rt_ = u - 1; else if (!parado_) { rt_ += dt * 1000; const double e = u - 7 - rt_; if (std::fabs(e) > 30) rt_ = u - 7; else rt_ += e * std::min(1., dt * 4); } rt_ = lim(rt_, std::max(0., u - 60), std::max(0., u));
+    Trava l(mx_); const double u = nq_ - 1.; if (manual_) rt_ = u - 2 + resto_; else if (!parado_) { rt_ += dt * 1000; const double e = u - 7 - rt_; if (std::fabs(e) > 30) rt_ = u - 7; else rt_ += e * std::min(1., dt * 4); } rt_ = lim(rt_, std::max(0., u - 60), std::max(0., u));
     Tela &t = tela_; t.eu = carro_; t.u = usado_; t.ffb = vol_.output(); t.satura = std::fabs(fx_) > teto_; t.abs = aj_.luz_abs > .4; t.tc = aj_.luz_tc > .4; t.gasto_ms = ms_; t.c.clear(); t.of.clear();
     auto poe = [&](size_t i, const Car &c) { const Pose p = pose(i, c); const M3 r = p.q.m(); CarroTela k; k.m = M4::de(g(r.y * -1), g(r.z), g(r.x * -1), g(p.p)); for (int w = 0; w < 4; w++) { k.u[w] = (float)p.u[w]; k.giro[w] = (float)std::fmod(p.giro[w], 6.283185307); } k.ester = (float)(c.steer / c.c.steer_ratio); k.s = c.s; k.lat = c.lat; k.v = c.speed(); k.lugar = prova_.on() ? prova_.place[i] : 0; k.andou = prova_.on() ? prova_.progress((int)i) : 0; t.c.push_back(k); };
     Prova &p = t.p; p = Prova(); p.on = prova_.on(); if (!p.on) { poe(0, carro_); return t; }

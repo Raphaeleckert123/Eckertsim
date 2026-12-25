@@ -18,7 +18,7 @@ Json Json::valor(const char *&p, const char *f) {
 }
 Json Json::le(const char *p, const char *f) { return valor(p, f); }
 int Glb::no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
-Glb Glb::le(const std::string &arq) {
+Glb Glb::le(const std::string &arq, bool medida) {
     const auto b = le_arquivo(arq); uint32_t nj; if (b.size() < 28 || std::memcmp(b.data(), "glTF", 4)) throw std::runtime_error("nao e glb: " + arq); std::memcpy(&nj, &b[12], 4); if (28 + (size_t)nj > b.size()) throw std::runtime_error("glb cortado: " + arq);
     const Json j = Json::le((const char *)&b[20], (const char *)&b[20] + nj); const uint8_t *bin = &b[28 + nj]; const size_t nb = b.size() - 28 - nj; Glb g;
     auto vista = [&](int v, size_t extra, size_t precisa) { const size_t o = (size_t)j["bufferViews"][v]["byteOffset"].num() + extra; if (o + precisa > nb) throw std::runtime_error("glb com posicao fora do arquivo: " + arq); return bin + o; };
@@ -30,7 +30,7 @@ Glb Glb::le(const std::string &arq) {
     for (const Json &m : j["meshes"].l) { std::vector<Parte> ps; for (const Json &p : m["primitives"].l) { Parte r; r.material = std::max(0, p["material"].i(0)); size_t n, s, c; const Json &a = p["attributes"];
             const uint8_t *q = acesso(a["POSITION"].i(), 12, n, s); r.v.resize(n); for (size_t k = 0; k < n; k++) std::memcpy(&r.v[k].p, q + k * s, 12);
             if (a["NORMAL"].ha()) { q = acesso(a["NORMAL"].i(), 12, c, s); for (size_t k = 0; k < std::min(n, c); k++) std::memcpy(&r.v[k].n, q + k * s, 12); }
-            if (a["TEXCOORD_0"].ha()) { q = acesso(a["TEXCOORD_0"].i(), 8, c, s); for (size_t k = 0; k < std::min(n, c); k++) std::memcpy(&r.v[k].u, q + k * s, 8); }
+            const char *uv = medida && a["TEXCOORD_1"].ha() && (g.mats[r.material].nome == "asphalt" || g.mats[r.material].nome == "faixa") ? "TEXCOORD_1" : "TEXCOORD_0"; if (a[uv].ha()) { q = acesso(a[uv].i(), 8, c, s); for (size_t k = 0; k < std::min(n, c); k++) std::memcpy(&r.v[k].u, q + k * s, 8); }
             const int ia = p["indices"].i(); const int ct = j["accessors"][ia]["componentType"].i(); const size_t e = ct == 5125 ? 4 : ct == 5123 ? 2 : 1; q = acesso(ia, e, c, s); r.i.resize(c); for (size_t k = 0; k < c; k++) { uint32_t x = 0; std::memcpy(&x, q + k * s, e); if (x >= n) throw std::runtime_error("indice fora da malha: " + arq); r.i[k] = x; }
             ps.push_back(std::move(r)); } g.malhas.push_back(std::move(ps)); }
     for (const Json &x : j["nodes"].l) { NoGlb r; r.nome = x["name"].t; r.malha = x["mesh"].i(); if (x["matrix"].ha()) { for (int k = 0; k < 16; k++) r.local.m[k / 4][k % 4] = (float)x["matrix"][k].num(); }

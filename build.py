@@ -82,7 +82,7 @@ def exe(name):
 def motor():
     """Motor grafico proprio (Direct3D 12) com a mesma fisica do jogo."""
     o = compile_all((R/"engine/src").glob("*.cpp"), CORE, "motor")[0]
-    run([CXX, "-static", "-o", OUT/"motor.exe", *o, *core(), *LIBS, "-ld3d12", "-ldxgi", "-ld3dcompiler_47", "-lwindowscodecs", "-lgdi32"]); print("->", OUT/"motor.exe")
+    run([CXX, "-static", "-o", OUT/"motor.exe", *o, *core(), *LIBS, "-ld3d12", "-ldxgi", "-ld3dcompiler_47", "-lwindowscodecs", "-lmfplat", "-lmfreadwrite", "-lmfuuid", "-lgdi32"]); print("->", OUT/"motor.exe")
 
 
 def godot():
