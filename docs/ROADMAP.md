@@ -18,6 +18,11 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] PSDP de Taruma refeito por fotos publicas: passarela alta sobre o pitlane, placa e semaforo na ponta da pista (falta o usuario conferir)
 - [x] Som ecoando do MC40 (pedido): ambiente e escapamento; por fora aprovado
 - [x] Som de dentro do MC40 mais perto da onboard do MC50: ruido de cambio, carroceria e asfalto por baixo da nota (usuario: "deu um salto")
+- [x] Mesa de som (pedido): nivel de cada som ajustavel no menu, um conjunto por carro, salvar e carregar; o mesmo para o acerto do carro
+- [ ] Camera externa: escapamento em primeiro plano, com todo o ruido dele junto (pedido)
+- [ ] Spray ligado ao pneu, a velocidade e a aerodinamica (pedido): agua na pista, sulco e carga do pneu, velocidade, esteira e extrator do carro
+- [x] Som de raspadas (pedido): assoalho no chao, lateral no muro, carro contra carro
+- [x] Som dos pneus (rolagem, escorregando, travando, grama e brita), das zebras e da chuva (no carro, no chao e nos pneus) (pedido): feito em `rodagem.h`, falta o usuario ouvir jogando
 - [ ] Endurance: carro batido ou quebrado e rebocado ate o box; lista de reparo de qualquer peca, tempo proporcional ao dano, ate 20 min; depois volta a correr
 - [ ] Troca de piloto no box
 - [ ] Espectadores e modo de transmissao: controle remoto das cameras e telas proprias de TV

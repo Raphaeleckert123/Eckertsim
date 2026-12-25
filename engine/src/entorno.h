@@ -7,6 +7,7 @@
 class Entorno {
 public:
     explicit Entorno(const std::string &dir); void monta(Cena &c, const Track &t, const std::string &pista, const std::vector<float> &fiscais);
+    std::atomic<float> nivel{1};      // ajuste do jogador (menu Som)
     void mistura(float *x, int n, F3 ouvido, F3 direita, float ganho); void tempo(float chuva, float roda, bool dentro) { ch_ = chuva; ro_ = roda; de_ = dentro; }      // chuva (mm/h) e agua nos pneus (0 a 1); soma o ambiente ao som ja pronto (48 kHz, dois canais)
     void estouro(F3 p, float forca, bool estala) { std::lock_guard<std::mutex> l(mx_); if (tiros_.size() < 40) tiros_.push_back({p, forca, estala}); }
 private:

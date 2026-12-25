@@ -9,6 +9,8 @@
 #include "../../native/src/ajudas.h"
 #include "../../native/src/autopilot.h"
 #include "../../native/src/race.h"
+#include "../../native/src/assoalho.h"
+#include "../../native/src/rodagem.h"
 #include "../../native/src/sound.h"
 #include "../../native/src/wheel_input.h"
 #include "../../native/src/cliente.h"
@@ -31,7 +33,7 @@ public:
     void robo(bool on, double ritmo = 1); void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
     void solo(double s, double lat, double v); void solo_box(); void limitador(bool on) { limita_ = on; } void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel, double mans = 0); bool obras(std::vector<PilhaTela> &a, std::vector<SoltoTela> &b, std::vector<PecaTela> &c, bool tudo); void encerra(); void quebra(int i, int como, double onde = 0); void arruma(int eu, double s, double vao); void escapa(int i, double s, double lat, double v, double graus); void ultima_volta(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x); void piso(double nivel, double ritmo); void piso_mapa(std::vector<uint8_t> &rgba); double piso_marca(double s, double lat, int qual); void tempo(const Clima &c); Clima clima(); void relogio(double k); void cena(double dist, double r, double pico, double encharca, bool pneu); void adianta(double chega);      // adianta: corre o tempo ate a chuva estar a "chega" segundos da pista
    
-    const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); void som_novo(bool v) { som_.motor_novo = v; } void eco_novo(bool v) { som_.eco_novo = v; } void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
+    const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); Rodagem rodas_; double derrapa = 0; void som_novo(bool v) { som_.motor_novo = v; } void eco_novo(bool v) { som_.eco_novo = v; } void amostra(int canal) { amostra_ = canal; } void mesa(const double *v); std::atomic<float> amb_nivel{1}; void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
     const Track &pista() const { return pista_; }
     // Online: larga como o servidor mandou; o resto chega pelo fio da rede
     void corrida_online(const rede::Largada &l); bool online() { std::lock_guard<std::mutex> t(mx_); return prova_.on() && prova_.papel == 2; } bool entrou() { std::lock_guard<std::mutex> t(mx_); return prova_.papel == 2 && prova_.entrei; } int carro_do_lugar(int k) { std::lock_guard<std::mutex> t(mx_); return prova_.de_lugar(k); } bool box_online();
@@ -39,6 +41,7 @@ public:
 private:
     void monta_acerto(); struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4]; };
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
+    std::atomic<int> amostra_{-1}; double tam_ = 0;      // menu de som: canal tocado como exemplo com o jogo parado
     double acerto_[std::size(ACERTOS)]; WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[3]; std::vector<Car *> eu_; Tela tela_;
     std::thread fio_; std::mutex mx_, mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0;
     double padx_ = 0, curso_ = 540, teto_ = .3, ganho_ = .5, amort_ = .15, det_ = 1, teste_ = 0, liso_ = 0, fx_ = 0, ue_ = 0, vel_ = 0, danos_ = 1, ms_ = 0, uso_[4] = {-1, 0, 1, 1}, resto_ = 1; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;
