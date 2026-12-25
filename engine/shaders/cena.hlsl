@@ -39,7 +39,7 @@ float3 ceu(float3 d, float aspero, bool nuvem) {
 static const float FOLGA[4] = {.00002, .00005, .00016, .0004};      // 3 cm perto, 64 cm so na faixa mais longe
 float sombra(float3 w, float3 n, float prof) {
 	int f = prof < faixas.x ? 0 : prof < faixas.y ? 1 : prof < faixas.z ? 2 : 3; if (prof > faixas.w) return 1;
-	float4 q = mul(float4(w + n * (.012 + .05 * f * f), 1), luz[f]); float2 u = q.xy * float2(.5, -.5) + .5; float r = 0; const float t = 1. / 2048;
+	float4 q = mul(float4(w + n * (.012 + .05 * f * f), 1), luz[f]); float2 u = q.xy * float2(.5, -.5) + .5; float r = 0; float3 dm; sombras.GetDimensions(dm.x, dm.y, dm.z); const float t = 1 / dm.x;
 	float g = 6.2831853 * h21(w.xz * 400); float2 cs = float2(cos(g), sin(g));
 	for (int k = 0; k < 8; k++) { float a = k * 2.399963, d = sqrt((k + .5) / 8) * 1.7; float2 o = float2(cos(a), sin(a)) * d; r += sombras.SampleCmpLevelZero(comp, float3(u + float2(o.x * cs.x - o.y * cs.y, o.x * cs.y + o.y * cs.x) * t, f), q.z + FOLGA[f]); }
 	return lerp(r / 8, 1, smoothstep(.85, 1, prof / faixas.w));

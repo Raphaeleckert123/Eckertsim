@@ -10,8 +10,8 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [ ] Taruma: entre as curvas 2 e 4 a fisica acaba a 44 m do eixo, antes do barranco (limite invisivel no gramado)
 - [x] St. Pete: pitlane sem saida: a barreira de pneus da curva 2 fechava a boca do box, e havia tenda e gente dentro da faixa (usuario)
 - [x] Indianapolis: pitlane com as vagas (pit stalls) pintadas e montadas (usuario, "precisamos")
-- [ ] Taruma: placas de frenagem penduradas + as da borda da pista, que caem quando atropeladas e voltam depois de 30 s (usuario); junto, conferir as placas 100 e 50 espelhadas
-- [ ] Configuracoes graficas no menu
+- [x] Taruma: placas de frenagem penduradas + as da borda da pista, que caem quando atropeladas e voltam depois de 30 s (usuario); junto, conferir as placas 100 e 50 espelhadas
+- [x] Configuracoes graficas no menu: qualidade pronta, resolucao da cena, quadros a manter, sombras, grama, retrovisor, textura do chao
 - [x] Requisito minimo no README (medido so na RTX 4060; o minimo e estimado)
 - [x] Fim de semana (treino, classificacao, corrida) tambem online, comecando na garagem; 40 garagens em Taruma
 - [x] Limite do box com limitador: automatico ou no botao (volante, L ou seta para baixo do controle)
@@ -48,7 +48,7 @@ Antes disso:
 - [~] Passagem por fora: o som cresce ao chegar e some ao ir embora (falta o ouvido do usuario)
 - [ ] De lado, a pedido do usuario: comparar Taruma com a do Automobilista 2
 - [ ] Imagem estavel entre quadros e luz indireta (proposto; falta o usuario confirmar)
-- [ ] Placas de 100 e 50 m de Taruma aparecem espelhadas
+- [x] Placas de 100 e 50 m de Taruma apareciam espelhadas
 - [ ] Nome do jogo: usuario vai escolher
 - [x] Sons de menu, com volume proprio em Ajustes, Som
 - [x] Versao 0.4: multiplayer no motor novo, menu principal, sons

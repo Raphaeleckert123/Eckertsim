@@ -40,10 +40,10 @@ float gotas(float3 d, float z) {
 		float larg = max(.0016 / D[k] / 6.2831853 * n, fwidth(x) * .6); if (larg > .5) continue; s += step(h2 * .999, saturate(.05 + ceu_h.w * .035)) * step(0, u) * step(u, comp) * smoothstep(larg, 0, abs(x - ce - .5)) * saturate(.0016 / D[k] / 6.2831853 * n / larg * 2.2) * smoothstep(.03, .2, sn); }
 	return s;
 }
-float4 ps_final(Q q) : SV_Target {
-	float3 c = 0; float p = 0; for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(int2(q.pos.xy), k).rgb; float w = peso(x); c += x * w; p += w; } c /= p; const float e = T[mat].Load(int3(0, 0, 0)).x;
-	c *= lerp(1, aberto(int2(q.pos.xy)), .92 - .50 * smoothstep(.20, .9, lum(c) * e));      // o sol direto quase nao sente a oclusao
-	if (ceu_h.w > .05) { float2 p2 = q.t * 2 - 1; float3 d = rx.xyz * p2.x - ry.xyz * p2.y - rz.xyz; float l = length(d); c = lerp(c, amb_c.rgb * 1.15, saturate(gotas(d / l, fundo(int2(q.pos.xy)) * l) * .42)); }
+float4 ps_final(Q q) : SV_Target {      // recorte = 1: a cena foi feita em outro tamanho; junta os quatro pontos vizinhos
+	const int2 px = recorte ? min(int2(q.t * tela.xy), int2(tela.xy) - 1) : int2(q.pos.xy); float3 c = 0; float p = 0; if (recorte) { const float2 g = q.t * tela.xy - .5, f = frac(g); const int2 b = int2(floor(g)); for (int j = 0; j < 4; j++) { const int2 o = int2(j & 1, j >> 1); const float2 m = lerp(1 - f, f, float2(o)); for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(clamp(b + o, 0, int2(tela.xy) - 1), k).rgb; float w = peso(x) * (m.x * m.y + 1e-4); c += x * w; p += w; } } } else for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(px, k).rgb; float w = peso(x); c += x * w; p += w; } c /= p; const float e = T[mat].Load(int3(0, 0, 0)).x;
+	c *= lerp(1, aberto(px), .92 - .50 * smoothstep(.20, .9, lum(c) * e));      // o sol direto quase nao sente a oclusao
+	if (ceu_h.w > .05) { float2 p2 = q.t * 2 - 1; float3 d = rx.xyz * p2.x - ry.xyz * p2.y - rz.xyz; float l = length(d); c = lerp(c, amb_c.rgb * 1.15, saturate(gotas(d / l, fundo(px) * l) * .42)); }
 	c = filme(lerp(c, T[inst].SampleLevel(borda, q.t, 0).rgb / 3, .045 + .05 * nf.w) * e);
 	float2 u = q.t - .5; c *= 1 - .22 * dot(u, u); float3 s = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1 / 2.4) - .055, step(.0031308, c)); return float4(s + (h21(q.pos.xy) - .5) / 255, 1);
 }

@@ -2,7 +2,15 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.5:
+Novidades da 0.5.1:
+- **Gráficos no menu:** qualidade baixa, média, alta ou máxima, e ajuste separado de resolução, sombras, grama, retrovisor e quadros por segundo a manter. Troca na hora
+- **Tarumã:** barranco externo da curva 2 ao Laço, com as árvores atrás, e placas de frenagem penduradas e na borda da pista. As da borda caem quando atropeladas e voltam depois de 30 s
+- **St. Pete:** a saída do box estava fechada por pneus e foi aberta
+- **Indianápolis:** vagas do box pintadas e montadas
+
+**Online: todos precisam da 0.5.1**, porque a pista mudou.
+
+Já estava na 0.5:
 - **Fim de semana de corrida:** treino, classificação e corrida. Em Correr, troque "Formato" para fim de semana; os minutos de cada sessão são ajustáveis (15 e 10 de fábrica). O grid sai da classificação
 - **Também online:** a sala passa de uma sessão para a outra sozinha, com a mesma pista e o mesmo clima. Se todos marcarem pronto, a próxima começa antes
 - **Tarumã com 40 carros e garagem para todos:** treino e classificação começam dentro da garagem. Nas outras pistas, na vaga do box
@@ -10,8 +18,6 @@ Novidades da 0.5:
 - Os robôs agora respeitam o limite do box até a última linha, e cada um para na própria vaga depois da bandeirada
 - A mureta dos boxes não deixa mais o carro atravessar
 - A água no para-brisa e na pista acompanha a velocidade do carro
-
-**Online: todos precisam da 0.5.** Ela não entra em salas da 0.4, porque a física do box e a pista mudaram.
 
 Já estava na 0.4.3:
 - **Sons de pista:** pneu rolando e escorregando, zebra, grama e brita, chuva, assoalho raspando no chão, lateral no muro e batidas

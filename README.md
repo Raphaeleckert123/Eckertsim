@@ -17,6 +17,8 @@ Passo a passo de instalação, controles e volante: **[Como instalar e abrir](do
 | Processador | 6 núcleos (Ryzen 5 2600, i5-8400) | Ryzen 5 5600 ou equivalente |
 | Memória | 8 GB | 16 GB |
 
+Em Ajustes, Gráficos e tela, há quatro qualidades prontas. Medido em Tarumã com 20 carros, 1080p, na RTX 4060: baixa 147 quadros/s, média 105, alta 83 e máxima 64.
+
 São estimativas: o jogo só foi medido em uma RTX 4060 com Ryzen 7 5700X, onde faz 85 quadros/s em 1080p com 40 carros em Tarumã e usa cerca de 1,4 GB de vídeo e 1 GB de memória. O detalhe se ajusta sozinho para manter o ritmo.
 
 ## Pastas

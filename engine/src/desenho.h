@@ -6,10 +6,11 @@
 #include "tela2d.h"
 struct Camera { M4 m; float fov = 60; };               // m: olho no mundo; fov vertical em graus
 struct Texturas { uint32_t asf, asf_n, pista, remendo, grama, grama_n, solo, terra; };
+struct Grafico { float escala = 1; int sombra = 2048; float grama = 1; int espelho = 2; double meta = 10.3, detalhe = 1; bool operator==(const Grafico &) const = default; };      // escala: lado da cena sobre o da janela; espelho: um quadro a cada tantos; meta: tempo de placa a manter (0: detalhe fixo)
 class Desenho {
 public:
     Desenho(Gpu &g, Janela &j, const std::string &shaders); ~Desenho() { gpu_.espera_tudo(); }
-    void quadro(const Cena &c, const Camera &cam, bool vsync, const Tela2D *ui = nullptr, const Tela2D *painel = nullptr, const Camera *espelho = nullptr); void refaz(); Imagem foto();      // foto: a ultima imagem pronta
+    void quadro(const Cena &c, const Camera &cam, bool vsync, const Tela2D *ui = nullptr, const Tela2D *painel = nullptr, const Camera *espelho = nullptr); void refaz(); void ajusta(const Grafico &g); int cena_w() const { return rw_; } Imagem foto();      // foto: a ultima imagem pronta
     Texturas tex{}; float solo[4] = {0, 0, 0, 3014}, relva[2] = {.06f, .7f};      // relva: altura da grama (m) e quanto e verde
     Ceu ceu = Ceu::da_hora(10, -30); std::vector<Lampada> lampadas; float adapta = 1;      // adapta: quanto a exposicao anda por quadro
     std::vector<M4> fumo; float nuvem = .2f, chuva = 0, molhado = 0, vchuva = 9, fase = 0; F3 dchuva{0, 1, 0}; float limpa = 0, frente[4] = {0, 0, 0, 0}, vidro[4] = {0, 0, 0, 0}, bafo[4] = {0, 0, 0, 0}, rastro[6][4] = {}; M4 vp0_; bool ha0_ = false;      // fumo: nuvens de spray e poeira; dchuva: de onde a gota vem para a camera, vchuva: a que velocidade
@@ -18,9 +19,9 @@ public:
     ms_sombra = 0; int chamadas = 0; uint64_t triangulos = 0;
 private:
     struct Quadro { M4 vp, luz[4]; float olho[4], sol[4], corsol[4], solo[4], faixas[4], tela[4]; uint32_t tx[4], tx2[4], tx3[4]; float mapa[4], relva[4], ceu_z[4], ceu_h[4], amb_c[4], amb_b[4], nf[4], farois[20][12]; M4 vp0; uint32_t refl[4]; float frente[4], vidro[4], bafo[4], rastro[6][4]; };      // vp0, refl: camera e imagens do quadro anterior
-    struct Lote { uint32_t inst, n; const Malha *p; }; static constexpr int MAPA = 2048, AMOSTRAS = 4, INST = 200000, ESP_W = 768, ESP_H = 224, NPA = 6, CHAO = 2048, CB = 4096; static constexpr float MEIO = 92;
+    struct Lote { uint32_t inst, n; const Malha *p; }; static constexpr int AMOSTRAS = 4, INST = 200000, ESP_W = 768, ESP_H = 224, NPA = 6, CHAO = 2048, CB = 4096; static constexpr float MEIO = 92;
     Com<ID3D12PipelineState> cano(const char *vs, const char *ps, const std::string &arq, int tipo); void lotes(const Cena &c, const M4 &vp, bool sombra, float alcance, F3 olho, std::vector<Lote> (&r)[3], float zoom = 1); void manda(const std::vector<Lote> &l, int faixa, int recorte);
-    Gpu &gpu_; Janela &jan_; std::string dir_; Com<IDXGISwapChain3> troca_; Com<ID3D12Resource> tela_[Gpu::QUADROS], hdr_, prof_, sombra_; Com<ID3D12CommandAllocator> aloc_[Gpu::QUADROS]; Com<ID3D12GraphicsCommandList> l_; uint64_t marca_[Gpu::QUADROS] = {};
+    int rw_ = 0, rh_ = 0, mapa_n_ = 2048; Grafico gr_; void mapa_sombra(); Gpu &gpu_; Janela &jan_; std::string dir_; Com<IDXGISwapChain3> troca_; Com<ID3D12Resource> tela_[Gpu::QUADROS], hdr_, prof_, sombra_; Com<ID3D12CommandAllocator> aloc_[Gpu::QUADROS]; Com<ID3D12GraphicsCommandList> l_; uint64_t marca_[Gpu::QUADROS] = {};
     Com<ID3D12RootSignature> raiz_; Com<ID3D12PipelineState> ui_; Buffer cui_[Gpu::QUADROS]; void alvos(); Pos pos_; Com<ID3D12PipelineState> oc_, alisa_, junta_, desce_, sobe_, mede_; void acaba(int f); M4 luz3_; F3 o3_, d3_; const Cena *c3_ = nullptr; int conta_ = 0; bool ha_esp_ = false;      // faixa longe da sombra e retrovisor nao mudam a todo quadro
     Com<ID3D12PipelineState> op_, rec_, vid_, sop_, srec_, ceu_, fim_, fumo_; Buffer cb_[Gpu::QUADROS], inst_[Gpu::QUADROS], leit_; Com<ID3D12QueryHeap> rel_; M4 *ip_ = nullptr; uint32_t in_ = 0; int vs_ = 0, vh_ = 0, ult_ = 0; const Cena *cena_ = nullptr;
     std::vector<std::vector<M4>> mundos_; Com<ID3D12Resource> pa_, esp_, esp4_, espz_; int vpa_ = 0, vesp_ = 0, vchao_ = 0; Com<ID3D12Resource> chao_, chaoz_; Com<ID3D12PipelineState> relva_, mapa_; float cx_ = 1e9f, cz_ = 0; const Cena *do_chao_ = nullptr; void chao(const Cena &c, F3 olho); void grama(const M4 &vp, F3 olho, float zoom); Buffer cpa_[Gpu::QUADROS], cpiso_[Gpu::QUADROS]; Com<ID3D12Resource> piso_; int vpiso_ = 0; double t0_ = 0; void cenario(const Cena &c, const std::vector<Lote> (&r)[3], const Camera &cam, float tx, float ty, const M4 *grama = nullptr);
