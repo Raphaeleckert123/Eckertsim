@@ -1,10 +1,15 @@
+#include <fstream>
+#include <filesystem>
 #include "desenho.h"
 #include <algorithm>
 #include <cstring>
 #include <d3dcompiler.h>
 static Com<ID3DBlob> compila(const std::string &a, const char *f, const char *alvo) {
+    // Compilado guardado em engine/shaders/pronto; os 8 primeiros bytes sao a soma dos fontes, sem contar fim de linha do Windows
+    namespace fs = std::filesystem; const fs::path cam(a), dir = cam.parent_path(); static uint64_t soma = 0; if (!soma) { std::vector<fs::path> l; for (auto &x : fs::directory_iterator(dir)) if (x.path().extension() == ".hlsl") l.push_back(x.path()); std::sort(l.begin(), l.end()); soma = 1469598103934665603ull; for (auto &x : l) { std::ifstream f(x, std::ios::binary); for (char c; f.get(c);) if (c != 13) soma = (soma ^ (uint8_t)c) * 1099511628211ull; } }
+    const fs::path pronto = dir / "pronto" / (cam.stem().string() + "_" + f + "_" + alvo + ".cso"); { std::ifstream g(pronto, std::ios::binary | std::ios::ate); const long long n = g ? (long long)g.tellg() : 0; uint64_t k = 0; if (n > 12) { g.seekg(0); g.read((char *)&k, 8); if (k == soma) { Com<ID3DBlob> r; if (SUCCEEDED(D3DCreateBlob(n - 8, r.novo())) && g.read((char *)r->GetBufferPointer(), n - 8)) return r; } } }
     Com<ID3DBlob> b, e; std::wstring w(a.begin(), a.end()); const HRESULT h = D3DCompileFromFile(w.c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE, f, alvo, D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_ENABLE_UNBOUNDED_DESCRIPTOR_TABLES, 0, b.novo(), e.novo());
-    if (FAILED(h)) throw std::runtime_error(std::string("shader ") + f + ": " + (e ? (const char *)e->GetBufferPointer() : "arquivo ausente")); return b;
+    if (FAILED(h)) throw std::runtime_error(std::string("shader ") + f + ": " + (e ? (const char *)e->GetBufferPointer() : "arquivo ausente")); { std::error_code x; fs::create_directories(pronto.parent_path(), x); std::ofstream g(pronto, std::ios::binary); g.write((const char *)&soma, 8); g.write((const char *)b->GetBufferPointer(), b->GetBufferSize()); } return b;
 }
 Desenho::Desenho(Gpu &g, Janela &j, const std::string &sh) : gpu_(g), jan_(j), dir_(sh), pos_(g) {
     DXGI_SWAP_CHAIN_DESC1 d{}; d.Width = j.w; d.Height = j.h; d.Format = DXGI_FORMAT_R8G8B8A8_UNORM; d.SampleDesc.Count = 1; d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; d.BufferCount = Gpu::QUADROS; d.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD; d.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;

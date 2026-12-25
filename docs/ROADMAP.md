@@ -65,6 +65,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Relargada em Taruma: a amarela demora ou se repete com o pelotao cheio (falha antiga)
 - [x] Versao 0.3 no GitHub, compilada e com instalador (pedido)
 - [~] MC40 soa aspirado: turbo (sopro, assobio, alivio) tem de aparecer no som (pedido)
+- [x] Menu principal de verdade, antes de carregar qualquer pista; carregamento com progresso depois da escolha (pedido)
 - [~] **Prioridade (pedido): multiplayer no motor novo.** Tudo o que foi pedido sobre ele, em ordem:
   - [x] Entrar por URL temporaria, criar sala, nome do piloto, sala de espera, tudo no menu do motor novo
   - [x] Servidor dedicado sem janela e sem Godot, em IPv6 e IPv4, com endereco de tunel para quem esta atras de CGNAT
