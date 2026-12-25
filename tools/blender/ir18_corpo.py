@@ -2,6 +2,7 @@
 import math
 import bpy, numpy as np
 import painel as K, volante
+from cabine import interior, corpo_piloto, bracos
 from painel import *
 from surf import _arc
 M2 = np.array([1., -1., 1.])
@@ -144,7 +145,7 @@ def tub(kit):
     placa("nervura", [(-78, 640), (-84, 652), (-192, 692), (-246, 712), (-246, 660), (-80, 636)], -7., "l", 14., ("paint", "paint"), hb=12)
     cava("poco", S, furos[1], 150)
     for s in (1, -1): tubo(f"amort{s}", [(-120, s*34, 612), (-300, s*92, 596)], 17, "metal", 18); tubo(f"mola{s}", [(-128-172*t, s*(35+56*t), 611-15*t) for t in np.linspace(.12, .8, 8)], 23, "b_orange", 18)
-    I.loft("cockpit_liner", [(-.735, -.215, .215, .30, .70, 5, .0), (-.90, -.252, .252, .24, .69, 5, .0), (-1.30, -.258, .258, .22, .72, 5, .0), (-1.62, -.258, .258, .22, .80, 5, .0)], 26, 48, "dark", drop=lambda c: c[2] > .672 and abs(c[1]) < .2575 and c[0] > -1.62)
+    interior(S.at(furos[0])[0])
 
 
 JAN = [(-350, 0, 747), (-350, 78, 740), (-349, 140, 695), (-410, 182, 675), (-480, 211, 667), (-579, 237, 661), (-707, 261, 660), (-880, 279, 673), (-1003, 292, 679), (-1129, 303, 694), (-1318, 314, 748), (-1334, 316, 800), (-1312, 311, 848), (-1194, 293, 848), (-1067, 269, 850), (-967, 241, 858), (-886, 216, 862), (-774, 163, 867), (-684, 98, 873), (-650, 45, 877), (-640, 0, 879)]
@@ -197,14 +198,13 @@ def motor(kit):
 def cabine(kit):
     """Encosto, piloto e capacete."""
     U = [(-1392, 172, 832), (-1470, 166, 866), (-1548, 146, 892), (-1604, 98, 910), (-1628, 46, 918), (-1634, 0, 920)]; tubo("headpad", suave(esp(U), 12, False), 31, "espuma", 22)
-    T = corpo([(-985, 0, 300, 160, 100, 3), (-1110, 0, 395, 196, 120, 3), (-1230, 0, 478, 214, 126, 2.8), (-1320, 0, 535, 220, 112, 2.6), (-1395, 0, 580, 190, 84, 2.5), (-1440, 0, 600, 120, 50, 2.4), (-1450, 0, 600, 40, 16, 2)], 50, 56, I.pchip); ob = [painel("piloto", T, None, (), 0, ("suit",))]; ob += [fita("cinto", T, T.inv([(f, s*l, 1000) for f, l in ((-1415, 95), (-1330, 92), (-1230, 78), (-1120, 52), (-1020, 30))], (1, 1, 0), T.N[..., 2] > .2), 52, mat="b_blue") for s in (1, -1)]
-    for s in (1, -1): ob += [tubo("braco", suave([(-1345, s*196, 575), (-1235, s*236, 510), (-1110, s*240, 470), (-1000, s*205, 520), (-905, s*158, 592)], 14, False), np.interp(np.linspace(0, 1, len(suave([(-1345, s*196, 575), (-1235, s*236, 510), (-1110, s*240, 470), (-1000, s*205, 520), (-905, s*158, 592)], 14, False))), (0, .25, .5, 1), (62, 56, 48, 36)), "suit", 26), painel("luva", corpo([(-925, s*166, 582, 30, 30, 2.3), (-900, s*156, 600, 36, 38, 2.4), (-868, s*146, 628, 34, 46, 2.5), (-842, s*142, 640, 26, 40, 2.4), (-828, s*140, 642, 8, 14, 2)], 24, 28, I.pchip), None, (), 0, ("b_blue",))]
+    T = corpo([(-985, 0, 300, 160, 100, 3), (-1110, 0, 395, 196, 120, 3), (-1230, 0, 478, 214, 126, 2.8), (-1320, 0, 535, 220, 112, 2.6), (-1395, 0, 580, 190, 84, 2.5), (-1440, 0, 600, 120, 50, 2.4), (-1450, 0, 600, 40, 16, 2)], 50, 56, I.pchip); ob = [painel("piloto", T, None, (), 0, ("suit",))]; ob += corpo_piloto(T)
     junta_obj("piloto", ob)
     n, k = 40, 64; a = np.linspace(.004, np.pi*.80, n); w = np.linspace(0, 2*np.pi, k+1); c = np.array([-1305., 0, 772.]); r = lambda x, y, z: np.stack([x*(136+10*(x > 0)*(1-abs(z))), y*(116-4*np.maximum(-z, 0)), z*(134+0*z)], -1); G = r(np.sin(a)[:, None]*np.cos(w), np.sin(a)[:, None]*np.sin(w), np.cos(a)[:, None]*np.ones(k+1))+c; S = Sup(G, c)
     painel("helmet", S, None, (), 0, ("paint",)); h = bpy.data.objects["helmet"]
     v = [(math.radians(g), z) for g, z in ((-72, .33), (-40, .40), (0, .43), (40, .40), (72, .33), (76, .05), (60, -.16), (30, -.23), (0, -.25), (-30, -.23), (-60, -.16), (-76, .05))]; q = S.inv([c+np.array([math.sqrt(1-z*z)*math.cos(g)*144, math.sqrt(1-z*z)*math.sin(g)*116, z*134]) for g, z in v]); q = q if abs(q[:, 1]-S.y[-1]/2).min() > 1 else q
     vis = np.array([[c+np.array([math.sqrt(max(0, 1-z*z))*math.cos(g)*146.5, math.sqrt(max(0, 1-z*z))*math.sin(g)*119, z*136]) for g in np.linspace(-1.32, 1.32, 50)] for z in np.linspace(-.24, .42, 16)]); painel("helmet_visor", Sup(vis, c), None, (), 0, ("visor",)); toma = varre([c+(20, 0, 137), c+(-60, 0, 126), c+(-128, 0, 74)], [16, 26, 12], [7, 12, 5], (0, 1, 0), 24, 28, 3.); painel("helmet_toma", toma, None, (), 0, ("dark",)); junta_obj("helmet", [h, bpy.data.objects["helmet_visor"], bpy.data.objects["helmet_toma"]])
-    volante.monta()
+    bracos(volante.monta())
 
 
 # ------------------------------------------------------------------ sidepods, rampas, venezianas, escape, espelhos

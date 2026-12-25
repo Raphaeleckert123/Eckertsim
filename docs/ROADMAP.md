@@ -138,6 +138,7 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] St. Pete: engavetamento apos a largada (s 350) e MC40 batendo na volta 3 (s 1045 a 1250). Resta cerca de 1 largada em 8 com batida
 - [x] St. Pete, ambientacao: marina com 566 barcos e avioes nas posicoes da foto aerea, agua, patios com carros, tendas, bandeiras, publico nas arquibancadas, arvores modeladas, asfalto fotografado, fachadas (alturas, tendas e lotacao estimadas)
 - [ ] St. Pete: passarelas, fiscais e postos, fachadas proprias dos predios conhecidos, placas
+- [x] Cockpit do IR-18: forro de carbono, espumas, coluna, comandos, pernas, cinto, bracos e maos que acompanham o volante (interior estimado pelas onboards); halo translucido e maos opcionais na aba A bordo
 - [x] Tela no estilo de transmissao, desenho proprio: torre com intervalos, faixa de bandeira, legendas
 - [x] Painel de ajustes a bordo navegavel, com botoes configuraveis
 - [ ] IR-18 em Taruma: cerca de metade das largadas com batida (s 769 e s 1348)

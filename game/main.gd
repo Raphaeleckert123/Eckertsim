@@ -23,6 +23,9 @@ var wheel_rest: Array[Vector3] = []
 var steering: Node3D
 var display: Control
 var hidden_in_cockpit: Array[Node3D] = []
+var bracos: RefCounted
+var halo: MeshInstance3D     # aro do aeroscreen: translucido so na vista de dentro
+var halo_mats: Array[StandardMaterial3D] = []
 var cam := Camera3D.new()
 var cam_mode := Cam.COCKPIT
 var tele := {}
@@ -67,7 +70,7 @@ var bordo: Node         # painel de ajustes a bordo
 var motor: AudioStreamPlayer
 # Ajustes a bordo: nome, passo, minimo, maximo
 const BORDO := {"abs": ["ABS", 0.1, 0.0, 1.0], "tc": ["TC", 0.1, 0.0, 1.0], "jack": ["Weight jacker", 0.00159, -0.0127, 0.0127], "freio": ["Freio na frente", 0.005, -0.05, 0.05],
-	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0], "gain": ["Força do FFB", 0.05, 0.0, 1.5], "detalhe": ["Detalhe da pista no FFB", 0.1, 0.0, 3.0], "spotter": ["Volume do spotter", 10.0, 0.0, 200.0]}
+	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0], "gain": ["Força do FFB", 0.05, 0.0, 1.5], "detalhe": ["Detalhe da pista no FFB", 0.1, 0.0, 3.0], "spotter": ["Volume do spotter", 10.0, 0.0, 200.0], "halo": ["Opacidade do halo", 0.1, 0.1, 1.0]}
 const MICS := ["capacete", "santantônio", "escapamento", "câmbio", "asa traseira"]
 const RS := 29         # numeros por carro em race_state
 
@@ -455,7 +458,17 @@ func _car() -> void:
 				for i in luz.mesh.get_surface_count():
 					if luz.mesh.surface_get_material(i).resource_name == "display":
 						luz.set_surface_override_material(i, _aceso(vp, 2.2))
-	for n in ["helmet", "headpad", "piloto"]:
+	bracos = preload("res://bracos.gd").new(body)
+	halo = body.find_child("halo", true, false)
+	if halo:
+		for i in halo.mesh.get_surface_count():
+			var tm: StandardMaterial3D = halo.mesh.surface_get_material(i).duplicate()
+			tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			tm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+			tm.cull_mode = BaseMaterial3D.CULL_BACK
+			tm.metallic_specular = 0.2
+			halo_mats.append(tm)
+	for n in (["helmet", "headpad", "piloto"] if bracos.lados.is_empty() else ["helmet", "headpad"]): # com bracos articulados o corpo aparece de dentro
 		var part: Node3D = body.find_child(n, true, false)
 		if part:
 			hidden_in_cockpit.append(part)
@@ -642,10 +655,18 @@ func neutro_re() -> void:
 
 # ABS e TC so existem no MC40; weight jacker so no IR-18.
 func _tem(k: String) -> bool:
-	return k != "jack" if spec.id == 1 else k != "abs" and k != "tc"
+	return k != "jack" and k != "halo" if spec.id == 1 else k != "abs" and k != "tc"
 
 func _bordo_n(k: String) -> float:
-	return menu.cfg.eletronica[k] if k in ["abs", "tc"] else menu.cfg[k] if k in ["gain", "detalhe", "spotter"] else ajuste[k]
+	return menu.cfg.eletronica[k] if k in ["abs", "tc"] else menu.cfg[k] if k in ["gain", "detalhe", "spotter", "halo"] else ajuste[k]
+
+func _halo() -> void:
+	if halo == null:
+		return
+	var a: float = menu.cfg.get("halo", 1.0) if cam_mode == Cam.COCKPIT else 1.0
+	for i in halo_mats.size():
+		halo_mats[i].albedo_color.a = a
+		halo.set_surface_override_material(i, halo_mats[i] if a < 0.99 else null)
 
 func fracao(k: String) -> float:
 	return inverse_lerp(BORDO[k][2], BORDO[k][3], _bordo_n(k))
@@ -672,7 +693,7 @@ func _ajusta(k: String, d: int) -> void:
 		el[k] = snappedf(clampf(el[k] + 0.1 * d, 0.0, 1.0), 0.1)
 		menu.aplica_ajudas()
 		menu._grava()
-	elif k in ["gain", "detalhe", "spotter"]:
+	elif k in ["gain", "detalhe", "spotter", "halo"]:
 		menu.cfg[k] = snappedf(clampf(menu.cfg[k] + d * BORDO[k][1], BORDO[k][2], BORDO[k][3]), 0.01)
 		menu.aplica_bordo()
 	else:
@@ -755,6 +776,9 @@ func _process(dt: float) -> void:
 		wheels[i].position = wheel_rest[i] + Vector3.UP * w[i * 5] + roda_fora[i]
 		wheels[i].basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -w[i * 5 + 1])
 	steering.basis = Basis(Vector3.RIGHT, deg_to_rad(-18.0)) * Basis(Vector3.BACK, tele.steer)
+	bracos.move()
+	_halo()
+	bracos.mostra(menu.cfg.get("maos", true) or cam_mode != Cam.COCKPIT)
 	if demo_on:
 		demo_t += dt
 		if demo_t >= 0.0:

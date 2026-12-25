@@ -9,7 +9,7 @@ var b_bordo := {}        # "tecla:acao" ou "pad:acao" -> botao que mostra a esco
 var espera := []         # captura de tecla ou botao do controle: [tipo, acao]
 var fora := false        # aberto no menu inicial, sem pista
 var main: Node3D
-var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "detalhe": 1.0, "invert": false, "tested": false, "autogear": true,
+var cfg := {"axes": {}, "buttons": {}, "range": 540.0, "ffb": false, "gain": 0.6, "limit": 0.3, "damp": 0.15, "detalhe": 1.0, "invert": false, "tested": false, "autogear": true, "maos": true, "halo": 1.0,
 	"corrida": {"carros": 33, "posicao": 11, "voltas": 10, "nivel": 1.0, "regra": 1, "completa": 0, "chance": 1.0, "danos": 1},
 	"acerto": {"asa_f": 1.0, "asa_t": 1.0, "mola_f": 1.0, "mola_t": 1.0, "amort": 1.0, "stagger": 0.0, "marchas": 1.0}, "mics": [1.0, 1.0, 1.0, 1.0, 1.0], "spotter": 100.0, "bordo_tecla": Bordo.TECLAS.duplicate(), "bordo_pad": Bordo.BOTOES.duplicate(), "bordo_pov": 1.0, "grafico": 2.0, "filtro": 0.0, "hora": 1.0, "quadros": 0.0, "vibra": 0.7, "eletronica": {"abs": 0.8, "tc": 0.7},
 	"ajuda_pad": {"abs": 1.0, "tc": 1.0, "est": 0.8, "freio": 1.0, "linha": 2.0, "re": 1.0, "auto": 1.0}, "ajuda_vol": {"abs": 0.0, "tc": 0.0, "est": 0.0, "freio": 0.0, "linha": 0.0, "re": 0.0}}
@@ -299,6 +299,12 @@ func _bordo(v: VBoxContainer) -> void:
 		_button(g, "Mapear", _start_map.bind(BTNS_BORDO[i], "buttons"))
 	var q := _grade(v)
 	_regua(q, "Direcional do volante navega o painel", cfg, "bordo_pov", 0, 1, 1, func(x): return "sim" if x > 0.5 else "não", _grava)
+	_regua(q, "Opacidade do halo na cabine (100% = real)", cfg, "halo", 0.1, 1.0, 0.1, func(x): return "%d%%" % roundi(x * 100.0), aplica_bordo)
+	var ma := CheckBox.new()
+	ma.text = "Mãos do piloto na cabine"
+	ma.button_pressed = cfg.maos
+	ma.toggled.connect(func(on): cfg.maos = on; _apply())
+	v.add_child(ma)
 	_button(v, "Voltar aos botões de fábrica", func():
 		cfg.bordo_tecla = Bordo.TECLAS.duplicate()
 		cfg.bordo_pad = Bordo.BOTOES.duplicate()

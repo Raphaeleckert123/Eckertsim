@@ -221,7 +221,7 @@ def main():
         v = np.stack([cen-e1-e2, cen+e1-e2, cen+e1+e2, cen-e1+e2], 1).reshape(-1, 3); o_ = v-[x, y, h0+H*.45]; O.append(o_/np.linalg.norm(o_, axis=1)[:, None]); V.append(v); U.append(np.tile([(0, 0), (1, 0), (1, 1), (0, 1)], (m, 1))); t = len(TV); TV += [(x+w*np.cos(b), y+w*np.sin(b), h0+zz) for zz, w in ((-.4, .2), (H*.7, .1)) for b in (0, 1.57, 3.14, 4.71)]; TF += [(t+i, t+(i+1) % 4, t+4+(i+1) % 4, t+4+i) for i in range(4)]
     np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/data/mato_stp.bin"))      # copas: mesmas plantas modeladas de Taruma
     vida(M, C3, GP, rp)
-    # pinturas: linhas da pista do aeroporto, amarela dupla das ruas, chegada, grid; portico
+    # pinturas: linhas da pista do aeroporto, amarela dupla das ruas, chegada; portico
     ye = np.zeros(N, bool)
     for a_, b_ in ((c_["T3"]+25, c_["T4"]-22), (c_["T9"]+25, c_["T10"]-25)): ye |= (S > a_) & (S < b_)
     for l in (-.18, .07): ribbon("amarela%d" % (l > 0), [np.full(N, l), np.full(N, l+.11)], .010, M["amarela"], mask=ye)
@@ -240,7 +240,7 @@ def main():
     ret(-87.8, -64, -.35, .35); mesh("pista_aviao", PV, PF, M["line"]); V, F = [], []; w0 = float(HWv[0])
     def patch(s, l0, l1, w): i = int(s/DS) % N; c = lambda l, u: (*(P[i]+NN[i]*l+T[i]*u), float(h_at(np.array([i]), np.array([l]))[0])+.013); o_ = len(V); V.extend([c(l0, 0), c(l0, w), c(l1, w), c(l1, 0)]); F.append((o_, o_+1, o_+2, o_+3))
     for a_ in np.arange(-w0+.3, w0-.4, 1.): patch(0, a_, min(a_+1, w0-.3), .6)
-    for i in range(27): c = -2.6 if i % 2 else 2.6; s = L-8-i*8; patch(s, c-1.1, c+1.1, .14); patch(s-1.2, c-1.1, c-.98, 1.2); patch(s-1.2, c+.98, c+1.1, 1.2)
+    # sem vagas de largada: a IndyCar larga em movimento
     mesh("paint", V, F, M["line"]); V, F, D, E_ = [], [], [], []; z0 = float(h_at(np.array([0]), np.array([0.]))[0]); wl, wr = float(WL[0])+.9, float(WR[0])+.9
     for l in (-wr, wl): box(V, F, P[0]+NN[0]*l, T[0], .5, .5, z0-1, z0+7.4)
     box(V, F, P[0]+NN[0]*(wl-wr)/2, T[0], .6, wl+wr, z0+7., z0+7.5); box(D, E_, P[0]-T[0]*.4, T[0], .2, 16, z0+5.7, z0+7.9); mesh("gantry", V, F, M["steel"]); mesh("gantry_sign", D, E_, M["dark"])

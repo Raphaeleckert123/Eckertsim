@@ -278,8 +278,8 @@ def wings(kit):
 def materiais():
     mat("paint", (1, 1, 1), .30, .0, 1.); mat("accent", (.86, .135, .005), .3, 0, 1.); mat("white", (.80, .82, .85), .35, 0, .6); mat("carbon", (1, 1, 1), .38, .0, .35)
     mat("rubber", (.016, .016, .017), .82); mat("rim", (.13, .132, .138), .30, .9); mat("metal", (.55, .56, .58), .28, 1.); mat("disc", (.07, .065, .06), .55, .5); mat("glass", (.50, .62, .70), .02, 0, 0, .13)
-    mat("dark", (.006, .006, .007), .9); mat("screen", (.05, .55, .75), .4, 0, 0, 1, 1.2); mat("red_light", (1, .03, .02), .4, 0, 0, 1, 2.); mat("display", (.02, .02, .025), .25); mat("gap", (.004, .004, .005), .9); mat("mesh", (.03, .03, .032), .7, .5); mat("suit", (.10, .11, .14), .85); mat("visor", (.02, .02, .03), .06, .6, 1.)
-    mat("carbon2", (1, 1, 1), .16, .0, 1.); mat("preto", (.013, .013, .014), .42); mat("cinza", (.20, .20, .21), .34, .8); mat("ouro", (.62, .44, .22), .35, 1.); mat("inox", (.34, .28, .23), .34, 1.); mat("espuma", (.012, .012, .013), .92); mat("letra", (.74, .74, .74), .7); mat("espelho", (.82, .84, .87), .03, 1.)
+    mat("dark", (.006, .006, .007), .9); mat("screen", (.05, .55, .75), .4, 0, 0, 1, 1.2); mat("red_light", (1, .03, .02), .4, 0, 0, 1, 2.); mat("display", (.02, .02, .025), .25); mat("gap", (.004, .004, .005), .9); mat("mesh", (.03, .03, .032), .7, .5); mat("suit", (.032, .036, .050), .88); mat("visor", (.02, .02, .03), .06, .6, 1.)
+    mat("carbon2", (1, 1, 1), .16, .0, 1.); mat("preto", (.013, .013, .014), .42); mat("cinza", (.20, .20, .21), .34, .8); mat("ouro", (.62, .44, .22), .35, 1.); mat("inox", (.34, .28, .23), .34, 1.); mat("espuma", (.012, .012, .013), .92); mat("letra", (.74, .74, .74), .7); mat("luva", (.012, .035, .13), .78); mat("luva2", (.55, .56, .58), .8); mat("cinta", (.17, .014, .012), .85); mat("espelho", (.82, .84, .87), .03, 1.)
     for n_, c_ in (("green", (.02, .50, .08)), ("blue", (.02, .16, .75)), ("yellow", (.85, .62, .02)), ("red", (.75, .02, .02)), ("purple", (.32, .04, .55)), ("orange", (.90, .25, .01)), ("grey", (.35, .36, .38))): mat("b_"+n_, c_, .38)
 
 
@@ -297,7 +297,7 @@ def preview(tag="car"):
         co.location = p; co.rotation_euler = (Vector(t)-Vector(p)).to_track_quat("-Z", "Y").to_euler(); c.lens = f; sc.render.filepath = os.path.join(d, f"{tag}_{n}.png"); bpy.ops.render.render(write_still=True)
 
 
-SOLTOS = ("wheel_", "steering_rim", "cockpit_leds", "helmet", "headpad", "piloto")      # nos que o jogo procura pelo nome
+SOLTOS = ("wheel_", "steering_rim", "manga_", "ante_", "cockpit_leds", "helmet", "headpad", "piloto")      # nos que o jogo procura pelo nome
 
 
 def lados(o, meio=.16):
@@ -315,7 +315,7 @@ def export(name, junta=False):
     if junta:
         import painel; ob = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and not o.name.startswith(SOLTOS)]; vd = [o for o in ob if o.data.materials and o.data.materials[0].name == "glass"]
         asas = [o for o in ob if o.name.startswith(("fw_", "endplate_", "foot_"))]; tras = [o for o in ob if o.name.startswith("rw_")]
-        painel.junta_obj("carroceria", [o for o in ob if o not in vd+asas+tras]); painel.junta_obj("vidro", vd); painel.junta_obj("asa_T", tras); lados(painel.junta_obj("asa_M", asas))
+        halo = [o for o in ob if o.name.startswith("aero_") and o not in vd]; painel.junta_obj("halo", halo); painel.junta_obj("carroceria", [o for o in ob if o not in vd+asas+tras+halo]); painel.junta_obj("vidro", vd); painel.junta_obj("asa_T", tras); lados(painel.junta_obj("asa_M", asas))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)
     bpy.context.view_layer.update(); bb = np.array([o.matrix_world @ Vector(c) for o in bpy.data.objects for c in o.bound_box]); print("DIM (larg, comp, alt)", (bb.max(0)-bb.min(0)).round(3), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 

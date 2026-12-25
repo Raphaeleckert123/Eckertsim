@@ -80,7 +80,7 @@ def monta():
     rim.location = o
     for a in (t, leds): a.parent = rim
     # coluna e as duas barras de carga do hibrido na borda do cockpit
-    a = math.radians(18); tubo("coluna", [(F0+q*math.cos(a), 0, Z0-q*math.sin(a)) for q in (80, 170, 300)], 20, "metal", 24); C = []
+    a = math.radians(18); C = []
     for s in (1, -1):
         tubo("barra_carga", [(-800, s*197, 664), (-690, s*180, 668)], 7, "preto", 16)
         for i in range(8): f = -795+i*14.; b = luz(0, 0, 0, 2.4, led(20+i)); b.data.transform(Matrix.Translation(-Vector((0, F0/1000+K.Y0[0], Z0/1000)))); b.location = (-s*(197-17*(f+800)/110-0)/1000, (f-0)/1000+K.Y0[0], .6735); b.rotation_euler = (-.9, 0, 0); C.append(b)
