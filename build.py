@@ -79,6 +79,12 @@ def exe(name):
     run([CXX, "-static", "-o", OUT/f"{name}.exe", *o, *core(), *LIBS]); print("->", OUT/f"{name}.exe")
 
 
+def motor():
+    """Motor grafico proprio (Direct3D 12) com a mesma fisica do jogo."""
+    o = compile_all((R/"engine/src").glob("*.cpp"), CORE, "motor")[0]
+    run([CXX, "-static", "-o", OUT/"motor.exe", *o, *core(), *LIBS, "-ld3d12", "-ldxgi", "-ld3dcompiler_47", "-lwindowscodecs", "-lgdi32"]); print("->", OUT/"motor.exe")
+
+
 def godot():
     lib = godot_cpp(); mine = compile_all(SRC.glob("gd_*.cpp"), GD, "ext")[0]
     dll = R/"game/bin/indysim.dll"; dll.parent.mkdir(parents=True, exist_ok=True)
@@ -94,5 +100,6 @@ if __name__ == "__main__":
         if a in ("road", "all"): exe("road_test")
         if a in ("race", "all"): exe("race_test")
         if a == "cpp": godot_cpp()
+        if a in ("motor", "all"): motor()
         if a in ("godot", "all"): godot()
     print(f"ok em {time.time()-t:.1f}s")

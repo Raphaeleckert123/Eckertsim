@@ -1,0 +1,60 @@
+#include "gpu.h"
+#include <cstring>
+Gpu::Gpu(bool depura) {
+    if (depura) { Com<ID3D12Debug> d; if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(d.novo())))) d->EnableDebugLayer(); else std::puts("camada de depuracao do D3D12 ausente"); }
+    exige(CreateDXGIFactory2(0, IID_PPV_ARGS(fabrica.novo())), "DXGI"); Com<IDXGIAdapter1> a;
+    for (UINT i = 0; SUCCEEDED(fabrica->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(a.novo()))); i++) {
+        DXGI_ADAPTER_DESC1 d; a->GetDesc1(&d); if (d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
+        if (SUCCEEDED(D3D12CreateDevice(a, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(dev.novo())))) { for (const wchar_t *c = d.Description; *c; c++) nome += (char)*c; break; }
+    }
+    if (!dev) throw std::runtime_error("nenhuma placa com Direct3D 12");
+    D3D12_COMMAND_QUEUE_DESC q{}; exige(dev->CreateCommandQueue(&q, IID_PPV_ARGS(fila.novo())), "fila");
+    D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, TEXTURAS, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(tabela.novo())), "tabela");
+    h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 16, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
+    h.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(dsv.novo())), "dsv");
+    ps_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV); pr_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV); pd_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+    exige(dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(aloc_.novo())), "alocador");
+    exige(dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, aloc_, nullptr, IID_PPV_ARGS(lista_.novo())), "lista"); lista_->Close();
+    exige(dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(cerca_.novo())), "cerca"); evento_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+}
+Gpu::~Gpu() { if (cerca_) espera_tudo(); if (evento_) CloseHandle(evento_); }
+D3D12_CPU_DESCRIPTOR_HANDLE Gpu::cpu(int i) const { auto h = tabela->GetCPUDescriptorHandleForHeapStart(); h.ptr += (SIZE_T)i * ps_; return h; }
+D3D12_GPU_DESCRIPTOR_HANDLE Gpu::gpu(int i) const { auto h = tabela->GetGPUDescriptorHandleForHeapStart(); h.ptr += (UINT64)i * ps_; return h; }
+D3D12_CPU_DESCRIPTOR_HANDLE Gpu::rtv_(int i) const { auto h = rtv->GetCPUDescriptorHandleForHeapStart(); h.ptr += (SIZE_T)i * pr_; return h; }
+D3D12_CPU_DESCRIPTOR_HANDLE Gpu::dsv_(int i) const { auto h = dsv->GetCPUDescriptorHandleForHeapStart(); h.ptr += (SIZE_T)i * pd_; return h; }
+uint64_t Gpu::marca() { exige(fila->Signal(cerca_, ++valor_), "sinal"); return valor_; }
+void Gpu::espera(uint64_t v) { if (cerca_->GetCompletedValue() < v) { cerca_->SetEventOnCompletion(v, evento_); WaitForSingleObject(evento_, INFINITE); } }
+void Gpu::ja(const std::function<void(ID3D12GraphicsCommandList *)> &f) {
+    aloc_->Reset(); lista_->Reset(aloc_, nullptr); f(lista_); exige(lista_->Close(), "lista de copia"); ID3D12CommandList *l = lista_; fila->ExecuteCommandLists(1, &l); espera_tudo();
+}
+Com<ID3D12Resource> Gpu::recurso(D3D12_HEAP_TYPE t, const D3D12_RESOURCE_DESC &d, D3D12_RESOURCE_STATES e, const D3D12_CLEAR_VALUE *c) {
+    D3D12_HEAP_PROPERTIES p{}; p.Type = t; Com<ID3D12Resource> r; exige(dev->CreateCommittedResource(&p, D3D12_HEAP_FLAG_NONE, &d, e, c, IID_PPV_ARGS(r.novo())), "memoria de video"); return r;
+}
+static D3D12_RESOURCE_DESC desc_buffer(size_t n) { D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER; d.Width = n; d.Height = d.DepthOrArraySize = d.MipLevels = 1; d.SampleDesc.Count = 1; d.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR; return d; }
+Buffer Gpu::dinamico(size_t n) { Buffer b; b.r = recurso(D3D12_HEAP_TYPE_UPLOAD, desc_buffer(n), D3D12_RESOURCE_STATE_GENERIC_READ); b.r->Map(0, nullptr, (void **)&b.cpu); b.gpu = b.r->GetGPUVirtualAddress(); b.bytes = n; return b; }
+Buffer Gpu::estatico(const void *d, size_t n) {
+    Buffer u = dinamico(n), b; std::memcpy(u.cpu, d, n); b.r = recurso(D3D12_HEAP_TYPE_DEFAULT, desc_buffer(n), D3D12_RESOURCE_STATE_COMMON); b.bytes = n;
+    ja([&](ID3D12GraphicsCommandList *l) { l->CopyBufferRegion(b.r, 0, u.r, 0, n); }); b.gpu = b.r->GetGPUVirtualAddress(); return b;
+}
+Com<ID3D12Resource> Gpu::alvo(int w, int h, DXGI_FORMAT f, int am, int cam, D3D12_RESOURCE_FLAGS fl, D3D12_RESOURCE_STATES e, const float *limpa) {
+    D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D; d.Width = w; d.Height = h; d.DepthOrArraySize = cam; d.MipLevels = 1; d.Format = f; d.SampleDesc.Count = am; d.Flags = fl;
+    D3D12_CLEAR_VALUE c{}; c.Format = f; if (limpa) std::memcpy(c.Color, limpa, fl & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL ? 4 : 16); return recurso(D3D12_HEAP_TYPE_DEFAULT, d, e, limpa ? &c : nullptr);
+}
+int Gpu::textura(const Imagem &im, bool cor) {
+    static float lin[256]; static uint8_t srgb[4096]; if (!srgb[4095]) { for (int i = 0; i < 256; i++) { float x = i / 255.f; lin[i] = x <= .04045f ? x / 12.92f : std::pow((x + .055f) / 1.055f, 2.4f); }
+        for (int i = 0; i < 4096; i++) { float x = i / 4095.f; srgb[i] = (uint8_t)std::lround(255 * (x <= .0031308f ? x * 12.92f : 1.055f * std::pow(x, 1 / 2.4f) - .055f)); } }
+    std::vector<Imagem> n{im}; while (n.back().w > 1 || n.back().h > 1) {
+        const Imagem &a = n.back(); Imagem b; b.w = std::max(1, a.w / 2); b.h = std::max(1, a.h / 2); b.px.resize((size_t)b.w * b.h * 4);
+        for (int y = 0; y < b.h; y++) for (int x = 0; x < b.w; x++) { const int x0 = std::min(2 * x, a.w - 1), x1 = std::min(2 * x + 1, a.w - 1), y0 = std::min(2 * y, a.h - 1), y1 = std::min(2 * y + 1, a.h - 1);
+            const uint8_t *p[4] = {&a.px[4 * ((size_t)y0 * a.w + x0)], &a.px[4 * ((size_t)y0 * a.w + x1)], &a.px[4 * ((size_t)y1 * a.w + x0)], &a.px[4 * ((size_t)y1 * a.w + x1)]}; uint8_t *q = &b.px[4 * ((size_t)y * b.w + x)];
+            for (int k = 0; k < 4; k++) q[k] = cor && k < 3 ? srgb[(int)((lin[p[0][k]] + lin[p[1][k]] + lin[p[2][k]] + lin[p[3][k]]) * .25f * 4095 + .5f)] : (uint8_t)((p[0][k] + p[1][k] + p[2][k] + p[3][k] + 2) / 4); }
+        n.push_back(std::move(b));
+    }
+    const DXGI_FORMAT f = cor ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM; D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D; d.Width = im.w; d.Height = im.h; d.DepthOrArraySize = 1; d.MipLevels = (UINT16)n.size(); d.Format = f; d.SampleDesc.Count = 1;
+    auto r = recurso(D3D12_HEAP_TYPE_DEFAULT, d, D3D12_RESOURCE_STATE_COPY_DEST); std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> pe(n.size()); UINT64 total; dev->GetCopyableFootprints(&d, 0, (UINT)n.size(), 0, pe.data(), nullptr, nullptr, &total);
+    Buffer u = dinamico(total); for (size_t i = 0; i < n.size(); i++) for (int y = 0; y < n[i].h; y++) std::memcpy(u.cpu + pe[i].Offset + (size_t)y * pe[i].Footprint.RowPitch, &n[i].px[(size_t)y * n[i].w * 4], (size_t)n[i].w * 4);
+    ja([&](ID3D12GraphicsCommandList *l) {
+        for (UINT i = 0; i < n.size(); i++) { D3D12_TEXTURE_COPY_LOCATION a{}, b{}; a.pResource = r; a.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX; a.SubresourceIndex = i; b.pResource = u.r; b.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT; b.PlacedFootprint = pe[i]; l->CopyTextureRegion(&a, 0, 0, 0, &b, nullptr); }
+        auto t = passa(r, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE); l->ResourceBarrier(1, &t); });
+    const int v = vaga(); dev->CreateShaderResourceView(r, nullptr, cpu(v)); static std::vector<Com<ID3D12Resource>> vivas; vivas.push_back(r); return v;
+}
