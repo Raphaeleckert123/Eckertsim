@@ -33,9 +33,17 @@ float3 filme(float3 x) { x *= 1.12; const float3x3 a = {.59719, .35458, .04823, 
 float aberto(int2 p) {      // junta os quatro vizinhos da oclusao que estao na mesma distancia
 	float z = fundo(p); float2 u = (float2(p) + .5) / 2 - .5; int2 b = int2(floor(u)), m = int2(tela.xy) / 2 - 1; float2 f = u - b; float s = 0, w = 1e-5; for (int k = 0; k < 4; k++) { int2 o = int2(k & 1, k >> 1); float2 v = T[faixa].Load(int3(clamp(b + o, 0, m), 0)).xy, g = lerp(1 - f, f, float2(o)); float x = (g.x * g.y + .01) * exp(-abs(v.y - z) / (.04 * z + .02)); s += v.x * x; w += x; } return w > 2e-5 ? s / w : 1;
 }
+// Chuva: gotas em tubos em volta da direcao por onde elas chegam na camera. Parado caem de cima; andando vem de frente.
+float gotas(float3 d, float z) {
+	float3 R = normalize(float3(rx.w, ry.w, rz.w)), U = normalize(cross(R, abs(R.y) > .9 ? float3(1, 0, 0) : float3(0, 1, 0))), V = cross(R, U); float cs = dot(d, R), sn = sqrt(max(1e-4, 1 - cs * cs)), fi = atan2(dot(d, V), dot(d, U)) / 6.2831853 + .5, s = 0; static const float D[4] = {1.3, 2.6, 5, 9};
+	for (int k = 0; k < 4; k++) { if (z < D[k] / sn) continue; float n = floor(D[k] * 62), x = fi * n, ce = floor(x), h = h21(float2(ce, k * 17.3)), c = 1.9, t = (D[k] * cs / sn + sol.w) / c + h * 13; float h2 = h21(float2(ce + k * 91.1, floor(t))), comp = clamp(corsol.w * .014, .10, .9) / c, u = frac(t) - h2 * (1 - comp);
+		float larg = max(.0016 / D[k] / 6.2831853 * n, fwidth(x) * .6); if (larg > .5) continue; s += step(h2 * .999, saturate(.05 + ceu_h.w * .035)) * step(0, u) * step(u, comp) * smoothstep(larg, 0, abs(x - ce - .5)) * saturate(.0016 / D[k] / 6.2831853 * n / larg * 2.2) * smoothstep(.03, .2, sn); }
+	return s;
+}
 float4 ps_final(Q q) : SV_Target {
 	float3 c = 0; float p = 0; for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(int2(q.pos.xy), k).rgb; float w = peso(x); c += x * w; p += w; } c /= p; const float e = T[mat].Load(int3(0, 0, 0)).x;
 	c *= lerp(1, aberto(int2(q.pos.xy)), .92 - .50 * smoothstep(.20, .9, lum(c) * e));      // o sol direto quase nao sente a oclusao
+	if (ceu_h.w > .05) { float2 p2 = q.t * 2 - 1; float3 d = rx.xyz * p2.x - ry.xyz * p2.y - rz.xyz; float l = length(d); c = lerp(c, amb_c.rgb * 1.15, saturate(gotas(d / l, fundo(int2(q.pos.xy)) * l) * .42)); }
 	c = filme(lerp(c, T[inst].SampleLevel(borda, q.t, 0).rgb / 3, .045 + .05 * nf.w) * e);
 	float2 u = q.t - .5; c *= 1 - .22 * dot(u, u); float3 s = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1 / 2.4) - .055, step(.0031308, c)); return float4(s + (h21(q.pos.xy) - .5) / 255, 1);
 }

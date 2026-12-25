@@ -13,6 +13,9 @@ private:
         if (seco || gasto || dano || chuva || janela) d.box = 1;
     }
     double agua = 0;
+public:
+    void molha(double a) { agua = a; }      // o tempo muda durante a prova
+private:
     // Entra no roteiro do box quando chega no trecho certo; devolve verdadeiro se o box esta guiando
     bool guiando_box(int i) {
         Driver &d = drv[i]; Car &c = *car[i]; const Box &b = pista_->box; if (!b.ok() || !d.box || d.out) return false; const bool via = b["via"] > 0;

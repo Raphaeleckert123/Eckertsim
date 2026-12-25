@@ -59,6 +59,22 @@ void Track::racing(double s, double &lat, double &v) const {
     double f = s / ds_, i0 = std::floor(f), t = f - i0; const size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
     lat = std::clamp(lat, (double)(c_[4 * i + 2] * (1 - t) + c_[4 * j + 2] * t) + margem, (double)(c_[4 * i + 3] * (1 - t) + c_[4 * j + 3] * t) - margem);
 }
+// Relevo para a agua: altura medida da superficie, mais depressoes sorteadas de ate 7 mm e o trilho gasto pelos pneus (E)
+void Track::faz_tempo(const Clima &c) {
+    clima = std::make_shared<Clima>(c); if (!piso) emborracha(.5, 1); Piso &p = *piso; auto h = [](int i, int j) { uint32_t x = (uint32_t)(i * 73856093) ^ (uint32_t)(j * 19349663); x ^= x >> 13; x *= 0x5bd1e995; x ^= x >> 15; return (x & 0xffff) / 65535.; };
+    for (int i = 0; i < Piso::N; i++) { const double s = (i + .5) * p.ds; const V3 o = at(s, 0); double hi = s; const TrackPoint q = query(o.x, o.y, hi); for (int j = 0; j < Piso::M; j++) { const double l0 = (j + .5) * Piso::DL - 16, l = std::clamp(l0, q.outer - 1, q.inner + 1), x = i / 5., y = j / 7.; const int a = (int)x, b = (int)y; const double u = x - a, v = y - b, n = (h(a, b) * (1 - v) + h(a, b + 1) * v) * (1 - u) + (h(a + 1, b) * (1 - v) + h(a + 1, b + 1) * v) * u;
+        p.z[i * Piso::M + j] = (float)(at(s, l).z * 1000 - 7 * std::max(0., n - .55) / .45 - 1.8 * p.b[i * Piso::M + j]); p.fora[i * Piso::M + j] = l0 < q.outer - .2 || l0 > q.inner + .2; } }
+    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int i = 0; i < Piso::N; i++) { const V3 o = at((i + .5) * p.ds, 0); p.px[i] = o.x; p.py[i] = o.y; x0 = std::min(x0, o.x); x1 = std::max(x1, o.x); y0 = std::min(y0, o.y); y1 = std::max(y1, o.y); }
+    clima->onde((x0 + x1) / 2, (y0 + y1) / 2, std::hypot(x1 - x0, y1 - y0) / 2); p.comeca(*clima); agua = std::min(1., p.media / 1.2);
+}
+int Track::liso(const TrackPoint &p) const {
+    for (int e = 0; e < 2; e++) { const double x = (e ? 1 : -1) * p.lat - (e ? p.inner : -p.outer); if (x > -.16 && x < .02) return 1; if (x >= .02 && x < 3 && !line_.empty() && col(p.s, 6 + e) > .004 && x < kerb0 + col(p.s, 8 + e)) return 2; } return 0;
+}
+double Track::confia(double s, double lat, double v, int comp) const {
+    if (!clima || !piso) return 1; double w = piso->media * .8; for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
+    const double lam = std::clamp((w - .25) / 2.2, 0., 1.) * std::clamp((v - 20) / 32, 0., 1.) * (comp == 2 ? .38 : 1); return (comp == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag)) * (1 - .10 * (1 - se)) * (1 - .82 * lam) * .96;
+}
+void Track::tempo(double dt) { if (!clima) return; clima->passo(dt); if (via && via->clima != clima) via->clima = clima; if (via) via->agua = agua; if (piso) { piso->tempo(*clima); agua = std::min(1., piso->media / 1.2); } }
 void Track::emborracha(double nivel, double ritmo) {
     piso = std::make_shared<Piso>(length()); piso->ritmo = ritmo; if (nivel <= 0) return; if (!has_line() && !has_groove()) { std::fill(piso->b.begin(), piso->b.end(), .5f); return; }
     piso->usada(nivel, [&](double s, double &la, double &v, double &k) { racing(s, la, v); const double h = 9; double a[3], w; for (int i = 0; i < 3; i++) racing(s + (i - 1) * h, a[i], w); const V3 p = at(s - h, a[0]), q = at(s, a[1]), r = at(s + h, a[2]); const double x1 = q.x - p.x, y1 = q.y - p.y, x2 = r.x - q.x, y2 = r.y - q.y; k = 2 * (x1 * y2 - y1 * x2) / std::max(1e-6, std::hypot(x1, y1) * std::hypot(x2, y2) * std::hypot(r.x - p.x, r.y - p.y)); }, has_groove() ? 4.6 : 1.9);

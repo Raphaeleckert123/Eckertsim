@@ -9,8 +9,8 @@ struct Inscrito { std::string num; Cor cor; };
 std::string tempo(double s);
 class Hud {
 public:
-    void zera(); void desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &gente, double volta_m, bool kmh, bool ffb, double dt); void aviso(const std::string &s) { aviso_ = s; t_aviso_ = 2.6; }
+    void zera(); void desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &gente, double volta_m, bool kmh, bool ffb, double dt); void radar(Tela2D &t, const Tela &e, const std::vector<std::pair<float, float>> &pista); void aviso(const std::string &s) { aviso_ = s; t_aviso_ = 2.6; }
 private:
     void torre(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, double L); void bandeira(Tela2D &t); void quadro(Tela2D &t, const Tela &e, bool kmh, bool ffb); void consumo(Tela2D &t, const Tela &e); struct Linha { float y = 0; int pos = 0, sinal = 0; double mudou = -9, lider = 0, frente = 0; };
-    std::map<int, Linha> l_; std::string aviso_, faixa_, dica_; double t_aviso_ = 0, t_ = 0, t_gap_ = 0, abre_ = 0, litros0_ = -1, por_volta_ = 0; int multas_ = -1; bool ativa_ = false; int volta_ = -1;
+    std::map<int, Linha> l_; std::string aviso_, faixa_, dica_; double t_aviso_ = 0, t_ = 0, t_gap_ = 0, abre_ = 0, litros0_ = -1, por_volta_ = 0; int multas_ = -1, t_radar_ = 0; std::vector<float> mapa_; std::string prev_; bool ativa_ = false; int volta_ = -1;
 };

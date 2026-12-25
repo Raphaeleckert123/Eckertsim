@@ -8,18 +8,26 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [x] Agua com ondas e cor propria; beira do mar de concreto em St. Pete
 - [x] Troca para cima do MC40: o motor nao some e o giro escorrega (falta o ouvido do usuario)
 - [~] Borracha no tracado, que cresce com os carros e muda aderencia e cor do asfalto (falta desenhar em Indianapolis)
-- [~] Bolinhas de borracha fora do tracado: tiram aderencia e grudam no pneu
-- [~] Flat spot: roda travada gasta um ponto, que vibra no carro e no volante
-- [~] Pneu que deforma a vista: achata no chao, estufa o flanco, torce de lado
+- [x] Bolinhas de borracha fora do tracado: tiram aderencia e grudam no pneu
+- [x] Flat spot: roda travada gasta um ponto, que vibra no carro e no volante
+- [x] Pneu que deforma a vista: achata no chao, estufa o flanco, torce de lado
 
 ### B. Clima (referencia: nivel do iRacing)
-- [ ] Tempo do dia: ar, umidade, vento, nuvens e pressao que mudam durante a sessao
-- [ ] Temperatura do asfalto por trecho: sol, sombra, nuvem, vento e passagem dos carros
-- [ ] Temperatura e densidade do ar mudando pneu, aderencia, motor e asa
-- [ ] Chuva com intensidade variavel e lamina de agua por trecho: empoca, escorre, seca e forma trilho seco (so pista mista e rua)
-- [ ] Aquaplanagem, pneu de chuva e linha de chuva dos pilotos
-- [ ] Imagem: nuvens, chuva, asfalto molhado com reflexo, borrifo dos carros, gotas e limpador
-- [ ] Previsao do tempo no menu e no box; decisao de parada dos pilotos
+- [x] Sistemas de chuva em metros, levados pelo vento: chove em uma curva e em outra nao; a intensidade oscila
+- [x] Radar na tela com previsao de ate 20 minutos
+- [x] Da pista umida ate chuva torrencial (75 mm/h); oval sem chuva
+- [x] Ar, umidade, vento, nuvens e pressao mudando na sessao; mexem no pneu, motor e asa
+- [x] Temperatura do asfalto por trecho: sol, nuvem, vento, agua e passagem dos carros
+- [x] Agua que escorre pelo relevo: pocas nos baixos e veios; secagem com trilho pelos pneus e pela temperatura
+- [x] Aquaplanagem, pneu de chuva, borracha molhada, zebra e tinta molhadas, grama molhada, sereno de noite
+- [x] Imagem: asfalto molhado, poca que reflete, veios, chuva, spray, gotas, limpador, parede de chuva no horizonte
+- [~] Linha de chuva dos pilotos: feita e testada em Taruma; nas ruas ainda batem (secao F)
+- [~] Som de chuva e de agua nos pneus (falta o ouvido do usuario)
+- [ ] Marcas da pista do aeroporto de St. Pete escorregando molhadas (hoje so as linhas de borda e as zebras)
+- [ ] Sombra das arvores e predios esfriando o asfalto e atrasando a secagem
+- [ ] Previsao no menu e no box; pilotos decidindo a troca de pneu quando o tempo vira
+- [ ] Limpador ajustavel, visor do IR-18 soltando agua, raio e trovao
+- [ ] Bandeira vermelha por chuva: adiada a pedido do usuario
 
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista
@@ -41,6 +49,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Proximas pistas: Phoenix, Barber, Texas, Nashville, Indianapolis misto, Kansas, Mid-Ohio, Portland, Milwaukee, Laguna Seca, Detroit
 
 ### F. Pilotos da IA (adiado a pedido do usuario)
+- [ ] Chuva em pista de rua: 3 de 6 corridas do IR-18 com batida (St. Pete e Long Beach); Taruma limpo em 6 de 6
 - [ ] Usar a pista viva: contar com menos aderencia fora do tracado e fugir das bolinhas na volta de desaceleracao
 - [ ] Indianapolis com pista viva: na primeira medida, 3 de 4 largadas com carro na grama ou no muro (1 de 4 sem ela)
 - [ ] Relargada em Taruma, St. Pete e Long Beach; IR-18 na largada de Taruma

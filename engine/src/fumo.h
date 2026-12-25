@@ -1,0 +1,26 @@
+// Agua levantada pelos pneus, fumaca de pneu e poeira: nuvens que nascem no carro, crescem, perdem velocidade no ar e somem.
+#pragma once
+#include <random>
+#include <vector>
+#include "sim.h"
+class Fumo {
+public:
+    void anda(const Tela &t, double dt, F3 vento, float ceu) {
+        const float d = (float)std::min(dt, .05); size_t n = 0; for (Grao &x : g_) { x.id += d; if (x.id >= x.vida) continue; const float k = std::exp(-d / x.freia); x.v = vento + (x.v - vento) * k; x.p = x.p + x.v * d; x.r += x.cresce * d; x.cresce *= std::exp(-d * .9f); g_[n++] = x; } g_.resize(n);
+        falta_.resize(t.c.size(), {0, 0, 0}); for (size_t i = 0; i < t.c.size(); i++) { const CarroTela &c = t.c[i]; const F3 lado = c.m.linha(0), sobe = c.m.linha(1), fre = c.m.linha(2) * -1, o = c.m.linha(3); const float v = (float)c.v;
+            const float q = std::min(1.f, c.agua / .7f) * std::pow(std::clamp((v - 8) / 45, 0.f, 1.2f), 1.4f); auto &f = falta_[i]; f.x += d * 85 * q; f.y += d * 45 * c.fumaca; f.z += d * 30 * c.terra * std::clamp(v / 25, 0.f, 1.f);
+            while (f.x >= 1) { f.x -= 1; const float s = u() < .5f ? -1.f : 1.f, a = u(); nasce(o + lado * (s * (.55f + .4f * u())) + fre * (-1.4f - v * d * u()) + sobe * (-.1f + .3f * u()), fre * (v * (.30f + .35f * a)) + sobe * (1.5f + 5.5f * q * u()) + lado * (s * 2.2f * u()), .45f + .3f * u(), 2.3f + 1.6f * q, .30f * std::min(1.f, .35f + q), 1.6f + 1.8f * u(), .75f, {1, 1.02f, 1.05f}); }
+            while (f.y >= 1) { f.y -= 1; nasce(o + lado * (u() < .5f ? -.8f : .8f) + fre * (-1.2f - v * d * u()) + sobe * -.2f, fre * (v * .25f) + sobe * (.8f + u()) + lado * (u() - .5f), .3f, 1.7f, .26f, 1.6f + 1.4f * u(), .6f, {.95f, .95f, .97f}); }
+            while (f.z >= 1) { f.z -= 1; nasce(o + lado * (u() < .5f ? -.8f : .8f) + fre * (-1.2f - v * d * u()) + sobe * -.2f, fre * (v * .3f) + sobe * (1 + 2 * u()) + lado * (u() - .5f), .35f, 1.9f, .24f, 1.4f + 1.4f * u(), .6f, {.52f, .36f, .22f}); } }
+        (void)ceu;
+    }
+    void limpa() { g_.clear(); falta_.clear(); }
+    size_t quantos() const { return g_.size(); }
+    void saida(std::vector<M4> &o, F3 olho) {         // de longe para perto
+        std::sort(g_.begin(), g_.end(), [&](const Grao &a, const Grao &b) { const F3 x = a.p - olho, y = b.p - olho; return dot(x, x) > dot(y, y); }); o.clear();
+        for (const Grao &x : g_) { M4 m; const float k = x.id / x.vida; m.m[0][0] = x.p.x; m.m[0][1] = x.p.y; m.m[0][2] = x.p.z; m.m[0][3] = x.r; m.m[1][0] = x.cor.x; m.m[1][1] = x.cor.y; m.m[1][2] = x.cor.z; m.m[1][3] = x.a * std::min(1.f, x.id * 12) * (1 - k) * (1 - k * .3f); m.m[2][0] = x.sem; m.m[2][1] = x.id; o.push_back(m); }
+    }
+private:
+    struct Grao { F3 p, v; float r, cresce, a, id, vida, freia, sem; F3 cor; }; std::vector<Grao> g_; std::vector<F3> falta_; std::minstd_rand s_{7}; float u() { return (s_() & 0xffff) / 65535.f; }
+    void nasce(F3 p, F3 v, float r, float cr, float a, float vida, float fr, F3 cor) { if (g_.size() < 6000) g_.push_back({p, v, r, cr, a, 0, vida, fr, u(), cor}); }
+};

@@ -18,7 +18,8 @@ struct Box {
 };
 class Track {
 public:
-    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; void emborracha(double nivel, double ritmo);      // piso vivo (nulo: aderencia igual em toda a pista)
+    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; std::shared_ptr<Clima> clima; void emborracha(double nivel, double ritmo); void faz_tempo(const Clima &c); void tempo(double dt); int liso(const TrackPoint &p) const;      // 1 linha pintada, 2 zebra: molhadas viram sabao
+    double confia(double s, double lat, double v, int composto) const;      // confia: parte da aderencia seca com que um piloto conta aqui e logo a frente      // piso vivo (nulo: aderencia igual em toda a pista)
     double agua = 0;     // agua: 0 seca, 1 encharcada
     bool load(const std::string &path, std::string &err);
     double length() const { return n_ * ds_; }
