@@ -66,7 +66,8 @@ def main():
     livre = zona & ~ab & ~so_box; wr_[livre] = np.minimum(wr_, periodic(wr_, 10, ds, 2))[livre]
     print("por dentro: mureta do box em %d m, muro proprio em %d m; afastamento na reta %.1f a %.1f m" % (so_box.sum()*ds, livre.sum()*ds, wr_[so_box].min(), wr_[so_box].max()))
     o = dict(dt); o["aberto"] = ab; o["so_box"] = so_box; o["wr"], o["gr"] = wr_, gr_; np.savez(os.path.join(D, "pista.npz"), **o)
-    f = os.path.join(R, "game/data/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); L_[:, 2] = wr_-hw-.95*(L_[:, 11] == 1); L_[:, 4] = gr_; L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
+    f = os.path.join(R, "game/data/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); sem = np.convolve(ab, np.ones(9), "same") > 0; L_[sem & (L_[:, 11] == 1), 11] = 0; L_[:, 2] = wr_-hw-.95*(L_[:, 11] == 1);      # nada de pneu na boca do box: a barreira da T2 fechava a saida
+    L_[:, 4] = gr_; L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
 
 
 if __name__ == "__main__": main()

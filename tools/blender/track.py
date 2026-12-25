@@ -188,21 +188,6 @@ def copa(rng):
     a[..., 3][:40, 244:268] = 1; a[a[..., 3] == 0, :3] = (.07, .13, .04); return image("copa", a)
 
 
-def boxes_equipes(M_):
-    """Atras do muro das equipes, uma vaga a cada 12,2 m: carrinho de ferramentas, toldo, pneus empilhados e tanque de combustivel (genericos)."""
-    mats = ("eq_a", "eq_b", "eq_c", "eq_d"); G = {m: ([], []) for m in (*mats, "white", "dark", "steel", "pneu_")}; L_ = N*DS
-    for k in range(36):
-        s = (3710+12.2*k) % L_; i = int(s/DS) % N
-        if not np.any([a_ <= s <= b_ for a_, b_ in PITWALL]): continue
-        z = float(h_at([i], min(EXT[i]+PIT_E+2.5, 29))[0]); c = lambda ds, l: xy(np.array([i]), EXT[i]+PIT_E+l)[0]+T[i]*ds; m = mats[k*7 % 4]
-        box(*G[m], c(2.6, 3.4), T[i], 2.4, 1.1, z, z+1.55); box(*G["dark"], c(2.6, 2.83), T[i], 2.1, .06, z+.95, z+1.45); box(*G["white"], c(2.6, 3.2), T[i], 3.4, 2.4, z+2.75, z+2.85, .92)
-        for a, d in ((-1.5, -1), (1.5, -1), (1.5, 1), (-1.5, 1)): box(*G["steel"], c(2.6+a, 3.2+d), T[i], .06, .06, z, z+2.75)
-        box(*G[m], c(-3.2, 3.6), T[i], 1.3, 1.3, z+.5, z+2.6); box(*G["steel"], c(-3.2, 3.6), T[i], 1.4, 1.4, z, z+.5)
-        for t_ in range(4): ang = np.linspace(0, 2*np.pi, 17)[:-1]; V, F = G["pneu_"]; cc = c(-.9+.75*(t_ % 2), 3.2+.75*(t_//2)); o = len(V); V.extend([(cc[0]+.335*math.cos(a), cc[1]+.335*math.sin(a), z+h) for h in (0, 1.0) for a in ang]); F.extend([(o+j, o+(j+1) % 16, o+16+(j+1) % 16, o+16+j) for j in range(16)]+[tuple(range(o+16, o+32))])
-    for m, (V, F) in G.items():
-        if V: mesh("equipe_"+m, V, F, M_[m])
-
-
 def muros_internos(M_, surf):
     """Muros de concreto do lado de dentro (posicao do mapa, altura estimada em 1,0 m)."""
     V, F, U = [], [], []
@@ -231,9 +216,9 @@ def marcas_box(M_):
     for q in range(33):
         s = 3710-6.1+12.2*q
         if not any(a_ <= (s+t) % L_ <= b_ for a_, b_ in PITWALL for t in (0,)) or not any(a_ <= (s+12.2) % L_ <= b_ for a_, b_ in PITWALL): continue
-        k += 1; tr(V, F, s, s+.12, BOX_E-.1, PIT_E-.05); tr(V, F, s+12.08, s+12.2, BOX_E-.1, PIT_E-.05); tr(V, F, s, s+12.2, BOX_E-.1, BOX_E+.02)
-        tr(YV, YF, s+8.6, s+8.75, BOX_E+.3, PIT_E-.4); tr(YV, YF, s+6.1, s+8.6, BOX_E+1.62, BOX_E+1.74)
-        i = int(((s+6.1) % L_)/DS) % N; cu = bpy.data.curves.new(f"n{k}", "FONT"); cu.body = str(k); cu.size = .50; cu.align_x = "CENTER"; cu.align_y = "CENTER"; o = bpy.data.objects.new(f"vaga_{k}", cu); bpy.context.collection.objects.link(o); o.data.materials.append(M_["dark"])
+        k += 1; tr(V, F, s, s+.2, BOX_E-.1, PIT_E-.05); tr(V, F, s+12.0, s+12.2, BOX_E-.1, PIT_E-.05); tr(V, F, s, s+12.2, BOX_E-.15, BOX_E+.05)
+        tr(YV, YF, s+8.6, s+8.85, BOX_E+.3, PIT_E-.4); tr(YV, YF, s+4., s+8.6, BOX_E+1.6, BOX_E+1.76)
+        i = int(((s+6.1) % L_)/DS) % N; cu = bpy.data.curves.new(f"n{k}", "FONT"); cu.body = str(k); cu.size = .56; cu.align_x = "CENTER"; cu.align_y = "CENTER"; o = bpy.data.objects.new(f"vaga_{k}", cu); bpy.context.collection.objects.link(o); o.data.materials.append(M_["dark"])
         from mathutils import Matrix, Vector; c = xy(np.array([i]), EXT[i]+PIT_E-.03)[0]; n_ = Vector((-NN[i][0], -NN[i][1], 0)); u = Vector((0, 0, 1)); o.matrix_world = Matrix.Translation((c[0], c[1], float(h_at([i], EXT[i]+PIT_E-.1)[0])+.32)) @ Matrix((u.cross(n_), u, n_)).transposed().to_4x4()
     for j in range(9): s = 3657-3.2*j; tr(YV, YF, s-.5, s, float((INT-EXT)[int(s/DS)])+.25, float((INT-EXT)[int(s/DS)])+.25+max(.3, WALL_T*(1-j/9)))
     M_["amarela"] = mat("line_amarela", (.80, .52, .03), .6); mesh("box_brancas", V, F, M_["line"]); mesh("box_amarelas", YV, YF, M_["amarela"]); print("vagas", k)
@@ -318,7 +303,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True); tx = textures()
     ortho = strip.mosaic(); im = image("ortho", ortho, "jpg")
     M_ = {"asphalt": mat("asphalt", rough=.88, tex=tx["asphalt"]), "bricks": mat("bricks", rough=.8, tex=tx["bricks"]), "fence": mat("fence", rough=.5, metal=.6, tex=tx["fence"], alpha=True), "faixa": mat("faixa", rough=.9, tex=tx["asphalt"]),
-          "crowd": mat("crowd", rough=.9, tex=tx["crowd"]), "ortho": mat("ortho", rough=.95, tex=im), "white": mat("white", (.82, .82, .82), .5), "line": mat("line", (.80, .80, .78), .6), "grass": mat("grass", (.1, .2, .04), .95), "dark": mat("dark", (.02, .02, .02), .9), "apron": mat("apron", rough=.9, tex=tx["asphalt"]), "curb": mat("curb", rough=.85, tex=tx["curb"]), "concrete2": mat("concrete2", (.50, .49, .46), .9), "safer": mat("safer", rough=.45, tex=tx["wall"]), "wallpaint": mat("wallpaint", rough=.6, tex=tx["wall"]), "kerb": mat("kerb", rough=.6, tex=tx["kerb"]), "yellow": mat("yellow", (.8, .55, .03), .6),
+          "crowd": mat("crowd", rough=.9, tex=tx["crowd"]), "ortho": mat("ortho", rough=.95, tex=im), "white": mat("white", (.82, .82, .82), .5), "line": mat("line", (.80, .80, .78), .6), "grass": mat("grass", (.1, .2, .04), .95), "dark": mat("dark", (.02, .02, .02), .9), "apron": mat("apron", rough=.9, tex=tx["asphalt"]), "curb": mat("curb", rough=.85, tex=tx["curb"]), "concrete2": mat("concrete2", (.27, .265, .25), .9), "safer": mat("safer", rough=.45, tex=tx["wall"]), "wallpaint": mat("wallpaint", rough=.6, tex=tx["wall"]), "kerb": mat("kerb", rough=.6, tex=tx["kerb"]), "yellow": mat("yellow", (.8, .55, .03), .6),
           "concrete": mat("concrete", (.45, .45, .44), .9), "building": mat("building", (.52, .51, .49), .85), "steel": mat("steel", (.4, .42, .44), .45, .8), "glass": mat("glass", (.05, .09, .12), .08, .5)}
     rng_ = np.random.default_rng(3); pr_, es_ = fachadas(rng_); M_["building"] = mat("building", rough=.7, tex=pr_); M_["estrutura"] = mat("estrutura", rough=.7, tex=es_); M_["leaf"] = mat("leaf", rough=.95, tex=copa(rng_), alpha=True); M_["tronco"] = mat("tronco", (.10, .07, .05), .95); M_["pneu_"] = mat("pneu_", (.018, .018, .02), .85)
     for n_, c_ in (("eq_a", (.75, .20, .03)), ("eq_b", (.04, .10, .32)), ("eq_c", (.62, .05, .05)), ("eq_d", (.08, .30, .16))): M_[n_] = mat(n_, c_, .35)
@@ -392,7 +377,7 @@ def main():
     e = [EXT-.7, EXT-4, EXT-9]; p = [np.c_[xy(np.arange(N), l), (h_at(np.arange(N), EXT-.7) if a == 0 else ground(*xy(np.arange(N), l).T))-(0, .0, .6)[a]] for a, l in enumerate(e)]
     v = np.stack(p, 1).reshape(-1, 3); mesh("outer_strip", v, grid_faces(N, 3, True, True), M_["ortho"], ortho_uv(v[:, 0], v[:, 1]), True)
     global LY_
-    LY_ = LY; buildings(M_); boxes_equipes(M_); muros_internos(M_, surf); arvores(ortho, M_, surf)
+    LY_ = LY; buildings(M_); muros_internos(M_, surf); arvores(ortho, M_, surf)
     V, F = [], []; i = int(6/DS)                                 # palanque do diretor de largada
     for d_ in (-1.4, 1.4): box(V, F, xy(np.array([i]), EXT[i]-1.5)[0]+T[i]*d_, T[i], .15, .15, float(h_at([i], EXT[i])[0])-.5, float(h_at([i], EXT[i])[0])+6.5)
     mesh("palanque", V, F, M_["steel"])

@@ -45,6 +45,7 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Os pneus de Tala, 8, 9, 3, 2 e 1 ficam encostados em barranco escavado, meio quadrado. A cerca do miolo fica em cima do barranco.
 - No Tala a cerca fica no alto do morro, na frente da arquibancada. As duas arquibancadas ficam metros acima da pista.
 - Alambrado só na arquibancada da reta até a entrada da 1 e no miolo, onde fica o público.
+- Por fora, da curva 2 ao Laço, há um barranco contínuo na borda da mata. As árvores ficam atrás dele, nunca na área de escape.
 - O morro que divide a pista na curva 3 não tem cerca: só barranco e pneu dos dois lados.
 - Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
 - A zebra do Laço é bem estreita (0,35 m no jogo). A maioria das outras é menos larga do que a foto aérea sugere, e o concreto também.

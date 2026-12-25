@@ -151,6 +151,7 @@ def trees(M, W):
     if PISTA == "taruma":                                            # mata medida na foto (classes); fora dela, sorteio
         MT = np.load(os.path.join(R, "data/taruma/mato.npy")); lx, ly = q[:, 0]+ORG[0], q[:, 1]+ORG[1]; i, j = ((460-ly)/2).astype(int), ((lx+560)/2).astype(int); de = (i >= 0) & (j >= 0) & (i < MT.shape[0]) & (j < MT.shape[1]); mt = np.zeros(len(q), bool); mt[de] = MT[i[de], j[de]]
         livre = np.where(r < (OM-.6), np.where(lat > 0, lat > WL[k]+7.5, -lat > WR[k]+7.5), True)      # barranco e topo ficam limpos: a mata comeca atras deles
+        atras = lambda k_, l_: ~((l_ < 0) & (S[k_] > 600) & (S[k_] < 1160) & (-l_ < np.interp(S[k_], *np.array(B.EXTERNO, float).T)+8.5)); livre &= atras(k, lat)
         pg = P[::10]; dentro = np.zeros(len(q), bool)
         for a, b in zip(pg, np.roll(pg, -1, 0)): cz = (a[1] > q[:, 1]) != (b[1] > q[:, 1]); dentro ^= cz & (q[:, 0] < (b[0]-a[0])*(q[:, 1]-a[1])/(b[1]-a[1]+1e-12)+a[0])
         mi = MT.copy()                                               # no miolo a sombra dos morrinhos parecia mata: so fica mancha com mais de 9 m de largura
@@ -167,7 +168,7 @@ def trees(M, W):
     q = q[keep][:7500 if PISTA == "taruma" else 4200]; z = surf(q)
     if PISTA == "taruma":                                            # so as posicoes: o jogo planta as especies de arvores.py
         r2 = np.random.default_rng(17); g = B.smooth2(r2.standard_normal((128, 128)), 5.); g /= g.std(); c = ((q-q.min(0))/np.ptp(q, 0).max()*126).astype(int); g = g[c[:, 1], c[:, 0]]+r2.normal(0, .35, len(q)); rr = near(q)[2]; u = r2.random(len(q))
-        sp = np.where(g > .35, np.where(u < .5, 0, 1), np.where(g > -.35, 2, np.where(u < .5, 3, 4))); sp = np.where(r2.random(len(q)) < .12, 5, sp); es = r2.normal(.86, .13, len(q)).clip(.55, 1.15); ex = q[(rr < 75) & (r2.random(len(q)) < .30)]; ex = ex+r2.normal(0, 3.2, ex.shape); ke, le, re_ = near(ex); ex = ex[(re_ > 33) & np.where(le > 0, le > WL[ke]+7.5, -le > WR[ke]+7.5)]
+        sp = np.where(g > .35, np.where(u < .5, 0, 1), np.where(g > -.35, 2, np.where(u < .5, 3, 4))); sp = np.where(r2.random(len(q)) < .12, 5, sp); es = r2.normal(.86, .13, len(q)).clip(.55, 1.15); ex = q[(rr < 75) & (r2.random(len(q)) < .30)]; ex = ex+r2.normal(0, 3.2, ex.shape); ke, le, re_ = near(ex); ex = ex[(re_ > 33) & np.where(le > 0, le > WL[ke]+7.5, -le > WR[ke]+7.5) & atras(ke, le)]
         A = np.vstack([np.c_[q[:, 0], z, -q[:, 1], u*6.28, es, sp], np.c_[ex[:, 0], surf(ex), -ex[:, 1], r2.random(len(ex))*6.28, r2.uniform(.5, 1.2, len(ex)), np.full(len(ex), 5)]]); A.astype("<f4").tofile(os.path.join(R, "game/data/mato_tar.bin")); return len(A)
     V, F, U, O, TV, TF = [], [], [], [], [], []; n = 0
     for (x, y), h0 in zip(q, z):
@@ -229,7 +230,8 @@ def main():
     perto = lambda w, f, e: (w < OM-1) & ~((f < w+1.) & (S > (1300 if e else 1400))); pr_, pl_ = perto(WR, FAR[:, 0], 0), perto(WL, FAR[:, 1], 1); tr, tl, cv, cr = span(*B.PNEUS_R), span(*B.PNEUS_L), span(*B.CERCA_VIVA_L), span(*B.CONCRETO_R)
     wall("tyres_r", -WR, -.3, .85, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .85, M["tyres"], (4, 1), tl & pl_); pub = span((2950, 3014), (0, 126))                               # na frente da arquibancada a mureta e baixa (altura estimada)
     for nm_, on_, al_ in (("", cr & pr_ & (~pub | ~np.roll(pub, 1) | ~np.roll(pub, -1)), 1.0), ("b", cr & pr_ & pub, np.maximum(1., 2.05*np.clip((np.where(S > 1500, S-L, S)+62)/6, 0, 1)*np.clip((126-np.where(S > 1500, S-L, S))/6, 0, 1)))): wall("wall_r"+nm_, -WR, -.3, al_, M["white"], (8, 2), on_); ribbon("wtop_r"+nm_, [-WR-.3, -WR], np.repeat(np.broadcast_to(al_, N)[:, None], 2, 1), M["white"], mask=on_); wall("wback_r"+nm_, -WR-.3, -1., al_, M["white"], (8, 2), on_)
-    rest = ~tr & ~cr & pr_; wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); PV, PF = [], []
+    rest = ~tr & ~cr & pr_ & ~((S > 620) & (S < 1102));      # da curva 2 ao Laco quem segura e o barranco, sem mureta
+    wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); PV, PF = [], []
     def alambrado(nome, lat, h, onde, z0=np.zeros(N)):                               # tela, postes a cada 3 m e tubo em cima (altura estimada)
         wall(nome, lat, z0, z0+h, M["fence"], (1.6, 1.6), onde); l = np.broadcast_to(lat, N)
         for idx in runs(onde):
@@ -277,6 +279,12 @@ def main():
     for a_, b_, sg, h_ in getattr(B, "COSTAS", ()):                  # malha grossa: atras do barranco cortado fica abaixo do pe, senao o triangulo passa na frente da face e cobre os pneus
         w_ = (WL if sg > 0 else WR)[k]; m_ = (S[k] >= a_-5) & (S[k] <= b_+5) & (lat*sg > w_-6) & (lat*sg < w_+6.3) & (r < OM+2); z[m_] = np.minimum(z[m_], h_at(k[m_], sg*w_[m_])-.7)
     mesh("terrain", np.c_[q, z], faces(len(y), len(x), True), M["grass"], smooth=True)
+    if hasattr(B, "EXTERNO"):                                         # barranco externo: a parte que passa de 44 m do eixo
+        se, le = np.array(B.EXTERNO, float).T; sx = np.arange(752., 1082., 1.); ke = np.round(sx/DS).astype(int) % N; c_ = P[ke]-NN[ke]*(np.interp(sx, se, le)+3.4)[:, None]
+        for _ in range(3): c_ = np.stack([np.convolve(np.pad(c_[:, e], 5, mode="edge"), np.ones(11)/11, "valid") for e in (0, 1)], 1)
+        ue = np.r_[0, np.cumsum(np.hypot(*np.diff(c_, axis=0).T))]; uu = np.arange(0, ue[-1], 1.5); c_ = np.c_[np.interp(uu, ue, c_[:, 0]), np.interp(uu, ue, c_[:, 1])]; t_ = np.gradient(c_, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[t_[:, 1], -t_[:, 0]]      # n_ para fora
+        pf = [(-3.7, -.5), (-3.4, 0), (-3., .62), (-2.6, .93), (-2., 1.), (1.5, 1.04), (3.2, .9), (5.2, .4), (7., 0), (7.6, -.5)]; ht = 1.75*(1+.08*np.sin(uu*.21)+.05*np.sin(uu*.67)); m_ = len(pf)
+        v = np.stack([np.c_[c_+n_*a_, surf(c_+n_*a_)+(ht*b_ if b_ > 0 else b_)] for a_, b_ in pf], 1); mesh("externo", v.reshape(-1, 3), faces(len(uu), m_, True), M["earth"], np.stack([np.repeat(uu[:, None]/8, m_, 1), np.repeat(np.arange(m_)[None]/8., len(uu), 0)], -1).reshape(-1, 2), True)
     if hasattr(B, "ANEL"):
         an = np.array(B.ANEL)-ORG[:2]; u_ = np.r_[0, np.cumsum(np.hypot(*np.diff(an, axis=0).T))]; uu = np.arange(0, u_[-1], 1.5); c_ = np.c_[np.interp(uu, u_, an[:, 0]), np.interp(uu, u_, an[:, 1])]; c_ = np.stack([np.convolve(np.pad(c_[:, e], 6, mode="edge"), np.ones(13)/13, "valid") for e in (0, 1)], 1); t_ = np.gradient(c_, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]
         lg = np.interp(uu, (0, u_[-1]*.6, u_[-1]), (3.6, 3.8, 5.2)); pf = [(-1.12, -.5), (-1, 0), (-.86, .52), (-.7, .9), (-.5, 1.), (0, 1.04), (.45, 1.), (.68, .82), (.86, .4), (1, 0), (1.12, -.5)]; ht = 2.1*np.clip(uu/5, 0, 1)*np.clip((u_[-1]-uu)/5, 0, 1)*(1+.08*np.sin(uu*.23)+.05*np.sin(uu*.71))

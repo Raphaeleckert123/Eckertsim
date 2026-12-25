@@ -8,6 +8,17 @@ Pancadas de chuva passam pela pista levadas pelo vento, com radar na tela: pode 
 ## Jogar
 Passo a passo de instalação, controles e volante: **[Como instalar e abrir](docs/INSTALAR.md)**. Windows de 64 bits, sem precisar compilar.
 
+### Requisitos
+
+| | Mínimo (720p, 30 a 45 quadros/s) | Recomendado (1080p, 60 ou mais) |
+|---|---|---|
+| Sistema | Windows 10 ou 11, 64 bits, Direct3D 12 | o mesmo |
+| Placa de vídeo | GTX 1060 6 GB ou RX 580 | RTX 3060 ou RTX 4060 |
+| Processador | 6 núcleos (Ryzen 5 2600, i5-8400) | Ryzen 5 5600 ou equivalente |
+| Memória | 8 GB | 16 GB |
+
+São estimativas: o jogo só foi medido em uma RTX 4060 com Ryzen 7 5700X, onde faz 85 quadros/s em 1080p com 40 carros em Tarumã e usa cerca de 1,4 GB de vídeo e 1 GB de memória. O detalhe se ajusta sozinho para manter o ritmo.
+
 ## Pastas
 - `native/src`: física, pneus, corrida, direção de prova, som e FFB. `native/tests`: testes sem o Godot.
 - `engine`: motor próprio ([como funciona](docs/MOTOR.md)). `game`: modelos, texturas e dados dos dois, e o projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.

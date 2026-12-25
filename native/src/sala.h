@@ -10,7 +10,7 @@
 #ifndef FISICA
 #define FISICA "ensaio"
 #endif
-static constexpr const char *VERSAO_JOGO = "0.5";      // versao do jogo online: a mesma da etiqueta publicada
+static constexpr const char *VERSAO_JOGO = "0.5.1";      // versao do jogo online: a mesma da etiqueta publicada
 namespace rede {
 static constexpr int PROTOCOLO = 4, PORTA = 24680;
 // Recados certos. Jogador: O oi, P pronto, G entrei na pista, F ficha, M mala, E encerrei. Servidor: N nao, S sala, L largada, Z fim, I piso. Soltos: e meu carro; t todos, p prova, c clima, i piso.

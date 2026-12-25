@@ -77,7 +77,7 @@ def vida(M, C3, GP, rp):
         k, l, r = near(q); q = q[dentro(q, g) & (r > np.where(l > 0, WL[k], WR[k])+5) & (r < 420) & (rp.random(len(q)) < .62)]
         if not len(q): continue
         for p in q[livre(q)]: poe(p, np.arctan2(-ay[0], ay[1])+(np.pi if rp.random() < .5 else 0)+rp.normal(0, .03), int(rp.choice((0, 1, 1, 2)))); nc += 1
-    nt = 0
+    nt = 0; do_box = lambda c: float(np.hypot(*(PB-c).T).min())      # distancia ao eixo da via dos boxes: tenda e gente ficam fora dela
     for s in np.arange(5, L, 9.):                                     # tendas e bandeiras atras dos muros, onde ha espaco livre
         i = int(s/DS) % N
         for sg, wm in ((1, WL), (-1, WR)):
@@ -85,12 +85,12 @@ def vida(M, C3, GP, rp):
             bloco = np.sin(s*.021+sg)+np.sin(s*.0083)
             if bloco < .35: continue
             p = P[i]+NN[i]*sg*(wm[i]+11+rp.uniform(0, 5)); k, l, r = near(p[None]); z = float(surf(p[None])[0])
-            if r[0] < (WL if l[0] > 0 else WR)[k[0]]+8 or z < nivel+.5 or not livre(p[None])[0] or np.min(np.hypot(*(np.array([(a_[0], -a_[2]) for a_ in GP]) - p).T)) < 7: continue
+            if r[0] < (WL if l[0] > 0 else WR)[k[0]]+8 or z < nivel+.5 or do_box(p) < 11 or not livre(p[None])[0] or np.min(np.hypot(*(np.array([(a_[0], -a_[2]) for a_ in GP]) - p).T)) < 7: continue
             poe(p, float(np.arctan2(-T[i][0], T[i][1])), 10); nt += 1
             if nt % 3 == 0: poe(P[i]+NN[i]*sg*(wm[i]+3.2), 0., 6)
             for _ in range(int(rp.integers(1, 6))):                  # gente em volta das tendas e encostada na cerca
                 c = p+rp.normal(0, 3.2, 2) if rp.random() < .5 else P[i]+NN[i]*sg*(wm[i]+rp.uniform(1.6, 2.6))+T[i]*rp.normal(0, 3); d_ = P[i]-c+rp.normal(0, 4, 2); k, l, r = near(c[None])
-                if r[0] > (WL if l[0] > 0 else WR)[k[0]]+1.3: GP.append((c[0], float(surf(c[None])[0]), -c[1], np.arctan2(-d_[0], d_[1]), int(rp.choice((0, 1, 2), p=(.65, .2, .15))), rp.random()))
+                if r[0] > (WL if l[0] > 0 else WR)[k[0]]+1.3 and do_box(c) > 7: GP.append((c[0], float(surf(c[None])[0]), -c[1], np.arctan2(-d_[0], d_[1]), int(rp.choice((0, 1, 2), p=(.65, .2, .15))), rp.random()))
     np.array(AM, "<f4").tofile(os.path.join(R, "game/data/ambiente_stp.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_stp.bin")); print("barcos", nb, "carros", nc, "tendas", nt, "publico", len(GP))
     x = np.arange(X0+1.5, X0+LADO-1, 4.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 4.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, l, r = near(q); ag = ((ground(*q.T) < nivel+.12) & (r > np.where(l > 0, WL[k], WR[k])+1.5)).reshape(len(y), len(x))
     f = faces(len(y), len(x))[:, ::-1]; cel = (ag[:-1, :-1] | ag[1:, :-1] | ag[:-1, 1:] | ag[1:, 1:]).ravel()      # passa por baixo da margem: quem desenha a beira e o relevo
@@ -122,7 +122,7 @@ def main():
     # Barreiras de pneu na frente do muro de fora: T2 e T4 citadas em analises da pista; as outras pelo recuo, no ponto onde o carro chega reto (E)
     ty = np.zeros((64, 256, 3)); yy, xx = np.mgrid[:64, :256]; ty[:] = (.045, .045, .05); ty[:, 128:] = (.70, .70, .68); ty *= (.45+.55*np.abs(np.sin(xx/32*np.pi)))[..., None]*(.55+.45*np.abs(np.sin(yy/16*np.pi)))[..., None]; M["pneus"] = mat("pneus", rough=.9, tex=image("stp_pneus", ty))
     for c, e, a_, b_ in B.PNEUS:
-        x_ = (S-CT[c]+L/2) % L-L/2; m_ = (x_ > a_) & (x_ < b_); sg = 1 if e else -1; W_ = WL if e else WR; f_ = sg*(W_-.75); wall(f"pneu_{c}", f_, -.05, .98, M["pneus"], (4, 1), m_); ribbon(f"pneut_{c}", sorted([f_, sg*(W_-.02)], key=lambda v: v[0]), .98, M["pneus"], (4, 2), m_)
+        x_ = (S-CT[c]+L/2) % L-L/2; m_ = (x_ > a_) & (x_ < b_) & (True if e else np.convolve(AB, np.ones(9), "same") < .5); sg = 1 if e else -1; W_ = WL if e else WR; f_ = sg*(W_-.75); wall(f"pneu_{c}", f_, -.05, .98, M["pneus"], (4, 1), m_); ribbon(f"pneut_{c}", sorted([f_, sg*(W_-.02)], key=lambda v: v[0]), .98, M["pneus"], (4, 2), m_)
         for i in (np.flatnonzero(m_)[0], np.flatnonzero(m_)[-1]): V, F = [], []; box(V, F, P[i]+NN[i]*sg*(W_[i]-.38), T[i], .5, .74, float(h_at(np.array([i]), np.array([sg*W_[i]]))[0])-.05, float(h_at(np.array([i]), np.array([sg*W_[i]]))[0])+.98); mesh(f"pneuf_{c}{i}", V, F, M["dark"])
     for e, sg, W_ in ((0, -1, WR), (1, 1, WL)):
         for nm, mk, mt in (("m", ~cur[:, e], "muro"), ("v", cur[:, e], "faixa_muro")):
