@@ -1,4 +1,5 @@
 #include "jogo.h"
+#include <sstream>
 #include "video.h"
 #include <algorithm>
 #include <chrono>
@@ -56,6 +57,7 @@ void Jogo::dirige(double dt) {
 void Jogo::poe_carro(Corpo &c, const CarroTela &t, float ester, double cg) { c.m->raiz = M4::move({0, (float)-cg, 0}) * t.m; for (int i = 0; i < 4; i++) { M4 m = M4::gira({1, 0, 0}, -t.giro[i]); if (i < 2) m = m * M4::gira({0, 1, 0}, t.ester); F3 p = c.base[i].linha(3); p.y += t.u[i]; c.m->nos[c.roda[i]].local = m * M4::move(p); } if (c.vol >= 0) c.m->nos[c.vol].local = M4::gira({0, 0, 1}, ester) * M4::gira({1, 0, 0}, -.314159f) * M4::move(c.bvol.linha(3)); move_bracos(c); }
 void Jogo::poe(double dt) { t_ = sim_.tela(dt); const double cg = t_.eu.c.cg; poe_carro(eu_, t_.c[0], (float)t_.eu.steer, cg); for (size_t i = 0; i < riv_.size(); i++) { const bool ha = i + 1 < t_.c.size(); riv_[i].m->fora = !ha; if (ha) poe_carro(riv_[i], t_.c[i + 1], 0, cg); } for (const char *n : {"helmet", "headpad", "piloto"}) if (const int k = eu_.m->no(n); k >= 0) eu_.m->some[k] = vista_ == 1; }
 Camera Jogo::camera(double dt) {
+    if (livre_) return solta_;
     const M4 &c = t_.c[0].m; const F3 p = c.linha(3); const float fr = (float)(t_.eu.c.wheelbase * (1 - t_.eu.c.front)), cg = (float)t_.eu.c.cg; auto w = [&](F3 q) { return c.ponto(q); }; auto dentro = [&](F3 o, float inc) { return M4::gira({1, 0, 0}, inc * .0174533f) * M4::move({o.x, o.y - cg, o.z - fr}) * c; };
     if (vista_ == 1) return {dentro(ci_.olho, ci_.inclina), (float)cfg_["fov"]}; if (vista_ == 2) return {dentro(ci_.alto, -7), 60};
     if (vista_ == 0) { const F3 f = c.linha(2) * -1; atras_ = unit(atras_ + (f - atras_) * (float)(1 - std::exp(-dt * 9))); return {M4::olha(p - atras_ * 6.2f + F3{0, 1.65f, 0}, p + atras_ * 6 + F3{0, .4f, 0}), 55}; } if (vista_ == 4) return {M4::olha(w({-3.6f, .35f, -4.6f}), w({0, 0, .2f})), 40};
@@ -72,6 +74,12 @@ void Jogo::quadro(double dt, bool vsync) {
 }
 int Jogo::joga() { des_.alvo_ms = 11; menu_.aplica(); ordem(Ordem::SAI_PISTA); double a = relogio(); while (jan_.eventos()) { const double b = relogio(), dt = std::min(b - a, .1); a = b; try { quadro(dt, cfg_["vsync"] > .5); } catch (...) { sim_.ffb_desliga(); throw; } } cfg_.grava(); sim_.ffb_desliga(); return 0; }
 int Jogo::fotos() {
+    // --pontos "s,lado,altura,s2,lado2,altura2,campo;...": camera parada em um ponto da pista olhando para outro (metros; altura sobre a superficie)
+    if (!op_.pontos.empty()) {
+        cfg_.texto("inicio.tipo") = "demo"; cfg_["corrida.carros"] = 0; larga(); sim_.anda(300); livre_ = true; const Track &p = sim_.pista(); std::stringstream l(op_.pontos); std::string um; int k = 0;
+        while (std::getline(l, um, ';')) { double q[7] = {0, 0, 1.2, 30, 0, 0, 55}; std::replace(um.begin(), um.end(), ',', ' '); std::stringstream u(um); for (double &x : q) u >> x; auto em = [&](double s, double lat, double h) { V3 o = p.at(s, lat); o.z += h; return g(o); }; solta_ = {M4::olha(em(q[0], q[1], q[2]), em(q[3], q[4], q[5])), (float)q[6]};
+            for (int i = 0; i < 4; i++) { jan_.eventos(); sim_.anda(16); quadro(1 / 60., false); } grava_png(op_.foto + "/ponto_" + std::to_string(k++) + ".png", des_.foto()); } return 0;
+    }
     cfg_.texto("inicio.tipo") = op_.carros ? "corrida" : "demo"; cfg_["corrida.carros"] = op_.carros; cfg_["corrida.posicao"] = (op_.carros + 1) / 2; cfg_["corrida.voltas"] = 3; larga(); robo_ = true; sim_.robo(true, ci_.ritmo); double t = 0; const double onde[5] = {6, 13, 24, 40, 55};
     for (int k = 0; k < 5; k++) { while (t < onde[k]) { sim_.anda(50); t += .05; } vista_ = k; for (int i = 0; i < 3; i++) { jan_.eventos(); sim_.anda(16); quadro(1 / 60., false); } grava_png(op_.foto + "/motor_" + std::to_string(k) + ".png", des_.foto()); std::printf("foto %d: s %.0f, %.0f km/h\n", k, t_.c[0].s, t_.c[0].v * 3.6); } return 0;
 }

@@ -390,6 +390,14 @@ func _scenery() -> void:
 					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"volta": 3014.0}.merged(_tar(["pista", "remendo"]).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg")})).merged({"baixo": noise})))
 				"asphalt2", "apron", "conczebra" when track == "taruma":
 					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "tom": 1.9 if mat.resource_name == "conczebra" else 1.12}.merged(_tar(["pista", "remendo"]).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg")})).merged({"baixo": noise})))
+				_ when track == "taruma" and mat.resource_name.begins_with("zebra"):      # a pintura de cada zebra e do Motor Eckert; aqui, a textura comum
+					mat.albedo_texture = load("res://textures/tar_zebra.png")
+					mat.albedo_color = Color.WHITE
+					mat.emission_enabled = false
+					mat.metallic = 0.0
+					mat.roughness = 0.7
+					mat.uv1_scale = Vector3(0.25, 1, 1)
+					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				"kerb", "white" when track == "taruma":
 					var nm: String = {"kerb": "zebra", "white": "muro"}[mat.resource_name]
 					mat.albedo_texture = load("res://textures/tar_%s.png" % nm)
