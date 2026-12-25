@@ -2,7 +2,13 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.4.1:
+Novidades da 0.4.2:
+- **Som de dentro do MC40** mais perto do carro real: ronco de câmbio, carroceria e asfalto por baixo do motor, com os níveis medidos numa onboard do MC50
+- **Eco no MC40:** o som volta do muro, do barranco e da mata, e o escapamento ressoa conforme o giro sobe
+
+A 0.4.2 e a 0.4.1 jogam na mesma sala: só o som mudou.
+
+Já estava na 0.4.1:
 - **Som do MC40 refeito:** motor girador até o corte, com a parte de baixa rotação acertada pelos números de um MC50CA real, e bem menos chiado por dentro do carro
 - **Som por fora corrigido:** cresce quando o carro chega e some quando ele se afasta. No pelotão, o carro que passa se destaca dos outros
 - **Tarumã, reta dos boxes:** muro de concreto de 2 m, os dois barrancos até o público e o PSDP refeito por fotos
@@ -10,7 +16,7 @@ Novidades da 0.4.1:
 - **Tarumã, postos fiscais** em posições medidas na foto aérea; os das curvas com mata em volta ainda são estimados
 - O contador de voltas não passa mais do total da corrida
 
-Todos na mesma sala precisam da 0.4.1. Ela não entra em salas da 0.4, porque a pista mudou.
+Todos na mesma sala precisam da 0.4.1 ou da 0.4.2. Elas não entram em salas da 0.4, porque a pista mudou.
 
 Já estava na 0.4:
 - **Multiplayer no motor novo:** sala por convite direto do menu, robôs completando o grid, volta à corrida depois de queda da internet
