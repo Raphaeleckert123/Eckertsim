@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include "sound.h"
 int main(int n, char **a) {
-    RaceSound S; const int mic = n > 2 ? atoi(a[2]) : 0; std::vector<short> o; double rpm = 3000, pe = 0; int g = 2; bool bad = false; double x = -200; double mx[4] = {}; int cn[4] = {};
+    RaceSound S; S.usa_gases = n <= 3; const int mic = n > 2 ? atoi(a[2]) : 0; std::vector<short> o; double rpm = 3000, pe = 0; int g = 2; bool bad = false; double x = -200; double mx[4] = {}; int cn[4] = {};
     for (int i = 0; i < 16 * 60; i++) {
         const double t = i / 60.; const bool acel = t > 1 && t < 9.5, red = t >= 9.5 && t < 12; pe = acel ? 1 : t >= 13 ? .6 : 0;
         if (t < 1) rpm = 3000; else if (acel) { rpm += 70. / (g - 1); if (rpm > 7700 && g < 6) { g++; rpm *= .80; } } else if (red) { rpm -= 38; if (rpm < 5600 && g > 2) { g--; rpm *= 1.22; } } else rpm = std::clamp(rpm + (pe > 0 ? 25 : -25), 2800., 7700.);

@@ -88,9 +88,9 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
   - [ ] Replay da prova inteira
   - [ ] Transmissao: entrada de broadcaster, cameras de TV e controle remoto pela web ou outra tela
   - [~] Ensaios: clientes falsos com atraso e perda, queda provocada, 12h e 24h so com robos
-- [~] Marcha lenta e giro baixo do MC40 soam estranhos (pedido)
+- [x] Marcha lenta do MC40: aprovada a do som simulado (pacote), agora no jogo principal (pedido)
 - [~] Cruzar o som simulado com os videos reais do MC40/MC50 e ajustar coletor, escape e turbo (pedido)
-- [~] (ramo som-gases) Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
+- [~] Som por simulacao dos gases: K20 turbo do MC40 no jogo principal; falta o V6 biturbo da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
 
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista

@@ -41,3 +41,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+- **Firing Order**, de Meenic (https://github.com/Meenic/firing-order, versão 0c00b52), licença MIT: simulação dos gases do motor do MC40. Cópia sem alteração em `third_party/firing-order`, com a licença.
