@@ -25,7 +25,7 @@ def pinta(ano):
             z = lado(s)
             for a, b, c in ((225, 236, verm), (246, 336, preto), (346, 357, verm)): q(-480, -2180, z(a), z(b), c)
             escreve(im, "5", "georgiaz.ttf", 235, -2990, z(545), preto, esp=s < 0); escreve(im, "MC TUBARÃO", "ariblk.ttf", 60, -1130, z(520), preto, gira=0, esp=s < 0)
-            for q_ in (((712, 548), (712, 668), (672, 676), (640, 676), (640, 648), (668, 644), (684, 640), (684, 548)), ((640, 500), (712, 478), (712, 440), (690, 440), (690, 462), (640, 476))): g.polygon([(X(f), T(s*l)) for f, l in q_], preto)     # recorte dos farois na foto de frente de 2026
+            for q_ in (((780, 668), (780, 540), (800, 540), (800, 648), (890, 640), (890, 545), (910, 545), (910, 660)), ((835, 525), (835, 455), (892, 448), (892, 492), (876, 492), (876, 470), (852, 472), (852, 525))): g.polygon([(X(f), T(s*l)) for f, l in q_], preto)     # recorte dos farois na foto de frente de 2026
         escreve(im, "5", "georgiaz.ttf", 200, 130, T(560), preto, gira=-90); escreve(im, "MC TUBARÃO", "ariblk.ttf", 48, 520, T(0), preto, gira=-90)
     else:
         for s in (1, -1):

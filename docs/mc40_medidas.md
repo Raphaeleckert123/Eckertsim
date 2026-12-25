@@ -9,7 +9,10 @@ Origem: **M** medido em foto com a câmera calculada (4 fotos: duas de 2022, dua
 | Largura da carroceria | cerca de 1950 (meia largura 965 a 997) | M |
 | Bico | f 1050 a 1177, z 344 a 393 | M |
 | Ponta do defletor | f 1120 a 1282 | M |
-| Duto do capô | f 741 a 305, z 421 a 623 | M |
+| Entrada do capô, 2022 | f 741 a 305, z 421 a 623 | M |
+| Entrada do capô, 2026 | l ± 315 na frente e ± 330 atrás; fundo com meia largura 165 na frente, laterais em triângulo | M na forma, E na profundidade |
+| Borda do bico | rolada, raio perto de 30 | M na forma, E no raio |
+| Entradas ovais 2026 | f 962, l ± 378, 128 x 68 | M (uma foto) |
 | Crista do para-lama dianteiro | f -33 a 166, z 691 a 737 | M |
 | Crista do para-lama traseiro | f -2462 a -2656, z 787 a 809 | M |
 | Base do para-brisa no centro | f -335, z 730 | M |
