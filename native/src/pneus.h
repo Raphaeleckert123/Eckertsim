@@ -2,9 +2,10 @@
 // metade dos pneus fica pendurada nela. Sem fita, espalha.
 // Pneu de rua usado de 8,5 kg, quatro por pilha (E). Rigidez, atrito e resistencia da cinta tambem sao estimativas (E).
 #pragma once
+#include <algorithm>
 #include <vector>
 #include "car.h"
-struct Pilha { V3 casa, pos, vel; double s = 0, lat = 0, hint = -1; V3 fora; float quieta = 0; bool cinta = false, ativa = false, inteira = true, mexida = false; };      // cinta: presa na proxima; fora: rumo do muro
+struct Pilha { V3 casa, pos, vel; double s = 0, lat = 0, hint = -1; V3 fora; float quieta = 0; bool cinta = false, ativa = false, inteira = true, mexida = false; int viz[3] = {-1, -1, -1}; int fila = 0; };      // cinta: presa na proxima; fora: rumo do muro
 struct PneuSolto { V3 pos, vel, eixo{0, 0, 1}; double hint = -1, s = 0, lat = 0, giro = 0, rola = 0, livre = 0; bool parado = false; V3 ancora; double corda = 0; };      // corda: folga (m) do pneu que ficou preso na fita arrebentada
 class Barreira {
 public:
@@ -12,15 +13,19 @@ public:
     std::vector<Pilha> p; std::vector<PneuSolto> solto; int arrebentou = 0;
     void monta(const Track &t) {
         p.clear(); solto.clear(); arrebentou = 0; const double L = t.length();
-        for (int lado = 0; lado < 2; lado++) { double s = 0, u = 0; bool antes = false; V3 q0;
+        for (int lado = 0; lado < 2; lado++) for (int fila = 0; fila < 4; fila++) { double s = 0,      /* fila 0 encostada no muro; as outras tres, so onde a barreira e reforcada, na frente dela */
+                u = 0; bool antes = false; V3 q0;
             while (s < L) {
-                if (!(t.pneus(s) & (1 << lado))) { antes = false; s += .5; continue; }
-                double dr, dl, h = s; const V3 c = t.at(s, 0); const TrackPoint q = t.query(c.x, c.y, h); t.walls(s, dr, dl); const double face = lado ? q.inner + dl + .3 : q.outer - dr - .3, l = face + (lado ? RAIO : -RAIO); V3 x = t.at(s, l);
+                if (!(t.pneus(s) & (1 << lado)) || (fila && !(t.pneus(s) & (4 << lado)))) { antes = false; s += .5; continue; }
+                double dr, dl, h = s; const V3 c = t.at(s, 0); const TrackPoint q = t.query(c.x, c.y, h); t.walls(s, dr, dl); const double face = lado ? q.inner + dl + .3 : q.outer - dr - .3, l = face + (lado ? RAIO - fila * PASSO : fila * PASSO - RAIO); V3 x = t.at(s, l);
                 if (antes) { u = len(x - q0); if (u < PASSO) { s += std::max(.01, (PASSO - u) * .9); continue; } p.back().cinta = u < PASSO * 1.25; }
-                Pilha a; a.casa = a.pos = x; a.s = s; a.lat = l; a.hint = s; const V3 e{-q.dir.y, q.dir.x, 0}; a.fora = lado ? e : e * -1; p.push_back(a); q0 = x; antes = true; s += PASSO * .8;
+                Pilha a; a.casa = a.pos = x; a.s = s; a.lat = l; a.hint = s; const V3 e{-q.dir.y, q.dir.x, 0}; a.fora = lado ? e : e * -1; a.fila = fila; p.push_back(a); q0 = x; antes = true; s += PASSO * .8;
             }
         }
         zonas(L);
+        for (size_t i = 0; i < p.size(); i++) { const int z = (int)(p[i].s / 20), nz = (int)zona_.size(); int n = 0; std::vector<std::pair<double, int>> o;      // encosto entre fileiras: as tres pilhas mais perto da fileira ao lado
+            for (int k = z - 1; k <= z + 1; k++) for (int j : zona_[(k + nz) % nz]) if (std::abs(p[j].fila - p[i].fila) == 1) { const double u = len(p[j].casa - p[i].casa); if (u < PASSO * 1.6) o.push_back({u, j}); }
+            std::sort(o.begin(), o.end()); for (auto &q : o) if (n < 3) p[i].viz[n++] = q.second; }
     }
     void refaz() { for (auto &a : p) { a.pos = a.casa; a.vel = {}; a.ativa = a.mexida = false; a.inteira = true; } solto.clear(); for (size_t i = 0; i + 1 < p.size(); i++) p[i].cinta = len(p[i + 1].casa - p[i].casa) < PASSO * 1.25; }
     // Pneus parados no asfalto (perigo) ; -1 = nenhum
@@ -67,6 +72,7 @@ private:
         Pilha &a = p[i]; if (!a.inteira) { a.ativa = false; return; } const double lig = PASSO * 1.6;
         if (i + 1 < p.size() && p[i + 1].inteira && (a.cinta || len(p[i + 1].pos - a.pos) < lig)) mola(a, p[i + 1], a.cinta, dt);
         if (i && p[i - 1].inteira && !p[i - 1].ativa && (p[i - 1].cinta || len(p[i - 1].pos - a.pos) < lig)) mola(p[i - 1], a, p[i - 1].cinta, dt);
+        for (int j : a.viz) if (j >= 0 && p[j].inteira && !(p[j].ativa && j < (int)i)) { bool nao = false; mola(a, p[j], nao, dt); }
         const double v = len(a.vel), f = std::min(v, .75 * 9.81 * dt); if (v > 1e-9) a.vel += a.vel * (-f / v);
         const double e = dot(a.pos - a.casa, a.fora) - (FUNDO - 2 * RAIO); if (e > 0) a.vel += a.fora * ((-9e4 * e - 900 * dot(a.vel, a.fora)) * dt / MP);      // encosta no muro de tras
         a.vel.z = 0; a.pos += a.vel * dt; a.quieta = v < .06 ? a.quieta + (float)dt : 0; if (a.quieta > .4) { a.ativa = false; a.vel = {}; }
