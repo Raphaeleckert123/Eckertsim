@@ -305,10 +305,31 @@ def main():
             if PISTA == "taruma" and 26 < lb_[0] < 56 and (S[kb_[0]] > 2860 or S[kb_[0]] < 25): continue      # boxes e galpoes sao modelo proprio (boxes())
             p = g[:-1]; p = p if np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]) > 0 else p[::-1]; z = surf(p); h = HT.get(w, 3.4 if tg["building"] == "house" else 4.2); o, m = len(V), len(p); V += [(*a_, z.min()-1) for a_ in p]+[(*a_, z.max()+h) for a_ in p]; F += [(o+i, o+(i+1) % m, o+m+(i+1) % m, o+m+i) for i in range(m)]; c = p.mean(0); o = len(RV); e = p+(p-c)/np.hypot(*(p-c).T)[:, None]*.5; RV += [(*a_, z.max()+h) for a_ in e]+[(*c, z.max()+h+(1.1 if m < 7 else .3))]; RF += [(o+i, o+(i+1) % m, o+m) for i in range(m)]
     mesh("houses", V, F, M["house"]); mesh("roofs", RV, RF, M["roof"])
-    # portico da largada, faixa de chegada e grid (posicao estimada)
-    V, F, D, E = [], [], [], []; z0 = float(h_at(np.array([0]), np.array([0.]))[0]); ax = T[0]
-    for l in (-17.6, 11.0): box(V, F, P[0]+NN[0]*l, ax, .5, .5, z0-1, z0+6.4)
-    box(V, F, P[0]-NN[0]*3.3, ax, .6, 29., z0+6.2, z0+6.6); box(D, E, P[0]-ax*.35, ax, .15, 14, z0+5.3, z0+7.3); mesh("gantry", V, F, M["steel"]); mesh("gantry_sign", D, E, M["dark"]); V, F = [], []
+    # Sem portico: Taruma so tem o PSDP, na mureta dos boxes junto a linha de chegada, com o semaforo da largada (usuario). Tamanho e posicao na mureta estimados
+    ax = T[0]; lm_ = float(MID[0]); z0 = float(h_at(np.array([0]), np.array([lm_]))[0]); pc = lambda s_, l_: P[0]+ax*s_+NN[0]*l_; V, F, D, E, B_, G_ = [], [], [], [], [], []
+    for a_ in (-2.3, 2.3):
+        for l_ in (.15, 2.1): box(V, F, pc(a_, lm_+l_), ax, .1, .1, z0-.3, z0+4.2)
+    box(V, F, pc(0, lm_+1.1), ax, 4.9, 2.3, z0+1.35, z0+1.47); box(B_, G_, pc(0, lm_+1.0), ax, 5.3, 2.9, z0+4.2, z0+4.32); box(B_, G_, pc(0, lm_+.12), ax, 4.7, .06, z0+1.47, z0+2.35); box(B_, G_, pc(0, lm_+2.12), ax, 4.7, .06, z0+1.47, z0+4.2)
+    for z_ in (2.9, 3.4): box(V, F, pc(0, lm_+.12), ax, 4.7, .05, z0+z_-.03, z0+z_+.03)
+    for k_ in range(6): box(V, F, pc(2.5+.28*k_, lm_+1.5), ax, .26, .8, z0+1.2-.22*k_, z0+1.25-.22*k_)
+    box(V, F, pc(-2.45, lm_-.05), ax, .12, .12, z0+.9, z0+4.6); box(D, E, pc(-2.45, lm_-.25), ax, .22, .46, z0+3.05, z0+4.55)
+    mesh("psdp", V, F, M["steel"]); mesh("psdp_luz", D, E, M["dark"]); mesh("psdp_chapa", B_, G_, M["white"])
+    # Refletores fortes so onde ha publico: atras da arquibancada da reta e, no miolo, apontados para os barrancos e o Tala (usuario). A pista em si nao tem iluminacao. Quantidade, altura e lugar exato estimados
+    PV, PF, LV, LF, LZ, RL = [], [], [], [], [], []
+    for s_ in (2964, 2998, 18, 54, 90): i_ = int(s_/DS) % N; RL.append((P[i_]-NN[i_]*28.6, P[i_]-NN[i_]*11., float(LINHA[i_])+1.6, float(LINHA[i_]), 11.))
+    an = np.array(B.ANEL)-ORG[:2]; ua = np.r_[0, np.cumsum(np.hypot(*np.diff(an, axis=0).T))]; ce = an.mean(0)+np.array([-60, -10])
+    alvos = [np.array([np.interp(q_*ua[-1], ua, an[:, e]) for e in (0, 1)]) for q_ in (.08, .27, .46, .65, .84)]+[np.array([132., y_]) for y_ in (12., 36., 60.)]
+    for n_a, t_a in enumerate(alvos):
+        if n_a < 5: v_ = ce-t_a
+        else: v_ = NN[int(near(t_a[None])[0][0])]*1.
+        o_ = t_a+v_/np.hypot(*v_)*(15. if n_a < 5 else 11.); RL.append((o_, t_a, float(surf(o_[None])[0]), float(surf(t_a[None])[0])+1., 10.))
+    for o_, t_a, g_, gt, alt_l in RL:
+        fr_ = (t_a-o_)/np.hypot(*(t_a-o_)); la_ = np.array([-fr_[1], fr_[0]]); box(PV, PF, o_, la_, .22, .22, g_-2, g_+alt_l); f_ = o_+fr_*.35; box(PV, PF, f_, la_, 3.2, .12, g_+alt_l-.1, g_+alt_l)
+        for u_ in (-1.2, -.4, .4, 1.2): box(PV, PF, f_+la_*u_, la_, .62, .16, g_+alt_l-.02, g_+alt_l+.44); box(LV, LF, f_+la_*u_+fr_*.1, la_, .54, .05, g_+alt_l+.03, g_+alt_l+.39)
+        LZ.append((f_[0], g_+alt_l+.2, -f_[1], t_a[0], gt, -t_a[1]))
+    M["refletor"] = mat("refletor", (1, 1, 1), .5); lz = M["refletor"].node_tree.nodes["Principled BSDF"]; lz.inputs["Emission Color"].default_value = (1, .98, .92, 1); lz.inputs["Emission Strength"].default_value = 3.
+    mesh("refletor_poste", PV, PF, M["steel"]); mesh("refletor_luz", LV, LF, M["refletor"]); np.array(LZ, "<f4").tofile(os.path.join(R, "game/data/luzes_tar.bin"))
+    V, F = [], []
     def patch(s, l0, l1, w): i = int(s/DS) % N; f = (s/DS) % 1; j = (i+1) % N; c = lambda l, u: (*(P[i]*(1-f)+P[j]*f+NN[i]*l+T[i]*u), float(h_at(np.array([i]), np.array([l]))[0]*(1-f)+h_at(np.array([j]), np.array([l]))[0]*f)+.02); o = len(V); V.extend([c(l0, 0), c(l0, w), c(l1, w), c(l1, 0)]); F.append((o, o+1, o+2, o+3))
     for a_ in range(18):                                             # faixa quadriculada da chegada
         for b_ in range(3): (a_+b_) % 2 or patch(b_*.6-.9, -9.2+a_, -8.2+a_, .6)

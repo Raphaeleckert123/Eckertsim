@@ -1,10 +1,11 @@
-// Barreira de pneus: pilhas amarradas entre si, na frente do muro. A pilha cede, a cinta arrebenta e a batida forte solta os pneus, que rolam para a pista.
+// Barreira de pneus: pilhas com fita em volta, presas uma na outra, na frente do muro. A fileira amarrada cede junta e segura os pneus: so a batida forte arrebenta a fita, e mesmo ai
+// metade dos pneus fica pendurada nela. Sem fita, espalha.
 // Pneu de rua usado de 8,5 kg, quatro por pilha (E). Rigidez, atrito e resistencia da cinta tambem sao estimativas (E).
 #pragma once
 #include <vector>
 #include "car.h"
 struct Pilha { V3 casa, pos, vel; double s = 0, lat = 0, hint = -1; V3 fora; float quieta = 0; bool cinta = false, ativa = false, inteira = true, mexida = false; };      // cinta: presa na proxima; fora: rumo do muro
-struct PneuSolto { V3 pos, vel, eixo{0, 0, 1}; double hint = -1, s = 0, lat = 0, giro = 0, rola = 0, livre = 0; bool parado = false; };
+struct PneuSolto { V3 pos, vel, eixo{0, 0, 1}; double hint = -1, s = 0, lat = 0, giro = 0, rola = 0, livre = 0; bool parado = false; V3 ancora; double corda = 0; };      // corda: folga (m) do pneu que ficou preso na fita arrebentada
 class Barreira {
 public:
     static constexpr double PASSO = .64, RAIO = .31, FUNDO = Track::PNEU_FUNDO, MP = 34, MS = 8.5, ALT = .84; static constexpr int MAXS = 320;
@@ -50,16 +51,16 @@ private:
         V3 n, r; const double d = caixa(c, R, a.pos, RAIO, n, r); if (d <= 0) return; n.z = 0; const V3 vr = c.vel + R * cross(c.omg, r) - a.vel; const double vn = dot(vr, n), fn = std::clamp(5.5e4 * d + 1.4e3 * vn, 0., 6e4); V3 vt = vr - n * vn; vt.z = 0;
         const V3 F = n * fn + vt * (std::min(1., .55 * fn / (400 * std::max(.1, len(vt)))) * 400); a.vel += F * (dt / MP); a.vel.z = 0; a.ativa = a.mexida = true; a.quieta = 0; const V3 G_ = F * -1; c.push += G_; c.twist += cross(r, R.t(G_)); c.hit = std::max(c.hit, std::min(1., std::fabs(vn) / 18));
         if (vn > 3) c.bate(r.x, r.y, vn * .30);                      // borracha: amassa bem menos que o muro
-        if (dot(a.pos - a.casa, a.fora) > .20 + .06 * rnd() && len(c.vel) > 11) desmonta(i, c.vel, n);      // primeiro cede, depois arrebenta
+        const bool preso = a.cinta || (i && p[i - 1].cinta); if (dot(a.pos - a.casa, a.fora) > (preso ? .30 : .20) + .06 * rnd() && len(c.vel) > (preso ? 17 : 11)) desmonta(i, c.vel, n);      // primeiro cede, depois arrebenta
     }
     void desmonta(size_t i, const V3 &vc, const V3 &n) {          // a pilha vira quatro pneus
-        Pilha &a = p[i]; if (!a.inteira) return; a.inteira = false; a.mexida = true; a.ativa = false; a.cinta = false; if (i) p[i - 1].cinta = false; arrebentou++;
+        Pilha &a = p[i]; if (!a.inteira) return; const bool preso = a.cinta || (i && p[i - 1].cinta); const double solta = preso ? .5 : 1; a.inteira = false; a.mexida = true; a.ativa = false; a.cinta = false; if (i) p[i - 1].cinta = false; arrebentou++;
         const double v = std::min(24., len(vc)); const V3 d = unit(V3{vc.x, vc.y, 0}), tg = unit(d - a.fora * (1.5 * std::max(0., dot(d, a.fora))) + V3{.35 * rnd(), .35 * rnd(), 0});
-        for (int k = 0; k < 4; k++) { if ((int)solto.size() >= MAXS) solto.erase(solto.begin()); PneuSolto s; s.pos = a.pos + V3{.1 * rnd(), .1 * rnd(), .11 + .21 * k}; s.vel = tg * (v * (.35 + .30 * std::fabs(rnd()))) + V3{2 * rnd(), 2 * rnd(), 1.5 + (.10 + .10 * k) * v * std::fabs(rnd())}; s.hint = a.s; s.livre = .18; const bool pe = rnd() > .1; s.eixo = pe ? unit(V3{-s.vel.y, s.vel.x, .15 * rnd()}) : V3{0, 0, 1}; s.rola = pe ? 3.5 + 2.5 * rnd() : 0; solto.push_back(s); }
+        for (int k = 0; k < 4; k++) { if ((int)solto.size() >= MAXS) solto.erase(solto.begin()); PneuSolto s; s.pos = a.pos + V3{.1 * rnd(), .1 * rnd(), .11 + .21 * k}; s.vel = tg * (solta * v * (.35 + .30 * std::fabs(rnd()))) + V3{2 * rnd(), 2 * rnd(), 1.5 + solta * (.10 + .10 * k) * v * std::fabs(rnd())}; if (preso && k < 2) { s.ancora = a.casa; s.corda = 1.3 + .7 * std::fabs(rnd()); } s.hint = a.s; s.livre = .18; const bool pe = rnd() > .1; s.eixo = pe ? unit(V3{-s.vel.y, s.vel.x, .15 * rnd()}) : V3{0, 0, 1}; s.rola = pe ? 3.5 + 2.5 * rnd() : 0; solto.push_back(s); }
         (void)n;
     }
     void mola(Pilha &a, Pilha &b, bool &cinta, double dt) {
-        V3 d = b.pos - a.pos; d.z = 0; const double m = std::max(1e-6, len(d)), x = m - std::max(PASSO, len(b.casa - a.casa) < PASSO * 1.25 ? len(b.casa - a.casa) : 0.); const V3 e = d * (1 / m); const double v = dot(b.vel - a.vel, e); double f = 0; if (x < 0) f = 4.5e4 * x + 350 * v; else if (cinta) f = 2.6e4 * x + 350 * v; if (cinta && x > .26) { cinta = false; }
+        V3 d = b.pos - a.pos; d.z = 0; const double m = std::max(1e-6, len(d)), x = m - std::max(PASSO, len(b.casa - a.casa) < PASSO * 1.25 ? len(b.casa - a.casa) : 0.); const V3 e = d * (1 / m); const double v = dot(b.vel - a.vel, e); double f = 0; if (x < 0) f = 4.5e4 * x + 350 * v; else if (cinta) f = 4.2e4 * x + 450 * v; if (cinta && x > .38) { cinta = false; }
         const V3 F = e * f; a.vel += F * (dt / MP); b.vel += F * (-dt / MP); if (std::fabs(f) > (a.ativa && b.ativa ? 260 : 900)) { if (!b.ativa) { b.ativa = b.mexida = true; } if (!a.ativa) { a.ativa = a.mexida = true; } a.quieta = b.quieta = 0; }
     }
     void anda(size_t i, double dt) {
@@ -73,6 +74,7 @@ private:
     void rola(const Track &t, PneuSolto &a, double dt) {
         a.livre -= dt; a.vel.z -= 9.81 * dt; a.pos += a.vel * dt; const TrackPoint q = t.query(a.pos.x, a.pos.y, a.hint); a.s = q.s; a.lat = q.lat; const double deitado = std::fabs(a.eixo.z), h = .105 * deitado + RAIO * std::sqrt(std::max(0., 1 - deitado * deitado)); double dr, dl; t.walls(q.s, dr, dl);
         const double wr = q.outer - dr - .3, wl = q.inner + dl + .3; const V3 e{-q.dir.y, q.dir.x, 0}; const double u = dot(a.vel, e); if ((q.lat < wr + .2 && u < 0) || (q.lat > wl - .2 && u > 0)) if (a.pos.z < q.z + 1.6) a.vel += e * (-1.45 * u);
+        if (a.corda > 0) { V3 d = a.pos - a.ancora; d.z = 0; const double m = len(d); if (m > a.corda) { d = d * (1 / m); a.pos += d * (a.corda - m); const double w = dot(a.vel, d); if (w > 0) a.vel += d * (-1.2 * w); } }      // a fita segura
         const double alt = a.pos.z - q.z - h; V3 vh{a.vel.x, a.vel.y, 0}; const double v = len(vh); a.giro += v / RAIO * dt;
         if (alt < 0) { a.pos.z = q.z + h; const double w = dot(a.vel, q.n); if (w < 0) a.vel += q.n * (-w * (w < -1.2 ? 1.55 : 1.)); a.rola -= dt; const bool grama = t.grass(q.s, q.lat, q.outer, q.inner); const double at = (a.rola > 0 ? .5 + (grama ? 1.6 : 0) : 6.5) * dt, f = std::min(v, at); if (v > 1e-6) a.vel += vh * (-f / v); }
         if (a.rola > 0 && v > .8) { V3 ex = unit(V3{-vh.y, vh.x, 0}); if (dot(ex, a.eixo) < 0) ex = ex * -1; a.eixo = unit(a.eixo + ex * (4 * dt)); } else { const double sg = a.eixo.z < 0 ? -1 : 1; a.eixo = unit(a.eixo + V3{0, 0, sg} * (5 * dt)); if (v < .15 && std::fabs(a.eixo.z) > .985 && alt < .03) { a.eixo = {0, 0, sg}; a.vel = {}; a.parado = true; a.pos.z = q.z + .105; } }

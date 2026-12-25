@@ -4,6 +4,7 @@ struct F { float4 pos : SV_Position; float2 q : Q; nointerpolation float4 cor : 
 F vs_fumo(uint v : SV_VertexID, uint i : SV_InstanceID) {
 	F s; float4x4 m = mundos[inst + i].m; static const float2 C[6] = {float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1)}; float3 p = m[0].xyz, d = p - olho.xyz; float l = length(d); d /= max(l, .01);
 	float3 lado = normalize(cross(d, float3(0, 1, .001))), cima = cross(lado, d); float a = m[2].x * 6.28 + m[2].y * (m[2].x - .5) * .8; float2 c = C[v], r = float2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)); float3 w = p + (lado * r.x + cima * r.y) * m[0].w;
+	if (dot(m[3].xyz, m[3].xyz) > 1e-4) { float3 e = m[3].xyz, x = cross(d, e); x /= max(length(x), 1e-4); float g = max(m[0].w, l * .0009); w = p + x * (c.x * g) + (c.y > 0 ? normalize(e) * g : -e - normalize(e) * g); }      // risco: faisca alongada no sentido do movimento
 	s.pos = mul(float4(w, 1), vp); s.q = c; s.dist = l; s.x = m[2].xyz; s.cor = float4(m[1].rgb, m[1].w * (m[2].z > 0 ? 1 : smoothstep(1.2, 3.5, l))); return s;
 }
 float4 ps_fumo(F s) : SV_Target {

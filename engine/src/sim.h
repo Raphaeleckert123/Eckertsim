@@ -13,9 +13,10 @@
 #include "../../native/src/wheel_input.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
-struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou; int lugar; float agua = 0, fumaca = 0, terra = 0; };
+struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou; int lugar; float agua = 0, fumaca = 0, terra = 0, motor = 0; };
 struct OficialTela { int tipo; M4 m; float giro; bool luz; };
-struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; };
+struct PilhaTela { F3 p; bool inteira, cinta; }; struct SoltoTela { F3 p, eixo; float giro; }; struct PecaTela { int tipo; F3 p; float ang[3]; };
+struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; bool mans = false; double sinal = 0; };
 struct Chegada { int carro, voltas; double tempo, pena; bool fora; };
 struct Tela { Car eu; Controls u; double ffb = 0, gasto_ms = 0; bool satura = false, abs = false, tc = false; int box = 0, multas = 0; double limite = 0, servico = -1; std::vector<CarroTela> c; std::vector<OficialTela> of; Prova p; Clima clima; double agua = 0, asfalto = 37; };      // tudo que um quadro precisa, do mesmo instante
 class Sim {
@@ -27,7 +28,7 @@ public:
     void teclado(double ester, double ace, double fre, bool hib); void controle(bool on, double x, double ace, double fre, bool hib); void marcha(int d); bool engata(int m);
     void ajudas(double abs, double tc, double est, double freio, bool re, bool cambio); void eletronica(double abs, double tc); void acerto(double asa_f, double asa_t, double mola_f, double mola_t, double amort, double marchas, double freio);
     void robo(bool on, double ritmo = 1); void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
-    void solo(double s, double lat, double v); void solo_box(); void limitador(bool on) { limita_ = on; } void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel); void encerra(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x); void piso(double nivel, double ritmo); void piso_mapa(std::vector<uint8_t> &rgba); double piso_marca(double s, double lat, int qual); void tempo(const Clima &c); Clima clima(); void relogio(double k); void cena(double dist, double r, double pico, double encharca, bool pneu); void adianta(double chega);      // adianta: corre o tempo ate a chuva estar a "chega" segundos da pista
+    void solo(double s, double lat, double v); void solo_box(); void limitador(bool on) { limita_ = on; } void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel, double mans = 0); bool obras(std::vector<PilhaTela> &a, std::vector<SoltoTela> &b, std::vector<PecaTela> &c, bool tudo); void encerra(); void quebra(int i, int como, double onde = 0); void arruma(int eu, double s, double vao); void escapa(int i, double s, double lat, double v, double graus); void ultima_volta(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x); void piso(double nivel, double ritmo); void piso_mapa(std::vector<uint8_t> &rgba); double piso_marca(double s, double lat, int qual); void tempo(const Clima &c); Clima clima(); void relogio(double k); void cena(double dist, double r, double pico, double encharca, bool pneu); void adianta(double chega);      // adianta: corre o tempo ate a chuva estar a "chega" segundos da pista
    
     const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
     const Track &pista() const { return pista_; }

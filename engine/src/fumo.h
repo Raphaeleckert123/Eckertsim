@@ -12,16 +12,18 @@ public:
             while (f.x >= 1) { f.x -= 1; const float s = u() < .5f ? -1.f : 1.f, a = u(); nasce(o + lado * (s * (.55f + .4f * u())) + fre * (-1.4f - v * d * u()) + sobe * (-.1f + .3f * u()), fre * (v * (.30f + .35f * a)) + sobe * (1.5f + 5.5f * q * u()) + lado * (s * 2.2f * u()), .45f + .3f * u(), 2.3f + 1.6f * q, .30f * std::min(1.f, .35f + q), 1.6f + 1.8f * u(), .75f, {1, 1.02f, 1.05f}); }
             while (f.y >= 1) { f.y -= 1; nasce(o + lado * (u() < .5f ? -.8f : .8f) + fre * (-1.2f - v * d * u()) + sobe * -.2f, fre * (v * .25f) + sobe * (.8f + u()) + lado * (u() - .5f), .3f, 1.7f, .26f, 1.6f + 1.4f * u(), .6f, {.95f, .95f, .97f}); }
             while (f.z >= 1) { f.z -= 1; nasce(o + lado * (u() < .5f ? -.8f : .8f) + fre * (-1.2f - v * d * u()) + sobe * -.2f, fre * (v * .3f) + sobe * (1 + 2 * u()) + lado * (u() - .5f), .35f, 1.9f, .24f, 1.4f + 1.4f * u(), .6f, {.52f, .36f, .22f}); } }
-        (void)ceu;
+        (void)ceu; motor_.resize(t.c.size(), 0); for (size_t i = 0; i < t.c.size(); i++) { const CarroTela &c = t.c[i]; if (c.motor <= 0) { motor_[i] = 0; continue; } const F3 lado = c.m.linha(0), sobe = c.m.linha(1), fre = c.m.linha(2) * -1, o = c.m.linha(3); const float v = (float)c.v, m = c.motor;
+            motor_[i] += d * (26 + 34 * m); while (motor_[i] >= 1) { motor_[i] -= 1; const float a = u(), cz = .30f + .34f * u(); nasce(o + lado * (.9f * (u() - .5f)) + fre * (-1.7f - v * d * u()) + sobe * (.25f + .2f * u()), fre * (v * (.12f + .2f * a)) + sobe * (1.3f + 1.5f * u()) + lado * (.9f * (u() - .5f)), .28f + .2f * u(), 1.5f + .9f * u(), .40f * (.4f + .6f * m), 2.8f + 2.4f * u(), .55f, {cz, cz, cz * 1.05f}); } }
     }
     void limpa() { g_.clear(); falta_.clear(); }
+    static M4 brilho(F3 p, float raio, float a, F3 cor) { M4 m; m.m[0][0] = p.x; m.m[0][1] = p.y; m.m[0][2] = p.z; m.m[0][3] = raio; m.m[1][0] = cor.x; m.m[1][1] = cor.y; m.m[1][2] = cor.z; m.m[1][3] = a; m.m[2][0] = 0; m.m[2][1] = 1; m.m[2][2] = 1; m.m[3][0] = m.m[3][1] = m.m[3][2] = m.m[3][3] = 0; return m; }
     size_t quantos() const { return g_.size(); }
-    struct Luz { F3 p; float raio, forca; };
+    struct Luz { F3 p; float raio, forca; F3 cor{1, .03f, .015f}; F3 risco{0, 0, 0}; };
     void saida(std::vector<M4> &o, F3 olho, const std::vector<Luz> &luzes) {         // de longe para perto
-        h_ = g_; for (const Luz &l : luzes) h_.push_back({l.p, {}, l.raio, 0, l.forca, 1, 0, 1, 0, {1, .03f, .015f}}); std::sort(h_.begin(), h_.end(), [&](const Grao &a, const Grao &b) { const F3 x = a.p - olho, y = b.p - olho; return dot(x, x) > dot(y, y); }); o.clear();
-        for (const Grao &x : h_) { M4 m; const bool luz = x.vida <= 0; const float k = luz ? 0 : x.id / x.vida; m.m[2][2] = luz ? 1.f : 0.f; m.m[0][0] = x.p.x; m.m[0][1] = x.p.y; m.m[0][2] = x.p.z; m.m[0][3] = x.r; m.m[1][0] = x.cor.x; m.m[1][1] = x.cor.y; m.m[1][2] = x.cor.z; m.m[1][3] = x.a * std::min(1.f, x.id * 12) * (1 - k) * (1 - k * .3f); m.m[2][0] = x.sem; m.m[2][1] = x.id; o.push_back(m); }
+        h_ = g_; for (const Luz &l : luzes) h_.push_back({l.p, {}, l.raio, 0, l.forca, 1, 0, 1, 0, l.cor, l.risco}); std::sort(h_.begin(), h_.end(), [&](const Grao &a, const Grao &b) { const F3 x = a.p - olho, y = b.p - olho; return dot(x, x) > dot(y, y); }); o.clear();
+        for (const Grao &x : h_) { M4 m; const bool luz = x.vida <= 0; const float k = luz ? 0 : x.id / x.vida; m.m[2][2] = luz ? 1.f : 0.f; m.m[0][0] = x.p.x; m.m[0][1] = x.p.y; m.m[0][2] = x.p.z; m.m[0][3] = x.r; m.m[1][0] = x.cor.x; m.m[1][1] = x.cor.y; m.m[1][2] = x.cor.z; m.m[1][3] = x.a * std::min(1.f, x.id * 12) * (1 - k) * (1 - k * .3f); m.m[2][0] = x.sem; m.m[2][1] = x.id; m.m[3][0] = x.risco.x; m.m[3][1] = x.risco.y; m.m[3][2] = x.risco.z; m.m[3][3] = 0; o.push_back(m); }
     }
 private:
-    struct Grao { F3 p, v; float r, cresce, a, id, vida, freia, sem; F3 cor; }; std::vector<Grao> g_, h_; std::vector<F3> falta_; std::minstd_rand s_{7}; float u() { return (s_() & 0xffff) / 65535.f; }
+    struct Grao { F3 p, v; float r, cresce, a, id, vida, freia, sem; F3 cor; F3 risco{0, 0, 0}; }; std::vector<Grao> g_, h_; std::vector<F3> falta_; std::vector<float> motor_; std::minstd_rand s_{7}; float u() { return (s_() & 0xffff) / 65535.f; }
     void nasce(F3 p, F3 v, float r, float cr, float a, float vida, float fr, F3 cor) { if (g_.size() < 6000) g_.push_back({p, v, r, cr, a, 0, vida, fr, u(), cor}); }
 };

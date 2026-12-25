@@ -30,7 +30,23 @@ jobs:
           $G --headless --audio-driver Dummy --path game -s res://tests/inicio.gd
       - name: Montar
         run: python tools/pacote.py "${GITHUB_REF_NAME#v}" motor/Godot_v4.7.1-stable_win64.exe
+      - name: Instalador
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          7z x -y -oinst "build/pacote/EckertSim-$V-windows.zip" > /dev/null
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DVersao=$V" "/DOrigem=$(cygpath -w "$PWD/inst/EckertSim-$V")" "/DSaida=$(cygpath -w "$PWD/build/pacote")" "$(cygpath -w "$PWD/tools/instalador/eckertsim.iss")"
+          ls -la build/pacote
+      - name: Testar o instalador
+        shell: pwsh
+        run: |
+          $V = $env:GITHUB_REF_NAME.TrimStart('v'); $alvo = "$env:RUNNER_TEMP\eckert"
+          $p = Start-Process "build\pacote\EckertSim-$V-instalador.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$alvo" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "instalador saiu com $($p.ExitCode)" }
+          $a = (Get-ChildItem "inst\EckertSim-$V" -Recurse -File).Count; $b = (Get-ChildItem $alvo -Recurse -File | Where-Object Name -notlike 'unins*').Count
+          "arquivos: pacote $a, instalado $b"; if ($a -ne $b) { throw 'faltou arquivo' }
+          $u = Start-Process "$alvo\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "desinstalador saiu com $($u.ExitCode)" }
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip --title "Eckert Sim ${GITHUB_REF_NAME#v} (Windows)" --notes-file docs/VERSAO.md
+        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip build/pacote/*-instalador.exe --title "Eckert Sim ${GITHUB_REF_NAME#v} (Windows)" --notes-file docs/VERSAO.md

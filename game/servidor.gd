@@ -21,6 +21,8 @@ var t_vazio := 0.0
 var semente := 1
 var n := 33
 var pausado := false
+var regras := [1.0, 1.0, 1.0, 0.0]        # danos, consumo, desgaste, agua: iguais para todos
+var dados := ""
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -37,6 +39,7 @@ func _ready() -> void:
 	add_child(sim)
 	sim.set_car(MODELO[op.carro])
 	var e: String = sim.load_track(Rede.pista_no_disco(op.pista))
+	dados = Rede.dados_da_pista(op.pista)
 	sim.set_paused(true)
 	peer.set_bind_ip("*")                              # uma porta so, em IPv6 e IPv4
 	var err := peer.create_server(int(op.porta), 40)
@@ -45,7 +48,7 @@ func _ready() -> void:
 		_arquivo("ERRO\nNão consegui abrir a porta UDP %s. Já existe um servidor aberto?" % op.porta)
 		get_tree().quit(1)
 		return
-	peer.peer_connected.connect(func(id: int): gente[id] = {"nome": "", "pronto": false, "lugar": -1, "ouve": 0.0, "na_pista": false, "ok": false})
+	peer.peer_connected.connect(func(id: int): gente[id] = {"nome": "", "pronto": false, "lugar": -1, "ouve": 0.0, "na_pista": false, "ok": false, "ficha": 0.0, "novo": true})
 	peer.peer_disconnected.connect(_saiu)
 	conta = float(op.espera)
 	_convite()
@@ -95,6 +98,38 @@ func _nega(id: int, porque: String) -> void:
 		if gente.has(id):
 			peer.disconnect_peer(id))
 
+# Quem corre com versao, fisica, aderencia ou acerto diferente sai na hora; o bot assume o carro
+func _remove(id: int, porque: String) -> void:
+	if not gente.has(id) or gente[id].has("fora"):
+		return
+	gente[id].fora = true
+	print("REMOVIDO ", gente[id].nome, ": ", porque)
+	if correndo and gente[id].lugar >= 0:
+		sim.net_human(gente[id].lugar, false)
+	gente[id].ok = false
+	gente[id].ouve = 0.0
+	_nega(id, "Removido do servidor. " + porque)
+
+func _confere(id: int, d: Dictionary) -> String:
+	var carro := Marshalls.base64_to_raw(str(d.get("c", "")))
+	var r := Marshalls.base64_to_raw(str(d.get("r", "")))
+	var a = bytes_to_var(Marshalls.base64_to_raw(str(d.get("a", ""))))
+	if carro.size() % 8 != 0 or r.size() != 32 or not a is Dictionary:
+		return "Os dados do carro chegaram incompletos."
+	if str(d.get("p", "")) != dados:
+		return "A pista é diferente da do servidor."
+	if str(d.get("carro", "")) != op.carro:
+		return "O carro é diferente do da corrida."
+	for k in a:
+		if not (a[k] is float or a[k] is int):
+			return "Acerto inválido."
+	var rr := r.to_float64_array()
+	var nomes := ["danos", "consumo", "desgaste", "água na pista"]
+	for k in 4:
+		if absf(rr[k] - regras[k]) > 0.001:
+			return "Regra diferente da do servidor: %s." % nomes[k]
+	return sim.confere(carro.to_float64_array(), a)
+
 func _saiu(id: int) -> void:
 	if gente.has(id):
 		if gente[id].ok:
@@ -121,7 +156,7 @@ func _nomes() -> Array:
 	return r
 
 func _larga_para(id: int) -> void:
-	_texto(id, {"t": "larga", "pista": op.pista, "carro": op.carro, "n": n, "lugar": gente[id].lugar, "semente": semente, "voltas": int(op.voltas), "regra": 1, "nivel": float(op.nivel), "nomes": _nomes(), "md5": FileAccess.get_md5("res://data/%s.trk" % op.pista)})
+	_texto(id, {"t": "larga", "pista": op.pista, "carro": op.carro, "n": n, "lugar": gente[id].lugar, "semente": semente, "voltas": int(op.voltas), "regra": 1, "nivel": float(op.nivel), "nomes": _nomes(), "regras": regras, "md5": FileAccess.get_md5("res://data/%s.trk" % op.pista)})
 
 func _comeca() -> void:
 	semente = randi() % 100000
@@ -134,6 +169,8 @@ func _comeca() -> void:
 	sim.race_level(float(op.nivel))
 	sim.set_autopilot(true, 110.0, 0.0)
 	sim.race_setup(n, 0, semente)
+	sim.set_consumables(-1.0, 0, regras[1], regras[2])
+	sim.set_damage(regras[0])
 	sim.net_start(1, 0)
 	sim.set_paused(false)
 	correndo = true
@@ -171,6 +208,11 @@ func _process(dt: float) -> void:
 		elif gente.has(id) and correndo and gente[id].na_pista and gente[id].ouve > 2.0:     # travou ou caiu: o bot segura o carro ate voltar
 			gente[id].na_pista = false
 			sim.net_human(gente[id].lugar, false)
+	for id in _validos():                               # sem ficha por 12 s: nao da para conferir, entao sai
+		if correndo and gente[id].na_pista:
+			gente[id].ficha += dt
+			if gente[id].ficha > 12.0:
+				_remove(id, "O jogo parou de mandar os dados do carro.")
 	if Time.get_unix_time_from_system() > ate:
 		_convite()
 	if correndo:
@@ -229,15 +271,21 @@ func _corrida(dt: float) -> void:
 		_termina()
 
 func _recebe(id: int, b: PackedByteArray) -> void:
-	if not gente.has(id) or b.size() < 2 or b.size() > 2048:
+	if not gente.has(id) or gente[id].has("fora") or b.size() < 2 or b.size() > 4096:
 		return
 	var g: Dictionary = gente[id]
 	if b[0] == 1 and g.ok and correndo and g.lugar >= 0:
 		g.ouve = 0.0
 		if not g.na_pista:
 			g.na_pista = true
+			g.novo = true
+			g.ficha = 0.0
 			sim.net_human(g.lugar, true)
-		sim.net_recv_state(g.lugar, b.slice(1))
+		if sim.net_recv_state(g.lugar, b.slice(1)):
+			var m: String = sim.vigia_carro(g.lugar, g.novo)
+			g.novo = false
+			if m != "":
+				_remove(id, m)
 		return
 	if b[0] != 0:
 		return
@@ -250,6 +298,10 @@ func _recebe(id: int, b: PackedByteArray) -> void:
 				return
 			if int(d.get("v", 0)) != Rede.VERSAO:
 				_nega(id, "O servidor usa outra versão do jogo.")
+			elif str(d.get("jogo", "")) != Rede.JOGO:
+				_nega(id, "O servidor usa a versão %s do jogo e a sua é %s." % [Rede.JOGO, str(d.get("jogo", "antiga")).left(12)])
+			elif str(d.get("fisica", "")) != Rede.assinatura():
+				_nega(id, "A física do seu jogo é diferente da do servidor. Baixe a mesma versão.")
 			elif str(d.get("k", "")) != chave:
 				_nega(id, "Essa URL venceu ou está errada. Peça uma nova.")
 			elif _validos().size() >= n:
@@ -262,5 +314,12 @@ func _recebe(id: int, b: PackedByteArray) -> void:
 				if correndo and t_fim < 0.0:                 # corrida em andamento: assume o carro de um bot
 					g.lugar = _livre()
 					_larga_para(id)
+		"ficha":
+			if not g.ok or not correndo:
+				return
+			g.ficha = 0.0
+			var m := _confere(id, d)
+			if m != "":
+				_remove(id, m)
 		"pronto":
 			g.pronto = bool(d.get("on", false))

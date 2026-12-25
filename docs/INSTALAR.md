@@ -3,9 +3,11 @@
 Só para Windows de 64 bits.
 
 ## Jeito fácil: jogo pronto
-1. Abra [Releases](https://github.com/Raphaeleckert123/Eckertsim/releases) e baixe `EckertSim-...-windows.zip`.
-2. Extraia o zip inteiro em uma pasta com pelo menos 3 GB livres.
-3. Abra `JOGAR.bat`. A primeira abertura de cada pista demora mais, porque o jogo prepara as texturas.
+1. Abra [Releases](https://github.com/Raphaeleckert123/Eckertsim/releases) e baixe `EckertSim-...-instalador.exe`.
+2. Abra o instalador. Ele não pede administrador e cria os atalhos. Deixe pelo menos 5 GB livres.
+3. Abra **Eckert Sim**. A primeira abertura de cada pista demora mais, porque o jogo prepara as texturas.
+
+O programa não tem assinatura digital: se o Windows avisar, clique em **Mais informações** e em **Executar assim mesmo**. Quem não quer instalar pode baixar `EckertSim-...-windows.zip`, extrair tudo e abrir `JOGAR.bat`.
 
 Precisa de placa de vídeo com Direct3D 12. Foi testado só em uma RTX 4060 de 8 GB.
 

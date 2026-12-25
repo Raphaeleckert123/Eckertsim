@@ -2,7 +2,8 @@ extends Node
 # Multijogador, lado do jogador: entra pela URL, espera na sala, corre e volta a sala. Fica na raiz da arvore, sobrevive a troca de cena.
 # O servidor e o servidor.gd (sem janela). UDP direto (ENet), em IPv6 e IPv4; nenhum programa ou servico de fora.
 const PORTA := 24680
-const VERSAO := 1
+const VERSAO := 2
+const JOGO := "0.3"             # versao do jogo: a mesma de docs/VERSAO.md
 enum { LIVRE, LIGANDO, SALA, PISTA }
 static var eu: Node = null
 static var pid := 0        # servidor aberto por este jogo: fecha junto com ele
@@ -18,6 +19,7 @@ var largada := {}         # pista, carro, n, lugar, semente, voltas, nomes
 var aviso := ""
 var resultado := ""
 var main: Node3D
+var t_ficha := 0.0
 var t_envio := 0.0
 var t_ouve := 0.0         # segundos desde o ultimo pacote
 signal mudou
@@ -161,6 +163,24 @@ func texto(d: Dictionary) -> void:
 	b.append_array(JSON.stringify(d).to_utf8_buffer())
 	_manda(b, true)
 
+# Impressao digital do programa da fisica: mudou uma linha, muda a assinatura
+static func assinatura() -> String:
+	return FileAccess.get_md5("res://bin/indysim.dll")
+
+static func dados_da_pista(p: String) -> String:
+	return FileAccess.get_md5("res://data/%s.trk" % p) + FileAccess.get_md5("res://data/%s.box" % p)
+
+# De 2 em 2 segundos, na pista: numeros do carro, acerto e regras em uso, para o servidor conferir
+func _ficha() -> void:
+	if not is_instance_valid(main):
+		return
+	var a := {}
+	for k in main.menu.cfg.acerto:
+		a[k] = main.menu.cfg.acerto[k]
+	for k in main.ajuste:
+		a[k] = main.ajuste[k]
+	texto({"t": "ficha", "c": Marshalls.raw_to_base64(main.sim.ficha_carro().to_byte_array()), "a": Marshalls.raw_to_base64(var_to_bytes(a)), "r": Marshalls.raw_to_base64(main.sim.ficha_regras().to_byte_array()), "p": dados_da_pista(str(largada.pista)), "carro": str(largada.carro)})
+
 func ida_e_volta() -> float:
 	var p := peer.get_peer(1) if peer else null
 	return minf(p.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), p.get_statistic(ENetPacketPeer.PEER_LAST_ROUND_TRIP_TIME)) / 1000.0 if p else 0.0        # a media comeca em 500 ms e demora a cair
@@ -173,8 +193,8 @@ func _process(dt: float) -> void:
 	if peer == null:
 		return
 	peer.poll()
-	t_liga += dt
-	t_ouve += dt
+	t_liga += minf(dt, 0.25)            # um quadro longo e a pista carregando, nao silencio da rede
+	t_ouve += minf(dt, 0.25)
 	var st := peer.get_connection_status()
 	if fase == LIGANDO:
 		if st == MultiplayerPeer.CONNECTION_DISCONNECTED or t_liga > 3.0:
@@ -183,7 +203,7 @@ func _process(dt: float) -> void:
 		if st == MultiplayerPeer.CONNECTION_CONNECTED:
 			fase = SALA
 			t_ouve = 0.0
-			texto({"t": "oi", "v": VERSAO, "k": convite.k, "nome": nome})
+			texto({"t": "oi", "v": VERSAO, "jogo": JOGO, "fisica": assinatura(), "k": convite.k, "nome": nome})
 			_diz("Ligado, esperando a sala")
 	elif st == MultiplayerPeer.CONNECTION_DISCONNECTED or t_ouve > 8.0:
 		var antes := aviso
@@ -193,6 +213,10 @@ func _process(dt: float) -> void:
 		_recebe(peer.get_packet())
 	if peer and fase == PISTA and is_instance_valid(main) and main.sim.net_joined():
 		t_envio += dt
+		t_ficha -= dt
+		if t_ficha <= 0.0:
+			t_ficha = 2.0
+			_ficha()
 		if t_envio >= 0.016:
 			t_envio = fmod(t_envio, 0.016)
 			var b := PackedByteArray([1])
@@ -248,7 +272,11 @@ func _texto(d: Dictionary) -> void:
 func na_pista(m: Node3D) -> void:
 	main = m
 	var g := largada
+	t_ficha = 0.0
+	m.sessao.merge({"litros": -1.0, "composto": 0, "agua": 0.0, "consumo": float(g.regras[1]), "desgaste": float(g.regras[2])}, true)       # as regras sao as do servidor, nao as do menu
+	m.sim.set_agua(float(g.regras[3]))
 	m.start_race(false, int(g.lugar), int(g.semente), int(g.n), {"voltas": int(g.voltas), "regra": int(g.regra), "nivel": float(g.nivel), "online": true})
+	m.sim.set_damage(float(g.regras[0]))
 	m.sim.net_start(2, int(g.lugar))
 	for i in range(1, int(g.n)):                       # nome de quem esta em cada carro
 		var k: int = i - 1 if i - 1 < int(g.lugar) else i

@@ -42,10 +42,29 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Replay gravado como no iRacing (corrida inteira, voltar, camera lenta, trocar de carro e camera)
 - [ ] Voltar para a corrida depois de queda da internet ou do servidor
 - [ ] Servidor que nao cai: dois servidores sincronizados, o reserva assume
+- [x] depois da bandeirada levar o carro ao box; a sessao dura no minimo 3 minutos, salvo se todos derem Esc
+- [ ] Tudo pronto tambem para 24 horas
+- [ ] Multiplayer: Esc so volta ao box com o carro parado; em movimento fica bloqueado
 - [ ] Troca de piloto no box
-- [ ] Fogos de artificio na reta, junto da arquibancada
+- [x] Licenca MIT completa no GitHub, com a lista do que e de terceiros
+- [x] trailer das 12 Horas de Taruma: carros na diagonal com pilotos ja dentro, luz verde no PSDP a meia-noite, fogos na reta
+- [x] Taruma a noite: refletores fortes so na reta do publico, boxes e miolo; pista sem iluminacao; sem arco na reta, so o PSDP
+- [x] Servidor valida cada participante: versao do jogo, fisica, aderencia, carro, acerto e pista. Qualquer diferenca tira a pessoa do servidor, com o motivo na tela
+- [x] Fogos de artificio na reta, junto da arquibancada, durante a primeira hora de corrida
 - [ ] Livro de regras das 12 Horas de Taruma e largada Le Mans
 - [ ] Modo transmissao: acesso de broadcaster, cameras de TV e controle remoto pela web ou em outra tela
+
+- [x] Trailer das 12 Horas (pedido): largada Le Mans a meia-noite com luz verde, fogos na largada e na primeira hora, serpente luminosa da madrugada, amanhecer, quebra com safety car, chegada ao meio-dia; mesma musica do trailer da chuva
+- [x] Safety car, resgate e ambulancia desenhados no motor novo, com giroflex; motor quebrado solta fumaca; quadriculada tremulando no PSDP
+- [x] Fiscal do servidor: versao, fisica, aderencia, acerto, regras e pista iguais as do servidor, senao sai; movimento impossivel tambem
+- [x] Acidente no trailer, com a barreira de pneus se desmanchando; pilhas, pneus soltos e pedacos de carro desenhados no motor novo
+- [x] Fitas em volta das pilhas de pneu: seguram os pneus juntos e diminuem o quanto espalha
+- [x] Taruma: uma ambulancia e uma caminhonete no fim do box, e outra dupla na agulha entre a 3 e o Tala, viradas para o Tala; safety car sai do fim do box
+- [x] Postos fiscais com semaforo amarelo piscando, fiscal e placas de frenagem de volta no motor novo
+- [ ] Indianapolis: recolher os carros ao box depois da bandeirada (hoje so nas pistas mistas e de rua)
+- [ ] Relargada em Taruma: a amarela demora ou se repete com o pelotao cheio (falha antiga)
+- [x] Versao 0.3 no GitHub, compilada e com instalador (pedido)
+- [ ] Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
 
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista

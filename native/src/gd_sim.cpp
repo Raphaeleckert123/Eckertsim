@@ -10,6 +10,7 @@
 #include <thread>
 #include "autopilot.h"
 #include "ajudas.h"
+#include "fiscal.h"
 #include "race.h"
 #include "sound.h"
 #include "wheel_input.h"
@@ -88,7 +89,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(set_eletronica, "abs", "tc"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(set_ffb_detail, "x"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(box_quadros); B(box_estado); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(quadro, "dt", "resto"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(box_quadros); B(box_estado); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(quadro, "dt", "resto"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(ficha_carro); B(ficha_regras); B(confere, "carro", "acerto"); B(vigia_carro, "k", "comeca"); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -170,10 +171,16 @@ public:
     // Acerto e ajustes a bordo do jogador. Multiplicadores sobre o carro de fabrica, fora freio (fracao na frente), jack e stagger (metros).
     CarSpec base_;
     void set_tune(Dictionary d) {
-        std::lock_guard<std::mutex> l(mx_); auto g = [&](const char *k, double v) { return d.has(k) ? (double)d[k] : v; }; CarSpec &c = car_.c; const CarSpec &b = base_;
-        const double af = g("asa_f", 1), ar = g("asa_t", 1), lf = b.cla * b.aero_front * af, lr = b.cla * (1 - b.aero_front) * ar; c.cla = lf + lr; c.aero_front = lf / c.cla; c.cda = b.cda * (1 + .10 * (af - 1) + .22 * (ar - 1));
-        c.kf = b.kf * g("mola_f", 1); c.kr = b.kr * g("mola_t", 1); c.cf = b.cf * g("amort", 1); c.cr = b.cr * g("amort", 1); c.arb_f = b.arb_f * g("barra_f", 1); c.arb_r = b.arb_r * g("barra_t", 1);
-        c.brake_front = std::clamp(b.brake_front + g("freio", 0), .40, .75); c.stagger = b.stagger + g("stagger", 0); c.jack = std::clamp(g("jack", 0), -.0127, .0127); c.power = b.power * g("mapa", 1); const double k = g("marchas", 1); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * k;
+        std::lock_guard<std::mutex> l(mx_); acerta(car_.c, base_, [&](const char *k, double v) { return d.has(k) ? (double)d[k] : v; });
+    }
+    // Fiscal: o jogador manda os numeros do carro e as regras em uso; o servidor confere e tambem vigia o movimento. Devolvem o motivo, vazio se esta tudo certo
+    PackedFloat64Array ficha_carro() { std::lock_guard<std::mutex> l(mx_); PackedFloat64Array r; for (double x : ficha(car_.c)) r.push_back(x); return r; }
+    PackedFloat64Array ficha_regras() { std::lock_guard<std::mutex> l(mx_); PackedFloat64Array r; for (double x : {(double)car_.danos, (double)car_.consumo, (double)car_.desgaste, (double)track_.agua}) r.push_back(x); return r; }
+    String confere(PackedFloat64Array carro, Dictionary d) { std::lock_guard<std::mutex> l(mx_); std::vector<double> v(carro.ptr(), carro.ptr() + carro.size()); return us(confere_carro(v, base_, [&](const char *k, double x) { return d.has(k) ? (double)d[k] : x; })); }
+    std::vector<Movimento> mov_; std::vector<double> mov_s_;
+    String vigia_carro(int k, bool comeca) {
+        std::lock_guard<std::mutex> l(mx_); if (!race_.on() || k < 0 || k >= (int)race_.rem.size()) return ""; if (mov_.size() != race_.rem.size()) { mov_.resize(race_.rem.size()); mov_s_.resize(race_.rem.size()); comeca = true; } const auto &r = race_.rem[k]; if (!r.on || r.t < 0) return ""; double h = race_.car[k]->s; const double s = track_.query(r.p.x, r.p.y, h).s;
+        if (comeca) { mov_[k].comeca(base_, !track_.has_line()); mov_s_[k] = s; return ""; } const double g = race_.dist(mov_s_[k], s); mov_s_[k] = s; return mov_[k].ve(r.t, r.v, g) ? us(mov_[k].motivo()) : String();
     }
     Dictionary tune_info() { std::lock_guard<std::mutex> l(mx_); Dictionary r; const double W = std::max(1., car_.wh[0].fz + car_.wh[1].fz + car_.wh[2].fz + car_.wh[3].fz); r["cross"] = (car_.wh[1].fz + car_.wh[2].fz) / W; r["front"] = (car_.wh[0].fz + car_.wh[1].fz) / W; return r; }
     void race_level(double x) { std::lock_guard<std::mutex> l(mx_); race_.nivel = std::clamp(x, .85, 1.05); }

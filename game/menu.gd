@@ -5,6 +5,7 @@ const AXES := ["Volante", "Acelerador", "Freio", "Embreagem"]
 const BTNS := ["Subir marcha", "Descer marcha", "Híbrido"]
 const Bordo := preload("res://bordo.gd")
 const BTNS_BORDO := ["Painel a bordo: abrir", "Painel a bordo: cima", "Painel a bordo: baixo", "Ajuste a bordo: menos", "Ajuste a bordo: mais"]
+var title: Label
 var b_bordo := {}        # "tecla:acao" ou "pad:acao" -> botao que mostra a escolha
 var espera := []         # captura de tecla ou botao do controle: [tipo, acao]
 var fora := false        # aberto no menu inicial, sem pista
@@ -46,7 +47,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 10)
 	add_child(v)
 	var outer := v
-	var title := Label.new()
+	title = Label.new()
 	title.text = ("Configurações: %s em " if fora else "IndySim: %s em ") % main.spec.name + main.NAMES[main.track]
 	title.add_theme_font_size_override("font_size", 26)
 	v.add_child(title)
@@ -60,6 +61,9 @@ func _ready() -> void:
 
 func _botoes_pista(h: Node) -> void:
 	_button(h, "Menu inicial", func():
+		if main.sim.net_role() == 2 and main.sim.telemetry().speed > 1.0:      # online: so sai da pista com o carro parado
+			title.text = "Pare o carro para voltar ao box"
+			return
 		var Rede := preload("res://rede.gd")
 		if is_instance_valid(Rede.eu):
 			Rede.eu.sai()

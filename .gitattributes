@@ -7,3 +7,8 @@
 *.npz binary
 *.npy binary
 *.bat text eol=crlf
+
+# O servidor compara estes arquivos byte a byte: nada de trocar fim de linha
+*.box -text
+*.trk -text
+*.dll binary

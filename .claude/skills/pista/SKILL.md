@@ -54,6 +54,8 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - A arquibancada da reta é nivelada e reta, com a cerca no alto, logo na frente dela. Os barrancos não ondulam.
 - Zebra mais larga é mais baixa. Cada zebra tem pintura e desgaste próprios (tabela `PINTURA`).
 - A entrada do box tem uma pequena chicane: o zebrado branco empurra o carro para a esquerda.
+- Não existe arco sobre a reta: só o PSDP, junto à linha de chegada. A largada é com luz verde.
+- Nas 12 Horas os carros alinham na diagonal, com os pilotos já dentro. A corrida a pé acabou faz décadas, por segurança.
 - Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
 
 ## 5. Armadilhas já resolvidas
