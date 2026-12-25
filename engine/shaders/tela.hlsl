@@ -1,12 +1,41 @@
-// Ceu ao fundo, e a passagem final: junta as amostras, exposicao, curva de filme.
+// Ceu ao fundo e a passagem final: oclusao de contato, brilho, exposicao automatica e curva de filme.
 #include "cena.hlsl"
-Texture2DMS<float4> hdr : register(t0, space3);
+Texture2DMS<float4> hdr : register(t0, space3); Texture2DMS<float> prof : register(t1, space3);
 struct Q { float4 pos : SV_Position; float2 t : T; };
 Q vs_tela(uint i : SV_VertexID) { Q q; q.t = float2((i << 1) & 2, i & 2); q.pos = float4(q.t * float2(2, -2) + float2(-1, 1), 0, 1); return q; }
 cbuffer Raio : register(b2) { float4 rx, ry, rz; };
-float4 ps_ceu(Q q) : SV_Target { float2 p = q.t * 2 - 1; float3 d = normalize(rx.xyz * p.x - ry.xyz * p.y - rz.xyz); float3 c = ceu(d, 0, true); float s = dot(d, sol.xyz); c += corsol.rgb * 6 * smoothstep(.99985, .99996, s); return float4(c, 1); }
+float4 ps_ceu(Q q) : SV_Target {
+	float2 p = q.t * 2 - 1; float3 d = normalize(rx.xyz * p.x - ry.xyz * p.y - rz.xyz); float3 c = ceu(d, 0, true); float s = dot(d, sol.xyz); c += corsol.rgb * 6 * smoothstep(.99985, .99996, s);
+	if (nf.w > .3 && d.y > .02) { float3 g = d * 210; float3 k = floor(g); float h = h21(k.xz + k.y * 57.3); c += step(.9965, h) * smoothstep(.45, .1, length(frac(g) - .5)) * (h - .9965) * 14 * smoothstep(.02, .3, d.y) * nf.w; }
+	return float4(c, 1);
+}
+float peso(float3 x) { return 1 / (1 + max(x.r, max(x.g, x.b))); }
+float lum(float3 c) { return dot(c, float3(.2126, .7152, .0722)); }
+// Oclusao: quanto do ceu cada ponto deixa de ver por causa do que esta a menos de um metro. x: aberto, y: distancia
+float fundo(int2 p) { float d = prof.Load(clamp(p, 0, int2(tela.xy) - 1), 0); return d > 1e-7 ? .06 / d : 1e6; }
+float3 lugar(int2 p) { float z = fundo(p); float2 n = (float2(p) + .5) / tela.xy * 2 - 1; return float3(n.x * length(rx.xyz) * z, -n.y * length(ry.xyz) * z, z); }
+float4 ps_oclusao(Q q) : SV_Target {
+	int2 p = int2(q.pos.xy) * 2; float3 o = lugar(p); if (o.z > 250) return float4(1, o.z, 0, 0);
+	float3 a = lugar(p + int2(1, 0)) - o, b = o - lugar(p - int2(1, 0)), c = lugar(p + int2(0, 1)) - o, d = o - lugar(p - int2(0, 1)); float3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if (n.z > 0) n = -n;
+	const float R = .9; float raio = min(R / o.z / length(ry.xyz) * tela.y * .5, tela.y * .09); if (raio < 2) return float4(1, o.z, 0, 0);
+	float g = frac(52.9829189 * frac(dot(floor(q.pos.xy), float2(.06711056, .00583715)))) * 6.2831853, s = 0; const int N = 14;
+	for (int k = 0; k < N; k++) { float t = (k + .5) / N, an = g + k * 2.399963; float3 v = lugar(p + int2(float2(cos(an), sin(an)) * sqrt(t) * raio)) - o; float q2 = dot(v, v), f = saturate(1 - q2 / (R * R)); s += f * f * max(0, dot(v, n) - .004 * o.z - .008) / (q2 + .0025) * sqrt(q2 + .0025); }
+	return float4(saturate(1 - s * 2.6 / N), o.z, 0, 0);
+}
+float4 ps_alisa(Q q) : SV_Target { int2 p = int2(q.pos.xy), m = int2(tela.xy) / 2 - 1; float z = T[inst].Load(int3(p, 0)).y, s = 0, w = 0; for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) { float2 v = T[inst].Load(int3(clamp(p + int2(i, j), 0, m), 0)).xy; float k = exp(-abs(v.y - z) / (.03 * z + .02)); s += v.x * k; w += k; } return float4(w > 0 ? s / w : 1, z, 0, 0); }
+// Brilho: desce pela metade seis vezes e sobe somando
+float4 ps_junta(Q q) : SV_Target { float3 c = 0; float w = 0; int2 p = int2(q.pos.xy) * 2; for (int k = 0; k < 4; k++) for (int j = 0; j < 4; j += 2) { float3 x = min(hdr.Load(min(p + int2(k & 1, k >> 1), int2(tela.xy) - 1), j).rgb, 60); float f = peso(x); c += x * f; w += f; } return float4(c / w, 1); }
+float4 ps_desce(Q q) : SV_Target { float2 t = asfloat(uint2(mat, faixa)); float3 c = T[inst].SampleLevel(borda, q.t, 0).rgb * .5; for (int k = 0; k < 4; k++) c += T[inst].SampleLevel(borda, q.t + (float2(k & 1, k >> 1) * 2 - 1) * t, 0).rgb * .125; return float4(c, 1); }
+float4 ps_sobe(Q q) : SV_Target { float2 t = asfloat(uint2(mat, faixa)); float3 c = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) c += T[inst].SampleLevel(borda, q.t + float2(i, j) * t, 0).rgb * (2 - abs(i)) * (2 - abs(j)) / 16; return float4(c, 1); }
+// Exposicao: media do logaritmo da luz, com mais peso no centro. O alfa mistura com a anterior, como o olho se acostumando
+float4 ps_mede(Q q) : SV_Target { float s = 0, w = 0; for (int j = 0; j < 12; j++) for (int i = 0; i < 16; i++) { float2 u = (float2(i, j) + .5) / float2(16, 12), e = u - float2(.5, .45); float k = exp(-dot(e, e) * 5); s += log(max(lum(T[inst].SampleLevel(borda, u, 0).rgb), 1e-4)) * k; w += k; } float m = exp(s / w); return float4(clamp(pow(.33 / m, .55), .62, lerp(1.45, 5.5, nf.w)), m, 0, asfloat(mat)); }
 float3 filme(float3 x) { x *= 1.12; const float3x3 a = {.59719, .35458, .04823, .07600, .90834, .01566, .02840, .13383, .83777}, b = {1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602}; x = mul(a, x); x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return saturate(mul(b, x)); }
+float aberto(int2 p) {      // junta os quatro vizinhos da oclusao que estao na mesma distancia
+	float z = fundo(p); float2 u = (float2(p) + .5) / 2 - .5; int2 b = int2(floor(u)), m = int2(tela.xy) / 2 - 1; float2 f = u - b; float s = 0, w = 1e-5; for (int k = 0; k < 4; k++) { int2 o = int2(k & 1, k >> 1); float2 v = T[faixa].Load(int3(clamp(b + o, 0, m), 0)).xy, g = lerp(1 - f, f, float2(o)); float x = (g.x * g.y + .01) * exp(-abs(v.y - z) / (.04 * z + .02)); s += v.x * x; w += x; } return w > 2e-5 ? s / w : 1;
+}
 float4 ps_final(Q q) : SV_Target {
-	float3 c = 0; float p = 0; for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(int2(q.pos.xy), k).rgb; float w = 1 / (1 + max(x.r, max(x.g, x.b))); c += x * w; p += w; } c = filme(c / p);
+	float3 c = 0; float p = 0; for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(int2(q.pos.xy), k).rgb; float w = peso(x); c += x * w; p += w; } c /= p; const float e = T[mat].Load(int3(0, 0, 0)).x;
+	c *= lerp(1, aberto(int2(q.pos.xy)), .92 - .50 * smoothstep(.20, .9, lum(c) * e));      // o sol direto quase nao sente a oclusao
+	c = filme(lerp(c, T[inst].SampleLevel(borda, q.t, 0).rgb / 3, .045 + .05 * nf.w) * e);
 	float2 u = q.t - .5; c *= 1 - .22 * dot(u, u); float3 s = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1 / 2.4) - .055, step(.0031308, c)); return float4(s + (h21(q.pos.xy) - .5) / 255, 1);
 }

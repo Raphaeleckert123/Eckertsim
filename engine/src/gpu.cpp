@@ -13,7 +13,7 @@ Gpu::Gpu(bool depura) {
     if (!dev) throw std::runtime_error("nenhuma placa com Direct3D 12");
     D3D12_COMMAND_QUEUE_DESC q{}; exige(dev->CreateCommandQueue(&q, IID_PPV_ARGS(fila.novo())), "fila");
     D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, TEXTURAS, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(tabela.novo())), "tabela");
-    h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 16, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
+    h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 32, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
     h.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(dsv.novo())), "dsv");
     ps_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV); pr_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV); pd_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     exige(dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(aloc_.novo())), "alocador");

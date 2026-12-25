@@ -20,5 +20,5 @@ L vs_relva(uint v : SV_VertexID, uint i : SV_InstanceID) {
 }
 float4 ps_relva(L s) : SV_Target {
 	float3 v = olho.xyz - s.w; float dist = length(v); v /= dist; float3 n = normalize(s.n), l = sol.xyz; float sm = sombra(s.w, n, dist); float3 c = s.c * lerp(.55, 1.4, s.h);
-	float3 r = c * saturate((dot(n, l) + .3) / 1.3) * corsol.rgb * sm; r += c * float3(1.15, 1.2, .55) * saturate(-dot(v, l) * .7 + .15) * corsol.rgb * sm * s.h * .5; r += c * lerp(float3(.20, .19, .14), float3(.50, .60, .78), .85) * .62 * lerp(.5, 1, s.h); return float4(ar(r, dist), 1);
+	float3 r = c * saturate((dot(n, l) + .3) / 1.3) * corsol.rgb * sm; r += c * float3(1.15, 1.2, .55) * saturate(-dot(v, l) * .7 + .15) * corsol.rgb * sm * s.h * .5; r += c * lerp(amb_b.rgb, amb_c.rgb, .85) * lerp(.5, 1, s.h); if (nf.x > 0) r += lampadas(s.w, n, v, c, 0, 1, .5); return float4(ar(r, dist), 1);
 }

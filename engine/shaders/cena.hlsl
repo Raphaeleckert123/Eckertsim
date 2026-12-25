@@ -1,7 +1,7 @@
 // Cena: chao, carro, arvores. Luz do sol com sombra em 4 faixas, ceu como luz ambiente, GGX e verniz.
 #pragma pack_matrix(row_major)
 cbuffer Peca : register(b0) { uint inst, mat, faixa, recorte; };
-cbuffer Quadro : register(b1) { float4x4 vp, luz[4]; float4 olho, sol, corsol, solo, faixas, tela; uint4 tx, tx2, tx3; float4 mapa, relva; };
+cbuffer Quadro : register(b1) { float4x4 vp, luz[4]; float4 olho, sol, corsol, solo, faixas, tela; uint4 tx, tx2, tx3; float4 mapa, relva, ceu_z, ceu_h, amb_c, amb_b, nf; struct { float4 p, d, c; } farois[20]; };      // nf: quantas lampadas, forca das luzes acesas, telas, noite
 struct Mat { float4 cor; float metal, aspero, verniz, corte; float3 brilho; int tex; int tipo; int normal; float2 sobra; };
 struct Lugar { row_major float4x4 m; }; StructuredBuffer<Lugar> mundos : register(t0, space1); StructuredBuffer<Mat> mats : register(t1, space1);
 Texture2D T[] : register(t0, space0); Texture2DArray<float> sombras : register(t0, space2);
@@ -18,10 +18,10 @@ float h21(float2 p) { uint2 q = asuint(int2(floor(p))); uint h = q.x * 159733467
 float ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
 float fbm(float2 p) { float s = 0, a = .5; for (int k = 0; k < 5; k++) { s += a * ruido(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
 float3 ceu(float3 d, float aspero, bool nuvem) {
-	float h = saturate(d.y); float3 c = lerp(float3(.62, .74, .88), float3(.10, .235, .56), pow(h, .5)) * 1.25; float s = saturate(dot(d, sol.xyz));
+	float h = saturate(d.y); float3 c = lerp(ceu_h.rgb, ceu_z.rgb, pow(h, .5)); float s = saturate(dot(d, sol.xyz));
 	c += corsol.rgb * (.05 * pow(s, 8) + .10 * pow(s, 90)) * (1 - aspero);
-	if (nuvem && d.y > .015) { float2 q = d.xz / (d.y + .12) * 1.15; float n = fbm(q), v = smoothstep(.50, .74, n), e = smoothstep(.52, .86, fbm(q + sol.xz * .16)); c = lerp(c, lerp(float3(1.55, 1.5, 1.42), float3(.72, .77, .85), e), v * .88 * smoothstep(.015, .16, d.y)); }
-	return lerp(float3(.20, .195, .15), c, smoothstep(-.04 - aspero * .5, .02 + aspero * .5, d.y));
+	if (nuvem && d.y > .015) { float2 q = d.xz / (d.y + .12) * 1.15; float n = fbm(q), v = smoothstep(.50, .74, n), e = smoothstep(.52, .86, fbm(q + sol.xz * .16)); c = lerp(c, lerp(corsol.rgb * .46 + ceu_h.rgb * .5, ceu_h.rgb * float3(.93, .83, .77), e), v * .88 * smoothstep(.015, .16, d.y)); }
+	return lerp(amb_b.rgb * 1.65, c, smoothstep(-.04 - aspero * .5, .02 + aspero * .5, d.y));
 }
 static const float FOLGA[4] = {.00002, .00005, .00016, .0004};      // 3 cm perto, 64 cm so na faixa mais longe
 float sombra(float3 w, float3 n, float prof) {
@@ -48,10 +48,17 @@ float grama_quanto(Mat m, float3 w, float3 n, float2 uv, out float t, out float 
 	if (m.tipo == 9) { float g = smoothstep(.44, .56, T[m.normal].SampleLevel(liso, float2(uv.x, clamp(uv.y, .005, .995)), 0).g + r * .18); d = 1 - g; return g; } return 0;
 }
 float3 grama_chao(float2 p) { float3 a = T[tx2.x].Sample(liso, p * .37).rgb, b = T[tx2.x].Sample(liso, float2(p.x * .809 - p.y * .588, p.x * .588 + p.y * .809) * .113 + .3).rgb, md = T[tx2.x].SampleLevel(liso, .5, 12).rgb; return grama_cor(p) * lerp(1, clamp(lerp(a, b, smoothstep(.35, .65, ruido(p * .21))) / md, .25, 2.4), .7); }
-float3 ar(float3 c, float dist) { return lerp(c, float3(.72, .80, .90), 1 - exp(-dist * .00026)); }
+// Farois e lampadas: sem sombra propria. O piso recebe a luz rasante um pouco reforcada, senao o asfalto some.
+float3 lampadas(float3 w, float3 n, float3 v, float3 dif, float3 f0, float r, float volta) {
+	float3 s = 0; for (int i = 0; i < (int)nf.x; i++) {
+		float3 l = farois[i].p.xyz - w; float d2 = dot(l, l), R = farois[i].p.w; if (d2 > R * R) continue; float d = sqrt(d2); l /= d; float k = 1; if (farois[i].d.w > -1) k = smoothstep(farois[i].d.w, 1, -dot(l, farois[i].d.xyz)); if (k <= 0) continue; float q = 1 - d2 / (R * R);
+		float nl = saturate((dot(n, l) + volta) / (1 + volta)); s += farois[i].c.rgb * (k * k * q * q / (1 + d2 / 49)) * (dif * sqrt(nl) * .7 + f0 * min(ggx(n, v, l, max(r, .12)), 40) * nl * 3); }
+	return s;
+}
+float3 ar(float3 c, float dist) { return lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * .00026)); }
 float4 cor(Sai s, bool frente, bool mistura) {
 	Mat m = mats[mat]; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
-	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x, 1); }      // telas e leds do carro
+	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x * nf.z, 1); }      // telas e leds do carro
 	if (m.tipo == 7) { bool e = s.uv.x < 0; float u = saturate((e ? s.uv.x + m.cor.y : s.uv.x - m.cor.x) / (m.cor.y - m.cor.x)), x = e ? lerp(0, .62, u) : lerp(.38, 1, u); return float4(T[tx3.y].SampleLevel(borda, float2(1 - x, 1 - saturate((s.uv.y - m.cor.z) / (m.cor.w - m.cor.z))), 0).rgb * .85, 1); }      // retrovisor
 	float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || m.tipo >= 8)) n = -n;
 	float4 a = m.cor; float r = m.aspero, spec = .04, folha = 0; if (m.tex >= 0) { float4 t = T[m.tex].Sample(liso, s.uv); a *= t; } const float perto = 1 - smoothstep(20, 70, dist);
@@ -84,9 +91,9 @@ float4 cor(Sai s, bool frente, bool mistura) {
 	float3 l = sol.xyz; float nl = saturate(dot(n, l)), sm = sombra(s.w, n, dist), nv = saturate(dot(n, v)); float3 f0 = lerp(spec, a.rgb, m.metal), dif = a.rgb * (1 - m.metal);
 	float3 F = f0 + (1 - f0) * pow(1 - saturate(dot(normalize(v + l), v)), 5), luzsol = corsol.rgb * sm; float3 c = (dif / 3.14159 * (folha > 0 ? saturate((dot(n, l) + .45) / 1.45) : nl) + F * ggx(n, v, l, max(r, .05)) * nl) * luzsol * 3.14159;
 	if (folha > 0) c += dif * float3(1.1, 1.25, .5) * saturate(-dot(v, l) * .7 + .1) * luzsol * .5;
-	float3 amb = lerp(float3(.20, .19, .14), float3(.50, .60, .78), n.y * .5 + .5) * .62; float3 d = reflect(-v, n); float3 Fr = f0 + (max(1 - r, f0) - f0) * pow(1 - nv, 5);
+	float3 amb = lerp(amb_b.rgb, amb_c.rgb, n.y * .5 + .5); float3 d = reflect(-v, n); float3 Fr = f0 + (max(1 - r, f0) - f0) * pow(1 - nv, 5);
 	if (folha > 0) { Fr *= .15; amb *= .8; } c += dif * amb + ceu(d, r, false) * Fr * lerp(1, .45, r) * lerp(.35, 1, sm); if (m.verniz > 0) { float f = (.04 + .96 * pow(1 - nv, 5)) * m.verniz; c = c * (1 - f) + ceu(d, .02, true) * f * lerp(.45, 1, sm) + ggx(n, v, l, .08) * f * nl * luzsol * 3; }
-	c += m.brilho; if (mistura) a.a = saturate(a.a + .5 * pow(1 - nv, 4));
+	c += m.brilho * nf.y; if (nf.x > 0) c += lampadas(s.w, n, v, dif, f0, r, folha > 0 ? .4 : 0); if (mistura) a.a = saturate(a.a + .5 * pow(1 - nv, 4));
 	return float4(ar(c, dist), a.a);
 }
 float4 ps(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false); }
