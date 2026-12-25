@@ -249,15 +249,19 @@ def main():
         falta = (tr if e == 0 else tl) & (w_ < OM-1) & ~on_
         for g_ in runs(falta): print("pneu sem barranco", "DE"[e], int(S[g_[0]]), int(S[g_[-1]]))
         TOPO[:, e] = g0+H_; o_ = 1 if sg > 0 else -1
-        dois = (e == 0) & (ar > -75) & (ar < 140)
+        dois = (e == 0) & (ar > -75) & (ar < 127)
         if e == 0:      # reta (usuario): muro de 2 m escora um primeiro barranco, plano, onde fica a torre; atras dele sobe o barranco ate o publico. Muro e faixa medidos na foto aerea; altura do segundo estimada
             t2 = 2.*wa; c2 = np.maximum(t2+.2, LINHA-g0)*wa; pp = [(w_+.02, t2-.05), (w_+.3, t2), (np.full(N, 17.2), t2+.05), (np.full(N, 18.7), t2+.12), (np.full(N, 19.), t2+.3*(c2-t2)), (np.full(N, 19.35), t2+.75*(c2-t2)), (np.full(N, 19.7), c2), (np.full(N, 20.6), c2), (np.full(N, 20.9), c2-1.)]
             ribbon("degrau", [-l_ for l_, _ in pp[::-1]], np.stack([g0+z_-h_at(ALL, -l_) for l_, z_ in pp[::-1]], 1), M["grass"], mask=on_ & (wa > 0)); TOPO[:, 0] = np.where(dois, g0+t2, TOPO[:, 0])
-        for nm_, a_, b_, mt_ in (("corte", 0, 5, "earth"), ("topo", 4, 9, "grass")): ribbon(f"{nm_}{e}", LT[a_:b_][::o_], np.stack(ZZ[a_:b_][::o_], 1), M[mt_], mask=on_ & ~dois)
+        for nm_, a_, b_, mt_ in (("corte", 0, 5, "earth"), ("topo", 4, 9, "grass")): ribbon(f"{nm_}{e}", LT[a_:b_][::o_], np.stack(ZZ[a_:b_][::o_], 1), M[mt_], mask=on_ & ~dois & ~((nm_ == "corte") & (e == 0) & (ar > 100) & (ar < 200)))
+    # curva 1 (usuario): muro de concreto atras dos pneus; no morro ele escora a terra e o alambrado fica em cima do morro; no aterro novo, sem morro, vai ate depois do tunel. Alturas estimadas
+    mc_ = (ar > 125) & (ar < 217); hm_ = np.where(ar < 158, np.maximum(1.1, TOPO[:, 0]-h_at(ALL, -WR)+.08), 1.1); hm_ = liso(np.where(mc_, hm_, 1.1), 3); lm_c = WR+np.maximum(CF[:, 0]-.06, .94)
+    wall("muro_c1", -lm_c, -.4, hm_, M["white"], (8, 2), mc_); ribbon("muro_c1t", [-lm_c-.3, -lm_c], np.repeat(hm_[:, None], 2, 1), M["white"], mask=mc_); wall("muro_c1f", -lm_c-.3, -.8, hm_, M["white"], (8, 2), mc_)
+    uc_ = np.clip((ar-122)/6, 0, 1); lc1 = -(19.9*(1-uc_)+(WR+3.)*uc_); alambrado("alamb_c1", lc1, 2.4, (ar >= 121.5) & (ar < 162), LINHA*(1-uc_)+TOPO[:, 0]*uc_-h_at(ALL, lc1))
     noalto = np.where(CB[:, 1] > .05, TOPO[:, 1]-h_at(ALL, WL+CF[:, 1]+1.8), 0)
     alto_ = np.minimum(OM-.8, WL+4.8); alambrado("alamb_t", alto_, 2.4, pl_ & span((1726, 2010)), 0*WL)      # no Tala a cerca fica no alto do morro, na frente da arquibancada; no barranco so os pneus (usuario)
     alambrado("alamb_l", WL+CF[:, 1]+1.8, 2.4, pl_ & ~span((2690, 3014), (0, 135), (700, 1640), (1727, 2030)), noalto);      # publico: so no miolo e na reta ate a entrada da 1
-    la = np.interp(ar, (-64, -58, 122, 134), (0, 1, 1, 0)); lc_ = -(WR+.25)*(1-la)-19.9*la; za = (LINHA-h_at(ALL, lc_))*(ar > -61)*(ar < 126); alambrado("fence_r9", lc_, 3.2, span((2956, 3014), (0, 172)), za)      # a cerca fica no alto, na frente da arquibancada (usuario); depois desce para a mureta ate a 1
+    la = np.interp(ar, (-64, -58, 122, 134), (0, 1, 1, 0)); lc_ = -(WR+.25)*(1-la)-19.9*la; za = (LINHA-h_at(ALL, lc_))*(ar > -61)*(ar < 126); alambrado("fence_r9", lc_, 3.2, span((2956, 3014), (0, 122)), za)      # a cerca fica no alto, na frente da arquibancada (usuario); acaba com a arquibancada, na entrada da 1 (usuario)
     mesh("postes", PV, PF, M["steel"])
    
     hd = cv & pl_; vl = [WL+CF[:, 1]+x_ for x_ in (.95, 1.05, 1.5, 1.6)]; ribbon("viva_l", vl, np.stack([TOPO[:, 1]-h_at(ALL, l_)+z_ for l_, z_ in zip(vl, (0, .9, .95, 0.))], 1), M["hedge"], (3, 3), hd); wall("murob_l", WL, -.3, 1.0, M["pitwall"], (4, 4), span((128, 385)) & pl_)

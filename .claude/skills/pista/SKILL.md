@@ -49,6 +49,7 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
 - A zebra do Laço é bem estreita (0,35 m no jogo). A maioria das outras é menos larga do que a foto aérea sugere, e o concreto também.
 - Na reta, à direita, um muro de concreto de uns 2 m escora o primeiro barranco. O posto 1 fica em cima dele, e atrás sobe o barranco até o público. A casinha envidraçada da mureta não é mais o posto 1.
+- Começo da curva 1, por fora: quatro fileiras de pneus com muro de concreto atrás e alambrado em cima do morro. Onde o morro acaba é um aterro novo, com concreto atrás dos pneus até depois do túnel.
 - O muro do box termina na zebra da curva 1, sem linha branca do lado de dentro.
 - O muro do box fica encostado na linha branca da pista (0,7 m), do zebrado da entrada até a zebra da 1.
 - A entrada do box é toda de asfalto, sem grama no caminho.
