@@ -34,6 +34,9 @@ godot --headless --path game -s res://tests/smoke.gd
 ## Dados
 Mapa: © colaboradores do OpenStreetMap (ODbL). Laser, relevo e foto aérea de Indianápolis: USGS 3DEP e NAIP. Relevo de Tarumã: ANA (2,5 m) e IEDE-RS (1:25.000).
 
+## Licença
+[MIT](LICENSE). Pode usar, mudar e distribuir, mantendo o aviso. O que é de terceiros (mapa, relevo, árvores, corpos) está em [TERCEIROS.md](TERCEIROS.md).
+
 ## Aviso
 Projeto de fã, gratuito e sem vínculo com IndyCar, Indianapolis Motor Speedway, Dallara, MC Tubarão ou qualquer marca citada. Os nomes só identificam os carros e as pistas representados.
 Corpos: Human Base Meshes (Blender Studio, CC0). Animações: Universal Animation Library (Quaternius, CC0). Árvores e texturas de chão: Poly Haven (CC0). Versão anterior: Godot (MIT).

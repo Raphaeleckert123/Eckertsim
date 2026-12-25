@@ -26,6 +26,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 """
 n = 0
 with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
+    for a in ("LICENSE", "TERCEIROS.md"): z.write(os.path.join(R, a), N + "/" + a)
     z.writestr(N + "/JOGAR.bat", BAT); z.writestr(N + "/LEIA-ME.txt", LEIA); z.writestr(N + "/motor/LICENCA_GODOT.txt", MIT); z.write(GODOT, N + "/motor/IndySim.exe"); z.write(os.path.join(R, "docs/INSTALAR.md"), N + "/LEIA_INSTALAR.md")
     for d, ds, fs in os.walk(os.path.join(R, "game")):
         rel = os.path.relpath(d, R).replace("\\", "/"); ds[:] = [x for x in ds if (rel, x) not in {("game/.godot", "editor"), ("game/.godot", "shader_cache"), ("game", "tests"), ("game", "arvores")}]
@@ -38,6 +39,7 @@ print(Z, n, "arquivos", round(os.path.getsize(Z)/1e6), "MB")
 # Motor proprio: programa, shaders e os arquivos originais do jogo
 N = "EckertSim-" + V; Z = os.path.join(out, N + "-windows.zip"); n = 0
 with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
+    for a in ("LICENSE", "TERCEIROS.md"): z.write(os.path.join(R, a), N + "/" + a)
     z.writestr(N + "/JOGAR.bat", '@echo off\r\ncd /d "%~dp0"\r\nstart "" EckertSim.exe game\r\n'); z.writestr(N + "/LEIA-ME.txt", LEIA.replace("INDYSIM", "ECKERT SIM").replace("Na pista, Esc > Controles e FFB, mapeie", "No menu, abra Volante e FFB, mapeie")); z.write(os.path.join(R, "game/bin/EckertSim.exe"), N + "/EckertSim.exe"); z.write(os.path.join(R, "docs/INSTALAR.md"), N + "/LEIA_INSTALAR.md")
     for base in ("engine/shaders", "game/models", "game/textures", "game/data", "game/sons", "game/audio", "game/arvores"):
         for d, _, fs in os.walk(os.path.join(R, base)):

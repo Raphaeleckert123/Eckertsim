@@ -5,3 +5,5 @@ Laser, relevo e foto aérea dos EUA: USGS 3DEP e NAIP (domínio público)
 Relevo de Tarumã: ANA e IEDE-RS. Relevo distante: Copernicus GLO-30
 Corpos: Human Base Meshes, Blender Studio (CC0). Animações: Universal Animation Library, Quaternius (CC0)
 Motor: Godot Engine, licença MIT, https://godotengine.org/license
+Arvores escaneadas e texturas de chao: Poly Haven (CC0)
+Codigo e conteudo proprio: licenca MIT (arquivo LICENSE). Material de terceiros: TERCEIROS.md
