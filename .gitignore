@@ -13,3 +13,5 @@ __pycache__/
 *.avi
 *.mp4
 data/*/laser_grade.npz
+*.bc1
+*.bc5

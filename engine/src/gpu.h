@@ -14,6 +14,7 @@ public:
     explicit Gpu(bool depura); ~Gpu();
     Buffer estatico(const void *d, size_t n); Buffer dinamico(size_t n);
     int textura(const Imagem &i, bool cor);             // devolve o indice na tabela; gera os niveis menores
+    int textura_grande(const std::string &arquivo, bool cor); uint64_t memoria() const;      // memoria de video em uso (bytes)
     Com<ID3D12Resource> alvo(int w, int h, DXGI_FORMAT f, int amostras, int camadas, D3D12_RESOURCE_FLAGS fl, D3D12_RESOURCE_STATES e, const float *limpa);
     int vaga() { if (usadas_ >= TEXTURAS) throw std::runtime_error("tabela de texturas cheia"); return usadas_++; }
     D3D12_CPU_DESCRIPTOR_HANDLE cpu(int i) const; D3D12_GPU_DESCRIPTOR_HANDLE gpu(int i) const;
@@ -21,6 +22,7 @@ public:
     void ja(const std::function<void(ID3D12GraphicsCommandList *)> &f);      // executa e espera
     uint64_t marca(); void espera(uint64_t v); void espera_tudo() { espera(marca()); }
 private:
+    struct Nivel { int w, h, passo, linhas; std::vector<uint8_t> d; }; int sobe(const std::vector<Nivel> &n, DXGI_FORMAT f);
     Com<ID3D12Resource> recurso(D3D12_HEAP_TYPE t, const D3D12_RESOURCE_DESC &d, D3D12_RESOURCE_STATES e, const D3D12_CLEAR_VALUE *c = nullptr);
     Com<ID3D12CommandAllocator> aloc_; Com<ID3D12GraphicsCommandList> lista_; Com<ID3D12Fence> cerca_; HANDLE evento_ = nullptr; uint64_t valor_ = 0; int usadas_ = 0; UINT ps_ = 0, pr_ = 0, pd_ = 0;
 };

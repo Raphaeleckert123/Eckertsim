@@ -34,5 +34,9 @@ build/motor.exe game --depura             # avisos do Direct3D, se a camada esti
 6. Outras pistas
 7. Árvores novas, com folha mais fina e luz calculada
 8. Reflexo e luz por ray tracing
-9. Texturas comprimidas, para gastar menos memória de vídeo
+9. Compressão nas texturas que faltam (as 8K do chão já usam)
 10. Rede
+
+## Texturas 8K
+
+`python tools/geo/texturas_8k.py` cria asfalto, grama e terra em 8K em `build/tex8k`. O motor comprime na primeira vez e guarda. Sem elas usa as de 4K; `--4k` força isso.

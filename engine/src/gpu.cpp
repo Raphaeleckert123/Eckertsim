@@ -1,4 +1,7 @@
 #include "gpu.h"
+#include "comprime.h"
+#include "glb.h"
+#include <algorithm>
 #include <cstring>
 Gpu::Gpu(bool depura) {
     if (depura) { Com<ID3D12Debug> d; if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(d.novo())))) d->EnableDebugLayer(); else std::puts("camada de depuracao do D3D12 ausente"); }
@@ -40,7 +43,7 @@ Com<ID3D12Resource> Gpu::alvo(int w, int h, DXGI_FORMAT f, int am, int cam, D3D1
     D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D; d.Width = w; d.Height = h; d.DepthOrArraySize = cam; d.MipLevels = 1; d.Format = f; d.SampleDesc.Count = am; d.Flags = fl;
     D3D12_CLEAR_VALUE c{}; c.Format = f; if (limpa) std::memcpy(c.Color, limpa, fl & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL ? 4 : 16); return recurso(D3D12_HEAP_TYPE_DEFAULT, d, e, limpa ? &c : nullptr);
 }
-int Gpu::textura(const Imagem &im, bool cor) {
+static std::vector<Imagem> niveis(const Imagem &im, bool cor) {
     static float lin[256]; static uint8_t srgb[4096]; if (!srgb[4095]) { for (int i = 0; i < 256; i++) { float x = i / 255.f; lin[i] = x <= .04045f ? x / 12.92f : std::pow((x + .055f) / 1.055f, 2.4f); }
         for (int i = 0; i < 4096; i++) { float x = i / 4095.f; srgb[i] = (uint8_t)std::lround(255 * (x <= .0031308f ? x * 12.92f : 1.055f * std::pow(x, 1 / 2.4f) - .055f)); } }
     std::vector<Imagem> n{im}; while (n.back().w > 1 || n.back().h > 1) {
@@ -50,11 +53,28 @@ int Gpu::textura(const Imagem &im, bool cor) {
             for (int k = 0; k < 4; k++) q[k] = cor && k < 3 ? srgb[(int)((lin[p[0][k]] + lin[p[1][k]] + lin[p[2][k]] + lin[p[3][k]]) * .25f * 4095 + .5f)] : (uint8_t)((p[0][k] + p[1][k] + p[2][k] + p[3][k] + 2) / 4); }
         n.push_back(std::move(b));
     }
-    const DXGI_FORMAT f = cor ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM; D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D; d.Width = im.w; d.Height = im.h; d.DepthOrArraySize = 1; d.MipLevels = (UINT16)n.size(); d.Format = f; d.SampleDesc.Count = 1;
+    return n;
+}
+int Gpu::sobe(const std::vector<Nivel> &n, DXGI_FORMAT f) {
+    D3D12_RESOURCE_DESC d{}; d.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D; d.Width = n[0].w; d.Height = n[0].h; d.DepthOrArraySize = 1; d.MipLevels = (UINT16)n.size(); d.Format = f; d.SampleDesc.Count = 1;
     auto r = recurso(D3D12_HEAP_TYPE_DEFAULT, d, D3D12_RESOURCE_STATE_COPY_DEST); std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> pe(n.size()); UINT64 total; dev->GetCopyableFootprints(&d, 0, (UINT)n.size(), 0, pe.data(), nullptr, nullptr, &total);
-    Buffer u = dinamico(total); for (size_t i = 0; i < n.size(); i++) for (int y = 0; y < n[i].h; y++) std::memcpy(u.cpu + pe[i].Offset + (size_t)y * pe[i].Footprint.RowPitch, &n[i].px[(size_t)y * n[i].w * 4], (size_t)n[i].w * 4);
+    Buffer u = dinamico(total); for (size_t i = 0; i < n.size(); i++) for (int y = 0; y < n[i].linhas; y++) std::memcpy(u.cpu + pe[i].Offset + (size_t)y * pe[i].Footprint.RowPitch, &n[i].d[(size_t)y * n[i].passo], n[i].passo);
     ja([&](ID3D12GraphicsCommandList *l) {
         for (UINT i = 0; i < n.size(); i++) { D3D12_TEXTURE_COPY_LOCATION a{}, b{}; a.pResource = r; a.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX; a.SubresourceIndex = i; b.pResource = u.r; b.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT; b.PlacedFootprint = pe[i]; l->CopyTextureRegion(&a, 0, 0, 0, &b, nullptr); }
         auto t = passa(r, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE); l->ResourceBarrier(1, &t); });
     const int v = vaga(); dev->CreateShaderResourceView(r, nullptr, cpu(v)); static std::vector<Com<ID3D12Resource>> vivas; vivas.push_back(r); return v;
 }
+int Gpu::textura(const Imagem &im, bool cor) {
+    std::vector<Nivel> n; for (Imagem &i : niveis(im, cor)) n.push_back({i.w, i.h, i.w * 4, i.h, std::move(i.px)}); return sobe(n, cor ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM);
+}
+// Imagem grande: comprime uma vez e guarda o resultado ao lado do arquivo.
+int Gpu::textura_grande(const std::string &arq, bool cor) {
+    const std::string g = arq + (cor ? ".bc1" : ".bc5"); const int tb = cor ? 8 : 16; std::vector<Nivel> n; WIN32_FILE_ATTRIBUTE_DATA a{}, b{};
+    const bool velho = !GetFileAttributesExA(arq.c_str(), GetFileExInfoStandard, &a) || !GetFileAttributesExA(g.c_str(), GetFileExInfoStandard, &b) || CompareFileTime(&a.ftLastWriteTime, &b.ftLastWriteTime) > 0;
+    if (velho) { for (const Imagem &i : niveis(le_imagem(arq), cor)) n.push_back({i.w, i.h, (i.w + 3) / 4 * tb, (i.h + 3) / 4, comprime(i, cor)});
+        const std::string t = g + ".novo"; FILE *f = std::fopen(t.c_str(), "wb"); if (f) { const int32_t c[3] = {n[0].w, n[0].h, (int)n.size()}; bool ok = std::fwrite(c, 12, 1, f) == 1; for (const Nivel &x : n) ok = ok && std::fwrite(x.d.data(), 1, x.d.size(), f) == x.d.size(); ok = !std::fclose(f) && ok; if (!ok || !MoveFileExA(t.c_str(), g.c_str(), MOVEFILE_REPLACE_EXISTING)) std::remove(t.c_str()); } }
+    else { const auto d = le_arquivo(g); int32_t c[3]; if (d.size() < 12) throw std::runtime_error("textura guardada cortada: " + g); std::memcpy(c, d.data(), 12); size_t o = 12; if (c[0] < 1 || c[1] < 1 || c[0] > 16384 || c[1] > 16384 || c[2] < 1 || c[2] > 15) throw std::runtime_error("textura guardada invalida: " + g);
+        for (int k = 0; k < c[2]; k++) { Nivel x{std::max(1, c[0] >> k), std::max(1, c[1] >> k), 0, 0, {}}; x.passo = (x.w + 3) / 4 * tb; x.linhas = (x.h + 3) / 4; const size_t t = (size_t)x.passo * x.linhas; if (o + t > d.size()) throw std::runtime_error("textura guardada cortada: " + g); x.d.assign(d.begin() + o, d.begin() + o + t); o += t; n.push_back(std::move(x)); } }
+    return sobe(n, cor ? DXGI_FORMAT_BC1_UNORM_SRGB : DXGI_FORMAT_BC5_UNORM);
+}
+uint64_t Gpu::memoria() const { Com<IDXGIAdapter3> a; DXGI_QUERY_VIDEO_MEMORY_INFO i{}; if (SUCCEEDED(fabrica->EnumAdapterByLuid(dev->GetAdapterLuid(), IID_PPV_ARGS(a.novo())))) a->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &i); return i.CurrentUsage; }
