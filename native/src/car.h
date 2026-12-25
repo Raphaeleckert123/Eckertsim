@@ -96,6 +96,7 @@ public:
     double fl[3] = {0, 0, 0}, vfl[3] = {0, 0, 0};       // quanto cada asa cede com o ar, em fracao da carga de referencia (1 = normal), com oscilacao propria
     // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
     double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
+    double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
     int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante

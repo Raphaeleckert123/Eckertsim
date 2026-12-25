@@ -3,11 +3,34 @@
 Só para Windows de 64 bits.
 
 ## Jeito fácil: jogo pronto
-1. Abra [Releases](https://github.com/Raphaeleckert123/Eckertsim/releases) e baixe `IndySim-...-windows.zip`.
-2. Extraia o zip inteiro em uma pasta com pelo menos 2 GB livres.
-3. Abra `JOGAR.bat`. Depois siga na parte 4, Dirigir.
+1. Abra [Releases](https://github.com/Raphaeleckert123/Eckertsim/releases) e baixe `EckertSim-...-windows.zip`.
+2. Extraia o zip inteiro em uma pasta com pelo menos 3 GB livres.
+3. Abra `JOGAR.bat`. A primeira abertura de cada pista demora mais, porque o jogo prepara as texturas.
 
-As partes 1 a 3 são para quem quer abrir o projeto no Godot. A física já vem pronta em `game/bin/indysim.dll`.
+Precisa de placa de vídeo com Direct3D 12. Foi testado só em uma RTX 4060 de 8 GB.
+
+O `IndySim-Godot-...-windows.zip` é a versão anterior. Use essa para multiplayer, spotter e safety car, que o motor novo ainda não tem.
+
+### No motor novo
+No menu escolha pista, carro, sessão, **Tempo**, **Temperatura do ar**, **Vento** e pneu. Com tempo de chuva o jogo já escolhe o pneu de chuva; em **chuva passageira** a escolha é sua. O radar aparece no canto direito da tela, com a previsão embaixo.
+
+| Tecla | O que faz |
+|---|---|
+| Setas | volante, acelerador e freio |
+| Espaço | potência híbrida (só no IR-18) |
+| E / Q | sobe / desce marcha |
+| N | neutro e ré |
+| C | troca a câmera |
+| R | volta à pista |
+| P | liga e desliga o piloto automático |
+| F9 | reinicia o FFB |
+| Esc | pausa e ajustes |
+| Alt + Enter | tela cheia |
+
+No controle valem os botões da parte 6, menos o painel de ajustes a bordo. Volante: ligue antes de abrir, mapeie em **Volante e FFB** e faça o teste de sentido com as mãos firmes.
+
+## Jeito antigo: projeto no Godot
+As partes 1 a 3 são para quem quer abrir o projeto no Godot, e as partes 4 a 7 descrevem os comandos dele. A física já vem pronta em `game/bin/indysim.dll`.
 
 ## 1. Baixe o Godot
 Baixe o **Godot 4.7.1** (versão *Standard*, Windows 64 bits) em https://godotengine.org/download/archive/ e descompacte em qualquer pasta. Ele não tem instalador: é um `.exe` que abre direto.

@@ -25,18 +25,22 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [~] Som de chuva e de agua nos pneus (falta o ouvido do usuario)
 - [ ] Marcas da pista do aeroporto de St. Pete escorregando molhadas (hoje so as linhas de borda e as zebras)
 - [ ] Sombra das arvores e predios esfriando o asfalto e atrasando a secagem
-- [ ] Previsao no menu e no box; pilotos decidindo a troca de pneu quando o tempo vira
+- [~] Pilotos trocam de pneu quando a pista seca ou a chuva chega (feito); falta a previsao no menu e no box
+- [x] Pneu de chuva cozinha na pista secando; pilotos buscam agua fora do trilho nas retas
+- [x] Luz de chuva traseira piscando nos carros, visivel atraves do spray
 - [ ] Limpador ajustavel, visor do IR-18 soltando agua, raio e trovao
 - [ ] Bandeira vermelha por chuva: adiada a pedido do usuario
+
+- [x] Pilotos em Indianapolis andando pelo centro: linha refeita, mais perto do muro nas retas e da linha branca nas curvas
 
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista
 - [ ] Barreira de pneus que se desmonta, pneus soltos, pedacos de carro e asa quebrada
 - [ ] Spotter, linha de corrida e painel de ajustes a bordo configuravel
 - [ ] Equipes, parada de box assistida e vida no box em todas as pistas
-- [ ] Fumaca, poeira e halo translucido
+- [~] Fumaca e poeira (feito); falta o halo translucido
 - [ ] Multiplayer com servidor dedicado, IPv4 e IPv6
-- [ ] Pacote para baixar com o motor novo, no lugar do Godot
+- [x] Pacote para baixar com o motor novo, ao lado do Godot
 
 ### D. Visual
 - [ ] Taruma: texturas naturais, bordas de asfalto e terra, barranco da arquibancada, predios

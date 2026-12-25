@@ -16,11 +16,12 @@ public:
     }
     void limpa() { g_.clear(); falta_.clear(); }
     size_t quantos() const { return g_.size(); }
-    void saida(std::vector<M4> &o, F3 olho) {         // de longe para perto
-        std::sort(g_.begin(), g_.end(), [&](const Grao &a, const Grao &b) { const F3 x = a.p - olho, y = b.p - olho; return dot(x, x) > dot(y, y); }); o.clear();
-        for (const Grao &x : g_) { M4 m; const float k = x.id / x.vida; m.m[0][0] = x.p.x; m.m[0][1] = x.p.y; m.m[0][2] = x.p.z; m.m[0][3] = x.r; m.m[1][0] = x.cor.x; m.m[1][1] = x.cor.y; m.m[1][2] = x.cor.z; m.m[1][3] = x.a * std::min(1.f, x.id * 12) * (1 - k) * (1 - k * .3f); m.m[2][0] = x.sem; m.m[2][1] = x.id; o.push_back(m); }
+    struct Luz { F3 p; float raio, forca; };
+    void saida(std::vector<M4> &o, F3 olho, const std::vector<Luz> &luzes) {         // de longe para perto
+        h_ = g_; for (const Luz &l : luzes) h_.push_back({l.p, {}, l.raio, 0, l.forca, 1, 0, 1, 0, {1, .03f, .015f}}); std::sort(h_.begin(), h_.end(), [&](const Grao &a, const Grao &b) { const F3 x = a.p - olho, y = b.p - olho; return dot(x, x) > dot(y, y); }); o.clear();
+        for (const Grao &x : h_) { M4 m; const bool luz = x.vida <= 0; const float k = luz ? 0 : x.id / x.vida; m.m[2][2] = luz ? 1.f : 0.f; m.m[0][0] = x.p.x; m.m[0][1] = x.p.y; m.m[0][2] = x.p.z; m.m[0][3] = x.r; m.m[1][0] = x.cor.x; m.m[1][1] = x.cor.y; m.m[1][2] = x.cor.z; m.m[1][3] = x.a * std::min(1.f, x.id * 12) * (1 - k) * (1 - k * .3f); m.m[2][0] = x.sem; m.m[2][1] = x.id; o.push_back(m); }
     }
 private:
-    struct Grao { F3 p, v; float r, cresce, a, id, vida, freia, sem; F3 cor; }; std::vector<Grao> g_; std::vector<F3> falta_; std::minstd_rand s_{7}; float u() { return (s_() & 0xffff) / 65535.f; }
+    struct Grao { F3 p, v; float r, cresce, a, id, vida, freia, sem; F3 cor; }; std::vector<Grao> g_, h_; std::vector<F3> falta_; std::minstd_rand s_{7}; float u() { return (s_() & 0xffff) / 65535.f; }
     void nasce(F3 p, F3 v, float r, float cr, float a, float vida, float fr, F3 cor) { if (g_.size() < 6000) g_.push_back({p, v, r, cr, a, 0, vida, fr, u(), cor}); }
 };

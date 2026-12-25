@@ -36,16 +36,21 @@ Outras opções: `--pista taruma|stpete|longbeach|ims`, `--carro <id>`, `--vista
 - Som dos motores, painel, menus, pausa, tela cheia
 - Árvores escaneadas e eucaliptos em Tarumã
 
+- Clima completo: pancadas que andam, radar, água por trecho, spray, gotas, limpador, luz de chuva e som
+- Borracha, bolinhas, flat spot e pneu que deforma; fumaça e poeira
+- Box com limite de velocidade, espelhos, painel do volante, público e árvores
+
 ## Falta
 
-1. Espelhos, painel do volante e luzes de troca, braços articulados
-2. Safety car, resgate, público, boxes e pneus das barreiras (a física deles já roda; falta desenhar)
-3. Peças quebradas, poeira, fumaça e chuva
-4. Grama de Indianápolis; árvores, água e gente das pistas de rua
-5. Spotter, linha ideal e ajustes a bordo
-6. Multijogador
-7. Sombra e reflexo por ray tracing
-8. Pacote para baixar
+A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor novo".
+
+## Clima
+
+`native/src/clima.h` guarda o tempo e as pancadas em metros; `native/src/piso.h` guarda água, temperatura e borracha em uma grade de 1024 por 64 pontos ao longo da pista. Física, pilotos, imagem, som e radar leem os dois.
+
+`--tempo 0-7`: limpo, sol e nuvens, nublado, garoa, chuva, temporal, torrencial, pancadas. `--temp C`: temperatura do ar. `--chega s`: adianta o tempo até uma pancada estar a tantos segundos da pista. `--video arquivo.mp4`: grava uma volta com som; com `--carros n`, em corrida.
+
+`python tools/trilha.py saida.wav segundos` compõe a música dos vídeos. `tools/junta_mp4.py` mistura com o som do jogo.
 
 ## Árvores
 

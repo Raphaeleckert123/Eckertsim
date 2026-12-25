@@ -1,9 +1,9 @@
 """Arvores de verdade para o motor: a copa inteira (folha por folha) vira raminhos fotografados, mais tronco leve e 8 vistas para longe.
-Fontes: Poly Haven CC0 (build/polyhaven/arvores) e eucalipto gerado aqui. Saida em build/arvores: <nome>.arv, _cor.png, _nor.png, _icor.png, _inor.png.
+Fontes: Poly Haven CC0 (build/polyhaven/arvores) e eucalipto gerado aqui. Saida em game/arvores: <nome>.arv, _cor.png, _nor.png, _icor.png, _inor.png.
 Uso: arvores_reais.py [nomes]"""
 import json, os, struct, sys, numpy as np
 from PIL import Image
-R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); O, S = os.path.join(R, "build/polyhaven/arvores"), os.path.join(R, "build/arvores"); os.makedirs(S, exist_ok=True)
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); O, S = os.path.join(R, "build/polyhaven/arvores"), os.path.join(R, "game/arvores"); os.makedirs(S, exist_ok=True)
 lin = lambda a: np.where(a <= .04045, a/12.92, ((a+.055)/1.055)**2.4).astype("f4"); srgb = lambda a: np.where(a <= .0031308, a*12.92, 1.055*np.maximum(a, 1e-7)**(1/2.4)-.055)
 unit = lambda v: v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 T, SS = 128, 2                          # ponto por raminho; amostras por lado

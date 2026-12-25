@@ -25,7 +25,10 @@ bool Track::load(const std::string &p, std::string &err) {
     if (v2) { float x[8]; std::memcpy(x, &b[48], 32); wall_r = x[0]; wall_l = x[1]; grass_r = x[2]; grass_l = x[3]; kit = (int)x[4]; zebra_ = x[5] > 1; kerb0 = x[6]; rib = x[7]; mid_t = !kit && x[0] > .3 && x[0] < 4 ? x[0] : .9;
         line_.resize((size_t)COL * n_); std::memcpy(line_.data(), &b[o + (c_.size() + z_.size()) * 4], line_.size() * 4);
         if (x[5] > 0) { const char *p0 = &b[o + (c_.size() + z_.size() + line_.size()) * 4]; mask_.assign(p0, p0 + (size_t)n_ * m_); }
-        groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0; }
+        groove_ = false; for (int i = 0; i < n_ && !groove_; i++) groove_ = line_[(size_t)COL * i] != 0;
+        // Oval: a borracha mostra onde passam todos; o carro rapido entra e sai mais perto do muro, fica uns 4 m dele na reta e encosta na linha branca no meio da curva (E, onboards)
+        if (groove_ && !kit) for (int i = 0; i < n_; i++) { float &y = line_[(size_t)COL * i]; static const double X[7] = {-5.6, -4.7, -2.2, 0, 2.5, 6.6, 8.1}, Y[7] = {-5.95, -5.5, -3.6, -.6, 2.6, 7.5, 8.7}; int k = 0; while (k < 5 && y > X[k + 1]) k++; const double z = Y[k] + (y - X[k]) * (Y[k + 1] - Y[k]) / (X[k + 1] - X[k]); y = (float)std::clamp(z, (double)c_[4 * i + 2] + 1.5, (double)c_[4 * i + 3] - 1.25); }
+        if (groove_ && !kit) for (int r = 0; r < 2; r++) { std::vector<float> q(n_); const int h = std::max(1, (int)(26 / ds_)); double m = 0; for (int i = -h; i <= h; i++) m += line_[(size_t)COL * ((i + n_) % n_)]; for (int i = 0; i < n_; i++) { q[i] = (float)(m / (2 * h + 1)); m += line_[(size_t)COL * ((i + h + 1) % n_)] - line_[(size_t)COL * ((i - h + n_) % n_)]; } for (int i = 0; i < n_; i++) line_[(size_t)COL * i] = q[i]; } }      // sem quina
     if (p.size() > 4 && p.find("_box.") == std::string::npos) {
         const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x; rug = box["rug"] * .001;
         if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
@@ -71,7 +74,7 @@ int Track::liso(const TrackPoint &p) const {
     for (int e = 0; e < 2; e++) { const double x = (e ? 1 : -1) * p.lat - (e ? p.inner : -p.outer); if (x > -.16 && x < .02) return 1; if (x >= .02 && x < 3 && !line_.empty() && col(p.s, 6 + e) > .004 && x < kerb0 + col(p.s, 8 + e)) return 2; } return 0;
 }
 double Track::confia(double s, double lat, double v, int comp) const {
-    if (!clima || !piso) return 1; double w = piso->media * .8; for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
+    if (!clima || !piso) return 1; double w = piso->media * .8; for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return comp == 2 ? .775 : 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
     const double lam = std::clamp((w - .25) / 2.2, 0., 1.) * std::clamp((v - 20) / 32, 0., 1.) * (comp == 2 ? .38 : 1); return (comp == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag)) * (1 - .10 * (1 - se)) * (1 - .82 * lam) * .96;
 }
 void Track::tempo(double dt) { if (!clima) return; clima->passo(dt); if (via && via->clima != clima) via->clima = clima; if (via) via->agua = agua; if (piso) { piso->tempo(*clima); agua = std::min(1., piso->media / 1.2); } }

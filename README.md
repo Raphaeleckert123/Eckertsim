@@ -1,13 +1,16 @@
-# IndySim
-Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, mais Tarumã, St. Petersburg e o MC Tubarão MC40.
-Godot 4.7.1 para imagem, som e menus; física a 1 kHz e FFB (DirectInput) em C++ próprio; modelos gerados por script no Blender 5.3.
+# Eckert Sim
+Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, St. Petersburg e Long Beach, e o MC Tubarão MC40 em Tarumã.
+Motor próprio em C++ e Direct3D 12, física a 2 kHz e FFB (DirectInput) próprios; modelos gerados por script no Blender 5.3. A versão anterior, em Godot 4.7.1, continua disponível porque ainda tem partes que o motor novo não tem (multiplayer, safety car na tela, spotter).
+
+## Clima
+Pancadas de chuva passam pela pista levadas pelo vento, com radar na tela: pode chover em uma curva e em outra não. A água escorre pelo relevo, forma poças e seca primeiro no trilho dos pneus. Temperatura do ar e do asfalto mexem no pneu, no motor e na asa. Zebra e tinta molhadas escorregam, e o pneu de chuva cozinha na pista seca.
 
 ## Jogar
 Passo a passo de instalação, controles e volante: **[Como instalar e abrir](docs/INSTALAR.md)**. Windows de 64 bits, sem precisar compilar.
 
 ## Pastas
 - `native/src`: física, pneus, corrida, direção de prova, som e FFB. `native/tests`: testes sem o Godot.
-- `game`: projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.
+- `engine`: motor próprio ([como funciona](docs/MOTOR.md)). `game`: modelos, texturas e dados dos dois, e o projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.
 - `docs`: [roadmap](docs/ROADMAP.md), medidas e fontes.
 
 ## O que não vem no repositório
@@ -19,6 +22,8 @@ Só faz falta para compilar ou refazer os modelos; para jogar não precisa.
 
 ## Montar e testar
 ```
+python build.py motor
+build/motor.exe game --prova
 python build.py godot
 python build.py test
 build/sim_test.exe game/data/ims.trk
@@ -31,4 +36,4 @@ Mapa: © colaboradores do OpenStreetMap (ODbL). Laser, relevo e foto aérea de I
 
 ## Aviso
 Projeto de fã, gratuito e sem vínculo com IndyCar, Indianapolis Motor Speedway, Dallara, MC Tubarão ou qualquer marca citada. Os nomes só identificam os carros e as pistas representados.
-Corpos: Human Base Meshes (Blender Studio, CC0). Animações: Universal Animation Library (Quaternius, CC0). Motor: Godot (MIT).
+Corpos: Human Base Meshes (Blender Studio, CC0). Animações: Universal Animation Library (Quaternius, CC0). Árvores e texturas de chão: Poly Haven (CC0). Versão anterior: Godot (MIT).

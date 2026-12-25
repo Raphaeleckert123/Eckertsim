@@ -1,13 +1,19 @@
-**Pronto para jogar no Windows 64 bits.** Baixe o arquivo `IndySim-...-windows.zip` abaixo, extraia tudo e abra `JOGAR.bat`. Não precisa instalar o Godot.
+**Pronto para jogar no Windows 64 bits.** Baixe `EckertSim-...-windows.zip`, extraia tudo e abra `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital.
 
 Novidades:
-- MC40: frente e traseira refeitas sobre as fotos, com câmbio, suspensão e difusor à vista
-- MC40: som novo por dentro e por fora, medido em gravações do mesmo motor; giro máximo de 7.900 rpm
-- Tarumã: zebras e faixas de concreto mais estreitas, a do Laço bem mais
-- Boxes com equipe, equipamento e gente trabalhando nas quatro pistas
-- Long Beach: escapes, box, chafariz, marcações e concreto no asfalto
-- Pilotos da IA usam mais da aderência depois que os pneus esquentam
+- Motor gráfico próprio, com Tarumã, St. Petersburg, Long Beach e Indianápolis
+- Clima: pancadas que passam pela pista, radar com previsão, poças, água correndo pelo relevo, spray, limpador, luz de chuva e som
+- Aderência depende da água, da borracha, da temperatura do ar e do asfalto; zebra e tinta molhadas escorregam
+- Pneu de chuva cozinha na pista secando, e os pilotos buscam água fora do trilho para esfriar
+- Pista viva: borracha no traçado, bolinhas por fora, flat spot e pneu que deforma
+- Indianápolis: pilotos mais perto do muro nas retas e da linha branca nas curvas
+- MC40: câmbio e troca de marcha com som novo
 
-Falta saber: a relargada depois da amarela ainda falha em parte dos casos nas pistas de rua e em Tarumã. O jogo online ainda não foi testado entre casas diferentes.
+O arquivo `IndySim-Godot-...` é a versão anterior. Ela ainda é a única com multiplayer, spotter e safety car na tela.
+
+Falta saber:
+- Na chuva, os pilotos do IR-18 ainda batem em parte das corridas em St. Petersburg e Long Beach
+- A relargada depois da amarela ainda falha em parte dos casos
+- O motor novo só foi testado em uma placa RTX 4060, e a força no volante ainda não foi conferida nele com chuva
