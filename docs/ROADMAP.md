@@ -64,7 +64,8 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Indianapolis: recolher os carros ao box depois da bandeirada (hoje so nas pistas mistas e de rua)
 - [ ] Relargada em Taruma: a amarela demora ou se repete com o pelotao cheio (falha antiga)
 - [x] Versao 0.3 no GitHub, compilada e com instalador (pedido)
-- [ ] Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
+- [~] MC40 soa aspirado: turbo (sopro, assobio, alivio) tem de aparecer no som (pedido)
+- [~] (ramo som-gases) Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
 
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista
