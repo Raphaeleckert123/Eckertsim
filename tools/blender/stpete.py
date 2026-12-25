@@ -141,6 +141,7 @@ def main():
     def tipo(tg, ar, k): h_ = float("".join(c for c in str(tg.get("height", 0)) if c in "0123456789.") or 0); return (2, 3)[k % 2] if h_ > 34 or tg.get("building") in ("hotel", "apartments") else 0 if abs(ar) > 3000 else (0, 1, 3)[k % 3]
     for g, tg in osm():
         if "building" not in tg or len(g) < 4: continue
+        if any(np.hypot(*(g.mean(0)-c)) < r for c, r in (((464, 30), 8), ((-100, -15), 22), ((-84, -50), 22), ((-204, 180), 30), ((-219, 76), 30))): continue      # torre, teatro e estadio: feitos em stpete_obras.py
         p = g[:-1] if np.allclose(g[0], g[-1]) else g; ar = .5*np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]); p = p if ar > 0 else p[::-1]; m = len(p); V, F, U = PR[tipo(tg, ar, int(abs(p[0]).sum()))]
         kk, la, rr = near(np.linspace(p, np.roll(p, -1, 0), 6).reshape(-1, 2)); lm = np.where(la > 0, WL[kk], WR[kk])
         if (rr < lm+1).any() or np.hypot(*p.mean(0)) > 1500: continue

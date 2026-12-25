@@ -19,7 +19,13 @@ class Lote:                                                          # junta tud
         for r, z in ((r0, z0), (r1, z1)): s.V += [(c[0]+r*np.cos(t), c[1]+r*np.sin(t), z) for t in a]
         s.F += [(o+i, o+(i+1) % n, o+n+(i+1) % n, o+n+i) for i in range(n)]+[tuple(range(o+n, o+2*n))]; s.U += [(0, 0)]*(2*n)
     def fecha(s, m):
-        if s.V: mesh(s.n, s.V, s.F, m, s.U)
+        from mathutils.geometry import tessellate_polygon
+        G = []
+        for f in s.F:                                                # tudo em triangulos: contorno de predio nao e convexo
+            if len(f) == 4: G += [(f[0], f[1], f[2]), (f[0], f[2], f[3])]
+            elif len(f) == 3: G.append(tuple(f))
+            else: G += [tuple(f[i] for i in t) for t in tessellate_polygon([[tuple(map(float, s.V[i])) for i in f]])]
+        if s.V: mesh(s.n, s.V, G, m, s.U)
 
 
 NOMES = ("metal", "branco", "concreto", "vidro_predio", "preto", "faixas", "tela", "amarelo", "pintado", "teto", "laranja", "luz_poste"); X = {n: Lote("obra_"+n) for n in NOMES}; FISCAL = []
@@ -47,6 +53,9 @@ def placas():                                                        # 300, 200 
             i, q, z = ponto(CT[c]-22-m, sg, .18); t = T[i]; e = NN[i]*sg*.0+t*0; v = -NN[i]*.5*(-1); a, b = q+NN[i]*sg*.1-v, q+NN[i]*sg*.1+v; X["faixas"].quad(a, b, z+1.35, z+2.35, (k*.125+.002, .002, k*.125+.123, .248)); X["metal"].caixa(q+NN[i]*sg*.1+t*.05, t, .06, .06, z+.9, z+2.35)
 
 
+def face(s, sg, W): f = s/DS; i = int(f) % N; k = (i+1) % N; f -= int(f); q = lambda x: P[x]+NN[x]*sg*(W[x]-.05); return q(i)*(1-f)+q(k)*f      # ponto da face do muro, entre duas medidas
+
+
 def faixas():                                                        # lona presa na face do muro, em grupos
     n = 0
     for sg, W in ((1, WL), (-1, WR)):
@@ -56,7 +65,7 @@ def faixas():                                                        # lona pres
             if (sg < 0 and SM[[i, (i+16) % N]].any()) or not reto or np.sin(s*.013+sg)+.5*np.sin(s*.031) < -.25: s += 4; continue
             k = int(s/60+(sg > 0)*2) % 6; u0, v0, u1, v1 = UV(k); m = 4
             for j in range(m):
-                a, b = int((s+3.4*j/m)/DS) % N, int((s+3.4*(j+1)/m)/DS) % N; qa, qb = (P[x]+NN[x]*sg*(W[x]-.03) for x in (a, b)); z = float(h_at(np.array([a]), np.array([sg*W[a]]))[0]); f0, f1 = j/m, (j+1)/m
+                qa, qb = (face(s+3.4*x/m, sg, W) for x in (j, j+1)); a = int((s+3.4*j/m)/DS) % N; z = float(h_at(np.array([a]), np.array([sg*W[a]]))[0]); f0, f1 = j/m, (j+1)/m
                 if sg > 0: f0, f1 = f0, f1
                 else: f0, f1 = 1-f0, 1-f1
                 X["faixas"].quad(qa, qb, z+.10, z+.95, (u0+(u1-u0)*f0, v0+.002, u0+(u1-u0)*f1, v1-.002))
@@ -131,9 +140,11 @@ def torre():                                                         # torre do 
 
 
 def caminhoes():                                                     # carretas das equipes atras dos boxes, com toldo
-    PB, NB, TB, SB = (BX[k] for k in ("P", "NN", "T", "S")); g0, g1 = (float(l.split()[1]) for l in open(os.path.join(R, "game/data/stpete.box")) if l.split()[0] in ("vaga0", "lim1")); n = 0
+    PB, NB, TB = (BX[k] for k in ("P", "NN", "T")); SB = np.arange(len(PB), dtype=float); g0, g1 = (float(l.split()[1]) for l in open(os.path.join(R, "game/data/stpete.box")) if l.split()[0] in ("vaga0", "lim1")); n = 0
+    g0, g1 = min(g0, g1), max(g0, g1); FORA = float(os.environ.get("CARRETA", 38))
     for s in np.arange(g0-6, min(g1, SB[-1]-4), 8.6):
-        i = int(np.abs(SB-s).argmin()); q = PB[i]-NB[i]*38.; e = NB[i]; t = TB[i]; canto = np.array([q+e*a+t*b for a in (-11, 0, 11) for b in (-1.4, 4.6)]); k, l, r = near(canto)
+        i = int(np.abs(SB-s).argmin()); q = PB[i]-NB[i]*FORA; e = NB[i]; t = TB[i]; canto = np.array([q+e*a+t*b for a in (-11, 0, 11) for b in (-1.4, 4.6)]); k, l, r = near(canto)
+        if n == 0: print("  s", round(s), "folga", np.round((r-np.where(l > 0, WL[k], WR[k])).min(), 1), "desnivel", np.round(np.ptp(surf(canto)), 1), "alt", np.round(surf(canto).min(), 1))
         if (r < np.where(l > 0, WL[k], WR[k])+5).any() or np.ptp(surf(canto)) > 1.5 or surf(canto).min() < .6: continue
         z = float(surf(q[None])[0]); lt = X["pintado"] if n % 3 == 0 else X["branco"] if n % 3 == 1 else X["laranja"]; lt.caixa(q-e*1.5, e, 15.5, 2.6, z+1.1, z+4.1); X["preto"].caixa(q-e*1.5, e, 15.2, 2.3, z+.55, z+1.1); [X["preto"].caixa(q+e*a, e, 1., 2.5, z, z+1.) for a in (-8., -6.8, 6.2, 8.8, 10.)]; X["branco"].caixa(q+e*8.6, e, 3.6, 2.5, z+.7, z+3.7); X["vidro_predio"].caixa(q+e*10.2, e, .5, 2.3, z+2.2, z+3.4)
         X["branco"].caixa(q-e*1.5+t*3.2, e, 13, 3.4, z+3.6, z+3.68); [X["metal"].caixa(q+e*a+t*4.8, e, .06, .06, z, z+3.6) for a in (-7.8, -3.2, 1.4, 4.8)]; n += 1
