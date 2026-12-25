@@ -2,7 +2,18 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.4.3:
+Novidades da 0.5:
+- **Fim de semana de corrida:** treino, classificação e corrida. Em Correr, troque "Formato" para fim de semana; os minutos de cada sessão são ajustáveis (15 e 10 de fábrica). O grid sai da classificação
+- **Também online:** a sala passa de uma sessão para a outra sozinha, com a mesma pista e o mesmo clima. Se todos marcarem pronto, a próxima começa antes
+- **Tarumã com 40 carros e garagem para todos:** treino e classificação começam dentro da garagem. Nas outras pistas, na vaga do box
+- **Limitador do box:** automático ou no botão. No teclado é L, no controle é a seta para baixo, e no volante você escolhe o botão em Ajustes, Volante
+- Os robôs agora respeitam o limite do box até a última linha, e cada um para na própria vaga depois da bandeirada
+- A mureta dos boxes não deixa mais o carro atravessar
+- A água no para-brisa e na pista acompanha a velocidade do carro
+
+**Online: todos precisam da 0.5.** Ela não entra em salas da 0.4, porque a física do box e a pista mudaram.
+
+Já estava na 0.4.3:
 - **Sons de pista:** pneu rolando e escorregando, zebra, grama e brita, chuva, assoalho raspando no chão, lateral no muro e batidas
 - **Mesa de som** em Ajustes, Som: 19 níveis separados. Com o jogo pausado na pista, o som selecionado toca enquanto você ajusta
 - **Setup por carro**, de som e de acerto, com salvar e carregar por nome
@@ -10,8 +21,6 @@ Novidades da 0.4.3:
 - **Spray** conforme a água, a velocidade, o pneu e a aerodinâmica de cada carro
 - **Para-brisa do MC40:** o spray vira água que corre com o vento, e o vidro embaça por dentro
 - **Água no chão** que desce pelo relevo, ondula com o vento e abre no rastro dos pneus, com outra textura onde há borracha
-
-A 0.4.3, a 0.4.2 e a 0.4.1 jogam na mesma sala: só som e imagem mudaram.
 
 Já estava na 0.4.2:
 - **Som de dentro do MC40** mais perto do carro real, com os níveis medidos numa onboard do MC50
@@ -25,8 +34,6 @@ Já estava na 0.4.1:
 - **Tarumã, postos fiscais** em posições medidas na foto aérea; os das curvas com mata em volta ainda são estimados
 - O contador de voltas não passa mais do total da corrida
 
-Todos na mesma sala precisam da 0.4.1, da 0.4.2 ou da 0.4.3. Elas não entram em salas da 0.4, porque a pista mudou.
-
 Já estava na 0.4:
 - **Multiplayer no motor novo:** sala por convite direto do menu, robôs completando o grid, volta à corrida depois de queda da internet
 - **Servidor dedicado** (`EckertServidor.exe`), sem janela, que confere versão, física, regras e acerto e remove quem não bate
@@ -36,6 +43,8 @@ Já estava na 0.4:
 O arquivo `IndySim-Godot-...` é a versão anterior. Ela ainda é a única com spotter, e o multiplayer dela não conversa com o do motor novo.
 
 Falta saber:
+- Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
+- A largada Le Mans vai até 31 carros
 - O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Falta testar entre casas diferentes
 - Em Indianápolis os carros ainda não voltam ao box depois da bandeirada
 - A relargada depois da amarela ainda demora ou se repete em parte dos casos

@@ -1,6 +1,6 @@
     // ---- Circuito misto e de rua: linha calculada, freada atras de quem vai na frente, passagem por dentro e respeito a quem esta ao lado. Sem safety car por enquanto.
     Autopilot ref_ap_; std::vector<double> ritmo_, lado_, ya_, guarda_; double s1_ = 200;      // ya_: posicao lateral absoluta na largada; s1_: comeco da primeira curva
-    std::vector<int> volta_pista_; std::vector<double> agua_l_;      // agua_l_: faixa molhada que cada um esta usando para esfriar o pneu (99 = nenhuma)
+    std::vector<int> volta_pista_, fila_; std::vector<double> agua_l_;      // agua_l_: faixa molhada que cada um esta usando para esfriar o pneu (99 = nenhuma)
 public:
     bool busca_agua = true; double na_agua(int i) const { return misto ? agua_l_[i] : 99; }
 private:
@@ -14,11 +14,11 @@ private:
             Official o; o.kind = k == 1 || k == 3 ? 2 : 1; o.s = o.home = s0; o.lat = o.vl = l0; crew.push_back(o);
         }
         for (int i = 0; i < n; i++) {
-            const int k = i == 0 ? slot : i - 1 < slot ? i - 1 : i; Driver &r = drv[i]; Car &c = *car[i]; r.row = k / 2; r.col = k % 2; r.lane = r.col ? -3.2 : 3.2; queue[k] = i; ritmo_[i] = (i ? .955 - .0016 * k + .006 * rnd() : .945) * (i ? nivel : 1);
+            const int k = (int)grid.size() == n ? grid[i] : i == 0 ? slot : i - 1 < slot ? i - 1 : i; Driver &r = drv[i]; Car &c = *car[i]; r.row = k / 2; r.col = k % 2; r.lane = r.col ? -3.2 : 3.2; queue[k] = i; if (i == 0) fila_.assign(n, 0); fila_[i] = k; ritmo_[i] = (i ? .955 - .0016 * k + .006 * rnd() : .945) * (i ? nivel : 1);
             if (mans) {                                                       // o primeiro do grid fica na vaga mais adiantada
                 const double sv = MANS_S0 + MANS_PASSO * ((MANS_N - n) / 2 + n - 1 - k); r.turns = sv >= L_ ? 0 : -1; r.lane = -2.4 + 4.6 * k / std::max(1, n - 1); c.reset(t, Autopilot::wrap(sv, L_), MANS_LAT, 0); c.q = c.q * Quat{std::cos(MANS_ANG / 2), 0, 0, std::sin(MANS_ANG / 2)}; c.gear = 1; r.sai_vaga = sinal + .5 + .25 * rnd() + .13 * k; r.sl = c.s; r.v0 = 0; r.off = MANS_LAT - at(base_, c.s); ya_[i] = MANS_LAT; tl_[i].assign(cells_, (float)MANS_LAT); tt_[i].assign(cells_, -1e9f); continue;
             }
-            c.reset(t, L_ - 95 - 9.5 * k, r.lane, VLARGA); r.sl = c.s; r.v0 = VLARGA; r.off = r.lane - at(base_, c.s); ya_[i] = r.lane; tl_[i].assign(cells_, (float)r.lane); tt_[i].assign(cells_, -1e9f);
+            c.reset(t, L_ - 95 - (n > 24 ? 7 : 9.5) * k, r.lane, VLARGA); r.sl = c.s; r.v0 = VLARGA; r.off = r.lane - at(base_, c.s); ya_[i] = r.lane; tl_[i].assign(cells_, (float)r.lane); tt_[i].assign(cells_, -1e9f);
         }
         look();
     }
@@ -81,7 +81,7 @@ private:
         }
         if (contorna && !tampado && d.crash != 2 && d.crash != 1) vl = std::max(vl, 5.);
         const double fora = std::fabs(d.off), dano = c.avaria() > .45 ? .75 : 1; d.vlim = std::min(vl, phase == FORM ? VLARGA : 200.); d.v0 = v; const double solta = smooth((clock - green - 55) / 20) * (phase == GREEN ? 1 : 0);      // na primeira volta o pelotao vai espremido: margem inteira. Depois, quem persegue aperta e o pelotao anda junto do lider
-        d.limit = (d.fin > 0 ? 1 - .2 * smooth((clock - d.fin - 3) / 9) : 1) * (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? c.c.cautela : 1) * ((1 - .35 * c.air.def) * (1 - quente()) + quente() * std::sqrt(std::max(.3, 1 - c.c.teme * c.air.def * pressao(c)))) * (1 + c.c.aperta * quente()) * dano * std::sqrt((pista_->clima ? pista_->confia(c.s, c.lat, v, c.composto) * (c.composto == 2 ? c.quente_ : 1) : agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
+        d.limit = (d.fin > 0 ? 1 - .18 * smooth((clock - d.fin - 5) / 30) : 1) * (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? c.c.cautela * (fila_[i] > 20 ? .93 : 1) : 1) * ((1 - .35 * c.air.def) * (1 - quente()) + quente() * std::sqrt(std::max(.3, 1 - c.c.teme * c.air.def * pressao(c)))) * (1 + c.c.aperta * quente()) * dano * std::sqrt((pista_->clima ? pista_->confia(c.s, c.lat, v, c.composto) * (c.composto == 2 ? c.quente_ : 1) : agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
     }
     // Longe dos olhos de quem joga: so ai um carro abandonado pode sair da pista (sem resgate)
     bool longe(int i) const { for (int j = 0; j < (int)car.size(); j++) if (j != i && (papel == 1 ? fora(j) : j == 0) && std::fabs(dist(car[i]->s, car[j]->s)) < 260 && len(car[i]->pos - car[j]->pos) < 700) return false; return i != 0 || papel == 1; }
@@ -110,7 +110,7 @@ private:
             Driver &d = drv[i]; Car &c = *car[i]; const double v = c.speed(); d.still = d.box >= 2 ? 0 : v < 3.5 ? d.still + T : 0;
             if (!rule && (papel ? bot(i) : i || !human) && !d.box) {                                            // sem roda ou destruido: encosta fora da linha e abandona
                 if (d.crash == 0 && phase == GREEN && (c.sem_roda[0] || c.sem_roda[1] || c.sem_roda[2] || c.sem_roda[3] || c.avaria() > 1.45)) { d.crash = 2; d.pass = -1; }
-                if (d.crash == 2 && d.still > 2.5 && longe(i)) { d.out = true; c.pos.z -= 60; continue; }
+                if (d.crash == 2 && d.still > 2.5 && longe(i) && !tipo) { d.out = true; c.pos.z -= 60; continue; }
             }
             if (!rule && (papel ? bot(i) : i || !human) && !d.box && d.re <= 0 && d.crash != 2 && d.still > 4) {                                      // preso ou virado: volta a linha quando houver espaco (provisorio, ate ter resgate nas ruas)
                 bool livre = true; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > -45 && x < 14) livre = false; }

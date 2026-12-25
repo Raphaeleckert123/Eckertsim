@@ -81,7 +81,7 @@ def exe(name):
 
 def assina():
     """Assinatura da fisica: qualquer linha mudada nela separa quem corre junto online."""
-    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "fiscal.h", "sala.h"]
+    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "fiscal.h", "sala.h"]
     h = hashlib.sha256(b"".join((SRC/n).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
     if not d.exists() or d.read_text() != s: d.write_text(s)
 

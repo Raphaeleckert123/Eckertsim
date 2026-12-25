@@ -126,7 +126,7 @@ No menu, **Jogar online**.
 
 Quem hospeda precisa ser alcançado de fora: IPv6 ou IPv4 público com a porta UDP 24680 liberada no roteador e no firewall. Atrás de CGNAT, use um túnel UDP e escreva o endereço dele ao criar a sala. O jogo pela internet ainda não foi testado com pessoas em casas diferentes.
 
-Servidor sem janela: `EckertServidor.exe --pista=taruma --carros=20 --voltas=20 --mans`. Na versão Godot o multiplayer é outro e não conversa com este.
+Servidor sem janela: `EckertServidor.exe --pista=taruma --carros=20 --voltas=20 --mans`. Para o fim de semana completo, acrescente `--treino=15 --classifica=10` (minutos; 0 pula a sessão). Na versão Godot o multiplayer é outro e não conversa com este.
 
 ## Compilar você mesmo
 Só para quem quer mexer na física: veja "Montar e testar" no [README](../README.md).

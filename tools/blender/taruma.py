@@ -101,21 +101,23 @@ def boxes(M, span):
     M["borracha"] = mat("borracha", (.018, .018, .019), .92); mesh("box_pneus", PV, PF, M["borracha"])
     # predio: 20 boxes de 4,85 m terreos com laje; no fim, dois andares
     s0, s1, sm, lf, lt = 2877., 3002., 2974., 29.8, 40.2; zb = max(pt(s, l)[2] for s in np.arange(s0, s1+1, 5) for l in (24., lf, lt)); G = {}
-    def bl(mt, a, b, l0, l1, z0, z1):                               # bloco reto na reta dos boxes
+    def bl(mt, a, b, l0, l1, z0, z1, zb=zb):                               # bloco reto na reta dos boxes
         v, f = G.setdefault(mt, ([], [])); k0, k1 = np.array(pt(a, l0)[:2]), np.array(pt(b, l0)[:2]); nn = NN[j_((s0+s1)/2)]; o = len(v)
         for z in (z0, z1): v.extend([(*(q+nn*x), zb+z) for q, x in ((k0, 0), (k1, 0), (k1, l1-l0), (k0, l1-l0))])
         f.extend([(o+3, o+2, o+1, o), (o+4, o+5, o+6, o+7)]+[(o+i, o+(i+1) % 4, o+4+(i+1) % 4, o+4+i) for i in range(4)])
     M.update(parede=mat("parede", (.66, .65, .61), .9, tex=None), laje=mat("laje", (.40, .39, .36), .92), portao=mat("portao", (.36, .39, .43), .55, .4), vidrobox=mat("vidrobox", (.05, .07, .08), .12), faixabox=mat("faixabox", (.55, .06, .05), .7), luzbox=mat("luzbox", (1, 1, 1), .5), pisobox=mat("pisobox", (.30, .31, .32), .45), ferro=mat("ferro", (.08, .09, .11), .6, .5), telhavelha=mat("telhavelha", (.30, .13, .09), .85, .2), branco=mat("branco", (.85, .85, .84), .6))
     lz = M["luzbox"].node_tree.nodes["Principled BSDF"]; lz.inputs["Emission Color"].default_value = (1, .97, .9, 1); lz.inputs["Emission Strength"].default_value = 2.2; r3 = np.random.default_rng(12)
-    bl("pisobox", s0, s1, 20.75, lt, -.25, .03); bl("parede", s0, s1, lt-.2, lt, 0, 3.9); nb = 20; ps = (sm-s0)/nb
-    for k in range(nb+1): a = s0+k*ps; bl("parede", a-.14, a+.14, lf, lt-.2, 0, 3.1)
+    nb = 20; ps = (sm-s0)/nb; chao = lambda a, b: max(pt(s, l)[2] for s in (a, (a+b)/2, b) for l in (22., lf, 36., lt-.5))      # o terreno sobe 60 cm ao longo do predio: o piso acompanha, garagem por garagem
+    for a in np.arange(s0, s1-.1, ps): bl("pisobox", a, min(a+ps, s1), 20.75, lt, -.6, .012, chao(a, min(a+ps, s1)))
+    bl("parede", s0, s1, lt-.2, lt, -1, 3.9)
+    for k in range(nb+1): a = s0+k*ps; bl("parede", a-.14, a+.14, lf, lt-.2, -1, 3.1)
     bl("parede", s0-.14, sm+.14, lf-.05, lf+.18, 2.75, 3.55); bl("faixabox", s0-.16, sm+.16, lf-.08, lf-.05, 3.22, 3.42); bl("laje", s0-.5, sm, lf-1.3, lt+.3, 3.55, 3.80); bl("parede", s0-.5, sm, lf-1.3, lf-1.15, 3.8, 4.1)
     for z in (4.45, 4.85): bl("ferro", s0-.45, sm, lf-1.26, lf-1.2, z, z+.05)
     for a in np.arange(s0-.4, sm, 2.4): bl("ferro", a, a+.05, lf-1.26, lf-1.2, 4.1, 4.9)
     for k in range(nb):
-        a = s0+k*ps; ab = r3.random() < .72; bl("portao", a+.14, a+ps-.14, lf+.02, lf+.08, 2.45 if ab else 0, 2.76)
+        a = s0+k*ps; ab = True; zg = chao(a, a+ps); bl("portao", a+.14, a+ps-.14, lf+.02, lf+.08, 2.45 if ab else 0, 2.76)
         if ab:                                                       # aberto: bancada, armario, luz e pneus no fundo
-            bl("luzbox", a+.9, a+ps-.9, 33.2, 33.35, 2.96, 3.0); bl("luzbox", a+.9, a+ps-.9, 37., 37.15, 2.96, 3.0); bl("ferro", a+.3, a+2.6, lt-.95, lt-.25, 0, .9); bl("faixabox" if r3.random() < .5 else "portao", a+2.9, a+4.3, lt-.75, lt-.25, 0, 1.1)
+            bl("luzbox", a+.9, a+ps-.9, 33.2, 33.35, 2.96, 3.0); bl("luzbox", a+.9, a+ps-.9, 37., 37.15, 2.96, 3.0); bl("ferro", a+.3, a+2.6, lt-.95, lt-.25, 0, .9, zg); bl("faixabox" if r3.random() < .5 else "portao", a+2.9, a+4.3, lt-.75, lt-.25, 0, 1.1, zg)
     a, b = sm, s1; bl("parede", a, b, lt-.2, lt, 0, 7.2); bl("parede", b-.2, b, lf, lt, 0, 7.2); bl("parede", a, a+.2, lf, lt, 3.5, 7.2); bl("laje", a-.2, b+.2, lf-1.6, lt+.2, 3.5, 3.75); bl("ferro", a-.6, b+.6, lf-2.2, lt+.8, 7.2, 7.4); bl("vidrobox", a+.2, b-.2, lf+.1, lf+.16, 4.35, 6.6); bl("parede", a, b, lf, lf+.2, 3.7, 4.35); bl("parede", a, b, lf, lf+.2, 6.6, 7.2); bl("faixabox", a, b, lf-.03, lf, 3.85, 4.15)
     for x in np.arange(a, b+.1, 3.5): bl("parede", x-.1, x+.1, lf-.02, lf+.22, 0, 7.2)
     for x in np.arange(a+3.5, b-3, 7): bl("vidrobox", x+.3, x+3.1, lf+.05, lf+.1, .9, 2.9); bl("parede", x, x+3.5, lf, lf+.2, 0, .9); bl("parede", x, x+3.5, lf, lf+.2, 2.9, 3.5)

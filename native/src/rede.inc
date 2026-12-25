@@ -9,13 +9,13 @@ public:
     int de_lugar(int k) const { return papel != 2 ? k : k == meu_lugar ? 0 : k < meu_lugar ? k + 1 : k; }
     int lugar(int i) const { return papel != 2 ? i : i == 0 ? meu_lugar : i - 1 < meu_lugar ? i - 1 : i; }
     void rede(int p, int lug) {
-        toma = -1; papel = p; meu_lugar = lug; entrei = p != 2; rem.assign(car.size(), Remoto()); if (p == 2) for (size_t i = 0; i < rem.size(); i++) rem[i].on = true;       // ate o servidor mandar o estado, ninguem anda sozinho
+        toma = -1; papel = p; meu_lugar = lug; entrei = p != 2; rem.assign(car.size(), Remoto()); if (p == 2) for (size_t i = 0; i < rem.size(); i++) { rem[i].on = true; if (tipo) drv[i].box = 0; }       // ate o servidor mandar o estado, ninguem anda sozinho
     }
     // Entra no lugar de um bot (on) ou devolve o carro a ele.
     void humano(int k, bool on) {
         if (papel != 1 || k < 0 || k >= (int)rem.size()) return; Remoto &r = rem[k]; if (on == r.on) return; r = Remoto(); Driver &d = drv[k]; const Car &c = *car[k];
         if (on) { r.on = true; r.p = c.pos; r.v = c.vel; r.w = c.omg; r.q = c.q; r.t = r.visto = clock; r.rpm = c.rpm; r.gear = c.gear; r.steer = c.steer; r.thr = d.u.throttle; r.voltas = d.turns; if (!d.fin) d.crash = 0; d.box = 0; d.pass = -1; }
-        else { Car &m = *car[k]; m.encaixa(*pista_); d.sl = m.s; for (int w = 0; w < 4; w++) m.wh[w].w = len(m.vel) / (w < 2 ? m.c.rf : m.c.rr); m.gear = std::max(1, m.gear); d.still = 0;
+        else { Car &m = *car[k]; m.encaixa(*pista_); if (tipo && parado_dentro(k)) d.box = 5; d.sl = m.s; for (int w = 0; w < 4; w++) m.wh[w].w = len(m.vel) / (w < 2 ? m.c.rf : m.c.rr); m.gear = std::max(1, m.gear); d.still = 0;
             d.ap = Autopilot(); d.ap.tobs = .35; d.ap.pv.soft = soft; d.off = c.lat - at(base_, c.s); d.voff = 0; d.pass = -1; d.start = false; std::fill(d.ap.pv.y, d.ap.pv.y + Preview::N + 1, c.lat); std::fill(d.g, d.g + M, c.lat); }
     }
     // Quem ficou 0,4 s sem mandar nada: o bot segura o carro na mesma hora, em vez de ele congelar na pista
@@ -45,7 +45,7 @@ private:
         r.v.x = b.i16() / 200; r.v.y = b.i16() / 200; r.v.z = b.i16() / 200; r.w.z = b.i8() / 20.; r.steer = b.i8() / 25.; r.thr = b.u8() / 255.; r.rpm = b.u8() * 60; const int g = b.u8(); r.gear = (g & 7) == 7 ? -1 : g & 7; r.voltas = (int)b.i16() - 1; const int a = b.u8() | b.u8() << 8; if (!b.ok) return false;
         if (len(r.v) > 125 || std::fabs(r.p.x) > 12000 || std::fabs(r.p.y) > 12000) return true;      // pacote absurdo: ignora so este carro
         Car &c = *car[i]; Driver &d = drv[i];
-        if (meu) { if (entrei) return true; c.pos = r.p; c.vel = r.v; c.q = r.q; c.omg = r.w; c.gear = std::max(1, r.gear); c.rpm = r.rpm; for (Wheel &w : c.wh) w.w = len(r.v) / c.c.rr; d.turns = r.voltas; c.encaixa(*pista_); d.sl = c.s; d.off = c.lat - at(base_, c.s); rem[0].on = false; entrei = true; d.ap = Autopilot(); d.ap.tobs = .35; d.ap.pv.soft = soft; d.voff = 0; d.pass = -1; d.crash = 0; if (phase != FORM) { d.start = false; toma = clock + 4; } std::fill(d.ap.pv.y, d.ap.pv.y + Preview::N + 1, c.lat); std::fill(d.g, d.g + M, c.lat); if (!ya_.empty()) ya_[0] = c.lat; return true; }
+        if (meu) { if (entrei) return true; c.pos = r.p; c.vel = r.v; c.q = r.q; c.omg = r.w; c.gear = std::max(1, r.gear); c.rpm = r.rpm; for (Wheel &w : c.wh) w.w = len(r.v) / c.c.rr; d.turns = r.voltas; c.encaixa(*pista_); d.sl = c.s; d.off = c.lat - at(base_, c.s); rem[0].on = false; entrei = true; d.ap = Autopilot(); d.ap.tobs = .35; d.ap.pv.soft = soft; d.voff = 0; d.pass = -1; d.crash = 0; if (phase != FORM) { d.start = false; toma = tipo && parado_dentro(0) ? -1 : clock + 4; } std::fill(d.ap.pv.y, d.ap.pv.y + Preview::N + 1, c.lat); std::fill(d.g, d.g + M, c.lat); if (!ya_.empty()) ya_[0] = c.lat; return true; }
         if (!fora(i) || rem[i].t > t) return true; const Remoto &o = rem[i]; const bool novo = o.t < 0; r.visto = clock; const V3 e = c.pos - preve(r, clock); r.ep = novo || len(e) > 12 ? V3{} : e; if (novo) { c.pos = preve(r, clock); c.q = r.q; }
         rem[i] = r; if (papel == 2) { d.turns = r.voltas; d.out = g & 8; } for (int k = 0; k < 3; k++) c.asa[k] = ((a >> (2 * k)) & 3) / 3.; for (int k = 0; k < 4; k++) c.pneu[k] = (a >> (6 + k)) & 1 ? .2 : 1; return true;
     }
@@ -81,13 +81,13 @@ public:
     // Servidor -> jogador, 10 vezes por segundo: bandeira, fila, resgate, chegada
     Bytes manda_prova() const {
         Bytes b; const int n = (int)car.size(); p8(b, phase); p8(b, step_y); p8(b, (over ? 1 : 0) | (clear_ ? 2 : 0) | (picked_ ? 4 : 0) | (full ? 8 : 0) | (rule ? 16 : 0)); for (double x : {green, (double)laps, (double)yellows, inc_s, inc_lat, ref_, pv_, go_s_, t_yellow}) pd(b, x);
-        p8(b, (int)queue.size()); for (int q : queue) p8(b, q); p8(b, n); for (int i = 0; i < n; i++) { pd(b, drv[i].fin); p8(b, (int)std::min(255., drv[i].pen)); p8(b, drv[i].crash | (drv[i].volta ? 16 : 0) | (drv[i].box >= 2 ? 32 : 0)); }
+        p8(b, (int)queue.size()); for (int q : queue) p8(b, q); p8(b, n); for (int i = 0; i < n; i++) { pd(b, drv[i].fin); if (tipo) { pf(b, (float)drv[i].melhor); p8(b, std::min(255, drv[i].giros)); } p8(b, (int)std::min(255., drv[i].pen)); p8(b, drv[i].crash | (drv[i].volta ? 16 : 0) | (drv[i].box >= 2 ? 32 : 0)); }
         p8(b, (int)crew.size()); for (auto &o : crew) { p8(b, o.kind | o.mode << 2 | (o.lights ? 16 : 0) | (o.via ? 32 : 0)); pf(b, (float)o.s); pf(b, (float)o.lat); pf(b, (float)o.v); } return b;
     }
     bool recebe_prova(const uint8_t *d, size_t n) {
         if (papel != 2) return false; Le b{d, n}; const int ph = b.u8(), st = b.u8(), fl = b.u8(); double x[9]; for (double &v : x) v = b.d8(); std::vector<int> q(std::min(b.u8(), (int)MAX)); const int m = (int)car.size(); for (int &k : q) { k = b.u8(); if (k >= m) return false; k = de_lugar(k); } if (b.u8() != m || !b.ok || ph > 2) return false;
         const int antes = phase; const bool limpou = !clear_ && (fl & 2) && ph == YELLOW; phase = (decltype(phase))ph; step_y = st; over = fl & 1; clear_ = fl & 2; picked_ = fl & 4; full = fl & 8; rule = fl & 16; green = x[0]; laps = (int)x[1]; yellows = (int)x[2]; inc_s = x[3]; inc_lat = x[4]; ref_ = x[5]; pv_ = x[6]; go_s_ = x[7]; t_yellow = x[8]; queue = q;
-        if (antes == YELLOW && ph != YELLOW) { Driver &e = drv[0]; e.off = car[0]->lat - at(base_, car[0]->s) - e.bias; e.voff = 0; } for (int k = 0; k < m; k++) { Driver &e = drv[de_lugar(k)]; e.fin = b.d8(); e.pen = b.u8(); const int a = b.u8(); if (de_lugar(k)) { e.crash = a & 15; e.box = a & 32 ? 3 : 0; } e.volta = a & 16; }
+        if (antes == YELLOW && ph != YELLOW) { Driver &e = drv[0]; e.off = car[0]->lat - at(base_, car[0]->s) - e.bias; e.voff = 0; } for (int k = 0; k < m; k++) { Driver &e = drv[de_lugar(k)]; e.fin = b.d8(); if (tipo) { e.melhor = b.f(); e.giros = b.u8(); } e.pen = b.u8(); const int a = b.u8(); if (de_lugar(k)) { e.crash = a & 15; e.box = a & 32 ? 3 : 0; } e.volta = a & 16; }
         const int c = b.u8(); if (!b.ok || c > 16) return false; crew.resize(c); for (auto &o : crew) { const int a = b.u8(); o.kind = a & 3; o.mode = a >> 2 & 3; o.lights = a & 16; o.via = a >> 5 & 1; const double s = b.f(), l = b.f(); o.v = b.f(); o.s = s; o.lat = l; } if (limpou && car[0]->speed() < 14 && entrei) rejoin(*pista_); return b.ok;       // carro parado no acidente: volta no fim da fila
     }
 private:

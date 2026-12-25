@@ -125,6 +125,13 @@ public:
         const Box &b = t.box; const double Lp = t.length(), v = b.vaga(k), y = b["lat_vaga"]; if (!t.via) { reset(t, std::fmod(v + Lp, Lp), y, 0); return; }
         reset(*t.via, v, y, 0); via = 1; sp = v; lp = y; prev_s_ = s = std::fmod(b["s_sai"] + (v - b["p_sai"]) / (b["p_volta"] - b["p_sai"]) * std::fmod(b["s_volta"] - b["s_sai"] + Lp, Lp) + Lp, Lp); lat = y - 55;
     }
+    // Garagem k: de frente para a faixa do box. Sem garagem medida, vai para a vaga
+    void na_garagem(const Track &t, int k) {
+        const Box &b = t.box; if (b["garagens"] <= 0) { na_vaga(t, k % std::max(1, (int)b["vagas"])); return; } k %= (int)b["garagens"]; reset(t, std::fmod(b["gar_s0"] + b.vaga_gar(k), t.length()), b["gar_lat"], 0); q = q * Quat{std::sqrt(.5), 0, 0, -std::sqrt(.5)};
+    }
+    void leva(const Track &t, double s0, double l0, double rumo, double v, double dt, bool na_via = false) {      // levado por um caminho (saida da garagem, empurrado pela equipe); rumo: angulo com a pista
+        double h = s0; const V3 p = t.at(s0, l0); const TrackPoint k = t.query(p.x, p.y, h); M3 r; r.z = k.n; r.y = unit(cross(r.z, k.dir)); r.x = cross(r.y, r.z); q = Quat::from(r) * Quat{std::cos(rumo / 2), 0, 0, std::sin(rumo / 2)}; pos = p + r.z * c.cg; vel = q.m() * V3{v, 0, 0}; omg = {}; hint_ = k.s; if (na_via) sp = k.s; else { dir = k.dir; lat = l0; prev_s_ = s = k.s; } gear = 1; for (int i = 0; i < 4; i++) { wh[i].hint = k.s; wh[i].w = v / (i < 2 ? c.rf : c.rr); wh[i].spin += wh[i].w * dt; }
+    }
     int no_box(const Track &t) const {         // 0: na pista; 1: na via dos boxes; 2: no trecho com limite de velocidade
         const Box &b = t.box; if (!b.ok()) return 0; if (t.via) return !via ? 0 : sp > b["lim0"] && sp < b["lim1"] ? 2 : 1; const double Lp = t.length(); auto d = [&](double x) { return std::fmod(x + 2 * Lp, Lp); }; const double a = b["lim0"], w = d(b["lim1"] - a), x = d(s - a), md = t.mid(s), y = md > 0 ? md : b["lat_via"] - 3.2;
         if (lat < y) return 0; return x < w ? 2 : d(s - b["s_ent"] + 90) < d(b["s_volta"] - b["s_ent"] + 90) ? 1 : 0;

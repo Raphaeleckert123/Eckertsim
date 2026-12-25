@@ -6,6 +6,10 @@ s_volta 365
 lim0 2771
 lim1 86
 vlim 16.7
+garagens 40
+gar_s0 2877
+gar_vao 4.85
+gar_lat 34.6
 vagas 20
 vaga0 2793
 passo 15.6

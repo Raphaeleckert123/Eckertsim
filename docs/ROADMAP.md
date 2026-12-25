@@ -6,6 +6,8 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 
 ### Agora
 Prioridade do usuario em 25/12/2026, nesta ordem:
+- [x] Fim de semana (treino, classificacao, corrida) tambem online, comecando na garagem; 40 garagens em Taruma
+- [x] Limite do box com limitador: automatico ou no botao (volante, L ou seta para baixo do controle)
 - [x] Demo em video de uma corrida da Indy em Indianapolis, estado atual
 - [x] Som externo constante: a gravacao usava o microfone do carro na camera de TV, e o pelotao virava um ronco so. Microfone no pe da cerca e carro da frente em destaque (aprovado pelo usuario)
 - [~] Postos fiscais de Taruma nas posicoes reais

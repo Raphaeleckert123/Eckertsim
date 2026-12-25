@@ -208,7 +208,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
                 const V3 fr = std::fabs(R.x.z) < .9 ? unit(V3{R.x.x, R.x.y, 0}) : V3{1, 0, 0}, es{-fr.y, fr.x, 0}; r = R.t(fr * r.x + es * (r.y * std::max(.6, std::fabs(R.z.z)))); }
             const double at = la_ + dot(R * r, left);
             bool rs = at < wr; double d = (rs ? wr - at : at - wl) * cinc_; V3 nw = inc_ ? unit((rs ? left : left * -1) + V3{me.dir.x, me.dir.y, 0} * (rs ? -inc_ : inc_)) : rs ? left : left * -1;
-            if (quina && !(md > 0 && at < 0)) { rs = at < 0; d = t.no_muro(pos + R * r, sl_, rs, nw); }
+            if (quina && !(md > 0 && (at < wr || la_ < md + t.mid_t * .5))) { rs = at < 0; d = t.no_muro(pos + R * r, sl_, rs, nw); }
             if (d > 0) {
                 const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw); bate(r.x, r.y, -vn);
                 const double g = pn_ & (rs ? 1 : 2) ? (t.barranco() ? 1.6 : 0) : rs && md * (la_ - md) <= 0 ? sf : 0, duro = g > 1 ? 0 : std::max(0., d - (g > 0 ? .45 : .12));      // duro: concreto (ou o SAFER no fim do curso) nao deixa o carro entrar

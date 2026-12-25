@@ -15,6 +15,8 @@ struct TrackPoint {
 struct Box {
     std::map<std::string, double> v; double operator[](const char *k) const { auto i = v.find(k); return i == v.end() ? 0 : i->second; }
     bool ok() const { return !v.empty(); } double vaga(int k) const { return (*this)["vaga0"] + (*this)["passo"] * k; }
+    static int garagem(int k, int n) { return n <= 20 ? 2 * k : k; }      // ate 20 carros, um por garagem; mais que isso, dois lado a lado
+    double vaga_gar(int k) const { const double v = (*this)["gar_vao"]; return v * (k / 2) + v * (k % 2 ? .75 : .25); }      // metros desde o comeco do predio
 };
 class Track {
 public:

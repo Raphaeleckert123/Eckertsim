@@ -6,12 +6,13 @@
 #include "../../native/src/servidor.h"
 struct PistaInfo { const char *id, *nome, *onde, *glb; int max; std::vector<const char *> carros; }; struct CarroInfo { const char *id, *nome, *glb; int spec; F3 olho, alto; float inclina; bool kmh; double ritmo; };
 extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> CARROS; const PistaInfo &pista_info(const std::string &id); const CarroInfo &carro_info(const std::string &id);
-enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA };      // o que o menu pede ao jogo
+enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA, PROXIMA };      // o que o menu pede ao jogo
 class Menu {
 public:
     enum Pagina { PRINCIPAL, INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, SETUPS, CONFIG, RESULTADO, ONLINE, SALA }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cli(s), cfg_(c), sim_(s), jan_(j), ent_(e) {}
     rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/data", setups = "config/setups"; bool so_aqui = false; std::string minha_chave(); void deixa_sala(); std::string cria_sala();
-    Ordem quadro(Tela2D &t, double dt, bool em_pista); Pagina pagina = PRINCIPAL; void abre(Pagina p) { pagina = p; sel_ = 0; rola_ = 0; } void aplica(); void vigia(double dt, Hud &h); void liga_ffb(); void reset_ffb(); int toque = 0; void abre_setups(bool som, bool salvando); bool salva_setup(const std::string &n); bool carrega_setup(const std::string &n); std::string chave(bool som, const char *k); bool usa_pad = false, ffb_pode = true; std::vector<Chegada> chegada; std::vector<Inscrito> gente; std::string estado;
+    Ordem quadro(Tela2D &t, double dt, bool em_pista); Pagina pagina = PRINCIPAL; void abre(Pagina p) { pagina = p; sel_ = 0; rola_ = 0; } void aplica(); void vigia(double dt, Hud &h); void liga_ffb(); void reset_ffb(); int toque = 0; void abre_setups(bool som, bool salvando); bool salva_setup(const std::string &n); bool carrega_setup(const std::string &n); std::string chave(bool som, const char *k); bool usa_pad = false, ffb_pode = true; std::vector<Chegada> chegada; int etapa = 0; std::string depois;      /* etapa: 1 treino, 2 classificacao; depois: nome da proxima */
+    std::vector<Inscrito> gente; std::string estado;
 private:
     bool linha(const std::string &nome, const std::string &valor, double fr, int &d); void regua(const std::string &n, const std::string &k, double a, double b, double p, double escala = 100, const char *un = "%"); void escolha(const std::string &n, const std::string &k, const std::vector<std::string> &o); bool botao(const std::string &n, bool forte = false); void titulo(const std::string &s, const std::string &sub); void separa(const std::string &s); void navega(double dt);
     void garante(); void aplica_carro(); void fabrica(bool som); bool botoes_setup(bool som); void pag_som(bool em_pista); void pag_acerto(); void pag_setups(); void lista_setups(); bool setup_som_ = true, salvando_ = true; std::string nome_, troca_; std::vector<std::string> lista_; int canal_ = -1; static constexpr float X_ = 90, W_ = 760;
