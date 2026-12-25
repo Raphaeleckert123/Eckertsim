@@ -127,10 +127,11 @@ def main():
     # grama so onde existe perto da pista: entre a pista do aeroporto e os boxes, e por dentro/fora das curvas 13 e 14
     gr = np.maximum(wr-hw+1, 1.); gl = np.maximum(wl-hw+1, 1.); h = (dd(ss, sT["T13"]) > -20) & (dd(ss, sT["T14"]) < 25); gr = np.where(h, KB[:, 2]+.1, gr); gl = np.where(h, 1.5, gl)
     fr, fl = wr.copy(), wl.copy()                                     # para a fisica a parede comeca no pneu
-    for c, e, a_, b_ in PNEUS: x = dd(ss, sT[c]); m_ = (x > a_) & (x < b_); f_ = fl if e else fr; f_[m_] -= .75
+    PN = np.zeros(N)
+    for c, e, a_, b_ in PNEUS: x = dd(ss, sT[c]); m_ = (x > a_) & (x < b_); f_ = fl if e else fr; f_[m_] -= .95; PN = np.maximum(PN, m_*(2. if e else 1.))
     with open(os.path.join(R, "game/data/stpete.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0))
-        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, fr-hw, fl-hw, gr, gl, KB, np.zeros((N, 2))].astype("<f4").tobytes())
+        f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, fr-hw, fl-hw, gr, gl, KB, np.zeros(N), PN].astype("<f4").tobytes())
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, ds=ds, org=org, hw=hw); json.dump({"L": L, "curvas": sT}, open(os.path.join(D, "curvas.json"), "w"), indent=1)
     tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"L {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa max {abs(slope).max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, resto do relevo {res.std()*100:.1f} cm, raio min {1/abs(k).max():.0f} m; volta prevista {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
     print({c: (round(s), round(v[np.arange(int(s/ds)-12, int(s/ds)+13) % N].min()*3.6)) for c, s in sT.items()})

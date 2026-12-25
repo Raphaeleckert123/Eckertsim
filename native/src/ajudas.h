@@ -28,12 +28,13 @@ struct Ajudas {
             if (e > 0) { u.throttle *= std::clamp(1 - e / 2.5, 0., 1.); u.brake = std::max(u.brake, freio * std::clamp(e * .22 - .10, 0., 1.)); }
         }
         const double abs = propria ? cabs : this->abs, tc = propria ? ctc : this->tc; double tr = 0, pa = 0;
+        const double roda_ = std::clamp((std::fabs(std::atan2(v.y, vx)) - .22) / .18, 0., 1.);      // atravessado: ABS e tracao saem de cena. Pneu de lado nao e roda travada, e pe no fundo tem de segurar o carro
         for (int i = 0; i < 4; i++) { const Wheel &w = c.wh[i]; const double s = w.kappa / c.c.peak_k; if (s < -.25) tr = std::max(tr, std::max(-s, w.slip)); if (i >= 2 && s > .25) pa = std::max(pa, std::max(s, w.slip)); }
-        if (std::fabs(vx) < 3) tr = 0;
+        if (std::fabs(vx) < 3) tr = 0; tr *= 1 - roda_; pa *= 1 - roda_;
         segura(lb, u.brake > .02 ? tr : 0, 1.35 - .35 * abs, dt, 7, 20);      // solta pouco e devolve rapido: no asfalto ondulado, soltar muito alongava a freada em 6 m
         segura(lt, u.throttle > .02 && c.gear > 0 ? pa : 0, 1.40 - .45 * tc, dt);
         luz_abs += ((abs > 0 && lb < .93 && u.brake > .05) - luz_abs) * dt / .06; luz_tc += ((tc > 0 && lt < .93 && u.throttle > .05) - luz_tc) * dt / .06;
-        if (abs > 0) u.brake *= lb; if (tc > 0) u.throttle *= lt;
+        if (abs > 0) u.brake *= lb + (1 - lb) * roda_; if (tc > 0) u.throttle *= lt;
         if (est > 0 && vx > 8) {                                    // estabilidade: so segura o giro que passa do pedido no volante
             const double lim = c.c.mu * (9.81 + .5 * c.c.rho * c.c.cla * vx * vx / c.c.mass) / vx, ped = std::clamp(vx * c.steer / c.c.steer_ratio / (c.c.wheelbase + .0011 * vx * vx), -lim, lim), e = c.omg.z - ped;
             const double be = std::atan2(v.y, vx), folga = .10 + .10 * (1 - est), ex = e * c.omg.z > 0 ? e - std::clamp(e, -folga, folga) : 0, eb = be - std::clamp(be, -.05, .05);

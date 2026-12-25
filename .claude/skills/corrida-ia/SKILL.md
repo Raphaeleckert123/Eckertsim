@@ -53,3 +53,9 @@ Balançar o carro na reta (serpente) para fugir do vácuo só existe no oval. Es
 
 O ritmo da IA não prova o carro: ela usa só parte da aderência (`uso`, `freia`, `traciona`) e o jogador usa o resto. Ao mudar aderência,
 asa, arrasto ou potência, rode também `limite_test <trk> <mc40|road>` e compare a volta prevista em 90% com a classificação real.
+
+## Oval: o que segura a disputa
+
+- `acao_test <trk> 150 <semente>` mede distancia, trocas e batidos. Use 12 sementes: uma so engana.
+- O lider no ar limpo nao pode contornar mais rapido que o pelotao, senao foge do vacuo e ninguem passa (`vcurva`, `perda`, `poupa`, `caca`).
+- Lado a lado precisa de `sep_oval` 3,2 m entre centros; com 2,65 os carros se encostam na curva e engavetam.

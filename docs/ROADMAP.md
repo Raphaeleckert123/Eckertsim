@@ -142,3 +142,8 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Tela no estilo de transmissao, desenho proprio: torre com intervalos, faixa de bandeira, legendas
 - [x] Painel de ajustes a bordo navegavel, com botoes configuraveis
 - [ ] IR-18 em Taruma: cerca de metade das largadas com batida (s 769 e s 1348)
+- [x] Rodada: atrito do pneu agora aponta contra o movimento quando ele perde a aderencia, arrasto do ar com o carro de lado, ABS e tracao fora de cena no carro atravessado (`rodada_test`)
+- [x] Tremor dos outros carros: todos desenhados no mesmo instante, interpolados (`tests/tremor.gd`: menos de 1 mm)
+- [x] Carro da IA preso sai de re em vez de teleportar; abandonado so some longe de quem joga (`robos_test`)
+- [x] Muros: colisao em cima do muro desenhado, contato no bico e na traseira, concreto atras dos pneus nas pistas de rua
+- [x] Indianapolis: pelotao mais junto (24 para 14 m), trocas de lider, serpente ate ~2,5 m da linha interna, turbulencia +10%, vacuo mais forte (`acao_test`). Resta engavetamento em cerca de 1 em 6 sementes

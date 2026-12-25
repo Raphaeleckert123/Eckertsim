@@ -58,6 +58,17 @@ class IndySim : public Node {
                     if (test_ != 0) wheel_.set_torque((float)test_); else if (!auto_) wheel_.set_torque((float)((invert_ ? 1 : -1) * std::copysign(f, ffb_x_))); else wheel_.set_torque(0);
                 } else wheel_.set_torque((float)test_);
     }
+    // O que vai para a tela: todos os carros no MESMO instante, interpolados entre dois passos da fisica, uns ms atras dela. Ler cada carro numa hora diferente fazia os outros tremerem.
+    struct Pose { V3 p; Quat q; double u[4], spin[4]; }; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;
+    static Pose pose_de(const Car &c) { Pose a; a.p = c.pos; a.q = c.q; for (int k = 0; k < 4; k++) { a.u[k] = c.wh[k].u; a.spin[k] = c.wh[k].spin; } return a; }
+    void guarda() { auto &a = anel_[nq_++ % 64]; a.clear(); if (race_.on()) for (Car *c : race_.car) a.push_back(pose_de(*c)); else a.push_back(pose_de(car_)); }
+    void esquece() { nq_ = 0; rt_ = 0; }
+    Pose pose(size_t i, const Car &c) const {
+        if (nq_ < 2) return pose_de(c); const long a = std::clamp((long)std::floor(rt_), std::max(0L, nq_ - 63), nq_ - 1), b = std::min(a + 1, nq_ - 1); const auto &x = anel_[a % 64], &y = anel_[b % 64]; if (i >= x.size() || i >= y.size()) return pose_de(c);
+        const Pose &A = x[i], &B = y[i]; const double f = std::clamp(rt_ - a, 0., 1.); if (len(B.p - A.p) > 2) return B; Pose r; r.p = A.p + (B.p - A.p) * f; const double sg = A.q.w * B.q.w + A.q.x * B.q.x + A.q.y * B.q.y + A.q.z * B.q.z < 0 ? -1 : 1;
+        r.q.w = A.q.w + (B.q.w * sg - A.q.w) * f; r.q.x = A.q.x + (B.q.x * sg - A.q.x) * f; r.q.y = A.q.y + (B.q.y * sg - A.q.y) * f; r.q.z = A.q.z + (B.q.z * sg - A.q.z) * f; const double n = 1 / std::sqrt(r.q.w * r.q.w + r.q.x * r.q.x + r.q.y * r.q.y + r.q.z * r.q.z); r.q.w *= n; r.q.x *= n; r.q.y *= n; r.q.z *= n;
+        for (int k = 0; k < 4; k++) { r.u[k] = A.u[k] + (B.u[k] - A.u[k]) * f; r.spin[k] = A.spin[k] + std::remainder(B.spin[k] - A.spin[k], 6.283185307) * f; } return r;
+    }
     void loop() {
         using clk = std::chrono::steady_clock; auto next = clk::now();
         while (run_) {
@@ -65,7 +76,7 @@ class IndySim : public Node {
             if (next < t0 - std::chrono::milliseconds(40)) next = t0;
             {
                 std::lock_guard<std::mutex> l(mx_);
-                if (!manual_) tick();
+                if (!manual_) { tick(); guarda(); }
                 snap_ = car_; over_ms_ = std::max(over_ms_ * .999, std::chrono::duration<double, std::milli>(clk::now() - t0).count());
             }
             std::this_thread::sleep_until(next);
@@ -77,7 +88,7 @@ protected:
         B(load_track, "path"); B(set_car, "model"); B(open_input); B(devices); B(device_state, "device"); B(map_axis, "role", "device", "axis", "rest", "full"); B(map_button, "role", "device", "button");
         B(set_pad, "on", "x", "throttle", "brake", "boost"); B(set_ajudas, "abs", "tc", "est", "freio", "re"); B(engata, "g"); B(set_eletronica, "abs", "tc"); B(use_devices, "on"); B(start_ffb, "device"); B(stop_ffb); B(set_ffb, "gain", "limit", "damping", "invert"); B(test_torque, "value"); B(set_ffb_detail, "x"); B(ffb_output); B(ffb_active);
         B(set_range, "degrees"); B(set_keyboard, "steer", "throttle", "brake", "boost"); B(shift, "dir"); B(set_autopilot, "on", "speed", "lane"); B(set_auto_gear, "on"); B(set_race_line, "on"); B(set_pace, "pace");
-        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
+        B(reset_car, "s", "lat", "speed"); B(set_paused, "on"); B(telemetry); B(track_point, "s", "lat"); B(track_line, "s"); B(track_length); B(inner_wall, "s"); B(outer_wall, "s"); B(set_manual, "on"); B(advance, "ms"); B(quadro, "dt", "resto"); B(race_setup, "n", "slot", "seed"); B(set_agua, "x"); B(set_tune, "d"); B(tune_info); B(race_level, "x"); B(race_stop); B(race_rules, "laps", "rule", "full", "chance"); B(race_rejoin); B(net_start, "role", "slot"); B(net_role); B(net_joined); B(net_human, "slot", "on"); B(net_state); B(net_recv_state, "slot", "data"); B(net_snap); B(net_recv_snap, "data", "delay"); B(net_info); B(net_recv_info, "data"); B(repair); B(set_consumables, "litros", "composto", "consumo", "desgaste"); B(box_service, "litros", "composto"); B(set_damage, "x"); B(damage); B(debris); B(tyre_stacks); B(tyre_moved); B(tyre_loose); B(race_yellow); B(race_breakdown, "car"); B(race_crash, "car", "turn"); B(race_officials); B(race_result); B(set_mics, "solo", "gains"); B(race_state); B(race_info); B(render_audio, "mic", "pos", "right", "vel", "frames");
 #undef B
     }
 public:
@@ -130,18 +141,22 @@ public:
     void set_race_line(bool on) { std::lock_guard<std::mutex> l(mx_); ap_.race = on; }
     void set_pace(double p) { std::lock_guard<std::mutex> l(mx_); ap_.pace = std::clamp(p, .5, 1.1); }
     void set_auto_gear(bool on) { std::lock_guard<std::mutex> l(mx_); autogear_ = on; }
-    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); if (loaded_) { race_.stop(); race_.dest.limpa(); if (race_.barr.p.empty()) race_.barr.monta(track_); else race_.barr.refaz(); car_.reset(track_, s, lat, v); abastece(); snap_ = car_; } }
+    void reset_car(double s, double lat, double v) { std::lock_guard<std::mutex> l(mx_); esquece(); if (loaded_) { race_.stop(); race_.dest.limpa(); if (race_.barr.p.empty()) race_.barr.monta(track_); else race_.barr.refaz(); car_.reset(track_, s, lat, v); abastece(); snap_ = car_; } }
     void set_paused(bool p) { paused_ = p; }
     void set_manual(bool on) { manual_ = on; }       // gravacao de video: o tempo so anda com advance()
-    void advance(int ms) { std::lock_guard<std::mutex> l(mx_); for (int i = 0; i < ms; i++) tick(); snap_ = car_; }
+    void advance(int ms) { std::lock_guard<std::mutex> l(mx_); for (int i = 0; i < ms; i++) { tick(); guarda(); } snap_ = car_; }
+    // Uma vez por quadro, antes de ler os carros. resto: fracao de ms que sobrou (gravacao)
+    void quadro(double dt, double resto) {
+        std::lock_guard<std::mutex> l(mx_); const double u = nq_ - 1; if (manual_) rt_ = u - 1 + resto; else { rt_ += dt * 1000; const double e = u - 7 - rt_; if (std::fabs(e) > 30) rt_ = u - 7; else rt_ += e * std::min(1., dt * 4); } rt_ = std::clamp(rt_, std::max(0., u - 60), std::max(0., u));
+    }
     double inner_wall(double s) const { if (!loaded_) return 20; double r, l, h = s; const V3 p = track_.at(s, 0); track_.walls(s, r, l); return track_.query(p.x, p.y, h).inner + std::min(l, 24.) + .3; }
     double outer_wall(double s) const { if (!loaded_) return -8; double h = s; const V3 p = track_.at(s, 0); return track_.query(p.x, p.y, h).outer - .36 - .71 * track_.soft(s); }
     double track_length() const { return track_.length(); }
     Vector2 track_line(double s) const { if (!loaded_ || !track_.has_line()) return Vector2(); double a, v; track_.racing(s, a, v); if (!ap_.plan.empty()) v = ap_.planned(s); return Vector2((real_t)a, (real_t)v); }      // linha ideal: afastamento e velocidade
     Vector3 track_point(double s, double lat) const { return loaded_ ? gv(track_.at(s, lat)) : Vector3(); }
-    void race_setup(int n, int slot, int seed) { std::lock_guard<std::mutex> l(mx_); if (!loaded_) return; race_.stop(); car_.reset(track_, 0, 0, 0); { const CarSpec meu = car_.c; car_.c = base_; race_.setup(track_, &car_, n, slot, (unsigned)seed); car_.c = meu; for (Car *c : race_.car) { c->danos = danos_; if (track_.agua > .35 && track_.has_line()) c->pneus_novos(2, 55); } } snap_ = car_; }
+    void race_setup(int n, int slot, int seed) { std::lock_guard<std::mutex> l(mx_); esquece(); if (!loaded_) return; race_.stop(); car_.reset(track_, 0, 0, 0); { const CarSpec meu = car_.c; car_.c = base_; race_.setup(track_, &car_, n, slot, (unsigned)seed); car_.c = meu; for (Car *c : race_.car) { c->danos = danos_; if (track_.agua > .35 && track_.has_line()) c->pneus_novos(2, 55); } } snap_ = car_; }
     void set_agua(double x) { std::lock_guard<std::mutex> l(mx_); track_.agua = std::clamp(x, 0., 1.); if (track_.agua > .35) car_.pneus_novos(2, 55); snap_ = car_; }      // chamar depois de load_track; molhada = pneu de chuva
-    void race_stop() { std::lock_guard<std::mutex> l(mx_); race_.stop(); }
+    void race_stop() { std::lock_guard<std::mutex> l(mx_); esquece(); race_.stop(); }
     // Acerto e ajustes a bordo do jogador. Multiplicadores sobre o carro de fabrica, fora freio (fracao na frente), jack e stagger (metros).
     CarSpec base_;
     void set_tune(Dictionary d) {
@@ -208,7 +223,7 @@ public:
     PackedFloat32Array race_state() {     // 29 numeros por carro: posicao 3, eixos 9, rodas 8, esterco, giro, acelerador, marcha, velocidade, s, lat, posicao, metros desde a linha
         std::lock_guard<std::mutex> l(mx_); PackedFloat32Array r; auto p3 = [&](Vector3 v) { r.push_back(v.x); r.push_back(v.y); r.push_back(v.z); };
         for (int i = 0; i < (int)race_.car.size(); i++) {
-            const Car &c = *race_.car[i]; const M3 R = c.q.m(); p3(gv(c.pos)); p3(gv(R.y * -1)); p3(gv(R.z)); p3(gv(R.x * -1)); for (auto &x : c.wh) { r.push_back(x.u); r.push_back(std::fmod(x.spin, 6.283185307)); }
+            const Car &c = *race_.car[i]; const Pose o = pose(i, c); const M3 R = o.q.m(); p3(gv(o.p)); p3(gv(R.y * -1)); p3(gv(R.z)); p3(gv(R.x * -1)); for (int k = 0; k < 4; k++) { r.push_back(o.u[k]); r.push_back(std::fmod(o.spin[k], 6.283185307)); }
             for (double v : {c.steer / c.c.steer_ratio, c.rpm, race_.drv[i].u.throttle, (double)c.gear, c.speed(), c.s, c.lat, (double)race_.place[i], race_.progress(i)}) r.push_back(v);
         }
         return r;
@@ -230,12 +245,12 @@ public:
         out.resize(n); for (int i = 0; i < n; i++) out.set(i, Vector2(b[2 * i], b[2 * i + 1])); return out;
     }
     Dictionary telemetry() {
-        Car c; Controls u; double ms; { std::lock_guard<std::mutex> l(mx_); c = snap_; u = used_; ms = over_ms_; }
-        M3 R = c.q.m(); Dictionary r; Basis b; b.set_column(0, gv(R.y * -1)); b.set_column(1, gv(R.z)); b.set_column(2, gv(R.x * -1));
-        r["xform"] = Transform3D(b, gv(c.pos)); r["vel"] = gv(c.vel); r["speed"] = c.speed(); r["rpm"] = c.rpm; r["gear"] = c.gear; r["rpm_max"] = c.c.rpm_max; r["hybrid"] = c.c.hybrid > 0; r["steer"] = c.steer; r["wheel_angle"] = c.steer / c.c.steer_ratio;
+        Car c; Controls u; double ms; Pose o; { std::lock_guard<std::mutex> l(mx_); c = snap_; u = used_; ms = over_ms_; o = pose(0, c); }
+        M3 R = o.q.m(); Dictionary r; Basis b; b.set_column(0, gv(R.y * -1)); b.set_column(1, gv(R.z)); b.set_column(2, gv(R.x * -1));
+        r["xform"] = Transform3D(b, gv(o.p)); r["vel"] = gv(c.vel); r["speed"] = c.speed(); r["rpm"] = c.rpm; r["gear"] = c.gear; r["rpm_max"] = c.c.rpm_max; r["hybrid"] = c.c.hybrid > 0; r["steer"] = c.steer; r["wheel_angle"] = c.steer / c.c.steer_ratio;
         r["throttle"] = u.throttle; r["brake"] = u.brake; r["clutch"] = u.clutch; r["battery"] = c.battery; r["torque"] = c.col_torque; r["ffb"] = wheel_.output(); r["ffb_sat"] = std::fabs(ffb_x_) > lim_; r["def"] = c.air.def; r["turb"] = c.air.turb;
         r["s"] = c.s; r["lat"] = c.lat; r["hit"] = c.hit; r["lap"] = c.lap_time; r["last"] = c.last_lap; r["best"] = c.best_lap; r["laps"] = c.laps; r["valid"] = c.lap_valid; r["step_ms"] = ms;
-        PackedFloat32Array w; for (auto &x : c.wh) { w.push_back(x.u); w.push_back(x.spin); w.push_back(x.fz); w.push_back(x.slip); w.push_back(x.grass ? 1 : 0); } r["wheels"] = w;
+        PackedFloat32Array w; for (int k = 0; k < 4; k++) { const Wheel &x = c.wh[k]; w.push_back(o.u[k]); w.push_back(o.spin[k]); w.push_back(x.fz); w.push_back(x.slip); w.push_back(x.grass ? 1 : 0); } r["wheels"] = w;
         r["fuel"] = c.tanque; r["fuel_max"] = c.c.tanque; r["compound"] = c.composto; PackedFloat32Array g; for (int i = 0; i < 4; i++) { g.push_back(c.gasto[i]); g.push_back(c.tb[i]); g.push_back(c.pr[i]); } r["tyres"] = g; r["tyre_good"] = c.c.t_bom;
         r["abs"] = aj_.luz_abs > .4; r["tc"] = aj_.luz_tc > .4; r["zebra"] = c.zebra;
         return r;

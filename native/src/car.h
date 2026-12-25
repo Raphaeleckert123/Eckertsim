@@ -27,6 +27,7 @@ struct CarSpec {
     double gear[6] = {10.5, 7.6, 5.8, 4.31, 4.244, 4.18};         // (E) relacao total de oval: 4a, 5a e 6a proximas, para escolher nas curvas
     double down_at = .962;                    // reduz se a marcha de baixo ficar abaixo desta fracao do giro maximo
     double brake = 7800, brake_front = 0.562;                    // (E) Nm totais
+    double sujo_f = .6, sujo_r = .45;      // quanto o ar do carro da frente tira da carga das asas (E); o vacuo que puxa na reta e outra conta
     double abs = 0, tc = 0;                                      // eletronica de fabrica, 0 a 1
     double steer_ratio = 11.0, steer_lock = 3.4;                 // (E) rad no volante, por lado
     double raio_scrub = .010, caster = .12;                      // (E) m, rad: freada, tracao e carga de cada roda dianteira puxam o volante
@@ -41,13 +42,13 @@ struct CarSpec {
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 inline CarSpec short_spec() {       // oval curto: asa de misto com menos arrasto, eixo travado e pneu direito maior (E)
-    CarSpec c; c.down_at = .93; c.cla = 3.55; c.cda = .98; c.aero_front = .425; c.power = 505e3; c.stagger = .0055; c.kf = 230e3; c.kr = 190e3; c.brake = 10500;
+    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.down_at = .93; c.cla = 3.55; c.cda = .98; c.aero_front = .425; c.power = 505e3; c.stagger = .0055; c.kf = 230e3; c.kr = 190e3; c.brake = 10500;
     const double mph[6] = {82, 112, 140, 166, 178, 190};
     for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
     return c;
 }
 inline CarSpec road_spec() {        // acerto de circuito misto
-    CarSpec c; c.down_at = .90; c.cla = 4.0; c.cda = 1.08; c.aero_front = .4117;                  // equilibrio e razao 3,705:1 do manual; area (E)
+    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.down_at = .90; c.cla = 4.0; c.cda = 1.08; c.aero_front = .4117;                  // equilibrio e razao 3,705:1 do manual; area (E)
     const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
     for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
     c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
@@ -57,7 +58,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
 // MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 turbo (~300 cv, E), Sadev ST90 6 marchas, tracao traseira.
 // Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado pela onboard do proprio MC40 em Taruma (2023, 1:07,133, data/mc40_volta_real.csv): com 280 cv o piloto automatico vira 1:07,13. Pneu: ritmo de prova de 1:08 e estavel; volta de 1:05 passa de 100 C e nao se sustenta (pedido de quem conhece o carro). Nao usar os videos do GT40 P2, que e outro carro (motor Audi 20v turbo).
 inline CarSpec mc40_spec() {
-    CarSpec c; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
+    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
     c.mu = 1.43; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.48; c.uso = .86; c.freia = .78; c.traciona = .70; c.rua = .90; c.raio_scrub = .020;      // limite perto de 1:05 em Taruma; docs/mc40_medidas.md
     c.ffb_ref = 20; c.cla = 2.30; c.aero_front = .42;

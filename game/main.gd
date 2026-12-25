@@ -380,6 +380,8 @@ func _scenery() -> void:
 			match mat.resource_name:
 				"tyres" when track == "taruma":
 					m.visible = false                                 # as pilhas de verdade sao da fisica (pneus.gd)
+				"pneus" when track in RUAS:
+					m.visible = false
 				"asphalt" when track == "taruma":
 					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"volta": 3014.0}.merged(_tar(["pista", "remendo"]).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg")})).merged({"baixo": noise})))
 				"asphalt2", "apron", "conczebra" when track == "taruma":
@@ -763,6 +765,7 @@ func _process(dt: float) -> void:
 		film_ms += dt * 1000.0
 		sim.advance(int(film_ms))
 		film_ms -= int(film_ms)
+	sim.quadro(dt, film_ms)      # escolhe um instante so para todos os carros deste quadro
 	tele = sim.telemetry()
 	if spec.id == 1:
 		tele.n_abs = roundi(menu.cfg.eletronica.abs * 10.0)

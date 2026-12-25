@@ -12,7 +12,9 @@
 // Pace car, caminhonetes de resgate e ambulancias: andam sobre a pista por um roteiro, sem a fisica completa.
 struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera = 0, rumo = 0, sai = -1, s = 0, lat = 14, v = 0, home = 0, spin = 0, wait = 0, vl = 0; int mode = 0; bool lights = false; };      // kind: 0 pace car, 1 caminhonete, 2 ambulancia; mode: 0 parado, 1 em servico, 2 voltando, 3 de re para a vaga; sai: onde o muro da agulha termina (-1: vaga aberta)
 
-struct Driver { double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
+struct Driver { double mao = 0;      // ritmo de curva deste piloto em relacao aos outros (-1 a 1)
+    double re = 0;      // manobrando para sair do muro (s que restam)
+    double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
        
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
     int row = 0, col = 0, crash = 0; bool out = false, volta = false, visto = false; double livra = -1, bate = 0, troca = 0, still = 0, fin = 0, pen = 0, cede = 0;      // cede: quanto o piloto tirou do ritmo porque a frente escorregou; crash: 1 batido, 2 quebrado, 3 vai quebrar, 4 vai bater (em s = bate); out: ja retirado; fin: hora da chegada; pen: punicao (s)
@@ -26,9 +28,10 @@ struct Driver { double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quant
 
 class Race {
 public:
-    static constexpr int MAX = 33, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, SEP = 2.65, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
+    static constexpr int MAX = 33, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
     std::vector<Car *> car; std::vector<Driver> drv; std::vector<int> place;      // place[i]: posicao do carro i (0 = lider)
-    bool sessao = false; double clock = 0, green = -1, pace = 53, caution = 48, gap_row = 31, soft = 22, vcurva = 99.5, perda = .8, antes = 10, onda = 330;     // onda: metros de uma serpente (E); vcurva: velocidade de curva com ar limpo (medida, m/s); perda: quanto dela se tira por vacuo; antes: metros de antecipacao da linha
+    bool sessao = false; double clock = 0, green = -1, pace = 53, caution = 48, gap_row = 31, soft = 22, vcurva = 96, perda = .05, antes = 10, onda = 500, garra = .85, SEP = 2.65, sep_oval = 3.2, calma = .85, dupla = .965, frio = .935, varia = .006, ousa = 2.6, poupa = .98, caca = 1.01, bote = 13, seed_mao = 0, vacuo = .165, agita = .3654, cola = .4;      // vacuo e agita: forca do vacuo e da turbulencia no oval (E); cola: escala da distancia ao seguir
+        // onda: metros de uma serpente (E); vcurva: velocidade de curva com ar limpo (medida, m/s); perda: quanto dela se tira por vacuo; antes: metros de antecipacao da linha
     Destrocos dest; Barreira barr; std::vector<Car *> atv_; int touches = 0; double worst = 0; struct Hit { double t, s, f; int a, b; }; std::vector<Hit> hits;
     enum Phase { FORM, GREEN, YELLOW }; Phase phase = FORM; enum Why { INCIDENT, BREAKDOWN, DEBRIS };
     int laps = 0, step_y = 0, yellows = 0, rule = 1; double nivel = 1;     // nivel: potencia e velocidade de curva dos outros pilotos
@@ -43,16 +46,20 @@ public:
     // me: carro do jogador (indice 0); slot: lugar dele no grid
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
         n = std::clamp(n, 1, (int)MAX); slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
-        pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
-        if (misto) t.margem = me->c.margem;
+        pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
+        SEP = misto ? 2.65 : sep_oval; if (misto) t.margem = me->c.margem;
         for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(misto ? std::min(q.outer + 1.2, a) : q.outer + 2.1); hi_[i] = (float)(misto ? std::max(q.inner - 1.2, a) : q.inner - 1.25); k_[i] = (float)q.curv; }
         if (!misto) { const auto h0 = hi_, l0 = lo_; const int f = (int)(25 / ds_); for (int i = 0; i < cells_; i++) for (int j = 1; j <= 2 * f; j++) { if (j <= f) hi_[i] = std::min(hi_[i], h0[(i + j) % cells_]); lo_[i] = std::max(lo_[i], l0[(i + j) % cells_]); } }      // onde a borda de dentro recua, sai dela antes
+        if (!misto) {      // enc_: quanto da para encostar por dentro da faixa sem pisar na grama (m), olhando 90 m a frente
+            std::vector<float> g(cells_); for (int i = 0; i < cells_; i++) { const double s = i * ds_; double l = 0; for (; l < 6.4; l += .2) { double h = s; const V3 p = t.at(s, hi_[i] + l); const TrackPoint q = t.query(p.x, p.y, h); if (t.grass(q.s, q.lat, q.outer, q.inner)) break; } g[i] = (float)std::clamp(l - 1.6, .4, 3.8); }
+            const int f = (int)(90 / ds_); for (int i = 0; i < cells_; i++) { enc_[i] = g[i]; for (int j = 1; j <= f; j++) enc_[i] = std::min(enc_[i], g[(i + j) % cells_]); }
+        }
         double d = 1e4; for (int i = 2 * cells_ - 1; i >= 0; i--) { double m = 0; for (int k = -15; k <= 15; k++) m += k_[(i + k + cells_) % cells_] / 31; d = m > 1 / 450. ? 0 : d + ds_; turn_[i % cells_] = (float)d; }
         double fila = 0; own_.clear(); car.assign(n, me); drv.assign(n, Driver()); place.assign(n, 0); last_.assign(n * n, -9.f);
         for (int i = 0; i < n; i++) {
             if (i) { own_.push_back(std::make_unique<Car>()); car[i] = own_.back().get(); car[i]->c = me->c; }
             const int k = i == 0 ? slot : i - 1 < slot ? i - 1 : i; Driver &r = drv[i]; Car &c = *car[i]; r.row = k / 3; r.col = k % 3; r.lane = LADO * (1 - r.col) + DENTRO + .35 * rnd(); r.quer = r.lane; r.decide = 0; r.livre = (r.row ? 1.2 : 3.5) + 1.1 * rnd();
-            r.headway = .15 + .05 * rnd(); r.bias = .3 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? .55 + .3 * rnd() : 1;
+            r.headway = .15 + .05 * rnd(); r.bias = .3 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? garra + .3 * rnd() : 1; r.mao = std::sin(12.9898 * (i + 1) + 4.1 * seed_mao);
             if (i) { c.c.power *= (1 + .005 * rnd()) * nivel; c.c.cda *= 1 + .006 * rnd(); c.c.mu *= 1 + .006 * rnd(); }
             r.atras = r.row ? 2.2 * r.col + 1.1 * r.row * (.5 + .5 * rnd()) + 2.5 * rnd() : 1.6 * r.col; r.vagueia = r.row ? 1.2 + .22 * r.row + .8 * rnd() : .5; r.balanca = .35 + .15 * rnd(); r.fase = 3.14 * rnd(); r.pe = .55 + .35 * rnd(); if (r.col == 0) fila = 45 * rnd(); r.solta = 240 - 13. * r.row + fila + 16 * r.col; c.reset(t, 1560 - gap_row * r.row - r.atras, r.lane, pace); r.sl = c.s; r.v0 = pace; std::fill(r.ap.pv.y, r.ap.pv.y + Preview::N + 1, r.lane); std::fill(r.g, r.g + M, r.lane);
             tl_[i].assign(cells_, (float)r.lane); tt_[i].assign(cells_, -1e9f); for (double x = 0; x < 260; x += ds_) tt_[i][cell(c.s - x)] = (float)(-x / pace);
@@ -109,6 +116,7 @@ public:
         if (tick_ % 2 == 0) { act_.clear(); for (int i = 0; i < n; i++) if (!drv[i].out) act_.push_back(car[i]); dest.passo(t, act_, .002); }
         if (tick_ % 10 == 0 && papel == 2) anda_cliente(.01); else if (tick_ % 10 == 0) { if (misto) controla_misto(t, me != nullptr); else control(t, me != nullptr); }
     }
+    static bool rodando(const Car &c) { const V3 v = c.q.m().t(c.vel); return std::hypot(v.x, v.y) > 4 && std::fabs(std::atan2(v.y, v.x)) > .6; }      // atravessado: os dois pes no fundo
     double sub() const { return (tick_ % 10) * .001; }       // tempo desde a ultima decisao: os carros de servico andam lisos na tela
 #include "rede.inc"
 public:
@@ -118,7 +126,7 @@ public:
     double to_turn(double s) const { return turn_[cell(s)]; }
 
 private:
-    std::vector<Car *> act_; std::vector<std::unique_ptr<Car>> own_; std::vector<float> base_, lo_, hi_, k_, turn_, tl_[MAX], tt_[MAX], last_; std::vector<int> near_[MAX];   // tl, tt: rastro de cada carro (afastamento e hora) a cada 2 m
+    std::vector<Car *> act_; std::vector<std::unique_ptr<Car>> own_; std::vector<float> enc_, base_, lo_, hi_, k_, turn_, tl_[MAX], tt_[MAX], last_; std::vector<int> near_[MAX];   // tl, tt: rastro de cada carro (afastamento e hora) a cada 2 m
     std::vector<double> lastp_; double ref_ = 0, pv_ = 50, go_s_ = 2900, work_ = 0, packed_ = -1; int next_bad_ = 0, nlap_ = 0; bool clear_ = false;
     int cells_ = 1, tick_ = 0; double ds_ = 2, L_ = 1; unsigned rng_ = 1;
     double rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return rng_ * 4.656612873e-10 - 1; }
@@ -147,15 +155,15 @@ private:
             for (int j = 0; j < n; j++) if (j != i && !drv[j].out) {
                 const double x = dist(c.s, car[j]->s); if (x > -60 && x < 170) near_[i].push_back(j);
                 if (x > 0 && x < 260 && clock - tt_[j][k] < 9) {      // passo por onde o carro j passou: vacuo em volta do rastro dele (E)
-                    const double e = std::max(0., x - LEN), y = (c.lat - tl_[j][k]) / (1 + .05 * e), f = .145 / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260), g = .378 * f / std::pow(1 + e / 25, .3); q += f * f; w += g * g;
+                    const double e = std::max(0., x - LEN), y = (c.lat - tl_[j][k]) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260), g = (misto ? .378 : agita) * f / std::pow(1 + e / 25, .3); q += f * f; w += g * g;
                 }
-                if (std::fabs(x) < LEN) { const double y = std::fabs(c.lat - car[j]->lat), g = .0108 * std::exp(-std::max(0., y - 2)); w += g * g; }   // lado a lado: ar das rodas do vizinho
+                if (std::fabs(x) < LEN) { const double y = std::fabs(c.lat - car[j]->lat), g = (misto ? .0108 : .0119) * std::exp(-std::max(0., y - 2)); w += g * g; }   // lado a lado: ar das rodas do vizinho
             }
             if (q > 1e-6) for (int m = 0; m < 3; m++) {                             // cada asa pega um pedaco do rastro
-                double qm = 0; const double yo = m == 0 ? .7 : m == 1 ? -.7 : 0; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > 0 && x < 260 && clock - tt_[j][k] < 9) { const double e = std::max(0., x - LEN), y = (c.lat + yo - tl_[j][k]) / (1 + .05 * e), f = .145 / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260); qm += f * f; } }
+                double qm = 0; const double yo = m == 0 ? .7 : m == 1 ? -.7 : 0; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > 0 && x < 260 && clock - tt_[j][k] < 9) { const double e = std::max(0., x - LEN), y = (c.lat + yo - tl_[j][k]) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260); qm += f * f; } }
                 c.air.df[m] += (std::clamp(std::sqrt(qm / q), .3, 1.6) - c.air.df[m]) * .2;
             } else for (double &x : c.air.df) x += (1 - x) * .2;
-            c.air.def += (std::min(.25, std::sqrt(q)) - c.air.def) * .2; c.air.turb += (std::sqrt(w) - c.air.turb) * .2;
+            c.air.def += (std::min(misto ? .25 : .27, std::sqrt(q)) - c.air.def) * .2; c.air.turb += (std::sqrt(w) - c.air.turb) * .2;
         }
     }
 
@@ -180,7 +188,7 @@ private:
             if (x > 0 && !over) {                                     // carro a frente: segue ou chega para passar
                 const double gap = x - LEN, rr = path(i, o.s) - o.lat, sep = r * rr < 0 ? 0 : std::min(std::fabs(r), std::fabs(rr)), w = std::clamp((2.25 - sep) / .4, 0., 1.);
                 if (w > 0) {
-                    const double lim = (d.pass == j ? vo + (gap > 2 ? std::sqrt(9 * (gap - 2)) : -2) : d.attack ? vo + (gap > 5 ? .8 + std::sqrt(5 * (gap - 5)) : -1) : vo + std::max(gap < 3 ? -2.5 : gap < 7 ? -2.5 + .45 * (gap - 3) : -.7, .5 * (gap - 3 - d.headway * v))) + (1 - w) * 12;
+                    const double lim = (d.pass == j ? vo + (gap > 2 ? std::sqrt(9 * (gap - 2)) : -2) : d.attack ? vo + (gap > 5 ? .8 + std::sqrt(5 * (gap - 5)) : -1) : vo + std::max(gap < 3 ? -2.5 : gap < 7 ? -2.5 + .45 * (gap - 3) : -.7, .5 * (gap - 3 - (misto ? 1 : r0 < L_ ? calma : cola) * d.headway * v))) + (1 - w) * 12;
                     if (dv > 0 && sep < 2.05) d.amax = std::min(d.amax, -dv * dv / (2 * std::max(.4, gap - 1)));      // freada minima para nao encostar
                     if (lim < d.vlim) { d.vlim = lim; d.ff = d.pass == j || d.attack ? 0 : drv[j].acc * w; }
                     if (gap < lg && sep < 2) { lead = j; lg = gap; }
@@ -193,7 +201,10 @@ private:
             chased |= x < 0 && x > -34 && std::fabs(r) < 1.5;
         }
         if (go) {                                         // ar sujo tira a frente: alivia antes de virar, para conseguir descer ate a linha branca
-            const double vc = vcurva * (1 - .16 * (c.asa[0] + c.asa[1])) * (i ? .5 + .5 * nivel : 1) * (1 - perda * std::max(0., c.air.def - .01)), lim = std::sqrt(vc * vc + 2 * 5. * std::max(0., to - 40)) * (d.start ? .955 : 1); if (lim < d.vlim) { d.vlim = lim; d.ff = 0; }
+            double fr = 200, tr = 200; if (!misto && i && !d.start) for (int j : near_[i]) if (!drv[j].crash) { const double x = dist(s, car[j]->s); if (x > LEN) fr = std::min(fr, x); else if (x < -LEN) tr = std::min(tr, -x); }
+            const double cabeca = misto || !i || d.start ? 1 : place[i] == 0 && tr > 25 ? poupa : fr > 22 && fr < 170 ? caca : 1;      // lider folgado poupa combustivel; quem perdeu o vacuo da frente aperta para voltar (E)
+            const double vc = cabeca * vcurva * (1 - .16 * (c.asa[0] + c.asa[1])) * (i ? .5 + .5 * nivel : 1) * (misto ? 1 : 1 + varia * d.mao) * (1 - perda * std::max(0., c.air.def - .01)), lim = std::sqrt(vc * vc + 2 * 5. * std::max(0., to - 40)) * (d.start ? (misto ? .955 : .935) : misto ? 1 : (r0 < 1100 ? frio : 1) * (d.no + d.ni ? dupla : 1)); if (lim < d.vlim) { d.vlim = lim; d.ff = 0; }
+            if (!misto && i && !d.start && d.ni >= 2 && to < 320 && to > 45) { d.vlim = std::min(d.vlim, v - 1.8); d.ff = 0; }      // trio chegando na curva: o de fora alivia e entra na fila
         }
         if (i && d.crash == 3 && c.avaria() > .45) d.vlim = std::min(d.vlim, 62.);          // avariado: devagar ate encostar
         // Inteiro mas preso atras do acidente: sai devagar pelo vao, um de cada vez (na vida real da re ou e empurrado; aqui passa sem encostar)
@@ -223,24 +234,25 @@ private:
             }
             if (d.pass < 0 && lead >= 0 && d.cool <= 0 && to > 120 && d.no + d.ni == 0) {
                 const Car &o = *car[lead]; const double dv = v - o.speed(), p = lane(o.s, 1, 2), po = p - at(base_, o.s);     // passa por dentro
-                if (dv > .5 && lg < 9 + 3.5 * dv && (lg + 4) / (dv + 1.2) * v < to - 20 && p - o.lat > -1) {
+                if (dv > .5 && lg < (misto ? 9 : bote) + 3.5 * dv && (lg + 4) / (dv + (misto ? 1.2 : ousa)) * v < to - 20 && p - o.lat > -1) {
                     bool free = true; for (int j : near_[i]) if (j != lead) { const double x = dist(s, car[j]->s); if (x > -14 && x < lg + 24 && std::fabs(car[j]->lat - at(base_, car[j]->s) - po) < 2.3) { free = false; break; } }
                     if (free) d.pass = lead;
                 }
             }
             bool cobra = false;
             if (n0 == 1 && d.pass < 0) {
-                if (to > 130 && lead >= 0 && lg < 45) { const double q = s + 14; const int k = cell(q); if (clock - tt_[lead][k] < 4) goal = std::clamp(tl_[lead][k] - at(base_, q) - d.bias, -4., 6.5); }     // fica no vacuo: segue o rastro
+                if (to > 130 && lead >= 0 && lg < 45) { const double q = s + 14; const int k = cell(q); if (clock - tt_[lead][k] < 4) goal = std::clamp(tl_[lead][k] - at(base_, q) - d.bias, -4., 8.5); }     // fica no vacuo: segue o rastro
                 else if (to > 150 && lead < 0 && chased) {           // puxa a fila com alguem no vacuo: serpenteia para quebrar o arrasto; quem vem atras copia o rastro e a fila inteira ondula
-                    const double fim = smooth((to - 150) / 160); goal = fim * (3.0 + 3.0 * std::sin(6.2832 * to / onda)); cobra = true;
+                    const double fim = smooth((to - 150) / 130); const double q = s + 14, vao_ = std::max(0., at(hi_, q) - .7 - at(base_, q) - d.bias); goal = fim * vao_ * std::min(1., .62 * (1 - std::cos(6.2832 * std::max(0., 1010 - to) / onda))); cobra = true;
                 }
             }
-            const double vm = cobra || (to > 150 && lead >= 0 && lg < 45) ? 4.6 : d.pass >= 0 || std::fabs(d.off) > 3.5 ? 2.8 : 1.8, r = std::clamp((goal - d.off) * 1.5, -vm, vm); d.voff += std::clamp(r - d.voff, -6 * T, 6 * T); d.off += d.voff * T;
+            const double vm = cobra || (to > 150 && lead >= 0 && lg < 45) ? 7.5 : d.pass >= 0 || std::fabs(d.off) > 3.5 ? 2.8 : 1.8, r = std::clamp((goal - d.off) * (cobra ? 2.4 : 1.5), -vm, vm); d.voff += std::clamp(r - d.voff, -(cobra ? 9 : 6) * T, (cobra ? 9 : 6) * T); d.off += d.voff * T;
         }
         // Carros parados e pecas grandes a frente: procura o vao livre mais perto e passa por ele
         double vao = 0, perto_ = 1e9, longe = -1e9;
         if (!d.crash && phase != FORM) {
             std::vector<std::pair<double, double>> ob; for (int j : near_[i]) if (car[j]->speed() < 9 && (drv[j].crash || drv[j].still > .5)) { const double x = dist(s, car[j]->s); if (x > -7 && x < 170) ob.push_back({x, car[j]->lat}); }
+            if (!misto) for (int j : near_[i]) if (drv[j].crash && car[j]->speed() >= 9 && car[j]->speed() < v - 12) { const double x = dist(s, car[j]->s); if (x > -7 && x < 170) ob.push_back({x, car[j]->lat}); }      // avariado andando devagar por dentro
             for (size_t k = 1; k < crew.size(); k++) if (crew[k].mode && crew[k].v < v - 1 && crew[k].lat < at(hi_, crew[k].s) + 2.5) { const double x = dist(s, crew[k].s); if (x > -7 && x < 170) ob.push_back({x, crew[k].lat}); }
             double lento = 1e9; for (auto &o : ob) lento = std::min(lento, o.first); if (const Official &p = crew[0]; phase == YELLOW && p.mode && !p.via && !queue.empty() && queue[0] != i && p.lat < at(hi_, p.s) + 2.5) { const double x = dist(s, p.s), xl = dist(car[queue[0]]->s, p.s); if (x > -12 && x < 170 && (xl < 0 || x < xl)) ob.push_back({x, p.lat}); }      // o safety car manda passar quem esta fora da fila
             for (auto &a : dest.p) if (a.tipo != LASCA && a.parada) { const double x = dist(s, a.s); if (x > -5 && x < 150 && a.lat < at(hi_, s) + 3) { ob.push_back({x, a.lat}); lento = std::min(lento, x); } }
@@ -256,7 +268,7 @@ private:
             if (d.meio > 0) y = std::clamp(y, lo + 4 * d.meio, hi - 4 * d.meio) + serpente(i, (k + 1) * H);      // abre espaco dos dois lados: ninguem serpenteia encostado no muro
             if (phase == YELLOW && !d.crash) { const double w = perto_resgate(q); y = (1 - w) * y + w * lado_livre(q); }     // passa pelo lado livre do acidente, atras do safety car
             const bool desvia = perto_ < 1e8; if (desvia) { const double x = (k + 1) * H, w = x < perto_ ? smooth(1 - (perto_ - 14 - x) / std::max(20., 1.1 * v)) : smooth(1 - (x - longe - 9) / 40); y = (1 - w) * y + w * vao; }
-            if (d.crash == 2) y = hi + 2.6 * smooth((k * H + 20) / 150);
+            if (d.crash == 2) y = hi + (misto ? 2.6 : at(enc_, q)) * smooth((k * H + 20) / 150);
             d.g[k] = std::clamp(y, lo, d.crash == 2 ? hi + 4.5 : desvia ? hi + 2.5 : hi);
         }
     }
@@ -430,7 +442,8 @@ private:
         double thr = std::min(std::clamp((a + drag) / push, 0., 1.), std::clamp((d.limit + .14 - sf) / .14, 0., 1.)) * std::clamp(1.9 - sr, .12, 1.);       // frente fugindo: alivia antes de perder a linha
         if (turn_[cell(c.s)] < 30) thr *= std::clamp(2 - std::fabs(g[0] - c.lat) / 1.1, .15, 1.);     // na curva, saiu da linha: alivia ate voltar
         d.thr += std::clamp(thr - d.thr, -dt * 9, dt * 5); u.throttle = d.thr; u.brake = std::clamp((-a - drag - 1.5) / 26, 0., .9) * std::clamp(2.2 - 1.2 * std::max(sf, sr), .15, 1.); u.boost = false; u.clutch = 0;
-        if (d.crash == 2 && c.lat < at(hi_, c.s) - .6) u.throttle = v > 30 ? u.throttle * .7 : 0; else if (d.crash == 1 || d.crash == 2) { u.throttle = 0; u.brake = d.crash == 1 ? .5 : v < 45 ? .25 : 0; if (d.crash == 1) u.steer = 0; }
+        if (d.crash == 2 && c.lat < at(hi_, c.s) + (misto ? -.6 : 2.4)) u.throttle = v > 30 ? u.throttle * .7 : misto ? 0 : .3 * std::clamp((26 - v) / 4, 0., 1.); else if (d.crash == 1 || d.crash == 2) { u.throttle = 0; u.brake = d.crash == 1 ? .5 : v < 45 ? .25 : 0; if (d.crash == 1) u.steer = 0; }
+        if (rodando(c)) { u.throttle = d.thr = 0; u.brake = 1; u.clutch = 1; }
         d.up = !d.up && c.rpm > c.c.rpm_max * (u.throttle > .8 ? .957 : .98) && c.gear < 6 && sr < 1.3; u.up = d.up; d.dn = !d.dn && c.gear > 1 && c.rpm * c.c.gear[c.gear - 2] / c.c.gear[c.gear - 1] < c.c.rpm_max * .938; u.down = d.dn;      // trocas de corrida: 4a na curva, 5a e 6a na reta conforme o vacuo
     }
 

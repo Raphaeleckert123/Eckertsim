@@ -70,7 +70,7 @@ void Track::marca_quinas() {
 bool Track::quina(double s) const { return !quina_.empty() && quina_[(std::lround(s / ds_) % n_ + n_) % n_]; }
 double Track::no_muro(V3 p, double s, bool dir, V3 &nw) const {
     double h = s; const TrackPoint q = query(p.x, p.y, h); if (dir != (q.lat < 0)) return 0;
-    const auto muro = [&](double u) { double r, l; walls(u, r, l); const long i = ((std::lround(u / ds_)) % n_ + n_) % n_; const int pn = pneus(i * ds_); return dir ? c_[4 * i + 2] - r - (pn & 1 ? PNEU_FUNDO : .3) : c_[4 * i + 3] + l + (pn & 2 ? PNEU_FUNDO : .3); };
+    const auto muro = [&](double u) { double r, l; walls(u, r, l); const long i = ((std::lround(u / ds_)) % n_ + n_) % n_; const int pn = pneus(i * ds_); return dir ? c_[4 * i + 2] - r - (pn & 1 ? PNEU_FUNDO : 0) : c_[4 * i + 3] + l + (pn & 2 ? PNEU_FUNDO : 0); };
     const long i = (long)std::floor(q.s / ds_); const double f = q.s / ds_ - i, w = muro(i * ds_) * (1 - f) + muro((i + 1) * ds_) * f; if (dir ? q.lat >= w : q.lat <= w) return 0;
     double m = 1e9; V3 a = at((i - 6) * ds_, muro((i - 6) * ds_)); a.z = 0;
     for (long k = i - 5; k <= i + 7; k++) { V3 b = at(k * ds_, muro(k * ds_)); b.z = 0; const V3 e = b - a, d{p.x - a.x, p.y - a.y, 0}; const V3 g = a + e * std::clamp(dot(d, e) / std::max(1e-9, dot(e, e)), 0., 1.) - V3{p.x, p.y, 0}; const double c = len(g); if (c < m) { m = c; if (c > 1e-6) nw = g * (1 / c); } a = b; }
