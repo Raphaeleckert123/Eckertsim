@@ -116,7 +116,17 @@ Na mesma aba dá para trocar o "Filtro de imagem" e a "Hora do dia".
 | Tudo cinza ou sem textura | feche o Godot, apague a pasta `game/.godot` e abra de novo para refazer a preparação |
 
 ## Corrida online
-Um jogador abre o servidor no menu e passa a URL `indysim://...` para os outros. Funciona em rede local. Pela internet ainda está em teste: quem hospeda precisa que a porta UDP 24680 seja alcançável de fora.
+No menu, **Jogar online**.
+
+- **Entrar:** copie o convite que você recebeu (começa com `eckertsim://`) e clique em **Colar o convite e entrar**.
+- **Criar sala:** escolha pista, carro e clima na tela inicial, depois **Abrir a sala** e **Copiar o convite**. As vagas sem gente ficam com os robôs.
+- **Todos precisam da mesma versão.** O servidor confere versão, física, pista, carro e acerto, e remove quem for diferente.
+- **Esc** só abre com o carro parado. Depois da bandeirada, leve o carro ao box; Esc encerra a sua prova.
+- **Internet caiu?** O jogo religa sozinho por 90 segundos e devolve o seu carro. Se o jogo fechou, use **Voltar à última sala**.
+
+Quem hospeda precisa ser alcançado de fora: IPv6 ou IPv4 público com a porta UDP 24680 liberada no roteador e no firewall. Atrás de CGNAT, use um túnel UDP e escreva o endereço dele ao criar a sala. O jogo pela internet ainda não foi testado com pessoas em casas diferentes.
+
+Servidor sem janela: `EckertServidor.exe --pista=taruma --carros=20 --voltas=20 --mans`. Na versão Godot o multiplayer é outro e não conversa com este.
 
 ## Compilar você mesmo
 Só para quem quer mexer na física: veja "Montar e testar" no [README](../README.md).

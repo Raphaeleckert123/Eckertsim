@@ -3,16 +3,18 @@
 #include "config.h"
 #include "entrada.h"
 #include "hud.h"
+#include "../../native/src/servidor.h"
 struct PistaInfo { const char *id, *nome, *onde, *glb; int max; std::vector<const char *> carros; }; struct CarroInfo { const char *id, *nome, *glb; int spec; F3 olho, alto; float inclina; bool kmh; double ritmo; };
 extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> CARROS; const PistaInfo &pista_info(const std::string &id); const CarroInfo &carro_info(const std::string &id);
 enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA };      // o que o menu pede ao jogo
 class Menu {
 public:
-    enum Pagina { INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, CONFIG, RESULTADO }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cfg_(c), sim_(s), jan_(j), ent_(e) {}
+    enum Pagina { INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, CONFIG, RESULTADO, ONLINE, SALA }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cli(s), cfg_(c), sim_(s), jan_(j), ent_(e) {}
+    rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/data"; bool so_aqui = false; std::string minha_chave(); void deixa_sala(); std::string cria_sala();
     Ordem quadro(Tela2D &t, double dt, bool em_pista); Pagina pagina = INICIO; void abre(Pagina p) { pagina = p; sel_ = 0; rola_ = 0; } void aplica(); void vigia(double dt, Hud &h); void liga_ffb(); void reset_ffb(); bool usa_pad = false, ffb_pode = true; std::vector<Chegada> chegada; std::vector<Inscrito> gente; std::string estado;
 private:
     bool linha(const std::string &nome, const std::string &valor, double fr, int &d); void regua(const std::string &n, const std::string &k, double a, double b, double p, double escala = 100, const char *un = "%"); void escolha(const std::string &n, const std::string &k, const std::vector<std::string> &o); bool botao(const std::string &n, bool forte = false); void titulo(const std::string &s, const std::string &sub); void separa(const std::string &s); void navega(double dt);
-    void pag_inicio(Ordem &o); void pag_volante(double dt); void pag_ajudas(); void mapeia(double dt); int acha(const std::string &id) const; void comeca(const std::string &nome, bool eixo); std::string onde(const std::string &nome, bool eixo);
+    void pag_inicio(Ordem &o); void pag_online(); void pag_sala(); void digita(std::string &s, size_t max); bool copiado_ = false; void pag_volante(double dt); void pag_ajudas(); void mapeia(double dt); int acha(const std::string &id) const; void comeca(const std::string &nome, bool eixo); std::string onde(const std::string &nome, bool eixo);
     Config &cfg_; Sim &sim_; Janela &jan_; Entrada &ent_; Tela2D *t_ = nullptr; Pagina volta_ = INICIO, volta2_ = INICIO; float H = 46; int sel_ = 0, i_ = 0, n_ = 0, dx_ = 0; bool ok_ = false, sai_ = false, mudou_ = false, prende_ = false; float y_ = 0, rola_ = 0, ymax_ = 0; double rep_ = 0; int dir_ = 0; int arrasta_ = -1;
     struct Espera { std::string nome; bool eixo = true; std::vector<DeviceState> base; double resta = 0, melhor = 0, firme = 0; int ap = 0, ax = 0; double a = 0, b = 0; } esp_; int teste_ = 0; double tt_ = 0, sumiu_ = 0; float ang_ = 0; bool tinha_ = false;
 };

@@ -65,6 +65,28 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Relargada em Taruma: a amarela demora ou se repete com o pelotao cheio (falha antiga)
 - [x] Versao 0.3 no GitHub, compilada e com instalador (pedido)
 - [~] MC40 soa aspirado: turbo (sopro, assobio, alivio) tem de aparecer no som (pedido)
+- [~] **Prioridade (pedido): multiplayer no motor novo.** Tudo o que foi pedido sobre ele, em ordem:
+  - [x] Entrar por URL temporaria, criar sala, nome do piloto, sala de espera, tudo no menu do motor novo
+  - [x] Servidor dedicado sem janela e sem Godot, em IPv6 e IPv4, com endereco de tunel para quem esta atras de CGNAT
+  - [x] Quem hospeda: explicar no menu se o computador e alcancavel de fora e o que falta liberar
+  - [x] Fiscal completo: versao, fisica, pista, carro, aderencia, acerto e regras; diferente sai do servidor
+  - [~] 33 carros estaveis, depois 50; voltas acima de 254 e relogio certo por 24 horas
+  - [x] Clima, agua, borracha e hora do dia iguais para todos, vindos do servidor
+  - [x] Combustivel, pneu e dano guardados no servidor
+  - [x] Esc so devolve ao box com o carro parado; andando, bloqueia
+  - [x] Depois da bandeirada: levar o carro ao box, sessao aberta pelo menos 3 minutos, salvo se todos derem Esc
+  - [x] Voltar ao proprio carro depois de queda, com voltas, combustivel, pneu e dano
+  - [x] Alta estabilidade (pedido): servidor sob lixo, pacotes estragados e gente entrando e caindo sem parar (maus_tratos)
+  - [x] Demo em video dos menus (pedido): --video arquivo --menus
+  - [ ] Teste pela internet, com pessoas em casas diferentes
+  - [ ] Servidor dedicado para Linux
+  - [ ] Dois servidores sincronizados: um cai, o outro assume
+  - [~] Largada Le Mans online: meia-noite, pilotos ja nos carros, luz verde no PSDP
+  - [ ] Equipes e troca de piloto
+  - [ ] Livro de regras das 12h e direcao de prova
+  - [ ] Replay da prova inteira
+  - [ ] Transmissao: entrada de broadcaster, cameras de TV e controle remoto pela web ou outra tela
+  - [~] Ensaios: clientes falsos com atraso e perda, queda provocada, 12h e 24h so com robos
 - [~] Marcha lenta e giro baixo do MC40 soam estranhos (pedido)
 - [~] Cruzar o som simulado com os videos reais do MC40/MC50 e ajustar coletor, escape e turbo (pedido)
 - [~] (ramo som-gases) Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario

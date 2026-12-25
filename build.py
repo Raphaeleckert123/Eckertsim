@@ -12,7 +12,7 @@ JOBS = max(2, (os.cpu_count() or 4) - 4)      # deixa folga para o PC continuar 
 CORE = ["-std=c++17", "-O2", "-g0", "-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", f"-I{SRC}"]
 GD = CORE + ["-fno-exceptions", "-DGDEXTENSION", "-DWINDOWS_ENABLED", "-DTHREADS_ENABLED", "-DNDEBUG",
              f"-I{GC/'include'}", f"-I{OUT/'gen/include'}"]
-LIBS = ["-ldinput8", "-ldxguid", "-lole32", "-loleaut32", "-luser32", "-lwinmm"]
+LIBS = ["-lws2_32", "-liphlpapi", "-ldinput8", "-ldxguid", "-lole32", "-loleaut32", "-luser32", "-lwinmm"]
 
 
 def run(cmd):
@@ -79,9 +79,22 @@ def exe(name):
     run([CXX, "-static", "-o", OUT/f"{name}.exe", *o, *core(), *LIBS]); print("->", OUT/f"{name}.exe")
 
 
+def assina():
+    """Assinatura da fisica: qualquer linha mudada nela separa quem corre junto online."""
+    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "fiscal.h", "sala.h"]
+    h = hashlib.sha256(b"".join((SRC/n).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
+    if not d.exists() or d.read_text() != s: d.write_text(s)
+
+
+def servidor():
+    """Servidor dedicado, sem janela e sem Godot."""
+    assina(); o = compile_all([R/"native/servidor/main.cpp"], CORE + [f"-I{OUT/'gen'}"], "servidor")[0]
+    run([CXX, "-static", "-o", OUT/"servidor.exe", *o, *[x for x in core() if "wheel" not in str(x)], "-lws2_32", "-liphlpapi", "-lwinmm"]); print("->", OUT/"servidor.exe")
+
+
 def motor():
     """Motor grafico proprio (Direct3D 12) com a mesma fisica do jogo."""
-    o = compile_all((R/"engine/src").glob("*.cpp"), CORE, "motor")[0]
+    assina(); o = compile_all((R/"engine/src").glob("*.cpp"), CORE + [f"-I{OUT/'gen'}"], "motor")[0]
     run([CXX, "-static", "-o", OUT/"motor.exe", *o, *core(), *LIBS, "-ld3d12", "-ldxgi", "-ld3dcompiler_47", "-lwindowscodecs", "-lmfplat", "-lmfreadwrite", "-lmfuuid", "-lgdi32"]); print("->", OUT/"motor.exe")
 
 
@@ -101,5 +114,6 @@ if __name__ == "__main__":
         if a in ("race", "all"): exe("race_test")
         if a == "cpp": godot_cpp()
         if a in ("motor", "all"): motor()
+        if a in ("servidor", "all"): servidor()
         if a in ("godot", "all"): godot()
     print(f"ok em {time.time()-t:.1f}s")

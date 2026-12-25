@@ -1,0 +1,61 @@
+// Lado do jogador: entra pelo convite, espera na sala, corre e religa sozinho se a internet cair. Tem fio proprio: a ligacao vive enquanto a pista carrega.
+#pragma once
+#include <atomic>
+#include <ctime>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include "sala.h"
+namespace rede {
+// O que a rede precisa da simulacao
+struct Ponte { virtual ~Ponte() {} virtual Bytes meu_estado() = 0; virtual void chegou_todos(const uint8_t *, size_t, double atraso) = 0; virtual void chegou_prova(const uint8_t *, size_t) = 0; virtual void chegou_clima(const uint8_t *, size_t) = 0; virtual void chegou_piso(const uint8_t *, size_t) = 0; virtual void religou(const Bytes &mala) = 0; virtual void ficha_rede(std::vector<double> &carro, std::vector<double> &acerto, double regras[3]) = 0; virtual Bytes mala(bool &no_box) = 0; };
+class Cliente {
+public:
+    enum Fase { LIVRE, LIGANDO, SALA, LARGA, PISTA }; explicit Cliente(Ponte &p) : p_(p) {} ~Cliente() { sai(); } double perda = 0, atraso = 0; uint64_t trapaca = 0;      // para ensaio
+    std::string entra(const std::string &url, const std::string &nome, const std::string &chave) {
+        sai(); const Convite c = le_convite(url); if (!c.ok()) return "Isso não é um convite do Eckert Sim. Copie o endereço inteiro, que começa com eckertsim://"; con_ = c; nome_ = limpa_nome(nome); chave_ = chave; alvo_ = 0; volta_ = false; { std::lock_guard<std::mutex> l(m_); fase_ = LIGANDO; aviso_ = "Procurando o servidor"; sala_ = {}; fim_.clear(); } vivo_ = true; fio_ = std::thread([this] { roda(); }); return "";
+    }
+    void sai() { if (fio_.joinable()) { vivo_ = false; fio_.join(); } std::lock_guard<std::mutex> l(m_); fase_ = LIVRE; volta_ = false; }
+    Fase fase() { std::lock_guard<std::mutex> l(m_); return fase_; } std::string aviso() { std::lock_guard<std::mutex> l(m_); return aviso_; } Sala sala() { std::lock_guard<std::mutex> l(m_); return sala_; } double ida_volta() { std::lock_guard<std::mutex> l(m_); return iv_; } bool religando() { std::lock_guard<std::mutex> l(m_); return volta_; }
+    bool pega_largada(Largada &o) { std::lock_guard<std::mutex> l(m_); if (!nova_) return false; nova_ = false; o = lar_; return true; }      // uma vez por largada
+    bool pega_fim(std::vector<FimRede> &f, std::vector<std::string> &n) { std::lock_guard<std::mutex> l(m_); if (fim_.empty()) return false; f = fim_; n = fimn_; fim_.clear(); return true; }
+    void pronto(bool on) { poe(Escreve('P').u8(on).b); } void na_pista() { std::lock_guard<std::mutex> l(m_); if (fase_ == LARGA) { fase_ = PISTA; sai_.push_back(Escreve('G').u32(lar_.semente).b); } } void encerrei() { poe(Escreve('E').b); std::lock_guard<std::mutex> l(m_); quieto_ = true; } void corta(double s) { mudo_ = agora() + s; }      // corta: internet caida, para ensaio
+private:
+    Ponte &p_; std::thread fio_; std::atomic<bool> vivo_{false}; std::atomic<double> mudo_{0}; std::mutex m_; Fase fase_ = LIVRE; std::string aviso_, nome_, chave_; Convite con_; Sala sala_; Largada lar_; bool nova_ = false, volta_ = false, quieto_ = false; std::vector<FimRede> fim_; std::vector<std::string> fimn_; std::vector<Bytes> sai_; double iv_ = 0; size_t alvo_ = 0;
+    void poe(Bytes b) { std::lock_guard<std::mutex> l(m_); sai_.push_back(std::move(b)); } void cai(const std::string &s) { std::lock_guard<std::mutex> l(m_); fase_ = LIVRE; volta_ = false; aviso_ = s; vivo_ = false; }
+    void roda() {
+#ifdef _WIN32
+        timeBeginPeriod(1); struct Fim { ~Fim() { timeEndPeriod(1); } } fim;
+#endif
+        double t_desiste = agora() + 25; Lugar bom; bool tenho = false; if (con_.ate > 0 && (long long)std::time(nullptr) > con_.ate + 86400) { cai("Esse convite já venceu. Peça um novo."); return; }
+        while (vivo_) {      // cada volta: uma tentativa de ligacao e o que vier depois dela
+            Tomada t; Linha l; if (!t.abre(0, con_.em[0] == "[::1]")) { cai("Este computador não abriu a rede."); return; } t.perda = perda; t.atraso = atraso; if (!tenho) { const auto e = separa(con_.em[alvo_ % con_.em.size()], con_.porta); if (!acha(e.first, e.second, l.para)) { alvo_++; if (agora() > t_desiste) { cai("Não encontrei o servidor em nenhum endereço do convite."); return; } dorme(200); continue; } } else l.para = bom;
+            l.id = sorteia() | 1; Bytes ola = l.cab(OLA); ola.resize(64, 0); Bytes abre; const double t1 = agora(); double tent = -1; bool ligou = false; uint8_t b[2048]; while (vivo_ && !ligou && agora() - t1 < 2.5) {
+                if (agora() - tent > .25) { tent = agora(); if (fora_do_ar()) {} else t.manda(l.para, abre.empty() ? ola : abre); } Lugar de; int n; while ((n = t.recebe(de, b, sizeof b)) >= 0) { uint8_t k; uint64_t id; if (!cabeca(b, n, k, id) || id != l.id || fora_do_ar()) continue; if (k == BISCOITO && n >= 18) { abre = l.cab(ABRE); abre.insert(abre.end(), b + 10, b + 18); tent = -1; } else if (k == ABERTO) { ligou = true; break; } } dorme(2); }
+            if (!vivo_) return; if (!ligou) { if (!tenho) alvo_++; if (agora() > t_desiste) { cai(tenho ? "A ligação com o servidor caiu e não voltou." : "Não consegui chegar ao servidor. Quem abriu a sala precisa liberar a porta UDP " + std::to_string(con_.porta) + " ou usar um túnel."); return; } continue; }
+            bom = l.para; l.ouvi = agora(); l.certo(Escreve('O').u8(PROTOCOLO).s(VERSAO_JOGO).s(FISICA).s(con_.k).s(nome_).s(chave_).u64(0).b); { std::lock_guard<std::mutex> g(m_); if (fase_ == LIGANDO) aviso_ = "Ligado, esperando a sala"; }
+            const bool fim = conversa(t, l, tenho); if (fim || !vivo_) { l.curto(t, TCHAU); return; } t_desiste = agora() + 90; { std::lock_guard<std::mutex> g(m_); volta_ = true; aviso_ = "Sem sinal do servidor, religando"; sai_.clear(); }
+        }
+    }
+    static void dorme(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); } bool fora_do_ar() const { return agora() < mudo_; }
+    // Verdadeiro: acabou de vez. Falso: perdeu o sinal, tenta religar
+    bool conversa(Tomada &t, Linha &l, bool &tenho) {
+        double te = 0, tf = 0, tm = 0; uint8_t b[2048]; while (vivo_) {
+            Lugar de; int n; std::vector<Bytes> c, s; while ((n = t.recebe(de, b, sizeof b)) >= 0) { uint8_t k; uint64_t id; if (!cabeca(b, n, k, id) || id != l.id || !(de == l.para) || fora_do_ar()) continue; if (k == TCHAU) { if (tenho && fase() != LIVRE) return false; cai("O servidor fechou."); return true; } l.chega(t, k, b + 10, n - 10, c, s); }
+            for (auto &x : c) if (!x.empty()) { if (x[0] == 'N') { Leitor q(x.data() + 1, x.size() - 1); cai(q.s(500)); return true; } tenho |= x[0] == 'S' || x[0] == 'L'; recado(x); }
+            const Fase f = fase(); if (f == PISTA) for (auto &x : s) if (x.size() > 1) switch (x[0]) { case 't': p_.chegou_todos(x.data() + 1, x.size() - 1, l.ida_volta * .5); break; case 'p': p_.chegou_prova(x.data() + 1, x.size() - 1); break; case 'c': p_.chegou_clima(x.data() + 1, x.size() - 1); break; case 'i': p_.chegou_piso(x.data() + 1, x.size() - 1); break; default: break; }
+            const double h = agora(); if (h - l.ouvi > 3) return false; if (!fora_do_ar()) { bool q; { std::lock_guard<std::mutex> g(m_); for (auto &x : sai_) l.certo(x); sai_.clear(); iv_ = l.ida_volta; q = quieto_; }
+                if (f == PISTA && !q) { if (h - te >= .016) { te = h - te > .1 ? h : te + .016; const Bytes e = p_.meu_estado(); if (!e.empty()) { Bytes x{'e'}; x.insert(x.end(), e.begin(), e.end()); l.solto(t, x); } } if (h - tm > 1) { tm = h; bool bx = false; const Bytes m = p_.mala(bx); if (!m.empty()) { Bytes x{'M', (uint8_t)bx}; x.insert(x.end(), m.begin(), m.end()); l.certo(x); } } if (h - tf > 2) { tf = h; ficha(l); } } l.anda(t); } dorme(1); }
+        for (int i = 0; i < 20 && !l.vazia(); i++) { l.anda(t); dorme(5); } return true;
+    }
+    void ficha(Linha &l) { std::vector<double> c, a; double r[3] = {}; p_.ficha_rede(c, a, r); if (c.empty()) return; Escreve e('F'); { std::lock_guard<std::mutex> g(m_); e.s(lar_.carro).u64(lar_.dados); } if (trapaca == 1) c[offsetof(CarSpec, mu) / 8] *= 1.05; if (trapaca == 2) r[1] = 0; for (double x : r) e.f(x); for (double x : a) e.f(x); e.u32((uint32_t)c.size()); for (double x : c) e.f(x); l.certo(e.b); }
+    void recado(const Bytes &x) {
+        Leitor q(x.data() + 1, x.size() - 1); switch (x[0]) {
+        case 'S': { Sala s; s.pista = q.s(32); s.carro = q.s(32); s.voltas = (int)q.u32(); s.n = q.u8(); s.falta = (int)q.u32(); s.mans = q.u8(); const int n = q.u8(); for (int i = 0; i < n && q.ok; i++) { GenteSala g; g.nome = q.s(64); g.pronto = q.u8(); s.gente.push_back(g); } if (!q.ok) return; std::lock_guard<std::mutex> l(m_); sala_ = s; if (fase_ == LIGANDO || volta_) fase_ = SALA; volta_ = false; aviso_.clear(); break; }
+        case 'L': { Largada a; if (!le(q, a)) { cai("O servidor mandou uma largada que este jogo não entende."); return; } bool mesma; { std::lock_guard<std::mutex> l(m_); mesma = volta_ && fase_ == PISTA && a.semente == lar_.semente && a.lugar == lar_.lugar; lar_ = a; quieto_ = false; volta_ = false; aviso_.clear(); if (!mesma) { fase_ = LARGA; nova_ = true; } else sai_.push_back(Escreve('G').u32(a.semente).b); } if (mesma) p_.religou(a.mala); break; }
+        case 'Z': { std::vector<FimRede> f; std::vector<std::string> n; const int m = q.u8(); for (int i = 0; i < m; i++) { FimRede r; r.lugar = q.u8(); r.voltas = (int)q.u32(); r.tempo = q.f(); r.pena = q.f(); r.fora = q.u8(); f.push_back(r); } for (int i = 0; i < m; i++) n.push_back(q.s(64)); if (!q.ok) return; std::lock_guard<std::mutex> l(m_); fim_ = f; fimn_ = n; fase_ = SALA; volta_ = false; nova_ = false; break; }
+        case 'I': if (fase() == PISTA) p_.chegou_piso(x.data() + 1, x.size() - 1); break;
+        default: break; }
+    }
+};
+}

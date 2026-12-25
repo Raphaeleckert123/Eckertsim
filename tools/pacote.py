@@ -32,7 +32,7 @@ with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
         rel = os.path.relpath(d, R).replace("\\", "/"); ds[:] = [x for x in ds if (rel, x) not in {("game/.godot", "editor"), ("game/.godot", "shader_cache"), ("game", "tests"), ("game", "arvores")}]
         for f in fs:
             p = os.path.join(d, f)
-            if os.path.exists(p + ".import") or f.endswith((".md5", ".bak", "EckertSim.exe")): continue      # o original importado nao precisa ir: vai a versao pronta de .godot/imported
+            if os.path.exists(p + ".import") or f.endswith((".md5", ".bak", "EckertSim.exe", "EckertServidor.exe")): continue      # o original importado nao precisa ir: vai a versao pronta de .godot/imported
             z.write(p, f"{N}/{rel}/{f}"); n += 1
 print(Z, n, "arquivos", round(os.path.getsize(Z)/1e6), "MB")
 
@@ -40,7 +40,7 @@ print(Z, n, "arquivos", round(os.path.getsize(Z)/1e6), "MB")
 N = "EckertSim-" + V; Z = os.path.join(out, N + "-windows.zip"); n = 0
 with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
     for a in ("LICENSE", "TERCEIROS.md"): z.write(os.path.join(R, a), N + "/" + a)
-    z.writestr(N + "/JOGAR.bat", '@echo off\r\ncd /d "%~dp0"\r\nstart "" EckertSim.exe game\r\n'); z.writestr(N + "/LEIA-ME.txt", LEIA.replace("INDYSIM", "ECKERT SIM").replace("Na pista, Esc > Controles e FFB, mapeie", "No menu, abra Volante e FFB, mapeie")); z.write(os.path.join(R, "game/bin/EckertSim.exe"), N + "/EckertSim.exe"); z.write(os.path.join(R, "docs/INSTALAR.md"), N + "/LEIA_INSTALAR.md")
+    z.writestr(N + "/JOGAR.bat", '@echo off\r\ncd /d "%~dp0"\r\nstart "" EckertSim.exe game\r\n'); z.writestr(N + "/LEIA-ME.txt", LEIA.replace("INDYSIM", "ECKERT SIM").replace("Na pista, Esc > Controles e FFB, mapeie", "No menu, abra Volante e FFB, mapeie")); z.write(os.path.join(R, "game/bin/EckertSim.exe"), N + "/EckertSim.exe"); z.write(os.path.join(R, "game/bin/EckertServidor.exe"), N + "/EckertServidor.exe"); z.write(os.path.join(R, "docs/INSTALAR.md"), N + "/LEIA_INSTALAR.md")
     for base in ("engine/shaders", "game/models", "game/textures", "game/data", "game/sons", "game/audio", "game/arvores"):
         for d, _, fs in os.walk(os.path.join(R, base)):
             for f in fs:

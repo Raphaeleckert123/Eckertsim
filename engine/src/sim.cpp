@@ -2,13 +2,12 @@
 #include <algorithm>
 #include <chrono>
 #include <windows.h>
-#include <mmsystem.h>
 using Trava = std::lock_guard<std::mutex>;
 static double lim(double x, double a, double b) { return std::min(b, std::max(a, x)); }
 void Sim::fecha() { vivo_ = false; if (fio_.joinable()) fio_.join(); vol_.close(); }
 void Sim::carrega(const std::string &trk, int m) {
     Trava s(mxs_); Trava l(mx_); std::string e; prova_.stop(); prova_.dest.limpa(); prova_.barr.p.clear(); esquece(); pronto_ = false; pista_ = Track(); if (!pista_.load(trk, e)) throw std::runtime_error(e); som_.reset();
-    carro_ = Car(); carro_.c = m == 1 ? mc40_spec() : m == 2 ? short_spec() : m == 3 ? road_spec() : CarSpec(); base_ = carro_.c; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; aj_.cabs = base_.abs; aj_.ctc = base_.tc; aj_.propria = base_.abs > 0 || base_.tc > 0; prova_.barr.monta(pista_); carro_.reset(pista_, 0, 0, 0); pronto_ = true;
+    carro_ = Car(); carro_.c = m == 1 ? mc40_spec() : m == 2 ? short_spec() : m == 3 ? road_spec() : CarSpec(); base_ = carro_.c; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; aj_.cabs = base_.abs; aj_.ctc = base_.tc; aj_.propria = base_.abs > 0 || base_.tc > 0; prova_.barr.monta(pista_); carro_.reset(pista_, 0, 0, 0); for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = ACERTOS[i].fabrica; pronto_ = true;
     if (!vivo_) { vivo_ = true; fio_ = std::thread(&Sim::linha, this); }
 }
 void Sim::volante_abre(void *h) { std::string e; if (!vol_.open(h, e)) std::fprintf(stderr, "volante: %s\n", e.c_str()); }
@@ -25,8 +24,8 @@ bool Sim::engata(int m) { Trava l(mx_); return carro_.engata(m); }
 void Sim::ajudas(double a, double t, double e, double f, bool re, bool c) { Trava l(mx_); aj_.abs = lim(a, 0, 1); aj_.tc = lim(t, 0, 1); aj_.est = lim(e, 0, 1); aj_.freio = lim(f, 0, 1); aj_.re_auto = re; cambio_ = c; }
 void Sim::eletronica(double a, double t) { Trava l(mx_); aj_.cabs = base_.abs > 0 ? lim(a, 0, 1) : 0; aj_.ctc = base_.tc > 0 ? lim(t, 0, 1) : 0; }
 void Sim::acerto(double af, double ar, double mf, double mt, double am, double mar, double fr) {
-    Trava l(mx_); CarSpec &c = carro_.c; const CarSpec &b = base_; const double lf = b.cla * b.aero_front * af, lr = b.cla * (1 - b.aero_front) * ar; c.cla = lf + lr; c.aero_front = lf / c.cla; c.cda = b.cda * (1 + .10 * (af - 1) + .22 * (ar - 1));
-    c.kf = b.kf * mf; c.kr = b.kr * mt; c.cf = b.cf * am; c.cr = b.cr * am; c.brake_front = lim(b.brake_front + fr, .40, .75); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * mar;
+    Trava l(mx_); auto poe = [&](const char *n, double x) { for (size_t i = 0; i < std::size(ACERTOS); i++) if (!std::strcmp(n, ACERTOS[i].nome)) acerto_[i] = lim(x, ACERTOS[i].min, ACERTOS[i].max); }; for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = ACERTOS[i].fabrica;
+    poe("asa_f", af); poe("asa_t", ar); poe("mola_f", mf); poe("mola_t", mt); poe("amort", am); poe("marchas", mar); poe("freio", fr); monta_acerto();      // a mesma conta que o servidor confere
 }
 void Sim::robo(bool on, double r) { Trava l(mx_); robo_ = on; ap_.target = 110; ap_.lane = 0; ap_.pace = lim(r, .5, 1.1); }
 void Sim::solo(double s, double lat, double v) { Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.dest.limpa(); prova_.barr.refaz(); carro_.reset(pista_, s, lat, v); carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.pneus_novos((int)uso_[1]); carro_.consumo = uso_[2]; carro_.desgaste = uso_[3]; carro_.danos = danos_; }
@@ -50,7 +49,7 @@ void Sim::quebra(int i, int como, double onde) { Trava l(mx_); if (como == 5) { 
     if (i > 0 && i < (int)prova_.drv.size()) { prova_.drv[i].crash = como; prova_.drv[i].bate = onde; prova_.drv[i].pass = -1; if (como == 2) prova_.rule = true; } }      // para filmar: 3 perde o motor e anda devagar, 2 encosta, 4 roda na curva, 5 liga a amarela, 6 pista limpa e bandeira verde
 void Sim::ultima_volta() { Trava l(mx_); prova_.laps = (int)std::floor(prova_.progress(prova_.leader()) / pista_.length()) + 1; }
 void Sim::encerra() { Trava l(mx_); esquece(); prova_.stop(); }
-void Sim::volta_pista() { bool em; double s; { Trava l(mx_); em = prova_.on(); s = carro_.s; if (em) prova_.rejoin(pista_); } if (!em) solo(s, 0, 0); }
+void Sim::volta_pista() { { Trava l(mx_); if (prova_.on() && prova_.papel == 2) { if (carro_.speed() > 1.5) return; const auto b = Race::faz_mala(carro_); prova_.rejoin(pista_); Race::abre_mala(carro_, b.data(), b.size()); return; } } bool em; double s; { Trava l(mx_); em = prova_.on(); s = carro_.s; if (em) prova_.rejoin(pista_); } if (!em) solo(s, 0, 0); }
 void Sim::tanque(double li, int p, double c, double d) { Trava l(mx_); uso_[0] = li; uso_[1] = p; uso_[2] = c; uso_[3] = d; }
 void Sim::danos(double x) { Trava l(mx_); danos_ = carro_.danos = lim(x, 0, 1.5); for (Car *c : prova_.car) c->danos = danos_; }
 void Sim::piso(double n, double r) { Trava l(mx_); if (pronto_) pista_.emborracha(lim(pista_.has_groove() ? std::max(n, .85) : n, 0, 1), lim(r, 0, 100)); }      // oval: sempre bem emborrachado, com duas faixas
@@ -80,7 +79,7 @@ void Sim::passo() {                                      // 1 ms
     if (!ia) {                                           // box: limitador corta o motor; passar do limite por meio segundo da multa; no treino, parar na propria vaga abastece, troca pneu e conserta
         const int bx = carro_.no_box(pista_); const double v = carro_.speed(), lm = pista_.box["vlim"]; if (bx == 2 && limita_) { u.throttle *= lim(lm - v, 0, 1); u.boost = false; }
         if (!bx) { multado_ = false; excesso_ = 0; servico_ = -1; } else if (bx == 2 && !multado_) { excesso_ = v > lm + 1.4 ? excesso_ + .001 : 0; if (excesso_ > .5) { multado_ = true; multas_++; if (prova_.on()) prova_.drv[0].pen += 10; } }
-        if (bx && !prova_.on()) { const Box &b = pista_.box; const double f = pista_.via ? b.vaga(vaga_) - carro_.sp : std::remainder(b.vaga(vaga_) - carro_.s, pista_.length()), y = pista_.via ? carro_.lp : carro_.lat; const bool na = std::fabs(f) < 2.5 && std::fabs(y - b["lat_vaga"]) < 1.8 && v < .3;
+        if (bx && (!prova_.on() || prova_.papel == 2)) { const Box &b = pista_.box; const double f = pista_.via ? b.vaga(vaga_) - carro_.sp : std::remainder(b.vaga(vaga_) - carro_.s, pista_.length()), y = pista_.via ? carro_.lp : carro_.lat; const bool na = std::fabs(f) < 2.5 && std::fabs(y - b["lat_vaga"]) < 1.8 && v < .3;
             if (!na) servico_ = -1; else if (servico_ < 0) { double g = carro_.avaria(); for (double x : carro_.gasto) g = std::max(g, x); const double cheio = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); if (carro_.tanque < cheio - 2 || g > .05) servico_ = 7; }
             else if (servico_ > 0 && (servico_ -= .001) <= 0) { carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.conserta(); carro_.pneus_novos((int)uso_[1]); servico_ = -1; } else if (servico_ > 0) { u.throttle = 0; u.brake = 1; } }
     }
@@ -122,3 +121,21 @@ void Sim::som(int mic, F3 pos, F3 dir, F3 vel, int n, float *out) {
     { Trava l(mx_); if (!pronto_) { std::fill(out, out + 2 * n, 0.f); return; } if (prova_.on()) for (size_t i = 0; i < prova_.car.size(); i++) add(*prova_.car[i], prova_.drv[i].u.throttle); else add(carro_, usado_.throttle); }
     auto f = [](F3 v) { return V3{v.x, -v.z, v.y}; }; som_.render(cs, std::clamp(mic, 0, 3), f(pos), f(dir), f(vel), n, out);
 }
+
+// --- Online ---
+void Sim::monta_acerto() { acerta(carro_.c, base_, [&](const char *n, double p) { for (size_t i = 0; i < std::size(ACERTOS); i++) if (!std::strcmp(n, ACERTOS[i].nome)) return acerto_[i]; return p; }); }
+void Sim::corrida_online(const rede::Largada &g) {
+    danos(g.r.danos); piso(g.r.borracha, g.r.evolui); Clima c; if (rede::abre_clima(g.clima.data(), g.clima.size(), c)) tempo(c); tanque(std::max(3., g.r.litros * .01 * base_.tanque), 0, g.r.consumo, g.r.desgaste); corrida(g.n, g.lugar, g.semente, g.r.voltas, g.r.regra, 0, g.r.nivel, g.r.mans ? g.sinal : 0);
+    Trava l(mx_); if (pista_.has_line() && pista_.clima && pista_.clima->chuva > .8) carro_.pneus_novos(2, 55); if (!g.mala.empty()) Race::abre_mala(carro_, g.mala.data(), g.mala.size()); prova_.rede(2, g.lugar); if (pista_.box.ok()) vaga_ = g.lugar % std::max(1, (int)pista_.box["vagas"]); servico_ = -1; multado_ = false; excesso_ = 0;
+}
+bool Sim::box_online() {      // so com o carro parado: vai para a propria vaga com o combustivel, o pneu e o dano que tem
+    Trava l(mx_); if (!prova_.on() || prova_.papel != 2 || !prova_.entrei || carro_.speed() > 1.5 || !pista_.box.ok()) return false; const auto b = Race::faz_mala(carro_); const double s0 = carro_.s; carro_.na_vaga(pista_, vaga_); Race::abre_mala(carro_, b.data(), b.size()); Driver &d = prova_.drv[0]; if (carro_.s > s0 + 1 && d.turns >= 0) d.turns--; d.sl = carro_.s; d.crash = 0; d.still = 0; servico_ = -1; multado_ = false; excesso_ = 0; esquece(); return true;
+}
+rede::Bytes Sim::meu_estado() { Trava l(mx_); return prova_.on() ? prova_.manda_estado() : rede::Bytes(); }
+void Sim::chegou_todos(const uint8_t *d, size_t n, double a) { Trava l(mx_); if (prova_.on()) { const bool antes = prova_.entrei; prova_.recebe_todos(d, n, lim(a, 0, .5)); if (!antes && prova_.entrei) esquece(); } }
+void Sim::chegou_prova(const uint8_t *d, size_t n) { Trava l(mx_); if (prova_.on()) prova_.recebe_prova(d, n); }
+void Sim::chegou_clima(const uint8_t *d, size_t n) { Trava l(mx_); if (prova_.on() && pista_.clima) rede::abre_clima(d, n, *pista_.clima); }
+void Sim::chegou_piso(const uint8_t *d, size_t n) { Trava l(mx_); if (prova_.on() && pista_.piso) rede::tira_piso(d, n, *pista_.piso); }
+void Sim::religou(const rede::Bytes &b) { Trava l(mx_); if (!prova_.on() || prova_.papel != 2) return; prova_.entrei = false; prova_.rem[0].on = true; if (!b.empty()) Race::abre_mala(carro_, b.data(), b.size()); }
+void Sim::ficha_rede(std::vector<double> &c, std::vector<double> &a, double *r) { Trava l(mx_); if (!prova_.on() || prova_.papel != 2) return; c = ficha(carro_.c); a.assign(acerto_, acerto_ + std::size(ACERTOS)); r[0] = carro_.danos; r[1] = carro_.consumo; r[2] = carro_.desgaste; }
+rede::Bytes Sim::mala(bool &bx) { Trava l(mx_); bx = carro_.no_box(pista_) == 2 && carro_.speed() < 1; return prova_.on() && prova_.papel == 2 && prova_.entrei ? Race::faz_mala(carro_) : rede::Bytes(); }

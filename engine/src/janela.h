@@ -3,7 +3,7 @@
 #include "base.h"
 class Janela {
 public:
-    Janela(int w, int h, const wchar_t *titulo); ~Janela(); bool eventos(); HWND id() const { return h_; } bool tecla(int k); bool segura(int k) const; void aperta(int k) { ap_[k & 255] = true; } void finge(int k, bool on) { falso_[k & 255] = on; } /* teste automatico */ void cheia(bool on); float mx = 0, my = 0; bool clique = false, preso = false, mudou = false; int roda = 0; void titulo(const std::string &t); int w, h;
+    Janela(int w, int h, const wchar_t *titulo); ~Janela(); bool eventos(); HWND id() const { return h_; } bool tecla(int k); bool segura(int k) const; void aperta(int k) { ap_[k & 255] = true; } void finge(int k, bool on) { falso_[k & 255] = on; } /* teste automatico */ void cheia(bool on); float mx = 0, my = 0; bool clique = false, preso = false, mudou = false; int roda = 0; std::string letras; std::string cola(); void copia(const std::string &t); void titulo(const std::string &t); int w, h;
 private:
-    static LRESULT CALLBACK proc(HWND, UINT, WPARAM, LPARAM); HWND h_ = nullptr; WINDOWPLACEMENT antes_{}; bool cheia_ = false; bool fim_ = false, ap_[256] = {}, falso_[256] = {};
+    static LRESULT CALLBACK proc(HWND, UINT, WPARAM, LPARAM); HWND h_ = nullptr; WINDOWPLACEMENT antes_{}; bool cheia_ = false; wchar_t alto_ = 0; bool fim_ = false, ap_[256] = {}, falso_[256] = {};
 };

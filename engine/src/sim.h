@@ -11,6 +11,7 @@
 #include "../../native/src/race.h"
 #include "../../native/src/sound.h"
 #include "../../native/src/wheel_input.h"
+#include "../../native/src/cliente.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
 struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou; int lugar; float agua = 0, fumaca = 0, terra = 0, motor = 0; };
@@ -19,7 +20,7 @@ struct PilhaTela { F3 p; bool inteira, cinta; }; struct SoltoTela { F3 p, eixo; 
 struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; bool mans = false; double sinal = 0; };
 struct Chegada { int carro, voltas; double tempo, pena; bool fora; };
 struct Tela { Car eu; Controls u; double ffb = 0, gasto_ms = 0; bool satura = false, abs = false, tc = false; int box = 0, multas = 0; double limite = 0, servico = -1; std::vector<CarroTela> c; std::vector<OficialTela> of; Prova p; Clima clima; double agua = 0, asfalto = 37; };      // tudo que um quadro precisa, do mesmo instante
-class Sim {
+class Sim : public rede::Ponte {
 public:
     ~Sim() { fecha(); } void fecha();
     void carrega(const std::string &trk, int modelo); void volante_abre(void *janela); std::vector<DeviceInfo> aparelhos() const { return vol_.devices(); } DeviceState aparelho(int i) const { return vol_.state(i); }
@@ -32,10 +33,13 @@ public:
    
     const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
     const Track &pista() const { return pista_; }
+    // Online: larga como o servidor mandou; o resto chega pelo fio da rede
+    void corrida_online(const rede::Largada &l); bool online() { std::lock_guard<std::mutex> t(mx_); return prova_.on() && prova_.papel == 2; } bool entrou() { std::lock_guard<std::mutex> t(mx_); return prova_.papel == 2 && prova_.entrei; } int carro_do_lugar(int k) { std::lock_guard<std::mutex> t(mx_); return prova_.de_lugar(k); } bool box_online();
+    rede::Bytes meu_estado() override; void chegou_todos(const uint8_t *, size_t, double) override; void chegou_prova(const uint8_t *, size_t) override; void chegou_clima(const uint8_t *, size_t) override; void chegou_piso(const uint8_t *, size_t) override; void religou(const rede::Bytes &) override; void ficha_rede(std::vector<double> &, std::vector<double> &, double *) override; rede::Bytes mala(bool &) override;
 private:
-    struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4]; };
+    void monta_acerto(); struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4]; };
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
-    WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[3]; std::vector<Car *> eu_; Tela tela_;
+    double acerto_[std::size(ACERTOS)]; WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[3]; std::vector<Car *> eu_; Tela tela_;
     std::thread fio_; std::mutex mx_, mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0;
     double padx_ = 0, curso_ = 540, teto_ = .3, ganho_ = .5, amort_ = .15, det_ = 1, teste_ = 0, liso_ = 0, fx_ = 0, ue_ = 0, vel_ = 0, danos_ = 1, ms_ = 0, uso_[4] = {-1, 0, 1, 1}, resto_ = 1; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;
 };
