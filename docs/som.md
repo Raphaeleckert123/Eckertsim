@@ -44,6 +44,8 @@ Critério para trocar: subida contínua de volume e brilho de 2.000 rpm ao corte
 
 - **Etapas 1 e 2 (K20): feitas.** `tools/som/mede_onboard.js` segue o giro e mede notas e ruído; `data/som` guarda os números; `tools/som/make_motor.py` gera as tabelas. Três voltas a bordo e a oficina: marcha lenta em 1.700 a 1.800 rpm e 5.080 a 8.180 rpm, com e sem carga.
 - **Etapa 3: fonte escrita** (`native/src/fonte_motor.h`), só no MC40 do jogador e a bordo. Liga com `--som-novo`; sem isso vale o som atual.
+- **Escolha do usuário (25/12/2026):** ouvindo sem saber qual era qual, preferiu o som atual por dentro, com muito menos chiado. A fonte nova fica desligada: ganhou nas medidas e perdeu no ouvido.
+- **Por fora:** o nivelador de volume quase não age mais; o carro cresce ao chegar e some ao ir embora (`native/tests/passagem_test.cpp`).
 - **Continua sem gravação:** 1.800 a 5.080 rpm. As ordens e a ressonância são estimadas pelas pontas.
 - **Volume por giro é estimado:** o celular nivela sozinho o que grava.
 - **A verificar:** a busca do giro parava em 8.180 rpm e várias leituras encostaram ali. A troca real pode ser mais alta que os 7.900 rpm do jogo.

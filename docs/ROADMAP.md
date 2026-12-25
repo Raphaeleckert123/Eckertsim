@@ -7,9 +7,11 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 ### Agora
 - [~] Som do MC40 parado: refeito pelos numeros do MC50CA ligado na oficina (falta o ouvido do usuario)
 - [~] Som do MC40: simulacao so ate 3.300 rpm; acima volta o som medido nas onboards, girador ate o corte (falta o ouvido do usuario; a 0.4 publicada ainda tem o som errado)
-- [~] Refazer o motor de som inteiro, com medida em todos os giros: [diagnostico e plano](som.md)
+- [~] Por dentro o usuario escolheu o som atual, e nao a fonte nova. Refazer o motor de som inteiro, com medida em todos os giros: [diagnostico e plano](som.md)
 - [~] Chiado a bordo do MC40 reduzido: carro fechado abafa ar, vento e turbina (falta o ouvido do usuario)
-- [~] Video da passagem do MC40 (som de fora ainda e o antigo; a fonte nova entra depois da escolha)
+- [~] Passagem por fora: o som cresce ao chegar e some ao ir embora (falta o ouvido do usuario)
+- [ ] Comparar Taruma com a do Automobilista 2 e com onboard real, trecho por trecho (so referencia; falta o usuario confirmar o lugar na fila)
+- [ ] Imagem estavel entre quadros e luz indireta (proposto; falta o usuario confirmar)
 - [ ] Placas de 100 e 50 m de Taruma aparecem espelhadas
 - [ ] Nome do jogo: usuario vai escolher
 - [x] Sons de menu, com volume proprio em Ajustes, Som

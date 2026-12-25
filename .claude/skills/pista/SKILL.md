@@ -58,6 +58,8 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Nas 12 Horas os carros alinham na diagonal, com os pilotos já dentro. A corrida a pé acabou faz décadas, por segurança.
 - Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
 
+- Referência de qualidade para Tarumã: a pista do Automobilista 2, que segundo o usuário não é escaneada. Serve para comparar em vídeo; nada dela entra no jogo.
+
 ## 5. Armadilhas já resolvidas
 
 - Barranco além de 44 m do eixo não cabe na faixa da pista: vira malha própria (veja `ANEL`).
