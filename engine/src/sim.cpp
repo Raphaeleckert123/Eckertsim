@@ -30,6 +30,7 @@ void Sim::acerto(double af, double ar, double mf, double mt, double am, double m
 }
 void Sim::robo(bool on, double r) { Trava l(mx_); robo_ = on; ap_.target = 110; ap_.lane = 0; ap_.pace = lim(r, .5, 1.1); }
 void Sim::solo(double s, double lat, double v) { Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.dest.limpa(); prova_.barr.refaz(); carro_.reset(pista_, s, lat, v); carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.pneus_novos((int)uso_[1]); carro_.consumo = uso_[2]; carro_.desgaste = uso_[3]; carro_.danos = danos_; }
+void Sim::solo_box() { solo(0, 0, 0); Trava l(mx_); const Box &b = pista_.box; if (!pronto_ || !b.ok()) return; vaga_ = (int)b["vagas"] / 2; const double t = carro_.tanque, cs = carro_.consumo, dg = carro_.desgaste, dn = carro_.danos; carro_.na_vaga(pista_, vaga_); carro_.tanque = t; carro_.pneus_novos((int)uso_[1]); carro_.consumo = cs; carro_.desgaste = dg; carro_.danos = dn; servico_ = -1; multado_ = false; excesso_ = 0; esquece(); }
 void Sim::corrida(int n, int lug, unsigned sem, int voltas, bool regra, double azar, double nivel) {
     Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.laps = voltas; prova_.rule = regra; prova_.full = regra; prova_.azar = azar; prova_.nivel = lim(nivel, .85, 1.05); carro_.reset(pista_, 0, 0, 0); const CarSpec meu = carro_.c; carro_.c = base_; prova_.setup(pista_, &carro_, n, lug, sem); carro_.c = meu;
     for (Car *c : prova_.car) { c->danos = danos_; c->consumo = uso_[2]; c->desgaste = uso_[3]; if (pista_.agua > .35 && pista_.has_line()) c->pneus_novos(2, 55); } carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); if (pista_.agua <= .35) carro_.pneus_novos((int)uso_[1]);
@@ -50,6 +51,13 @@ void Sim::passo() {                                      // 1 ms
     const bool ia = prova_.on() ? robo_ || !prova_.manual() : robo_;
     if (prova_.on() && ia) {} else if (robo_) u = ap_.drive(pista_, carro_, .001); else if (cambio_ && carro_.gear > 0 && !(u.down && carro_.gear == 1)) { u.up = sobe_ = !sobe_ && carro_.rpm > carro_.c.rpm_max * .98 && carro_.gear < 6; u.down = desce_ = !desce_ && want_down(carro_.c, carro_.rpm, carro_.gear); }
     if (ks_ > 0) { u.up = ks_ > 4; ks_--; } if (kd_ > 0) { u.down = kd_ > 4; kd_--; } if (!ia) aj_.aplica(pista_, carro_, ap_, u, .001); else aj_.zera();
+    if (!ia) {                                           // box: limitador corta o motor; passar do limite por meio segundo da multa; no treino, parar na propria vaga abastece, troca pneu e conserta
+        const int bx = carro_.no_box(pista_); const double v = carro_.speed(), lm = pista_.box["vlim"]; if (bx == 2 && limita_) { u.throttle *= lim(lm - v, 0, 1); u.boost = false; }
+        if (!bx) { multado_ = false; excesso_ = 0; servico_ = -1; } else if (bx == 2 && !multado_) { excesso_ = v > lm + 1.4 ? excesso_ + .001 : 0; if (excesso_ > .5) { multado_ = true; multas_++; if (prova_.on()) prova_.drv[0].pen += 10; } }
+        if (bx && !prova_.on()) { const Box &b = pista_.box; const double f = pista_.via ? b.vaga(vaga_) - carro_.sp : std::remainder(b.vaga(vaga_) - carro_.s, pista_.length()), y = pista_.via ? carro_.lp : carro_.lat; const bool na = std::fabs(f) < 2.5 && std::fabs(y - b["lat_vaga"]) < 1.8 && v < .3;
+            if (!na) servico_ = -1; else if (servico_ < 0) { double g = carro_.avaria(); for (double x : carro_.gasto) g = std::max(g, x); const double cheio = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); if (carro_.tanque < cheio - 2 || g > .05) servico_ = 7; }
+            else if (servico_ > 0 && (servico_ -= .001) <= 0) { carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.conserta(); carro_.pneus_novos((int)uso_[1]); servico_ = -1; } else if (servico_ > 0) { u.throttle = 0; u.brake = 1; } }
+    }
     if (prova_.on()) { prova_.step(pista_, ia ? nullptr : &u); if (ia) u = prova_.drv[0].u; } else { eu_.assign(1, &carro_); carro_.push = carro_.twist = {}; prova_.barr.passo(pista_, eu_, .001); carro_.step(pista_, u, .0005); carro_.step(pista_, u, .0005); prova_.dest.passo(pista_, eu_, .001); }
     usado_ = u; vel_ += ((u.steer - ue_) * 1000 - vel_) * .06; ue_ = u.steer;
     const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049; fx_ = (br + (br - liso_) * det_) * ganho_ - amort_ * vel_ / 6; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .8 ? a : .8 + .2 * std::tanh((a - .8) / .2));
@@ -70,7 +78,7 @@ void Sim::linha() {
 void Sim::anda(int ms) { Trava l(mx_); for (int i = 0; i < ms; i++) { passo(); guarda(); } }
 const Tela &Sim::tela(double dt) {
     Trava l(mx_); const double u = nq_ - 1.; if (manual_) rt_ = u - 2 + resto_; else if (!parado_) { rt_ += dt * 1000; const double e = u - 7 - rt_; if (std::fabs(e) > 30) rt_ = u - 7; else rt_ += e * std::min(1., dt * 4); } rt_ = lim(rt_, std::max(0., u - 60), std::max(0., u));
-    Tela &t = tela_; t.eu = carro_; t.u = usado_; t.ffb = vol_.output(); t.satura = std::fabs(fx_) > teto_; t.abs = aj_.luz_abs > .4; t.tc = aj_.luz_tc > .4; t.gasto_ms = ms_; t.c.clear(); t.of.clear();
+    Tela &t = tela_; t.eu = carro_; t.u = usado_; t.ffb = vol_.output(); t.satura = std::fabs(fx_) > teto_; t.abs = aj_.luz_abs > .4; t.tc = aj_.luz_tc > .4; t.gasto_ms = ms_; t.box = carro_.no_box(pista_); t.limite = pista_.box["vlim"]; t.multas = multas_; t.servico = servico_; t.c.clear(); t.of.clear();
     auto poe = [&](size_t i, const Car &c) { const Pose p = pose(i, c); const M3 r = p.q.m(); CarroTela k; k.m = M4::de(g(r.y * -1), g(r.z), g(r.x * -1), g(p.p)); for (int w = 0; w < 4; w++) { k.u[w] = (float)p.u[w]; k.giro[w] = (float)std::fmod(p.giro[w], 6.283185307); } k.ester = (float)(c.steer / c.c.steer_ratio); k.s = c.s; k.lat = c.lat; k.v = c.speed(); k.lugar = prova_.on() ? prova_.place[i] : 0; k.andou = prova_.on() ? prova_.progress((int)i) : 0; t.c.push_back(k); };
     Prova &p = t.p; p = Prova(); p.on = prova_.on(); if (!p.on) { poe(0, carro_); return t; }
     for (size_t i = 0; i < prova_.car.size(); i++) poe(i, *prova_.car[i]);

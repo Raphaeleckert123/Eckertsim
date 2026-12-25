@@ -93,7 +93,7 @@ def boxes(M, span):
     for a, b in (((2771, 12.6), (2771, 16.8)), ((2826, 12.4), (2826, 19.)), ((69, 12.4), (69, 18.4)), ((86, 11.7), (86, 18.9))): risca(a, b, .35)
     risca((61, 18.5), (120, 17.9), .15); mesh("box_pintura", VL, FL, M["line"])
     # ponta da ilha entre a pista e o box: concreto e pneus
-    il = span((2768, 2800)); ln = np.interp(S, (2768, 2778, 2800), (9.9, 10.4, 12.3)); ribbon("mureta0", [MID+.35, ln], .14, M["concrete"], mask=il); wall("mureta0_f", ln, -.1, .14, M["concrete"], (4, 4), il)
+    il = span((2768, 2802)); ln = np.interp(S, (2768, 2778, 2800), (9.9, 10.4, 12.3)); ribbon("mureta0", [MID+.35, ln], .14, M["concrete"], mask=il); wall("mureta0_f", ln, -.1, .14, M["concrete"], (4, 4), il)
     PV, PF, PU = [], [], []
     for k, (s, l) in enumerate([(2762.5+a*.62, 7.1+b*.62+a*.15) for a in range(6) for b in range(1+a)]):
         c = np.array(pt(s, l)); q = np.arange(13)/12*2*np.pi
@@ -218,7 +218,7 @@ def main():
             e = int(sg > 0); on_ = (S > a_-6) & (S < b_+6) & (KB[:, e] > .003); ix = np.flatnonzero(on_); ix = np.r_[ix, (ix[-1]+1) % N]; lt = sg*(HW[ix, None]+KB[ix, 2+e][:, None]*u[None]); z_ = np.stack([h_at(ix, lt[:, q_]) for q_ in range(9)], 1)+KB[ix, e][:, None]*pf[None]+.012
             v = np.concatenate([P[ix][:, None]+NN[ix][:, None]*lt[..., None], z_[..., None]], -1); m_ = mat(f"zebra{k_:02d}", (g0_, g1_, g2_), br_, te_); m_.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = ((ix[-1]-ix[0])*DS/par/200, 0, 0, 1); m_.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1
             f_ = faces(len(ix), 9); mesh(f"kerb_{k_:02d}", v.reshape(-1, 3), f_ if sg > 0 else f_[:, ::-1], m_, np.stack([np.repeat(((ix-ix[0])*DS/par)[:, None], 9, 1), np.repeat(u[None], len(ix), 0)], -1).reshape(-1, 2))
-    ribbon("apron_l", [HW+GL*f for f in np.linspace(0, 1, 13)], .008, M["asphalt2"], (12, 12), d["asl"]-HW > 1.9); ribbon("apron_r", [-(HW+GR*f) for f in np.linspace(1, 0, 9)], .008, M["asphalt2"], (12, 12), d["asr"]-HW > 1.9)
+    ribbon("apron_l", [HW+GL*f for f in np.linspace(0, 1, 13)], .008, M["asphalt2"], (12, 12), d["asl"]-HW > (.12 if PISTA == "taruma" else 1.9)); ribbon("apron_r", [-(HW+GR*f) for f in np.linspace(1, 0, 9)], .008, M["asphalt2"], (12, 12), d["asr"]-HW > 1.9)
     for e, (Vv, w) in enumerate(B.VARIANTES):                        # variantes e escapes asfaltados, em (s, afastamento)
         Vv = np.array(Vv, float); i = Vv[:, 0].astype(int) % N; g = P[i]+NN[i]*Vv[:, 1:]; t_ = np.linspace(0, 1, 60); c = np.r_[0, np.cumsum(np.hypot(*np.diff(g, axis=0).T))]; c /= c[-1]; g = np.c_[np.interp(t_, c, g[:, 0]), np.interp(t_, c, g[:, 1])]
         for _ in range(12): g[1:-1] = (g[:-2]+2*g[1:-1]+g[2:])/4

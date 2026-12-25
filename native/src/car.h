@@ -107,6 +107,14 @@ public:
     double avaria() const { double m = std::max({asa[0], asa[1], asa[2]}); for (int i = 0; i < 4; i++) m = std::max({m, 1 - pneu[i], std::fabs(toe[i]) * 20}); return m; }
     double lap_time = 0, last_lap = 0, best_lap = 0; int laps = 0; bool lap_valid = true;
     void reset(const Track &t, double s, double lat, double speed);
+    void na_vaga(const Track &t, int k) {      // parado na vaga k do box, pronto para sair
+        const Box &b = t.box; const double Lp = t.length(), v = b.vaga(k), y = b["lat_vaga"]; if (!t.via) { reset(t, std::fmod(v + Lp, Lp), y, 0); return; }
+        reset(*t.via, v, y, 0); via = 1; sp = v; lp = y; prev_s_ = s = std::fmod(b["s_sai"] + (v - b["p_sai"]) / (b["p_volta"] - b["p_sai"]) * std::fmod(b["s_volta"] - b["s_sai"] + Lp, Lp) + Lp, Lp); lat = y - 55;
+    }
+    int no_box(const Track &t) const {         // 0: na pista; 1: na via dos boxes; 2: no trecho com limite de velocidade
+        const Box &b = t.box; if (!b.ok()) return 0; if (t.via) return !via ? 0 : sp > b["lim0"] && sp < b["lim1"] ? 2 : 1; const double Lp = t.length(); auto d = [&](double x) { return std::fmod(x + 2 * Lp, Lp); }; const double a = b["lim0"], w = d(b["lim1"] - a), x = d(s - a), md = t.mid(s), y = md > 0 ? md : b["lat_via"] - 3.2;
+        if (lat < y) return 0; return x < w ? 2 : d(s - b["s_ent"] + 90) < d(b["s_volta"] - b["s_ent"] + 90) ? 1 : 0;
+    }
     void step(const Track &t, const Controls &in, double dt);   // use dt <= 0.5 ms
     double speed() const { return len(vel); }
     bool engata(int g) { if (std::fabs(dot(vel, q.m() * V3{1, 0, 0})) > (g < 0 ? 1.5 : g ? 5. : 90.) || g == gear || g < -1 || g > 1) return false; gear = g; shift_t_ = .12; toque_ = false; return true; }      // re (-1) so parado; neutro (0) a qualquer hora

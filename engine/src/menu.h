@@ -5,7 +5,7 @@
 #include "hud.h"
 struct PistaInfo { const char *id, *nome, *onde, *glb; int max; std::vector<const char *> carros; }; struct CarroInfo { const char *id, *nome, *glb; int spec; F3 olho, alto; float inclina; bool kmh; double ritmo; };
 extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> CARROS; const PistaInfo &pista_info(const std::string &id); const CarroInfo &carro_info(const std::string &id);
-enum class Ordem { NADA, IR, CONTINUA, REINICIA, SAI_PISTA, FECHA, TROCA };      // o que o menu pede ao jogo
+enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA };      // o que o menu pede ao jogo
 class Menu {
 public:
     enum Pagina { INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, CONFIG, RESULTADO }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cfg_(c), sim_(s), jan_(j), ent_(e) {}

@@ -15,6 +15,11 @@ void Hud::desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, doub
     }
     ativa_ = !b.empty(); if (ativa_) faixa_ = b; abre_ = std::clamp(abre_ + (ativa_ ? dt : -dt) * 4, 0., 1.); bandeira(t); if (!dica_.empty()) { t.texto(t.larg / 2 + 1, 117, dica_, 24, {0, 0, 0, .8f}, false, Lado::MEIO); t.texto(t.larg / 2, 115, dica_, 24, CLARO, false, Lado::MEIO); }
     if (t_aviso_ > 0 && !aviso_.empty()) { const float w = t.mede(aviso_, 24, false) + 56, x = t.larg / 2 - w / 2; t.placa(x, 990, w, 44, FUNDO); t.placa(x, 990, 7, 44, MARCA); t.texto(t.larg / 2 + 4, 1020, aviso_, 24, CLARO, false, Lado::MEIO); }
+    if (multas_ >= 0 && e.multas > multas_) aviso(p.on ? "Acima do limite no box: +10 s" : "Acima do limite no box"); multas_ = e.multas;
+    if (e.box) {                                                       // placa do box: limite de velocidade e servico
+        const int lm = (int)std::lround(e.limite * (kmh ? 3.6 : 2.23694)); const bool alto = c.speed() > e.limite + 1.4, dentro = e.box == 2; const float x = t.larg - 404, y = 838; t.placa(x, y, 368, 58, dentro ? (alto ? VERMELHO : AZUL) : FUNDO, 12); const Cor k = CLARO;
+        t.texto(x + 20, y + 39, e.servico > 0 ? "SERVIÇO " + std::to_string((int)std::ceil(e.servico)) + " s" : "BOX", 30, k, true); if (e.servico <= 0) { t.placa(x + 286, y + 7, 66, 44, CLARO, 10); t.texto(x + 322, y + 40, std::to_string(lm), 30, VERMELHO, true, Lado::MEIO); t.texto(x + 270, y + 38, dentro ? "limite" : "limite adiante", 19, k, false, Lado::DIR); }
+    }
     quadro(t, e, kmh, ffb); consumo(t, e);
     if (p.on) torre(t, e, g, L); else { t.placa(28, 26, 276, 42, MARCA); t.texto(46, 56, "VOLTA " + std::to_string(c.laps + 1), 26, CLARO, true); t.ret(28, 68, 276, 118, FUNDO); const std::pair<const char *, double> q[3] = {{c.lap_valid ? "ATUAL" : "ATUAL (não vale)", c.lap_time}, {"ÚLTIMA", c.last_lap}, {"MELHOR", c.best_lap}}; for (int i = 0; i < 3; i++) { t.texto(44, 97.f + i * 36, q[i].first, 15, FRACO); t.texto(290, 98.f + i * 36, tempo(q[i].second), 26, i == 2 ? Cor{.80f, .55f, 1} : c.lap_valid || i ? CLARO : Cor{1, .55f, .4f}, true, Lado::DIR); } }
 }

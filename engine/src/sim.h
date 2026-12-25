@@ -17,7 +17,7 @@ struct CarroTela { M4 m; float u[4], giro[4], ester; double s, lat, v, andou; in
 struct OficialTela { int tipo; M4 m; float giro; bool luz; };
 struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; };
 struct Chegada { int carro, voltas; double tempo, pena; bool fora; };
-struct Tela { Car eu; Controls u; double ffb = 0, gasto_ms = 0; bool satura = false, abs = false, tc = false; std::vector<CarroTela> c; std::vector<OficialTela> of; Prova p; };      // tudo que um quadro precisa, do mesmo instante
+struct Tela { Car eu; Controls u; double ffb = 0, gasto_ms = 0; bool satura = false, abs = false, tc = false; int box = 0, multas = 0; double limite = 0, servico = -1; std::vector<CarroTela> c; std::vector<OficialTela> of; Prova p; };      // tudo que um quadro precisa, do mesmo instante
 class Sim {
 public:
     ~Sim() { fecha(); } void fecha();
@@ -27,13 +27,13 @@ public:
     void teclado(double ester, double ace, double fre, bool hib); void controle(bool on, double x, double ace, double fre, bool hib); void marcha(int d); bool engata(int m);
     void ajudas(double abs, double tc, double est, double freio, bool re, bool cambio); void eletronica(double abs, double tc); void acerto(double asa_f, double asa_t, double mola_f, double mola_t, double amort, double marchas, double freio);
     void robo(bool on, double ritmo = 1); void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
-    void solo(double s, double lat, double v); void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel); void encerra(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x);
+    void solo(double s, double lat, double v); void solo_box(); void limitador(bool on) { limita_ = on; } void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel); void encerra(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x);
     const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
     const Track &pista() const { return pista_; }
 private:
     struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4]; };
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
     WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[3]; std::vector<Car *> eu_; Tela tela_;
-    std::thread fio_; std::mutex mx_, mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int ks_ = 0, kd_ = 0;
+    std::thread fio_; std::mutex mx_, mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0;
     double padx_ = 0, curso_ = 540, teto_ = .3, ganho_ = .5, amort_ = .15, det_ = 1, teste_ = 0, liso_ = 0, fx_ = 0, ue_ = 0, vel_ = 0, danos_ = 1, ms_ = 0, uso_[4] = {-1, 0, 1, 1}, resto_ = 1; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;
 };

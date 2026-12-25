@@ -49,6 +49,11 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
 - A zebra do Laço é bem estreita (0,35 m no jogo). A maioria das outras é menos larga do que a foto aérea sugere, e o concreto também.
 - O muro do box termina na zebra da curva 1, sem linha branca do lado de dentro.
+- O muro do box fica encostado na linha branca da pista (0,7 m), do zebrado da entrada até a zebra da 1.
+- A entrada do box é toda de asfalto, sem grama no caminho.
+- A arquibancada da reta é nivelada e reta, com a cerca no alto, logo na frente dela. Os barrancos não ondulam.
+- Zebra mais larga é mais baixa. Cada zebra tem pintura e desgaste próprios (tabela `PINTURA`).
+- A entrada do box tem uma pequena chicane: o zebrado branco empurra o carro para a esquerda.
 - Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
 
 ## 5. Armadilhas já resolvidas
