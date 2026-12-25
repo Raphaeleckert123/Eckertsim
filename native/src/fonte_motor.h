@@ -23,7 +23,7 @@ class FonteMotor {
     static double ler(const float *t, double p) { p = (p - std::floor(p)) * N; const int i = (int)p & (N - 1); const double u = p - std::floor(p); return t[i] * (1 - u) + t[(i + 1) & (N - 1)] * u; }
 public:
     FonteMotor() { for (int e = 0; e < 2; e++) for (int b = 0; b < k20::NB; b++) f_[e][b].poe(k20::FB[b], 2); }
-    // ph: posicao no ciclo de 720 graus (0 a 1); carga: 0 a 1; sai o par esquerda e direita, com volume 1 no corte de pe embaixo
+    // ph: posicao no ciclo de 720 graus (0 a 1); carga: 0 a 1; saem as notas (o[0], o[1]) e o ruido (o[2], o[3]), esquerda e direita, com volume 1 no corte de pe embaixo
     void quadro(double ph, double rpm, double carga, double *o) {
         const Tabelas &T = tabelas(); const double q = std::clamp(rpm, (double)k20::RPM[0], (double)k20::RPM[k20::R - 1]); int g = 0; while (g < k20::R - 2 && q > k20::RPM[g + 1]) g++; const double u = (q - k20::RPM[g]) / (k20::RPM[g + 1] - k20::RPM[g]);
         if (passo_-- <= 0) { passo_ = 31; for (int b = 0; b < k20::NB; b++) { double e = 0; for (int k = 0; k < 2; k++) { const double a = T.rui[k][g][b] * (1 - u) + T.rui[k][g + 1][b] * u; e += (k ? 1 - carga : carga) * a * a; } alvo_[b] = std::sqrt(e); } }
@@ -32,7 +32,7 @@ public:
         const double fr = ph * 4 - std::floor(ph * 4), pulsa = (.55 + std::exp(-4 * fr)) * 1.2, at = .0001 * rpm / 120;
         for (int e = 0; e < 2; e++) {
             double w = 0; for (int k = 0; k < 2; k++) { const float *t = &T.onda[(k * k20::R + g) * N]; w += (k ? 1 - carga : carga) * (ler(t, ph - e * at) * (1 - u) + ler(t + N, ph - e * at) * u); }
-            const double x = rnd(); double n = 0; for (int b = 0; b < k20::NB; b++) { if (!e) gn_[b] += (alvo_[b] - gn_[b]) * .004; n += gn_[b] * f_[e][b].run(x); } o[e] = (w + n * pulsa) * var_;
+            const double x = rnd(); double n = 0; for (int b = 0; b < k20::NB; b++) { if (!e) gn_[b] += (alvo_[b] - gn_[b]) * .004; n += gn_[b] * f_[e][b].run(x); } o[e] = w * var_; o[e + 2] = n * pulsa * var_;
         }
     }
 };
