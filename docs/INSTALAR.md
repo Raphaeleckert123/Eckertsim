@@ -11,7 +11,7 @@ O programa não tem assinatura digital: se o Windows avisar, clique em **Mais in
 
 Precisa de placa de vídeo com Direct3D 12. Foi testado só em uma RTX 4060 de 8 GB.
 
-O `IndySim-Godot-...-windows.zip` é a versão anterior. Use essa para multiplayer, spotter e safety car, que o motor novo ainda não tem.
+O `IndySim-Godot-...-windows.zip` é a versão anterior. Ela só faz falta para o spotter, que o motor novo ainda não tem.
 
 ### No motor novo
 No menu escolha pista, carro, sessão, **Tempo**, **Temperatura do ar**, **Vento** e pneu. Com tempo de chuva o jogo já escolhe o pneu de chuva; em **chuva passageira** a escolha é sua. O radar aparece no canto direito da tela, com a previsão embaixo.

@@ -26,8 +26,8 @@ namespace gases {
 // os que mais aproximam as ordens medidas em onboards do MC50 e do MC40 #5 (6 giros; nos 2 escondidos do ajuste o erro foi de 15,2 para 6,8 dB). Nao sao medidas tiradas do carro
 inline EngineSpec k20() {
     EngineSpec s; s.name = "K20 turbo"; s.cyl = layout(even(4), {0, 0, 0, 0}, {.6286, .6282, .564, .6292});
-    s.litres = 1.998; s.boreStroke = 1; s.compression = 9.6; s.rodRatio = 1.62; s.idle = 1720; s.redline = 7900; s.inertia = .10; s.breath = .9545;
-    s.evo = 122; s.evc = 378; s.ivo = 340; s.ivc = 596; s.burnVar = .01453; s.headerDia = .042;
+    s.litres = 1.998; s.boreStroke = 1; s.compression = 9.6; s.rodRatio = 1.62; s.idle = 1660; s.redline = 7900; s.inertia = .18; s.breath = .9545;
+    s.evo = 122; s.evc = 378; s.ivo = 340; s.ivc = 596; s.burnVar = .01453; s.idleVar = .07; s.headerDia = .042;
     s.exhaust = {{1.046, .05367, 5917, .95}, {1.318, .05367, 5767, .97}};      // turbina e tubo reto curto
     s.steep = .7445; s.exNoise = 1.1; s.crackle = .45; s.plenum = 3; s.runnerLen = .22; s.ductLen = .6;
     s.blown = Blown::Turbo; s.boostBar = 1.34; s.spool = .85; s.whistle = 0; s.bov = Valve::None;      // o som do turbo (sopro, chiado, alivio) vem de RaceSound::sopro: no pacote ele fica 40 dB abaixo do escape
@@ -35,14 +35,17 @@ inline EngineSpec k20() {
 }
 
 // Curva do microfone (dB em 6 frequencias) como filtro de 511 pontos
-class Curva {
-    static constexpr int N = 511; float c_[N] = {}, h_[2 * N] = {}; int p_ = 0;
+template <int N = 511> class Curva {
+    static constexpr int M = N < 1024 ? 1024 : 4096; float c_[N] = {}, h_[2 * N] = {}; int p_ = 0;
 public:
-    void poe(const std::array<double, 6> &db) {
-        static const double F[6] = {120, 300, 700, 1400, 2600, 4500}; double g[513]; for (int k = 0; k <= 512; k++) { const double f = std::max(20., k * 48000. / 1024); int i = 0; while (i < 4 && f > F[i + 1]) i++; const double u = clampd(std::log(f / F[i]) / std::log(F[i + 1] / F[i]), 0, 1); g[k] = std::pow(10, (db[i] * (1 - u) + db[i + 1] * u) / 20); }
-        for (int n = 0; n < N; n++) { const int m = n - N / 2; double x = g[0]; for (int k = 1; k <= 512; k++) x += (k < 512 ? 2 : 1) * g[k] * std::cos(2 * PI * k * m / 1024); c_[n] = (float)(x / 1024 * (.5 - .5 * std::cos(2 * PI * (n + 1) / (N + 1)))); }
+    void poe(const double *F, const double *db, int k0) {
+        std::vector<double> g(M / 2 + 1); for (int k = 0; k <= M / 2; k++) { const double f = std::max(20., k * 48000. / M); int i = 0; while (i < k0 - 2 && f > F[i + 1]) i++; const double u = clampd(std::log(f / F[i]) / std::log(F[i + 1] / F[i]), 0, 1); g[k] = std::pow(10, (db[i] * (1 - u) + db[i + 1] * u) / 20); }
+        std::vector<double> co(M); for (int k = 0; k < M; k++) co[k] = std::cos(2 * PI * k / M);
+        for (int n = 0; n < N; n++) { const int m = n - N / 2; double x = g[0]; for (int k = 1; k <= M / 2; k++) x += (k < M / 2 ? 2 : 1) * g[k] * co[(size_t)(((long long)k * m % M + M) % M)]; c_[n] = (float)(x / M * (.5 - .5 * std::cos(2 * PI * (n + 1) / (N + 1)))); }
     }
-    double run(double x) { h_[p_] = h_[p_ + N] = (float)x; p_ = (p_ + 1) % N; const float *h = h_ + p_; float s[8] = {}; int i = 0; for (; i + 8 <= N; i += 8) for (int k = 0; k < 8; k++) s[k] += c_[i + k] * h[i + k]; double r = 0; for (float y : s) r += y; for (; i < N; i++) r += c_[i] * h[i]; return r; }
+    void poe(const std::array<double, 6> &db) { static const double F[6] = {120, 300, 700, 1400, 2600, 4500}; poe(F, db.data(), 6); }
+    void guarda(double x) { h_[p_] = h_[p_ + N] = (float)x; p_ = (p_ + 1) % N; }      // sem somar: quando a curva esta fora da mistura
+    double run(double x) { guarda(x); const float *h = h_ + p_; float s[8] = {}; int i = 0; for (; i + 8 <= N; i += 8) for (int k = 0; k < 8; k++) s[k] += c_[i + k] * h[i + k]; double r = 0; for (float y : s) r += y; for (; i < N; i++) r += c_[i] * h[i]; return r; }
 };
 
 class Motor {
@@ -55,7 +58,7 @@ public:
     // um quadro de 48 kHz: escape esquerdo, direito, admissao + turbo, mecanica
     void quadro(double rpm, double gas, bool corte, bool lenta, double *o) {
         // Marcha lenta: o motor fica solto e o regulador de ar dele procura o giro, como no carro; ao acelerar volta ao giro do jogo sem degrau
-        const bool solta = lenta && std::fabs(e_.rpm() / rpm - 1) < .15; if (livre_ && !solta) salto_ = e_.rpm() - rpm; livre_ = solta; salto_ *= .9996; if (solta) { e_.release(); e_.setThrottle(0); }
+        const bool solta = lenta && std::fabs(e_.rpm() / rpm - 1) < .15; if (livre_ && !solta) salto_ = e_.rpm() - rpm; livre_ = solta; salto_ *= .9996; e_.spec.exNoise = lenta ? .45 : 1.1; if (solta) { e_.release(); e_.setThrottle(0); }
         static thread_local bool uma = (flushDenormals(), true); (void)uma; if (!solta) e_.hold(rpm + salto_, gas, corte); for (int k = 0; k < 2; k++) { double a, b, c, d; e_.step(a, b, c, d); const double x[4] = {a, b, c, d}; for (int q = 0; q < 4; q++) h_[q][p_] = h_[q][p_ + N] = x[q]; p_ = (p_ + 1) % N; }
         for (int q = 0; q < 4; q++) { double s = 0; const double *h = h_[q] + p_; for (int i = 0; i < N; i++) s += fir_[i] * h[i]; o[q] = std::isfinite(s) ? s : 0; }
     }

@@ -72,6 +72,10 @@ segundo o usuário. O ruído de fundo vem da onboard `YxAD-SgC548`, do próprio 
 Só os números medidos entram no jogo. O motor real trabalha entre 5.450 e 7.820 rpm, com trocas entre 7.600 e 7.800, por isso o giro máximo do modelo passou de 8.600
 para 7.900 com a mesma potência. O ar da admissão e o alívio do turbo ainda são estimados.
 
+**Marcha lenta (25/12/2026).** Medida no [MC50CA ligado parado na oficina](https://www.youtube.com/watch?v=mix4h4ZGo7Y), de 2:01 a 2:33, filmado de fora por celular. O mesmo K20, segundo o usuário.
+Giro 1.730 rpm, com variação de 29; explosão em 58 Hz, corpo entre 250 e 400 Hz e queda de 20 dB ou mais acima de 1 kHz; na partida sobe a cerca de 2.070 rpm e assenta em 2 s.
+O jogo estava 10 a 18 dB mais agudo que isso. `confere_lenta` compara os dois: erro de 9,5 para 3,3 dB. O giro do jogo ainda varia 50 rpm. Não há gravação de dentro do carro parado: a bordo usa o timbre de fora (E).
+
 ## Como conferir
 
 `bash build/tmp/car.sh 2026` refaz o modelo e grava `build/tmp/cmp_mc40.jpg`, com o contorno do modelo sobre as quatro fotos.

@@ -1,5 +1,6 @@
 toolchain/
-third_party/
+third_party/*
+!third_party/firing-order/
 build/
 data/raw/
 game/.godot/

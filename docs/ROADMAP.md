@@ -4,6 +4,11 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 ## Fila atual do motor novo
 Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizado em 25/12/2026. As secoes numeradas abaixo sao o historico do projeto, na maior parte da versao em Godot.
 
+### Agora
+- [~] Som do MC40 parado: refeito pelos numeros do MC50CA ligado na oficina (falta o ouvido do usuario)
+- [x] Sons de menu, com volume proprio em Ajustes, Som
+- [x] Versao 0.4: multiplayer no motor novo, menu principal, sons
+
 ### A. Pista viva e pneu
 - [x] Agua com ondas e cor propria; beira do mar de concreto em St. Pete
 - [x] Troca para cima do MC40: o motor nao some e o giro escorrega (falta o ouvido do usuario)

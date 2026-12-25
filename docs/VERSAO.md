@@ -2,20 +2,20 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades:
-- 12 Horas de Tarumã: largada "Le Mans (12 Horas)" com luz verde no PSDP e pilotos já nos carros, noite com refletores só na reta, nos boxes e no miolo, fogos e bandeirada
-- Postos fiscais com semáforo amarelo que pisca na bandeira amarela
-- Barreiras de pneu com fitas, que desmontam e espalham menos pneus
-- Safety car, ambulância e resgate desenhados no motor novo, com posição certa em Tarumã
-- Depois da bandeirada os pilotos voltam ao box e a sessão fica aberta por 3 minutos (Esc encerra antes)
-- Servidor confere versão, física, regras, acerto e potência de cada participante e remove quem não bate
-- No multiplayer, Esc só leva ao box com o carro parado
-- Licença MIT
+Novidades da 0.4:
+- **Multiplayer no motor novo:** sala por convite direto do menu, robôs completando o grid, volta à corrida depois de queda da internet
+- **Servidor dedicado** (`EckertServidor.exe`), sem janela, que confere versão, física, regras e acerto e remove quem não bate
+- **Menu principal** antes de carregar a pista, tela de carregamento e abertura em cerca de um segundo
+- **Sons de menu**, com volume próprio em Ajustes, Som
+- **Som novo do MC40**, calculado pela simulação dos gases do K20 turbo. A marcha lenta foi acertada pelos números de um MC50CA real ligado parado, que usa o mesmo motor
 
-O arquivo `IndySim-Godot-...` é a versão anterior. Ela ainda é a única com multiplayer e spotter.
+Todos na mesma sala precisam da 0.4.
+
+O arquivo `IndySim-Godot-...` é a versão anterior. Ela ainda é a única com spotter, e o multiplayer dela não conversa com o do motor novo.
 
 Falta saber:
+- O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Falta testar entre casas diferentes
 - Em Indianápolis os carros ainda não voltam ao box depois da bandeirada
 - A relargada depois da amarela ainda demora ou se repete em parte dos casos
 - Na chuva, os pilotos do IR-18 ainda batem em parte das corridas em St. Petersburg e Long Beach
-- O motor novo só foi testado em uma placa RTX 4060, com até 20 carros, e a força no volante ainda não foi conferida
+- O motor novo só foi testado em uma placa RTX 4060, e a força no volante ainda não foi conferida
