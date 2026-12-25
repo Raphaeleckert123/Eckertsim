@@ -21,6 +21,9 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Mesa de som (pedido): nivel de cada som ajustavel no menu, um conjunto por carro, salvar e carregar; o mesmo para o acerto do carro
 - [ ] Camera externa: escapamento em primeiro plano, com o ruido dele junto (feito, falta o ouvido do usuario)
 - [x] Spray ligado ao pneu, a velocidade e a aerodinamica (pedido): agua na pista, sulco e carga do pneu, velocidade, esteira e extrator do carro
+- [x] Spray vira agua corrente no para-brisa (pedido): a nuvem do carro da frente molha o vidro, junta e escorre com o vento e a gravidade; limpador tira; a acao aerodinamica manda nos filetes; embacamento por dentro (chuva, frio e pouca velocidade)
+- [x] Agua no chao com hidrodinamica (pedido): corre pelo relevo, junta, ondula com o vento, abre no rastro dos pneus; textura diferente onde ha borracha; sem perder desempenho
+- [ ] Fim de semana de corrida (pedido): treinos, classificacao e corrida em sequencia, sozinho e no multiplayer; treino e classificacao comecam na garagem; grid pela classificacao; garagens alinhadas para 40 carros em Taruma
 - [x] Som de raspadas (pedido): assoalho no chao, lateral no muro, carro contra carro
 - [x] Som dos pneus (rolagem, escorregando, travando, grama e brita), das zebras e da chuva (no carro, no chao e nos pneus) (pedido): feito em `rodagem.h`, falta o usuario ouvir jogando
 - [ ] Endurance: carro batido ou quebrado e rebocado ate o box; lista de reparo de qualquer peca, tempo proporcional ao dano, ate 20 min; depois volta a correr

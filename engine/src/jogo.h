@@ -21,5 +21,5 @@ private:
     Opcoes op_; std::string dir_; Janela jan_; Gpu gpu_; Sim sim_; Config cfg_; Entrada ent_; std::unique_ptr<Cena> cena_; Desenho des_; Tela2D ui_, telas_; Painel painel_; Hud hud_; Menu menu_; Entorno entorno_; std::unique_ptr<Som> som_; int marco_ = 0; std::string pista_, carro_id_; CarroInfo ci_; Corpo eu_; std::vector<Corpo> riv_; std::vector<Inscrito> gente_; Bipes bipes_; void bipa(); Estado estado_ = MENU; Tela t_; int vista_ = 1; bool robo_ = false, ao_vivo_ = false; double hora_ = 10; void ilumina(double dt); double ester_ = 0, tremor_ = 0, t_vista_ = 0, t_fim_ = 0, t_piso_ = 0; F3 atras_{0, 0, -1}; bool livre_ = false; Camera solta_{}; M4 cam_;
     Obras obras_; Fogos fogos_; bool foguete_ = false; std::vector<Fumo::Luz> brilho_; std::vector<Lampada> claroes_;
     std::vector<Lampada> refletores_; Modelo *quadri_ = nullptr; std::vector<Corpo> serv_[3]; double t_quadri_ = 0;
-    Fumo fumo_; float limpa_ = 0; std::function<Camera()> filme_; F3 vlivre_{0, 0, 0}; bool sem_painel_ = false; double t_luz_ = .07; std::vector<std::pair<float, float>> traco_;
+    Fumo fumo_; float limpa_ = 0, vidro_ = 0, corre_ = 0, vcorre_ = 0, banho_ = 0, bafo_ = 0; std::function<Camera()> filme_; F3 vlivre_{0, 0, 0}; bool sem_painel_ = false; double t_luz_ = .07; std::vector<std::pair<float, float>> traco_;
 };

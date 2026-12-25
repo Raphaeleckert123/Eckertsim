@@ -21,6 +21,8 @@ public:
     }
     void limpa() { g_.clear(); falta_.clear(); agua_.clear(); }
     static M4 brilho(F3 p, float raio, float a, F3 cor) { M4 m; m.m[0][0] = p.x; m.m[0][1] = p.y; m.m[0][2] = p.z; m.m[0][3] = raio; m.m[1][0] = cor.x; m.m[1][1] = cor.y; m.m[1][2] = cor.z; m.m[1][3] = a; m.m[2][0] = 0; m.m[2][1] = 1; m.m[2][2] = 1; m.m[3][0] = m.m[3][1] = m.m[3][2] = m.m[3][3] = 0; return m; }
+    // Quanta nuvem de agua esta batendo no ponto p (0 = ar limpo, 1 = dentro da esteira do carro da frente)
+    float banho(F3 p) const { float s = 0; for (const Grao &x : g_) { if (x.cor.x < .99f) continue; const F3 e = x.p - p; const float R = x.r + 1, q = dot(e, e); if (q < R * R) s += x.a * std::min(1.f, x.id * 12) * (1 - x.id / x.vida) * (1 - std::sqrt(q) / R); } return std::min(1.5f, s * .9f); }
     size_t quantos() const { return g_.size(); }
     struct Luz { F3 p; float raio, forca; F3 cor{1, .03f, .015f}; F3 risco{0, 0, 0}; };
     void saida(std::vector<M4> &o, F3 olho, const std::vector<Luz> &luzes) {         // de longe para perto

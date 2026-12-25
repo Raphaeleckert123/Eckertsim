@@ -2,11 +2,20 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.4.2:
-- **Som de dentro do MC40** mais perto do carro real: ronco de câmbio, carroceria e asfalto por baixo do motor, com os níveis medidos numa onboard do MC50
-- **Eco no MC40:** o som volta do muro, do barranco e da mata, e o escapamento ressoa conforme o giro sobe
+Novidades da 0.4.3:
+- **Sons de pista:** pneu rolando e escorregando, zebra, grama e brita, chuva, assoalho raspando no chão, lateral no muro e batidas
+- **Mesa de som** em Ajustes, Som: 19 níveis separados. Com o jogo pausado na pista, o som selecionado toca enquanto você ajusta
+- **Setup por carro**, de som e de acerto, com salvar e carregar por nome
+- **Câmera externa:** o escapamento do MC40 em primeiro plano, com o ruído do gás
+- **Spray** conforme a água, a velocidade, o pneu e a aerodinâmica de cada carro
+- **Para-brisa do MC40:** o spray vira água que corre com o vento, e o vidro embaça por dentro
+- **Água no chão** que desce pelo relevo, ondula com o vento e abre no rastro dos pneus, com outra textura onde há borracha
 
-A 0.4.2 e a 0.4.1 jogam na mesma sala: só o som mudou.
+A 0.4.3, a 0.4.2 e a 0.4.1 jogam na mesma sala: só som e imagem mudaram.
+
+Já estava na 0.4.2:
+- **Som de dentro do MC40** mais perto do carro real, com os níveis medidos numa onboard do MC50
+- **Eco no MC40:** o som volta do muro, do barranco e da mata, e o escapamento ressoa conforme o giro sobe
 
 Já estava na 0.4.1:
 - **Som do MC40 refeito:** motor girador até o corte, com a parte de baixa rotação acertada pelos números de um MC50CA real, e bem menos chiado por dentro do carro
@@ -16,7 +25,7 @@ Já estava na 0.4.1:
 - **Tarumã, postos fiscais** em posições medidas na foto aérea; os das curvas com mata em volta ainda são estimados
 - O contador de voltas não passa mais do total da corrida
 
-Todos na mesma sala precisam da 0.4.1 ou da 0.4.2. Elas não entram em salas da 0.4, porque a pista mudou.
+Todos na mesma sala precisam da 0.4.1, da 0.4.2 ou da 0.4.3. Elas não entram em salas da 0.4, porque a pista mudou.
 
 Já estava na 0.4:
 - **Multiplayer no motor novo:** sala por convite direto do menu, robôs completando o grid, volta à corrida depois de queda da internet

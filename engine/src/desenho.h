@@ -12,12 +12,12 @@ public:
     void quadro(const Cena &c, const Camera &cam, bool vsync, const Tela2D *ui = nullptr, const Tela2D *painel = nullptr, const Camera *espelho = nullptr); void refaz(); Imagem foto();      // foto: a ultima imagem pronta
     Texturas tex{}; float solo[4] = {0, 0, 0, 3014}, relva[2] = {.06f, .7f};      // relva: altura da grama (m) e quanto e verde
     Ceu ceu = Ceu::da_hora(10, -30); std::vector<Lampada> lampadas; float adapta = 1;      // adapta: quanto a exposicao anda por quadro
-    std::vector<M4> fumo; float nuvem = .2f, chuva = 0, molhado = 0, vchuva = 9, fase = 0; F3 dchuva{0, 1, 0}; float limpa = 0, frente[4] = {0, 0, 0, 0}; M4 vp0_; bool ha0_ = false;      // fumo: nuvens de spray e poeira; dchuva: de onde a gota vem para a camera, vchuva: a que velocidade
+    std::vector<M4> fumo; float nuvem = .2f, chuva = 0, molhado = 0, vchuva = 9, fase = 0; F3 dchuva{0, 1, 0}; float limpa = 0, frente[4] = {0, 0, 0, 0}, vidro[4] = {0, 0, 0, 0}, bafo[4] = {0, 0, 0, 0}, rastro[6][4] = {}; M4 vp0_; bool ha0_ = false;      // fumo: nuvens de spray e poeira; dchuva: de onde a gota vem para a camera, vchuva: a que velocidade
     std::vector<uint8_t> piso; bool piso_novo = false; float volta = 3014;      // mapa do piso vivo (1024 x 64): borracha e bolinhas
     double alvo_ms = 0, detalhe = 1, ms_gpu = 0,      // alvo_ms: tempo de placa a manter mexendo no detalhe (0: detalhe fixo)
     ms_sombra = 0; int chamadas = 0; uint64_t triangulos = 0;
 private:
-    struct Quadro { M4 vp, luz[4]; float olho[4], sol[4], corsol[4], solo[4], faixas[4], tela[4]; uint32_t tx[4], tx2[4], tx3[4]; float mapa[4], relva[4], ceu_z[4], ceu_h[4], amb_c[4], amb_b[4], nf[4], farois[20][12]; M4 vp0; uint32_t refl[4]; float frente[4]; };      // vp0, refl: camera e imagens do quadro anterior
+    struct Quadro { M4 vp, luz[4]; float olho[4], sol[4], corsol[4], solo[4], faixas[4], tela[4]; uint32_t tx[4], tx2[4], tx3[4]; float mapa[4], relva[4], ceu_z[4], ceu_h[4], amb_c[4], amb_b[4], nf[4], farois[20][12]; M4 vp0; uint32_t refl[4]; float frente[4], vidro[4], bafo[4], rastro[6][4]; };      // vp0, refl: camera e imagens do quadro anterior
     struct Lote { uint32_t inst, n; const Malha *p; }; static constexpr int MAPA = 2048, AMOSTRAS = 4, INST = 200000, ESP_W = 768, ESP_H = 224, NPA = 6, CHAO = 2048, CB = 4096; static constexpr float MEIO = 92;
     Com<ID3D12PipelineState> cano(const char *vs, const char *ps, const std::string &arq, int tipo); void lotes(const Cena &c, const M4 &vp, bool sombra, float alcance, F3 olho, std::vector<Lote> (&r)[3], float zoom = 1); void manda(const std::vector<Lote> &l, int faixa, int recorte);
     Gpu &gpu_; Janela &jan_; std::string dir_; Com<IDXGISwapChain3> troca_; Com<ID3D12Resource> tela_[Gpu::QUADROS], hdr_, prof_, sombra_; Com<ID3D12CommandAllocator> aloc_[Gpu::QUADROS]; Com<ID3D12GraphicsCommandList> l_; uint64_t marca_[Gpu::QUADROS] = {};
