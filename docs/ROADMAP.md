@@ -9,7 +9,9 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Demo em video de uma corrida da Indy em Indianapolis, estado atual
 - [x] Som externo constante: a gravacao usava o microfone do carro na camera de TV, e o pelotao virava um ronco so. Microfone no pe da cerca e carro da frente em destaque (aprovado pelo usuario)
 - [~] Postos fiscais de Taruma nas posicoes reais
+  Correcao do usuario: o posto 1 da reta nao fica mais na casinha, e sim no barranco do outro lado, um pouco antes
   Candidatos na foto aerea, com sombra de torre (s, afastamento do eixo): 890 (+29), 1600 (+19), 1875 (-14), 2291 (-19). Na onboard do MC40 (VJF_HBjRKBY) ha uma torre a esquerda aos 17,0 s. Tambem 190 (+16), e talvez 2460 (-14) e 2791 (+15). Na onboard a torre de 890 e uma cabine escura sobre pernas altas, com poste ao lado: refazer o modelo assim. Posto 1 (usuario): a casinha envidracada na ponta da mureta dos boxes, geralmente vazia; nao e o PSDP. No jogo: posto 1 e mais sete torres (890 e 1600 sao a mesma, com luz para os dois lados); 500 e 1235 seguem estimados e 2460 duvidoso, aguardando o usuario conferir no mapa
+- [x] Reta de Taruma: muro de concreto de 2 m escorando o primeiro barranco, com o posto 1 em cima, e o segundo barranco ate o publico (falta o usuario conferir)
 - [x] PSDP de Taruma refeito por fotos publicas: passarela alta sobre o pitlane, placa e semaforo na ponta da pista (falta o usuario conferir)
 - [ ] Endurance: carro batido ou quebrado e rebocado ate o box; lista de reparo de qualquer peca, tempo proporcional ao dano, ate 20 min; depois volta a correr
 - [ ] Troca de piloto no box

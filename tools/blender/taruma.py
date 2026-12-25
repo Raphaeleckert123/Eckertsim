@@ -226,7 +226,7 @@ def main():
     # barreiras medidas: pneus, concreto, cerca viva sobre o talude e grade; so desenha onde a barreira esta ao alcance
     perto = lambda w, f, e: (w < OM-1) & ~((f < w+1.) & (S > (1300 if e else 1400))); pr_, pl_ = perto(WR, FAR[:, 0], 0), perto(WL, FAR[:, 1], 1); tr, tl, cv, cr = span(*B.PNEUS_R), span(*B.PNEUS_L), span(*B.CERCA_VIVA_L), span(*B.CONCRETO_R)
     wall("tyres_r", -WR, -.3, .85, M["tyres"], (4, 1), tr & pr_); wall("tyres_l", WL, -.3, .85, M["tyres"], (4, 1), tl & pl_); pub = span((2950, 3014), (0, 126))                               # na frente da arquibancada a mureta e baixa (altura estimada)
-    for nm_, on_, al_ in (("", cr & pr_ & ~pub, 1.0), ("b", cr & pr_ & pub, .45)): wall("wall_r"+nm_, -WR, -.3, al_, M["white"], (8, 2), on_); ribbon("wtop_r"+nm_, [-WR-.3, -WR], al_, M["white"], mask=on_); wall("wback_r"+nm_, -WR-.3, -1., al_, M["white"], (8, 2), on_)
+    for nm_, on_, al_ in (("", cr & pr_ & (~pub | ~np.roll(pub, 1) | ~np.roll(pub, -1)), 1.0), ("b", cr & pr_ & pub, np.maximum(1., 2.05*np.clip((np.where(S > 1500, S-L, S)+62)/6, 0, 1)*np.clip((126-np.where(S > 1500, S-L, S))/6, 0, 1)))): wall("wall_r"+nm_, -WR, -.3, al_, M["white"], (8, 2), on_); ribbon("wtop_r"+nm_, [-WR-.3, -WR], np.repeat(np.broadcast_to(al_, N)[:, None], 2, 1), M["white"], mask=on_); wall("wback_r"+nm_, -WR-.3, -1., al_, M["white"], (8, 2), on_)
     rest = ~tr & ~cr & pr_; wall("guard_r", -WR, .25, .75, M["steel"], (4, 1), rest); PV, PF = [], []
     def alambrado(nome, lat, h, onde, z0=np.zeros(N)):                               # tela, postes a cada 3 m e tubo em cima (altura estimada)
         wall(nome, lat, z0, z0+h, M["fence"], (1.6, 1.6), onde); l = np.broadcast_to(lat, N)
@@ -236,7 +236,7 @@ def main():
     # barranco escavado: a malha do terreno tem 1 m e nao desenha corte reto, entao face, quina e topo sao malha propria por cima dela
     liso = lambda x_, m_: np.convolve(np.pad(np.convolve(np.pad(x_, m_, mode="wrap"), np.ones(2*m_+1)/(2*m_+1), "valid"), m_, mode="wrap"), np.ones(2*m_+1)/(2*m_+1), "valid"); teto = lambda x_, m_: np.max([np.roll(x_, k_) for k_ in range(-m_, m_+1)], 0)
     AS = span((2956, 3014), (0, 122)); ar = np.where(S > 1500, S-L, S); jo = int(10/DS)      # arquibancada da reta: uma linha so do comeco ao fim, 3 m acima da mureta (altura estimada)
-    pe_ = h_at(ALL, -WR); c1, c0 = np.polyfit(ar[AS], pe_[AS], 1); LINHA = c0+c1*ar+3.; LINHA += max(0., float(np.percentile((h_at(ALL, np.full(N, -21.))-LINHA)[AS], 95))); wa = np.clip((ar+60)/6, 0, 1)*np.clip((128-ar)/6, 0, 1)
+    pe_ = h_at(ALL, -WR); c1, c0 = np.polyfit(ar[AS], pe_[AS], 1); LINHA = c0+c1*ar+3.8; LINHA += max(0., float(np.percentile((h_at(ALL, np.full(N, -21.))-LINHA)[AS], 95))); wa = np.clip((ar+60)/6, 0, 1)*np.clip((128-ar)/6, 0, 1)
     CB, CF, alto = np.zeros((N, 2)), np.full((N, 2), B.FACE_SP), lambda a, b, r=3.: np.clip((S-a)/r+.5, 0, 1)*np.clip((b-S)/r+.5, 0, 1)
     for a_, b_, sg, h_ in B.COSTAS: e = int(sg > 0); CB[:, e] = np.maximum(CB[:, e], h_*alto(a_, b_))
     CF[tr, 0] = B.FACE; CF[tl, 1] = B.FACE; CF = np.stack([np.convolve(np.pad(CF[:, e], 4, mode="wrap"), np.ones(9)/9, "valid") for e in (0, 1)], 1); TOPO = np.zeros((N, 2))
@@ -249,7 +249,11 @@ def main():
         falta = (tr if e == 0 else tl) & (w_ < OM-1) & ~on_
         for g_ in runs(falta): print("pneu sem barranco", "DE"[e], int(S[g_[0]]), int(S[g_[-1]]))
         TOPO[:, e] = g0+H_; o_ = 1 if sg > 0 else -1
-        for nm_, a_, b_, mt_ in (("corte", 0, 5, "earth"), ("topo", 4, 9, "grass")): ribbon(f"{nm_}{e}", LT[a_:b_][::o_], np.stack(ZZ[a_:b_][::o_], 1), M[mt_], mask=on_)
+        dois = (e == 0) & (ar > -75) & (ar < 140)
+        if e == 0:      # reta (usuario): muro de 2 m escora um primeiro barranco, plano, onde fica a torre; atras dele sobe o barranco ate o publico. Muro e faixa medidos na foto aerea; altura do segundo estimada
+            t2 = 2.*wa; c2 = np.maximum(t2+.2, LINHA-g0)*wa; pp = [(w_+.02, t2-.05), (w_+.3, t2), (np.full(N, 17.2), t2+.05), (np.full(N, 18.7), t2+.12), (np.full(N, 19.), t2+.3*(c2-t2)), (np.full(N, 19.35), t2+.75*(c2-t2)), (np.full(N, 19.7), c2), (np.full(N, 20.6), c2), (np.full(N, 20.9), c2-1.)]
+            ribbon("degrau", [-l_ for l_, _ in pp[::-1]], np.stack([g0+z_-h_at(ALL, -l_) for l_, z_ in pp[::-1]], 1), M["grass"], mask=on_ & (wa > 0)); TOPO[:, 0] = np.where(dois, g0+t2, TOPO[:, 0])
+        for nm_, a_, b_, mt_ in (("corte", 0, 5, "earth"), ("topo", 4, 9, "grass")): ribbon(f"{nm_}{e}", LT[a_:b_][::o_], np.stack(ZZ[a_:b_][::o_], 1), M[mt_], mask=on_ & ~dois)
     noalto = np.where(CB[:, 1] > .05, TOPO[:, 1]-h_at(ALL, WL+CF[:, 1]+1.8), 0)
     alto_ = np.minimum(OM-.8, WL+4.8); alambrado("alamb_t", alto_, 2.4, pl_ & span((1726, 2010)), 0*WL)      # no Tala a cerca fica no alto do morro, na frente da arquibancada; no barranco so os pneus (usuario)
     alambrado("alamb_l", WL+CF[:, 1]+1.8, 2.4, pl_ & ~span((2690, 3014), (0, 135), (700, 1640), (1727, 2030)), noalto);      # publico: so no miolo e na reta ate a entrada da 1
@@ -378,8 +382,9 @@ def main():
         def em(s_, l_):                                              # posto medido: afastamento lido na foto aerea
             k_ = np.array([int(round(s_/DS)) % N]); e = int(l_ > 0); mu = float((WL if e else WR)[k_[0]]+CF[k_[0], e])+1.5; l_ = min(l_, -mu) if l_ < 0 else l_      # do lado de fora, nunca na frente do muro
             z_ = max(float(h_at(k_, np.array([l_+q_]))[0]) for q_ in (-.9, 0., .9)); p_ = P[k_[0]]+NN[k_[0]]*l_; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
-        # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 e a casinha da mureta. A de 1600 e a mesma de 890, no barranco que divide a pista: o 1 no fim diz que so leva a luz
-        json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+(em(s_, l_) if s_ != 1600 else em(890, 29.)+[1]) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
+        # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 nao fica mais na casinha da mureta: fica no barranco do outro lado, um pouco antes (usuario, 25/12/2026); s 64, medido na foto aerea pela sombra. A de 1600 e a mesma de 890, no barranco que divide a pista: o 1 no fim diz que so leva a luz
+        k1_ = int(round(64/DS)); c1p = P[k1_]-NN[k1_]*17.1; z1_ = float(TOPO[k1_, 0])+.05      # posto 1: em cima do primeiro barranco, atras do muro de 2 m (usuario e sombra na foto aerea)
+        json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+(em(s_, l_) if s_ != 1600 else em(890, 29.)+[1]) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[64, -1]+[round(float(v_), 3) for v_ in (c1p[0], z1_, -c1p[1])]]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
                    "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
         GP, rp = [], np.random.default_rng(31)                       # publico: x, y, z, giro, pose (0 em pe, 1 filma, 2 torce, 3 e 4 sentados), semente; lotacao estimada
         def pessoa_(p_, z_, alvo, pose_): d_ = np.asarray(alvo)-p_; GP.append((p_[0], z_, -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), pose_, rp.random()))

@@ -103,6 +103,18 @@ public:
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
+    // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
+    struct Reparo { const char *peca; double s; };
+    static constexpr double OFICINA_MAX = 1200;
+    std::vector<Reparo> oficina() const {
+        static const char *RODA[4] = {"Suspensao dianteira esquerda", "Suspensao dianteira direita", "Suspensao traseira esquerda", "Suspensao traseira direita"}, *GEO[4] = {"Alinhamento dianteiro esquerdo", "Alinhamento dianteiro direito", "Alinhamento traseiro esquerdo", "Alinhamento traseiro direito"}, *LATA[4] = {"Bico", "Lateral esquerda", "Lateral direita", "Traseira"}, *ASA[3] = {"Asa dianteira esquerda", "Asa dianteira direita", "Asa traseira"};
+        std::vector<Reparo> r; auto poe = [&](const char *n, double base, double tudo, double k) { if (k > .03) r.push_back({n, base + (tudo - base) * std::min(1., k)}); };
+        for (int i = 0; i < 4; i++) if (sem_roda[i]) r.push_back({RODA[i], i < 2 ? 420. : 540.}); else poe(GEO[i], 25, 180, std::fabs(toe[i]) / .10);
+        for (int i = 0; i < 3; i++) poe(ASA[i], 12, i < 2 ? 60 : 120, queb[i] ? 1 : asa[i]);
+        for (int i = 0; i < 4; i++) poe(LATA[i], 10, i == 0 ? 240 : i == 3 ? 300 : 150, amassado[i]);
+        return r;
+    }
+    double t_oficina() const { double t = 0; for (const Reparo &q : oficina()) t += q.s; return std::min(t, OFICINA_MAX); }
     double massa() const { return c.mass + .79 * (tanque - .5 * c.tanque); }        // o peso de fabrica conta meio tanque
     Car() { pneus_novos(); }
     void bate(double x, double y, double v);                    // pancada no ponto (x, y) do carro, a v m/s
