@@ -95,11 +95,12 @@ public:
     double ela[3] = {0, 0, 0}, pla[3] = {0, 0, 0}; bool queb[3] = {false, false, false};
     double fl[3] = {0, 0, 0}, vfl[3] = {0, 0, 0};       // quanto cada asa cede com o ar, em fracao da carga de referencia (1 = normal), com oscilacao propria
     // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
-    double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
+    double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
+    int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; gasto[i] = sujo[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     double massa() const { return c.mass + .79 * (tanque - .5 * c.tanque); }        // o peso de fabrica conta meio tanque
     Car() { pneus_novos(); }

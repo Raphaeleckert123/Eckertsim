@@ -1,6 +1,50 @@
 # Roadmap do IndySim
 Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 
+## Fila atual do motor novo
+Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizado em 25/12/2026. As secoes numeradas abaixo sao o historico do projeto, na maior parte da versao em Godot.
+
+### A. Pista viva e pneu
+- [x] Agua com ondas e cor propria; beira do mar de concreto em St. Pete
+- [x] Troca para cima do MC40: o motor nao some e o giro escorrega (falta o ouvido do usuario)
+- [~] Borracha no tracado, que cresce com os carros e muda aderencia e cor do asfalto (falta desenhar em Indianapolis)
+- [~] Bolinhas de borracha fora do tracado: tiram aderencia e grudam no pneu
+- [~] Flat spot: roda travada gasta um ponto, que vibra no carro e no volante
+- [~] Pneu que deforma a vista: achata no chao, estufa o flanco, torce de lado
+
+### B. Clima (referencia: nivel do iRacing)
+- [ ] Tempo do dia: ar, umidade, vento, nuvens e pressao que mudam durante a sessao
+- [ ] Temperatura do asfalto por trecho: sol, sombra, nuvem, vento e passagem dos carros
+- [ ] Temperatura e densidade do ar mudando pneu, aderencia, motor e asa
+- [ ] Chuva com intensidade variavel e lamina de agua por trecho: empoca, escorre, seca e forma trilho seco (so pista mista e rua)
+- [ ] Aquaplanagem, pneu de chuva e linha de chuva dos pilotos
+- [ ] Imagem: nuvens, chuva, asfalto molhado com reflexo, borrifo dos carros, gotas e limpador
+- [ ] Previsao do tempo no menu e no box; decisao de parada dos pilotos
+
+### C. O que falta trazer do Godot
+- [ ] Safety car, resgate, socorristas e fiscais na pista
+- [ ] Barreira de pneus que se desmonta, pneus soltos, pedacos de carro e asa quebrada
+- [ ] Spotter, linha de corrida e painel de ajustes a bordo configuravel
+- [ ] Equipes, parada de box assistida e vida no box em todas as pistas
+- [ ] Fumaca, poeira e halo translucido
+- [ ] Multiplayer com servidor dedicado, IPv4 e IPv6
+- [ ] Pacote para baixar com o motor novo, no lugar do Godot
+
+### D. Visual
+- [ ] Taruma: texturas naturais, bordas de asfalto e terra, barranco da arquibancada, predios
+- [ ] St. Pete: palmeiras, fachadas, hangares, pintura de rua, guinchos nas aberturas
+- [ ] Sombra dos farois, postes de luz, arvores e leds de Indianapolis
+- [ ] Desempenho: detalhe automatico acima do minimo com 16 carros; DLSS e ray tracing como opcao (dependem de aprovar os downloads)
+
+### E. Comparacoes e pistas
+- [ ] Long Beach e St. Pete contra referencia externa (so medida); resto da volta de Taruma
+- [ ] Proximas pistas: Phoenix, Barber, Texas, Nashville, Indianapolis misto, Kansas, Mid-Ohio, Portland, Milwaukee, Laguna Seca, Detroit
+
+### F. Pilotos da IA (adiado a pedido do usuario)
+- [ ] Usar a pista viva: contar com menos aderencia fora do tracado e fugir das bolinhas na volta de desaceleracao
+- [ ] Indianapolis com pista viva: na primeira medida, 3 de 4 largadas com carro na grama ou no muro (1 de 4 sem ela)
+- [ ] Relargada em Taruma, St. Pete e Long Beach; IR-18 na largada de Taruma
+
 ## 1. Som e pilotos
 - [x] V6 com nota-base correta e quatro pontos de captura
 - [x] Cinco microfones no carro (capacete, santantonio, escapamento, cambio, asa), estereo, com troca do Xtrac audivel; tecla M e mixer no menu

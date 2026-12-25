@@ -112,7 +112,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
-        const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
+        const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])) - (plat[i] > 1e-5 ? plat[i] * std::exp(-std::pow(std::remainder(wh[i].spin - platg[i], 2 * PI) / .24, 2)) : 0), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
         TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
@@ -127,7 +127,8 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
         const double fora_t = std::max(0., std::fabs(tb[i] - c.t_bom) - c.janela) / c.queda, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * t.agua - .10 * (1 - t.agua) : 1 - (t.agua > .02 ? .10 + .34 * t.agua : 0);
-        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * t.agua) : w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1);
+        const bool vivo = t.piso && !via && !w.grass;
+        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * t.agua) : w.grass ? .45 * (1 - .3 * t.agua) : chuva) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? t.piso->adere(tp.s, tp.lat, t.agua) : 1);
         const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
         w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
         w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / c.relax_x);
@@ -146,6 +147,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / (c.t_bom - 5 + 273) * pneu[i];
         gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - t.agua) : 1) * (1 + std::max(0., tb[i] - c.t_bom - 25) / 30)); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * t.agua : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
+        if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
+            rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * t.piso->le(t.piso->m, tp.s, tp.lat)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); }
+        // Roda travada: o atrito come sempre o mesmo ponto da borracha. Marcada, ela tende a travar outra vez no mesmo lugar.
+        if (desgaste > 0 && !w.grass && va > 4 && std::fabs(w.w * r0) < .12 * va && w.fz > 200) { if (plat[i] < 2e-4) platg[i] = w.spin; plat[i] = std::min(.0040, plat[i] + dt * std::fabs(w.fx) * va * 6e-9 * desgaste * (1 - .5 * t.agua)); } else if (plat[i] > 0) plat[i] = std::max(0., plat[i] - dt * Ps * 1.2e-11);
         const V3 Fh = fwd * w.fx + side * w.fy; hubF[i] = Fh + n * w.fz;
         // Forcas horizontais entram no chassi pela area de contato; a vertical passa pela mola.
         const V3 arm{hub.x, hub.y + def[i][1] * -.5, hub.z - gap}; V3 Fb{hubF[i].x, hubF[i].y, 0}; if (w.brita) { const double vh_ = std::hypot(vx, vy); Fb += (fwd * vx + side * vy) * (-.38 * w.fz / std::max(vh_, 2.)); }      // a roda afunda e empurra as pedras (E)

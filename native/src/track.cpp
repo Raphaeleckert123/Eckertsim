@@ -59,6 +59,10 @@ void Track::racing(double s, double &lat, double &v) const {
     double f = s / ds_, i0 = std::floor(f), t = f - i0; const size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
     lat = std::clamp(lat, (double)(c_[4 * i + 2] * (1 - t) + c_[4 * j + 2] * t) + margem, (double)(c_[4 * i + 3] * (1 - t) + c_[4 * j + 3] * t) - margem);
 }
+void Track::emborracha(double nivel, double ritmo) {
+    piso = std::make_shared<Piso>(length()); piso->ritmo = ritmo; if (nivel <= 0) return; if (!has_line() && !has_groove()) { std::fill(piso->b.begin(), piso->b.end(), .5f); return; }
+    piso->usada(nivel, [&](double s, double &la, double &v, double &k) { racing(s, la, v); const double h = 9; double a[3], w; for (int i = 0; i < 3; i++) racing(s + (i - 1) * h, a[i], w); const V3 p = at(s - h, a[0]), q = at(s, a[1]), r = at(s + h, a[2]); const double x1 = q.x - p.x, y1 = q.y - p.y, x2 = r.x - q.x, y2 = r.y - q.y; k = 2 * (x1 * y2 - y1 * x2) / std::max(1e-6, std::hypot(x1, y1) * std::hypot(x2, y2) * std::hypot(r.x - p.x, r.y - p.y)); }, has_groove() ? 4.6 : 1.9);
+}
 void Track::walls(double s, double &r, double &l) const {
     r = wall_r; l = wall_l; if (!line_.empty()) { r = col(s, 2); l = col(s, 3); }
 }

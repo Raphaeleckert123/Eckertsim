@@ -1,12 +1,13 @@
 // Cena: modelos na placa e onde cada um esta. O desenho so conhece a Cena; o jogo so mexe nos nos.
 #pragma once
+#include <map>
 #include "glb.h"
 struct Material { float cor[4]; float metal, aspero, verniz, corte; float brilho[3]; int tex; int tipo, normal; float sobra[2]; };      // igual ao Mat do shader
 struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // faixa de indices, material e caixa
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
-    std::vector<NoGlb> nos; std::vector<char> some; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3];      // leves: tres niveis de detalhe; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
+    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3];      // leves: tres niveis de detalhe; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
    
     std::vector<M4> mundo() const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };
