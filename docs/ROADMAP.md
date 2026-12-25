@@ -5,12 +5,22 @@ Ordem sugerida. [x] pronto, [~] parcial, [ ] a fazer.
 Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizado em 25/12/2026. As secoes numeradas abaixo sao o historico do projeto, na maior parte da versao em Godot.
 
 ### Agora
+Prioridade do usuario em 25/12/2026, nesta ordem:
+- [x] Demo em video de uma corrida da Indy em Indianapolis, estado atual
+- [~] Postos fiscais de Taruma nas posicoes reais
+  Candidatos na foto aerea, com sombra de torre (s, afastamento do eixo): 890 (+29), 1600 (+19), 1875 (-14), 2291 (-19). Na onboard do MC40 (VJF_HBjRKBY) ha uma torre a esquerda aos 17,0 s. Tambem 190 (+16), e talvez 2460 (-14) e 2791 (+15). Na onboard a torre de 890 e uma cabine escura sobre pernas altas, com poste ao lado: refazer o modelo assim. Posto 1 (usuario): a casinha envidracada na ponta da mureta dos boxes, geralmente vazia; nao e o PSDP. No jogo: posto 1 e mais oito torres; 500 e 1235 seguem estimados e 2460 duvidoso, aguardando o usuario conferir no mapa
+- [x] PSDP de Taruma refeito por fotos publicas: passarela alta sobre o pitlane, placa e semaforo na ponta da pista (falta o usuario conferir)
+- [ ] Endurance: carro batido ou quebrado e rebocado ate o box; lista de reparo de qualquer peca, tempo proporcional ao dano, ate 20 min; depois volta a correr
+- [ ] Troca de piloto no box
+- [ ] Espectadores e modo de transmissao: controle remoto das cameras e telas proprias de TV
+
+Antes disso:
 - [~] Som do MC40 parado: refeito pelos numeros do MC50CA ligado na oficina (falta o ouvido do usuario)
 - [~] Som do MC40: simulacao so ate 3.300 rpm; acima volta o som medido nas onboards, girador ate o corte (falta o ouvido do usuario; a 0.4 publicada ainda tem o som errado)
 - [~] Por dentro o usuario escolheu o som atual, e nao a fonte nova. Refazer o motor de som inteiro, com medida em todos os giros: [diagnostico e plano](som.md)
 - [~] Chiado a bordo do MC40 reduzido: carro fechado abafa ar, vento e turbina (falta o ouvido do usuario)
 - [~] Passagem por fora: o som cresce ao chegar e some ao ir embora (falta o ouvido do usuario)
-- [ ] Comparar Taruma com a do Automobilista 2 e com onboard real, trecho por trecho (so referencia; falta o usuario confirmar o lugar na fila)
+- [ ] De lado, a pedido do usuario: comparar Taruma com a do Automobilista 2
 - [ ] Imagem estavel entre quadros e luz indireta (proposto; falta o usuario confirmar)
 - [ ] Placas de 100 e 50 m de Taruma aparecem espelhadas
 - [ ] Nome do jogo: usuario vai escolher

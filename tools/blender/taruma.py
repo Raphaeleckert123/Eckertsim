@@ -305,15 +305,36 @@ def main():
             if PISTA == "taruma" and 26 < lb_[0] < 56 and (S[kb_[0]] > 2860 or S[kb_[0]] < 25): continue      # boxes e galpoes sao modelo proprio (boxes())
             p = g[:-1]; p = p if np.sum(p[:, 0]*np.roll(p[:, 1], -1)-np.roll(p[:, 0], -1)*p[:, 1]) > 0 else p[::-1]; z = surf(p); h = HT.get(w, 3.4 if tg["building"] == "house" else 4.2); o, m = len(V), len(p); V += [(*a_, z.min()-1) for a_ in p]+[(*a_, z.max()+h) for a_ in p]; F += [(o+i, o+(i+1) % m, o+m+(i+1) % m, o+m+i) for i in range(m)]; c = p.mean(0); o = len(RV); e = p+(p-c)/np.hypot(*(p-c).T)[:, None]*.5; RV += [(*a_, z.max()+h) for a_ in e]+[(*c, z.max()+h+(1.1 if m < 7 else .3))]; RF += [(o+i, o+(i+1) % m, o+m) for i in range(m)]
     mesh("houses", V, F, M["house"]); mesh("roofs", RV, RF, M["roof"])
-    # Sem portico: Taruma so tem o PSDP, na mureta dos boxes junto a linha de chegada, com o semaforo da largada (usuario). Tamanho e posicao na mureta estimados
-    ax = T[0]; lm_ = float(MID[0]); z0 = float(h_at(np.array([0]), np.array([lm_]))[0]); pc = lambda s_, l_: P[0]+ax*s_+NN[0]*l_; V, F, D, E, B_, G_ = [], [], [], [], [], []
-    for a_ in (-2.3, 2.3):
-        for l_ in (.15, 2.1): box(V, F, pc(a_, lm_+l_), ax, .1, .1, z0-.3, z0+4.2)
-    box(V, F, pc(0, lm_+1.1), ax, 4.9, 2.3, z0+1.35, z0+1.47); box(B_, G_, pc(0, lm_+1.0), ax, 5.3, 2.9, z0+4.2, z0+4.32); box(B_, G_, pc(0, lm_+.12), ax, 4.7, .06, z0+1.47, z0+2.35); box(B_, G_, pc(0, lm_+2.12), ax, 4.7, .06, z0+1.47, z0+4.2)
-    for z_ in (2.9, 3.4): box(V, F, pc(0, lm_+.12), ax, 4.7, .05, z0+z_-.03, z0+z_+.03)
-    for k_ in range(6): box(V, F, pc(2.5+.28*k_, lm_+1.5), ax, .26, .8, z0+1.2-.22*k_, z0+1.25-.22*k_)
-    box(V, F, pc(-2.45, lm_-.05), ax, .12, .12, z0+.9, z0+4.6); box(D, E, pc(-2.45, lm_-.25), ax, .22, .46, z0+3.05, z0+4.55)
-    mesh("psdp", V, F, M["steel"]); mesh("psdp_luz", D, E, M["dark"]); mesh("psdp_chapa", B_, G_, M["white"])
+    # PSDP: passarela alta por cima do pitlane, da mureta ate os boxes, com placa e semaforo pendurados na ponta da pista (fotos publicas de 2011 e 2023). Alturas tiradas das fotos pelo tamanho das pessoas (erro de uns 50 cm); ponta do lado dos boxes estimada
+    ax = T[0]; lm_ = float(MID[0]); z0 = float(h_at(np.array([0]), np.array([lm_]))[0]); pc = lambda s_, l_: P[0]+ax*s_+NN[0]*l_; G9 = {}
+    def pz(m_, s_, l_, sx, sy, a_, b_): v_, f_ = G9.setdefault(m_, ([], [])); box(v_, f_, pc(s_, l_), ax, sx, sy, z0+a_, z0+b_)
+    LF_ = 23.5; lc_, la_ = (lm_-1.3+LF_)/2, LF_-lm_+1.3; pz("aco", -1, lc_, 1.2, la_, 8.75, 8.87)
+    for s_ in (-1.62, -.38): pz("preto", s_, lc_, .05, la_, 8.5, 9.75); pz("aco", s_, lc_, .05, la_, 10.05, 10.1)
+    for l_ in np.arange(lm_-1.3, LF_+.1, 1.8):
+        for s_ in (-1.62, -.38): pz("aco", s_, l_, .05, .05, 8.6, 10.1)
+    for l_ in (lm_+1.6, 12.9, LF_-.2):
+        for s_ in (-1.8, -.2): pz("concreto", s_, l_, .22, .28, -.3, 10.9)
+    for k_ in range(6): a_, b_ = np.pi/2*k_/6, np.pi/2*(k_+1)/6; pz("aco", -1, lm_+.6-1.7*(1-np.cos((a_+b_)/2)), .07, 1.7*abs(np.cos(b_)-np.cos(a_))+.07, 6.8+1.7*np.sin(a_), 6.8+1.7*np.sin(b_)+.05)
+    pz("preto", -1.70, lm_, .12, 2.6, 6.35, 8.4); pz("preto", -1.70, lm_, .14, 2.6, 5.75, 6.3)
+    for i_ in range(12):
+        for j_ in range(3):
+            if (i_+j_) % 2: pz("branco", -1.77, lm_-1.1+.2*i_, .02, .2, 7.55+.2*j_, 7.75+.2*j_)
+    for k_ in range(8):
+        for j_, c_ in ((0, "verm"), (1, "verd")): pz("laranja" if k_ == 7 else c_, -1.79, lm_-1.08+.31*k_, .05, .19, 5.83+.25*j_, 6.02+.25*j_)
+    cu = bpy.data.curves.new("txt", "FONT"); cu.body = "TARUM\u00c3"; cu.align_x = "CENTER"; cu.size = .60; ob_ = bpy.data.objects.new("txt", cu); bpy.context.collection.objects.link(ob_); dg_ = bpy.context.evaluated_depsgraph_get(); me_ = ob_.evaluated_get(dg_).to_mesh()
+    vt = np.array([v.co for v in me_.vertices]); ft = [tuple(q_.vertices) for q_ in me_.polygons]; bpy.data.objects.remove(ob_); c0 = pc(-1.775, lm_); mesh("psdp_txt", [(*(c0-NN[0]*v[0]), z0+6.72+v[1]) for v in vt], ft, M["white"])      # quem chega ve o lado +l a esquerda
+    # Casa de alvenaria na mureta, logo depois da linha (telhado medido na foto aerea)
+    pz("cinza", 1.35, 11.6, 2.7, 1.9, .1, 2.5); pz("branco", 1.35, 11.6, 3., 2.2, 2.5, 2.6); pz("vidro", 1.35, 10.64, 1.1, .04, .9, 2.0)
+    # Posto 1: casinha envidracada na ponta da mureta, quase sempre vazia (usuario e onboard do MC40). Largura e altura estimadas pela onboard
+    k1 = int(round(95/DS)); ax = T[k1]; l1 = float(MID[k1])+.2; z0 = float(h_at(np.array([k1]), np.array([l1]))[0]); pc = lambda s_, l_: P[k1]+T[k1]*s_+NN[k1]*l_
+    pz("preto", 0, l1, 2.5, 1.7, -.2, 2.5); pz("preto", 0, l1, 2.8, 2.0, 4.6, 4.72)
+    for a_ in (-1.2, 0, 1.2):
+        for l_ in (-.8, .8): pz("preto", a_, l1+l_, .09, .09, 2.5, 4.6)
+    for l_ in (-.8, .8): pz("vidro", 0, l1+l_, 2.4, .02, 3.15, 4.55); pz("preto", 0, l1+l_, 2.4, .05, 2.5, 3.15)
+    for a_ in (-1.2, 1.2): pz("vidro", a_, l1, .02, 1.6, 3.15, 4.55); pz("preto", a_, l1, .05, 1.6, 2.5, 3.15)
+    wall("mureta_placas", MID+.1, .95, 2.5, M["dark"], (4, 4), span((58, 95))); wall("mureta_placas2", MID+.28, .95, 2.5, M["dark"], (4, 4), span((58, 95)))      # placas pretas na mureta, da onboard
+    CO9 = {"aco": M["steel"], "preto": M["dark"], "branco": M["white"], "concreto": M["concrete"], "vidro": mat("psdp_vidro", (.10, .16, .18), .06), "cinza": mat("psdp_cinza", (.32, .32, .31), .85), "verm": mat("psdp_verm", (.32, .02, .02), .3), "verd": mat("psdp_verd", (.01, .20, .12), .3), "laranja": mat("psdp_laranja", (.50, .13, .01), .3)}
+    for m_, (v_, f_) in G9.items(): mesh("psdp_"+m_, v_, f_, CO9[m_])
     # Refletores fortes so onde ha publico: atras da arquibancada da reta e, no miolo, apontados para os barrancos e o Tala (usuario). A pista em si nao tem iluminacao. Quantidade, altura e lugar exato estimados
     PV, PF, LV, LF, LZ, RL = [], [], [], [], [], []
     for s_ in (2964, 2998, 18, 54, 90): i_ = int(s_/DS) % N; RL.append((P[i_]-NN[i_]*28.6, P[i_]-NN[i_]*11., float(LINHA[i_])+1.6, float(LINHA[i_]), 11.))
@@ -350,14 +371,20 @@ def main():
                 b_ = x0-w_; X = {"a": (h_-e_*1.4, x0, b_, e_*1.4), "g": (h_/2-e_*.7, x0, b_, e_*1.4), "d": (0, x0, b_, e_*1.4), "f": (h_/2, x0, x0-e_, h_/2), "e": (0, x0, x0-e_, h_/2), "b": (h_/2, b_+e_, b_, h_/2), "c": (0, b_+e_, b_, h_/2)}
                 for k_ in SEG[c_]: u0, la, lb, L_ = X[k_]; patch(s_-h_/2+u0, lb, la, L_)
                 x0 -= w_+g_
-        import json                                                  # postos fiscais e placas de frenagem em cima do barranco ou atras do muro (posicao dos postos estimada; placas nas marcas pintadas da foto)
+        import json                                                  # postos fiscais e placas de frenagem em cima do barranco ou atras do muro (placas nas marcas pintadas da foto)
         def sobre(s_, sg, rec):
             k_ = np.array([int(round(s_/DS)) % N]); e = int(sg > 0); w_ = (WL if e else WR)[k_]; on_ = CB[k_[0], e] > .05; l_ = sg*(w_+CF[k_, e]+rec) if on_ else sg*(w_+rec); z_ = max(float(h_at(k_, l_)[0]), float(TOPO[k_[0], e]) if on_ else -99.)
             p_ = P[k_[0]]+NN[k_[0]]*l_[0]; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
-        json.dump({"postos": [[s_, sg]+sobre(s_, sg, 2.2) for s_, sg in ((140, -1), (500, -1), (905, 1), (1125, -1), (1385, -1), (1650, 1), (1865, 1), (2112, -1), (2365, -1), (2700, -1))],
+        def em(s_, l_):                                              # posto medido: afastamento lido na foto aerea
+            k_ = np.array([int(round(s_/DS)) % N]); e = int(l_ > 0); mu = float((WL if e else WR)[k_[0]]+CF[k_[0], e])+1.5; l_ = min(l_, -mu) if l_ < 0 else l_      # do lado de fora, nunca na frente do muro
+            z_ = max(float(h_at(k_, np.array([l_+q_]))[0]) for q_ in (-.9, 0., .9)); p_ = P[k_[0]]+NN[k_[0]]*l_; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
+        # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1600, 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 e a casinha da mureta
+        json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+em(s_, l_) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
                    "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
         GP, rp = [], np.random.default_rng(31)                       # publico: x, y, z, giro, pose (0 em pe, 1 filma, 2 torce, 3 e 4 sentados), semente; lotacao estimada
         def pessoa_(p_, z_, alvo, pose_): d_ = np.asarray(alvo)-p_; GP.append((p_[0], z_, -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), pose_, rp.random()))
+        kz_ = float(h_at(np.array([0]), np.array([float(MID[0])]))[0])+8.87      # diretor e bandeirinha em cima do PSDP
+        for l_, q_ in ((float(MID[0])-.7, 0), (float(MID[0])+1.4, 0), (float(MID[0])+3., 1)): pessoa_(P[0]-T[0]*1.1+NN[0]*l_, kz_, P[0]-T[0]*60, q_)
         AV, AF, AU = [], [], []                                      # arquibancada: degraus de concreto no barranco da reta (faixa medida na foto; numero de degraus estimado)
         for idx in runs(span((2956, 3014), (0, 122))):
             pr = []; nd_ = 5; base = LINHA[idx]                      # degraus em cima do barranco, 3 m acima da pista (usuario; altura estimada)
