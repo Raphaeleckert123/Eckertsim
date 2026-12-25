@@ -11,7 +11,7 @@ Passo a passo de instalação, controles e volante: **[Como instalar e abrir](do
 ## Pastas
 - `native/src`: física, pneus, corrida, direção de prova, som e FFB. `native/tests`: testes sem o Godot.
 - `engine`: motor próprio ([como funciona](docs/MOTOR.md)). `game`: modelos, texturas e dados dos dois, e o projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.
-- `docs`: [roadmap](docs/ROADMAP.md), medidas e fontes.
+- `docs`: [roadmap](docs/ROADMAP.md), [12 Horas de Tarumã online](docs/12h_taruma.md), medidas e fontes.
 
 ## O que não vem no repositório
 Só faz falta para compilar ou refazer os modelos; para jogar não precisa.

@@ -37,7 +37,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 
 - [x] Formacoes de chuva mais amplas, em tamanho real (nucleos de varios km dentro de uma area maior de chuva fraca), com radar em escala maior
 
-- [ ] Requisitos para 12 Horas de Taruma online com 50 carros, e o que falta (docs/12h_taruma.md)
+- [x] Requisitos para 12 Horas de Taruma online com 50 carros, e o que falta: [mapa completo](12h_taruma.md). Os itens abaixo seguem a ordem de la
 
 - [ ] Replay gravado como no iRacing (corrida inteira, voltar, camera lenta, trocar de carro e camera)
 - [ ] Voltar para a corrida depois de queda da internet ou do servidor
@@ -67,6 +67,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Proximas pistas: Phoenix, Barber, Texas, Nashville, Indianapolis misto, Kansas, Mid-Ohio, Portland, Milwaukee, Laguna Seca, Detroit
 
 ### F. Pilotos da IA (adiado a pedido do usuario)
+- [ ] Pancada forte que chega de repente: em 4 de 6 corridas em Taruma alguem ainda bate, quase sempre de pneu liso
 - [ ] Chuva em pista de rua: 3 de 6 corridas do IR-18 com batida (St. Pete e Long Beach); Taruma limpo em 6 de 6
 - [ ] Usar a pista viva: contar com menos aderencia fora do tracado e fugir das bolinhas na volta de desaceleracao
 - [ ] Indianapolis com pista viva: na primeira medida, 3 de 4 largadas com carro na grama ou no muro (1 de 4 sem ela)
