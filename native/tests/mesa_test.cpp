@@ -23,6 +23,6 @@ int main(int, char **) {
     for (int c : {4, 6}) for (int m = 0; m < 4; m++) { const auto o = toca(c, m, -1, 1); unsigned long long h = 1469598103934665603ull; for (float f : o) { unsigned u; std::memcpy(&u, &f, 4); h = (h ^ u) * 1099511628211ull; } std::printf("%d cil mic %d %016llx %.2f dB\n", c, m, h, db(o)); } return 0;
 #else
     int ruim = 0; for (int c : {4, 6}) { const auto a = toca(c, 0, -1, 1), a3 = toca(c, 3, -1, 1); const double A = db(a); for (int k = 0; k < MS_N; k++) { const auto z = toca(c, 0, k, 0), d = toca(c, 0, k, 2), f = toca(c, 3, k, 0); std::vector<float> e(a.size()), e3(a.size()); bool fin = true; for (size_t i = 0; i < a.size(); i++) { e[i] = a[i] - z[i]; e3[i] = a3[i] - f[i]; fin &= std::isfinite(z[i]) && std::isfinite(d[i]) && std::fabs(d[i]) < 3; }
-        const bool ok = fin && (db(e) > -75 || db(e3) > -75 || k == MS_AMBIENTE || (c == 6 && (k == MS_CARROCERIA || k == MS_ESTALO))); ruim += !ok; std::printf("%s %d cil %-28s mudo tira %6.1f dentro, %6.1f fora; total %.1f -> mudo %.1f, dobro %.1f dB\n", ok ? "ok   " : "FALHA", c, Mesa::I[k].nome, db(e), db(e3), A, db(z), db(d)); } } return ruim;
+        const bool ok = fin && (db(e) > -75 || db(e3) > -75 || k == MS_AMBIENTE || (c == 6 && (k == MS_CARROCERIA || k == MS_ESTALO || k == MS_JATO))); ruim += !ok; std::printf("%s %d cil %-28s mudo tira %6.1f dentro, %6.1f fora; total %.1f -> mudo %.1f, dobro %.1f dB\n", ok ? "ok   " : "FALHA", c, Mesa::I[k].nome, db(e), db(e3), A, db(z), db(d)); } } return ruim;
 #endif
 }

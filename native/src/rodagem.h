@@ -6,7 +6,7 @@
 #include <cmath>
 #include <vector>
 #include "vec.h"
-struct RodaSom { double v = 0, desl = 0, rho = 0, carga = 1, zebra = 0, ranhura = 0, filme = 0; int chao = 0; bool trava = false; };      // v: m/s no chao; desl: borracha contra o chao (m/s); rho: 1 = pico de aderencia; zebra: 0 a 1, altura; ranhura: 0 a 1, fundura; filme: agua (mm); chao: 0 asfalto, 1 grama, 2 terra, 3 brita
+struct RodaSom { double v = 0, desl = 0, rho = 0, carga = 1, zebra = 0, ranhura = 0, filme = 0, joga = 1; int chao = 0; bool trava = false; };      // v: m/s no chao; desl: borracha contra o chao (m/s); rho: 1 = pico de aderencia; zebra: 0 a 1, altura; ranhura: 0 a 1, fundura; filme: agua (mm); chao: 0 asfalto, 1 grama, 2 terra, 3 brita
 struct CarroSom { V3 pos; RodaSom r[4]; double fundo = 0, muro = 0, hit = 0; bool mole = false; int lado = 0; };      // fundo: assoalho raspando (0 a 1); muro: lateral raspando; hit: pancada (0 a 1); mole: fundo em grama ou terra; lado do muro: 0 esquerda, 1 direita
 class Rodagem {
     static constexpr double SR = 48000, P2 = 6.283185307179586;
@@ -31,7 +31,7 @@ public:
             if (g < .004 && c.g < .004) { c.g = 0; continue; }
             double al[4][8]; for (int w = 0; w < 4; w++) { const RodaSom &r = cs[i].r[w]; Roda &q = c.r[w]; const double v = std::fabs(r.v), ca = lim(r.carga, 0, 2.2), seco = 1 - lim(r.filme / .15), as = r.chao == 0 ? 1 : 0, e = lim((r.rho - .92) / .9) * lim(r.desl / 3.5) * ca * as;
                 al[w][0] = as * .20 * std::pow(v / 50, 1.3) * std::sqrt(ca) * (1 - .4 * lim(r.zebra * 3)); al[w][1] = r.chao == 1 ? .62 * std::pow(lim(v / 40, 0, 1.6), .8) * ca : 0; al[w][2] = r.chao == 3 ? 1. * lim(v / 14) * std::sqrt(ca) : 0; al[w][3] = r.chao == 2 ? .75 * std::pow(lim(v / 40, 0, 1.6), .8) * ca : 0;
-                al[w][4] = e * (.30 + .70 * seco); al[w][5] = e * seco * (r.trava ? 1.25 : 1); al[w][6] = r.chao ? 0 : r.zebra * lim(v / 9) * (.45 + .55 * lim(v / 45)) * std::sqrt(ca); al[w][7] = as * std::pow(lim(r.filme / 1.2, 0, 1.6), .6) * std::pow(v / 50, 1.5) * std::sqrt(ca); q.trv = r.trava; q.ran = r.ranhura; const bool em = r.zebra > 0; if (em != q.em) { q.em = em; if (q.v > 2) q.sobe = (em ? 1 : .55) * lim(v / 40, .15, 1) * std::sqrt(ca); } }
+                al[w][4] = e * (.30 + .70 * seco); al[w][5] = e * seco * (r.trava ? 1.25 : 1); al[w][6] = r.chao ? 0 : r.zebra * lim(v / 9) * (.45 + .55 * lim(v / 45)) * std::sqrt(ca); al[w][7] = r.joga * as * std::pow(lim(r.filme / 1.2, 0, 1.6), .6) * std::pow(v / 50, 1.5) * std::sqrt(ca); q.trv = r.trava; q.ran = r.ranhura; const bool em = r.zebra > 0; if (em != q.em) { q.em = em; if (q.v > 2) q.sobe = (em ? 1 : .55) * lim(v / 40, .15, 1) * std::sqrt(ca); } }
             const CarroSom &y = cs[i]; const double va_ = std::fabs(y.r[0].v), fa = y.fundo > 0 ? (.35 + .65 * std::sqrt(y.fundo)) * lim(va_ / 35, 0, 1.4) : 0, ma = y.muro * lim(va_ / 25, 0, 1.4); if (y.hit > c.ht + .04) c.bt = std::max(c.bt, y.hit); c.ht = y.hit;
             for (int j = 0; j < n; j++) {
                 c.g += (g - c.g) * k * .5; c.pan += (pan - c.pan) * k * .5; double car[2] = {}, ar[2] = {};

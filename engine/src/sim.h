@@ -11,12 +11,13 @@
 #include "../../native/src/race.h"
 #include "../../native/src/assoalho.h"
 #include "../../native/src/rodagem.h"
+#include "../../native/src/spray.h"
 #include "../../native/src/sound.h"
 #include "../../native/src/wheel_input.h"
 #include "../../native/src/cliente.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
-struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou; int lugar; float agua = 0, fumaca = 0, terra = 0, motor = 0; };
+struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou; int lugar; float agua = 0, fumaca = 0, terra = 0, motor = 0, jato[4] = {}, leque[4] = {}, sobe = 0, arrasta = .3f, eixo[2] = {1.4f, -1.4f}; bool aberta = false; };
 struct OficialTela { int tipo; M4 m; float giro; bool luz; };
 struct PilhaTela { F3 p; bool inteira, cinta; }; struct SoltoTela { F3 p, eixo; float giro; }; struct PecaTela { int tipo; F3 p; float ang[3]; };
 struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; bool mans = false; double sinal = 0; };

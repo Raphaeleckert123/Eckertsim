@@ -17,7 +17,7 @@ bool Menu::botoes_setup(bool som) { const bool s = botao("Salvar setup"), c = bo
 void Menu::pag_som(bool em_pista) {
     H = 40; garante(); titulo("Som", std::string(carro_info(cfg_.texto("inicio.carro")).nome) + (em_pista ? ": o som selecionado toca na hora" : ": pause na pista para ouvir enquanto ajusta")); regua("Volume geral", "volume", 0, 1, .05); regua("Sons do menu", "volume_menu", 0, 1, .05); y_ += 8; if (botoes_setup(true)) return;
     const bool q4 = carro_info(cfg_.texto("inicio.carro")).spec == 1; static const std::pair<int, const char *> SEP[] = {{MS_MOTOR, "CARRO"}, {MS_ROLA, "PNEUS E PISTA"}, {MS_ASSOALHO, "RASPADAS E BATIDAS"}, {MS_VENTO, "AR, ÁGUA E AMBIENTE"}};
-    for (int i = 0; i < MS_N; i++) { for (auto &s : SEP) if (s.first == i) separa(s.second); if (!q4 && (i == MS_CARROCERIA || i == MS_ESTALO)) continue; if (i_ == sel_) canal_ = i; regua(Mesa::I[i].nome, chave(true, Mesa::I[i].chave), 0, 3, .05); }
+    for (int i = 0; i < MS_N; i++) { for (auto &s : SEP) if (s.first == i) separa(s.second); if (!q4 && (i == MS_CARROCERIA || i == MS_ESTALO || i == MS_JATO)) continue; if (i_ == sel_) canal_ = i; regua(Mesa::I[i].nome, chave(true, Mesa::I[i].chave), 0, 3, .05); }
     separa("MICROFONES A BORDO"); for (int i = 0; i < 5; i++) { if (i_ == sel_) canal_ = MS_MOTOR; regua(MICS[i], chave(true, ("mic" + std::to_string(i)).c_str()), 0, 2, .05); } y_ += 14; if (botao("Voltar tudo a 100%")) fabrica(true);
 }
 void Menu::pag_acerto() { garante(); titulo("Acerto do carro", std::string(carro_info(cfg_.texto("inicio.carro")).nome) + ": 100% = como sai da fábrica"); for (auto &f : ACERTO_) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo); y_ += 8; if (botoes_setup(false)) return; if (botao("Voltar ao de fábrica")) fabrica(false); }

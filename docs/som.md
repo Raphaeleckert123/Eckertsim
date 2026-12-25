@@ -63,3 +63,9 @@ Um celular ou gravador, com autorização da equipe, carro parado e aquecido:
 Parado não há carga. O som com carga continua vindo das onboards, ou de dinamômetro se a equipe usar um.
 
 **Dentro do MC40 contra a onboard do MC50.** O jogo tinha de 10 a 17 dB a menos de ruido entre 85 e 1.900 Hz ("puro demais"). `tools/som/compara_dentro.py` mede a diferenca e `tools/som/ajusta_cama.py` acha os ganhos (`cama`, em `sound.h`). Acima de 2,5 kHz o ruido fica abaixo da onboard de proposito: o usuario pediu pouco chiado. `--eco-antigo` toca o som da 0.4.1.
+
+**Mesa de som.** `native/src/mesa.h` lista os 19 niveis. Em 100% a saida e identica bit a bit a de antes (`native/tests/mesa_test.cpp`). Um conjunto por carro; os setups ficam em `config/setups/<carro>/<som ou acerto>/`. O que o nivel do motor tira volta so para o nivelador (`falta_`), para ele nao subir o resto.
+
+**Raspadas.** `native/src/assoalho.h` calcula o vao do fundo do carro so para o som; a fisica nao muda. Altura parada estimada: 4,3 cm no MC40 e 4,5 cm no IR-18.
+
+**Escape na camera externa (MC40).** `jato()` em `sound.h`: ruido do gas que pulsa com as explosoes, abaixo de 3 kHz para nao virar chiado. Niveis estimados.

@@ -27,7 +27,7 @@ class RaceSound {
     struct Low { double k = 1, y = 0; void set(double f) { k = 1 - std::exp(-PI2 * std::min(f, 20000.) / SR); } double run(double x) { return y += (x - y) * k; } };
     struct Voice {
         double ph = 0, rpm = 9000, thr = 0, gain = 0, pan = 0, dop = 1, x[2] = {}, s[2] = {}, hold[2] = {}, tilt[6] = {}, env = 0, cut = 0, turbo = 0, wt = 0, wg = 0, blow = 0, hp = 0, hx = 0, near_ = 0, clk = 0, ct = 0, blip = 0, over = 0, solta = 0, tt = 9, pres = 0, esp = 0, et = 9, assob = 0, rmax = 12000, fr[6] = {}, ev = 0, eg = 0, env4 = 1, cg4 = 1, sub4 = 0, sb4 = 9, r04 = 0, ab[2] = {}, gl[2] = {}, alt = 0, vaga = 0, vagb = 0; int passo = 0, next = 0, gear = 0, boom = 0, cyl = 6; bool on = false;
-        Band f[6], sub[2], ar, chia; Low lp, lp2, nl; Cano cano[2];
+        Band f[6], sub[2], ar, chia; Low lp, lp2, nl; Cano cano[2]; Band jt[3]; double je = 0, jl = 0;
     };
     Band own_[2][6], est_[3]; Low mlp_[CM_N][2], mlq_[CM_N][2], tyre_[2], wet_[2], wlo_[2]; double mw_[CM_N] = {}; float ml_[2048][2] = {}; int mi_ = 0; double slot_ = 0, duck_ = 0, jit_ = 0, red_ = 0, amb_ = 0, arq_ = 0, lado_ = -1, slp_ = 0; Band rug_[2][6];
     Band cam_[2][9]; Low cal_[2][3]; bool cama_ok_ = false; double cn_ = 0, cng_ = 0, vel_ = 0, jc_ = 0, js_ = 0; int seg_ = -1; Ambiente amb4_; std::vector<Voice> v_; unsigned r_ = 91; Low wl_, wh_, wm_, rum_, crowd1_, crowd2_, scr_; Band scb_; double wind_ = 0, gust_ = 0, scrub_ = 0, comp_ = .2, t_ = 0; int mic_ = -1;
@@ -127,6 +127,9 @@ private:
     // Em giro alto e pe embaixo o K20 grita: de 5.000 rpm para cima os agudos do escape crescem ate ~7 dB
     static double alto(const Voice &v, double pe) { return v.cyl == 4 ? std::clamp((v.rpm / v.rmax - .62) / .30, 0., 1.) * (.35 + .65 * std::clamp(pe, 0., 1.)) : 0; }
     double grito(Voice &v, int e, double x, double k = 1.25) { v.gl[e] += (x - v.gl[e]) * .135; return x + (x - v.gl[e]) * k * v.alt; }
+    // Camera externa, K20: o escape vem na frente. O gas que sai do cano faz ruido que pulsa com cada explosao e cresce com carga, giro e com o ouvinte atras do carro (niveis E)
+    static constexpr double ESCAPE = 1.2, JATO = 1.15; double jato(Voice &v, double o, double T, double back) {
+        const double p = std::fabs(o); v.je += (p - v.je) * (p > v.je ? .06 : .005); v.jl += (rnd() - v.jl) * .30; const double q = 1.6 * v.jl; return JATO * v.je * (.35 + .65 * T) * (.55 + .65 * v.rpm / v.rmax) * (.85 + .35 * back) * (2.6 * v.jt[0].run(q) + 1.5 * v.jt[1].run(q) + .30 * v.jt[2].run(q)); }
     static constexpr double VAGA = 12, FORA = 1.0;
     double knock(Voice &v, double nz) {
         v.ct += 1 / SR; const double q = v.ct, a = std::exp(-q / .006), r = q - .050, b = r > 0 ? std::exp(-r / .030) : 0, m = r > 0 ? std::exp(-r / .012) : 0; if (q > .3) v.clk = 0;
@@ -206,7 +209,7 @@ private:
         static const double G[4][6] = {{1.6, 1.45, .85, 1.05, .80, .34}, {1.2, 1.35, 1.05, 1.45, 1.10, .55}, {1.4, 1.6, .88, .82, .66, .34}, {1.1, 1.5, .85, .90, .72, .36}};
         const double *gk = G[on_ ? mic : inside ? MIC_REAR : mic]; for (int b = 0; b < 6; b++) v.f[b].set(F[b] * dop, Q[b]);
         static const double Q4[6] = {.6, .36, 1.2, 1.7, 3.8, 2.4};      // de fora: faixas medidas na passagem do MC50 na curva 1 (300 a 2400 Hz quase iguais)
-        v.lp.set(air); v.lp2.set(air * 1.6); v.nl.set(5200); v.sub[0].set(95, .9); v.sub[1].set(95, .9);
+        v.lp.set(air); v.lp2.set(air * 1.6); v.nl.set(5200); v.sub[0].set(95, .9); v.sub[1].set(95, .9); if (q4) { v.jt[0].set(420 * dop, .7); v.jt[1].set(1150 * dop, .7); v.jt[2].set(2700 * dop, .7); }
         const double kv = 1 - std::exp(-1 / (.025 * SR)), kp = 1 - std::exp(-1 / (.006 * SR)), kt = 1 - std::exp(-1 / (.18 * SR)), kq = 1 - std::exp(-1 / (.42 * SR)), near = on_ ? 0 : std::pow(std::min(1., 6 / D), 1.4) * std::pow(std::sqrt(dot(c.vel, c.vel)) / 100, 2) * (inside ? .35 : .8);
         for (int j = 0; j < n; j++) {
             v.rpm += (std::max(c.rpm, 1200.) - v.rpm) * (v.sub4 > 0 ? kp * .24 : kp); if (v.sub4 > 0) v.sub4 -= 1 / SR; if (v.sb4 < .5) { v.sb4 += 1 / SR; if (v.sb4 < .19) { const double u = v.sb4 / .19, w = u * u * (3 - 2 * u); v.rpm = v.r04 + (std::max(c.rpm, 1200.) - v.r04) * w; } } const double th0 = v.thr; v.thr += (c.thr - v.thr) * kp; v.gain += (g - v.gain) * kp; v.pan += (pan - v.pan) * kp; v.dop += (dop - v.dop) * kp; v.near_ += (near - v.near_) * kp;
@@ -236,11 +239,11 @@ private:
             const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * v.f[b].run(h);
             o = std::tanh(o * 1.5) * .75; if (q4) o = grito(v, 0, descarga(v, 0, o));
             if (wl > 0) o = o * gb + og;
-            const double xm = me ? mesa[MS_MOTOR] : 1, xt = me ? mesa[MS_TURBO] : 1, xc = me ? mesa[MS_CAMBIO] : 1; { const double f = (1 - xm) * o * v.gain * .85; falta_[0][j] += f; falta_[1][j] += f; o *= xm; }
+            const double xm = me ? mesa[MS_MOTOR] : 1, xt = me ? mesa[MS_TURBO] : 1, xc = me ? mesa[MS_CAMBIO] : 1, xr = q4 && !inside ? .65 : 1; if (q4 && !inside) { const double z = jato(v, o, T, back); o = ESCAPE * (o + z * (me ? mesa[MS_JATO] : 1)); } { const double f = (1 - xm) * o * v.gain * .85; falta_[0][j] += f; falta_[1][j] += f; o *= xm; }
             v.wt += PI2 * (q4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * v.dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) * v.dop / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;
-            o += sopro(v, nz) * .8 * xt + (q4 ? 0 : .010) * xt * v.turbo * v.turbo * (std::sin(v.wt) + .5 * nz) + .016 * xc * (.4 + .6 * T) * std::sin(v.wg) * rr + v.blow * nz * .09 * xt;
+            o += sopro(v, nz) * .8 * xt * xr + (q4 ? 0 : .010) * xt * v.turbo * v.turbo * (std::sin(v.wt) + .5 * nz) + .016 * xc * (.4 + .6 * T) * std::sin(v.wg) * rr + v.blow * nz * .09 * xt;
             if (v.clk > 0) { const double k = knock(v, nz) * (me ? .30 : .10) * xc; o += k; if (me && mic == MIC_REAR) { KL[j] += k * .5; KR[j] += k * .5; } }
-            o += v.near_ * (nz * .55 + v.env * .1 * nz) * (me ? mesa[MS_VENTO] : 1);                                        // ar e pneus de quem passa perto
+            o += v.near_ * (nz * .55 + v.env * .1 * nz) * (me ? mesa[MS_VENTO] : 1) * xr;                                        // ar e pneus de quem passa perto
             o = v.lp2.run(v.lp.run(o)); if (me && mic == MIC_REAR) { const double w = (y[0] - y[1]) * .22 * v.gain * xm; L[j] += w; R[j] -= w; } const double s = o * v.gain * (me ? 1 : mesa[MS_OUTROS]); if (me) own[j] = o * std::min(1., v.gain);
             L[j] += s * std::sqrt(.5 * (1 - v.pan)) * 1.2; R[j] += s * std::sqrt(.5 * (1 + v.pan)) * 1.2;
         }
