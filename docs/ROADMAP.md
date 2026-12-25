@@ -23,6 +23,7 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Spray ligado ao pneu, a velocidade e a aerodinamica (pedido): agua na pista, sulco e carga do pneu, velocidade, esteira e extrator do carro
 - [x] Spray vira agua corrente no para-brisa (pedido): a nuvem do carro da frente molha o vidro, junta e escorre com o vento e a gravidade; limpador tira; a acao aerodinamica manda nos filetes; embacamento por dentro (chuva, frio e pouca velocidade)
 - [x] Agua no chao com hidrodinamica (pedido): corre pelo relevo, junta, ondula com o vento, abre no rastro dos pneus; textura diferente onde ha borracha; sem perder desempenho
+- [x] Agua proporcional a velocidade (pedido): filetes no vidro, quanto molha e onda dos pneus no chao
 - [ ] Fim de semana de corrida (pedido): treinos, classificacao e corrida em sequencia, sozinho e no multiplayer; treino e classificacao comecam na garagem; grid pela classificacao; garagens alinhadas para 40 carros em Taruma
 - [x] Som de raspadas (pedido): assoalho no chao, lateral no muro, carro contra carro
 - [x] Som dos pneus (rolagem, escorregando, travando, grama e brita), das zebras e da chuva (no carro, no chao e nos pneus) (pedido): feito em `rodagem.h`, falta o usuario ouvir jogando
