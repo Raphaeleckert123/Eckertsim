@@ -7,12 +7,14 @@ struct Lugar { row_major float4x4 m; }; StructuredBuffer<Lugar> mundos : registe
 Texture2D T[] : register(t0, space0); Texture2DArray<float> sombras : register(t0, space2);
 SamplerState liso : register(s0); SamplerComparisonState comp : register(s1); SamplerState borda : register(s2);
 struct Ent { float3 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD; uint i : SV_InstanceID; };
-struct Sai { float4 pos : SV_Position; float3 w : W; float3 n : N; float2 uv : UV; nointerpolation float2 eixo : EIXO; nointerpolation float troca : TROCA; };
+struct Sai { float4 pos : SV_Position; float3 w : W; float3 n : N; float2 uv : UV; nointerpolation float2 eixo : EIXO; nointerpolation float troca : TROCA; nointerpolation float3 um : UM; };      // um: cor ou sorteio de cada peca repetida
+// Gente respira e quem torce pula; bandeira ondula presa no mastro
+void mexe(inout float3 p, float2 uv, float4x4 m, int tipo) { if (tipo == 13) { float3 z = float3(m[0].w, m[1].w, m[2].w); float t = tela.w * (2.2 + 3 * z.x) + z.y * 40, a = smoothstep(.5, 1.8, p.y); p.x += a * (.012 + (z.z > 1.5 ? .07 : 0)) * sin(t * .7); p.z += a * .010 * sin(t * .43); } else if (tipo == 14) { float k = uv.x, f = m[3].x; p.z += k * (.09 * sin(k * 9 - tela.w * 15 + f) + .04 * sin(uv.y * 7 + tela.w * 11 + f)); p.y -= .07 * k * k; } }
 // Arvore de longe: uma tabua virada para quem olha (ou para o sol, na sombra), com a vista mais proxima das 8.
 void tabua(inout Ent e, float4x4 m, float3 d) { float g = length(m[0].xyz); d.y = 0; d = normalize(d); float3 o = mul((float3x3)m, d) / g; float a = atan2(o.x, o.z) / 6.2831853 * 8, k = fmod(round(a) + 8, 8); e.uv = (float2(fmod(k, 4), floor(k / 4)) + lerp(.004, .996, e.uv)) / float2(4, 2); float3 r = float3(d.z, 0, -d.x); e.p = r * e.p.x * g + float3(0, e.p.y * g, 0) + m[3].xyz; }
-Sai vs(Ent e) { Sai s; float4x4 m = mundos[inst + e.i].m; s.eixo = normalize(m[0].xz); s.troca = mats[mat].sobra.y != 0 && mats[mat].tipo != 6 ? smoothstep(.62, 1, distance(m[3].xyz, olho.xyz) / mats[mat].sobra.x) : -1; if (mats[mat].tipo == 4) { tabua(e, m, olho.xyz - m[3].xyz); s.w = e.p; } else s.w = mul(float4(e.p, 1), m).xyz; s.n = mul(e.n, (float3x3)m); s.uv = mats[mat].tipo == 7 ? e.p.xy : e.uv; s.pos = mul(float4(s.w, 1), vp); return s; }
+Sai vs(Ent e) { Sai s; float4x4 m = mundos[inst + e.i].m; s.um = float3(m[0].w, m[1].w, m[2].w); mexe(e.p, e.uv, m, mats[mat].tipo); s.eixo = normalize(m[0].xz); s.troca = mats[mat].sobra.y != 0 && mats[mat].tipo != 6 ? smoothstep(.62, 1, distance(m[3].xyz, olho.xyz) / mats[mat].sobra.x) : -1; if (mats[mat].tipo == 4) { tabua(e, m, olho.xyz - m[3].xyz); s.w = e.p; } else s.w = mul(float4(e.p, 1), m).xyz; s.n = mul(e.n, (float3x3)m); s.uv = mats[mat].tipo == 7 ? e.p.xy : e.uv; s.pos = mul(float4(s.w, 1), vp); return s; }
 struct SSai { float4 pos : SV_Position; float2 uv : UV; };
-SSai vs_sombra(Ent e) { SSai s; float4x4 m = mundos[inst + e.i].m; float3 w; if (mats[mat].tipo == 4) { tabua(e, m, sol.xyz); w = e.p; } else w = mul(float4(e.p, 1), m).xyz; s.pos = mul(float4(w, 1), luz[faixa]); s.uv = e.uv; return s; }
+SSai vs_sombra(Ent e) { SSai s; float4x4 m = mundos[inst + e.i].m; mexe(e.p, e.uv, m, mats[mat].tipo); float3 w; if (mats[mat].tipo == 4) { tabua(e, m, sol.xyz); w = e.p; } else w = mul(float4(e.p, 1), m).xyz; s.pos = mul(float4(w, 1), luz[faixa]); s.uv = e.uv; return s; }
 void ps_sombra(SSai s) { Mat m = mats[mat]; if (m.tex >= 0 && T[m.tex].Sample(liso, s.uv).a < .4) discard; }
 float h21(float2 p) { uint2 q = asuint(int2(floor(p))); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = (h ^ (h >> 15)) * 2246822519u; h ^= h >> 13; return h * 2.3283064e-10; }
 float ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
@@ -55,12 +57,15 @@ float3 lampadas(float3 w, float3 n, float3 v, float3 dif, float3 f0, float r, fl
 		float nl = saturate((dot(n, l) + volta) / (1 + volta)); s += farois[i].c.rgb * (k * k * q * q / (1 + d2 / 49)) * (dif * sqrt(nl) * .7 + f0 * min(ggx(n, v, l, max(r, .12)), 40) * nl * 3); }
 	return s;
 }
+float hs(float x) { return frac(sin(x * 91.17) * 4373.13); }
+static const float3 ROUPA[8] = {float3(.80, .80, .78), float3(.02, .02, .025), float3(.45, .03, .03), float3(.03, .08, .30), float3(.06, .22, .10), float3(.70, .45, .05), float3(.25, .26, .28), float3(.10, .30, .55)};
+float3 gente(float k, float3 z) { z.z = frac(z.z); float3 pele = lerp(float3(.62, .38, .26), float3(.16, .08, .05), hs(z.x * 7) * hs(z.y * 3)); if (k < .12) return pele; if (k < .37) return ROUPA[(int)(z.z * 7.99)]; if (k < .62) return hs(z.z * 5) > .6 ? float3(.32, .27, .20) : float3(.03, .05, .12); if (k < .87) return hs(z.x * 13) > .55 ? ROUPA[(int)(hs(z.y * 17) * 7.99)] : lerp(float3(.015, .01, .008), float3(.20, .12, .05), hs(z.z * 19)); return .45; }
 float3 ar(float3 c, float dist) { return lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * .00026)); }
 float4 cor(Sai s, bool frente, bool mistura) {
 	Mat m = mats[mat]; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
 	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x * nf.z, 1); }      // telas e leds do carro
 	if (m.tipo == 7) { bool e = s.uv.x < 0; float u = saturate((e ? s.uv.x + m.cor.y : s.uv.x - m.cor.x) / (m.cor.y - m.cor.x)), x = e ? lerp(0, .62, u) : lerp(.38, 1, u); return float4(T[tx3.y].SampleLevel(borda, float2(1 - x, 1 - saturate((s.uv.y - m.cor.z) / (m.cor.w - m.cor.z))), 0).rgb * .85, 1); }      // retrovisor
-	float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || m.tipo >= 8)) n = -n;
+	float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || (m.tipo >= 8 && m.tipo < 12))) n = -n;
 	float4 a = m.cor; float r = m.aspero, spec = .04, folha = 0; if (m.tex >= 0) { float4 t = T[m.tex].Sample(liso, s.uv); a *= t; } const float perto = 1 - smoothstep(20, 70, dist);
 	if (m.tipo == 1 || m.tipo == 9 || m.tipo == 10) {                      // asfalto: metros ao longo e para o lado; 9 e 10: Indianapolis, medido no laser
 		float2 q = m.tipo == 1 ? float2(s.uv.x, 1 - s.uv.y) * 12 : s.uv * float2(4023.36, m.tipo == 9 ? 26 : 16), w = q / 2.6; float3 x = T[tx.x].Sample(liso, w).rgb, y = T[tx.x].SampleBias(liso, w.yx * .31 + .27, 3.5).rgb; float g = T[tx.x].SampleBias(liso, q * float2(.008, .021), 3).g;
@@ -69,6 +74,8 @@ float4 cor(Sai s, bool frente, bool mistura) {
 		float gr = 0; if (m.tipo == 10) { float k = clamp(1 + (T[m.normal].Sample(liso, float2(s.uv.x, clamp(s.uv.y, .006, .994))).r * .75 - .5) * 2.4, .35, 1.12); c *= .30 + .62 * k; r = lerp(r, .7, saturate(1 - k)); }
 		if (m.tipo == 9) { float t, d; gr = grama_quanto(m, s.w, n, s.uv, t, d); c *= lerp(.62, 1.9, smoothstep(6500, 13500, T[m.normal].Sample(liso, float2(s.uv.x, clamp(s.uv.y, .005, .995))).r * 18000 + 4000)); c = lerp(c, grama_chao(s.w.xz), gr); r = lerp(r, .92, gr); }
 		a = float4(c, 1); spec = lerp(.026, .015, gr); n = normal_mapa(n, s.w, w, T[tx.y].Sample(liso, w).rgb, .75 * perto * (1 - gr)); if (gr > 0) n = normal_mapa(n, s.w, s.w.xz * .37, T[tx2.y].Sample(liso, s.w.xz * .37).rgb, .7 * perto * gr);
+	} else if (m.tipo == 12 || m.tipo == 14) { a.rgb *= s.um; if (m.tipo == 14) spec = .015;
+	} else if (m.tipo == 13) { a = float4(gente(s.uv.x, s.um), 1); spec = .02;
 	} else if (m.tipo == 11) {                            // zebra pintada: cor = gasto no comeco, no meio e no fim; aspero = parte branca; metal = terra; brilho = numero de pares
 		float pares = max(1, m.brilho.x * 200), u = s.uv.x, tr = saturate(1 - s.uv.y), k = saturate(u / pares), g = k < .5 ? lerp(m.cor.x, m.cor.y, k * 2) : lerp(m.cor.y, m.cor.z, k * 2 - 1); float2 q = s.w.xz; float b0 = ruido(q * .9), b1 = fbm(q * 3.1), b2 = fbm(q * 17), fw = max(fwidth(u), .004); float3 x = T[tx.x].Sample(liso, q / 1.7).rgb;
 		float bl = floor(u), jit = (frac(sin(bl * 91.7) * 437.5) - .5) * .05, f = frac(u + (b1 - .5) * .02), br = saturate((m.aspero + jit - f) / fw + .5) * saturate(f / fw + .5), tom = .84 + .3 * frac(sin((bl + br * .5) * 47.3) * 917.3);      // cada bloco com o seu tom

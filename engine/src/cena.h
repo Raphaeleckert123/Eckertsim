@@ -10,7 +10,7 @@ public:
    
     std::vector<M4> mundo() const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };
-struct Planta { float troca[2] = {70, 260}, raio = 0, alto = 0; std::vector<Malha> nivel[3]; std::vector<M4> lugar; };      // arvores: mesma malha em muitos lugares
+struct Planta { float troca[2] = {70, 260}, raio = 0, alto = 0, longe = 1e9f; std::vector<Malha> nivel[3]; std::vector<M4> lugar; };      // arvores: mesma malha em muitos lugares
 class Cena {
 public:
     explicit Cena(Gpu &g) : gpu(g) {}
@@ -21,6 +21,7 @@ public:
     void leve(Modelo &m, std::initializer_list<float> casas);      // junta pontos vizinhos, uma casa (m) por nivel
     void fecha();                                       // manda tudo para a placa
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
+    Malha poe(const Parte &p, int mat);
 private:
-    Malha poe(const Parte &p, int mat); std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
+    std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
 };

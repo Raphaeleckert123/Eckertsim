@@ -9,7 +9,7 @@ void Som::saida() {
     const UINT32 alvo = std::min<UINT32>(tam, 1920); float v = 0;
     while (vivo_) {
         UINT32 p; exige(c->GetCurrentPadding(&p), "som"); if (p < alvo) { const UINT32 n = alvo - p; BYTE *b; exige(r->GetBuffer(n, &b), "som"); auto *x = (float *)b; int m; F3 o, l, w; float q; { std::lock_guard<std::mutex> t(mx_); m = mic_; o = pos_; l = dir_; w = vel_; q = vol_; }
-            if (q <= 0 && v < .001f) std::fill(x, x + 2 * n, 0.f); else { sim_.som(m, o, l, w, (int)n, x); for (UINT32 i = 0; i < n; i++) { v += (q - v) * .0012f; x[2 * i] = std::min(1.f, std::max(-1.f, x[2 * i] * v)); x[2 * i + 1] = std::min(1.f, std::max(-1.f, x[2 * i + 1] * v)); } } r->ReleaseBuffer(n, 0); }
+            if (q <= 0 && v < .001f) std::fill(x, x + 2 * n, 0.f); else { sim_.som(m, o, l, w, (int)n, x); ent_.mistura(x, (int)n, o, l, m == MIC_COCKPIT ? .45f : 1.f); for (UINT32 i = 0; i < n; i++) { v += (q - v) * .0012f; x[2 * i] = std::min(1.f, std::max(-1.f, x[2 * i] * v)); x[2 * i + 1] = std::min(1.f, std::max(-1.f, x[2 * i + 1] * v)); } } r->ReleaseBuffer(n, 0); }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
     c->Stop();

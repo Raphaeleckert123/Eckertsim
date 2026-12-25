@@ -31,6 +31,7 @@ Glb Glb::le(const std::string &arq, bool medida) {
             const uint8_t *q = acesso(a["POSITION"].i(), 12, n, s); r.v.resize(n); for (size_t k = 0; k < n; k++) std::memcpy(&r.v[k].p, q + k * s, 12);
             if (a["NORMAL"].ha()) { q = acesso(a["NORMAL"].i(), 12, c, s); for (size_t k = 0; k < std::min(n, c); k++) std::memcpy(&r.v[k].n, q + k * s, 12); }
             const char *uv = medida && a["TEXCOORD_1"].ha() && (g.mats[r.material].nome == "asphalt" || g.mats[r.material].nome == "faixa") ? "TEXCOORD_1" : "TEXCOORD_0"; if (a[uv].ha()) { q = acesso(a[uv].i(), 8, c, s); for (size_t k = 0; k < std::min(n, c); k++) std::memcpy(&r.v[k].u, q + k * s, 8); }
+            else if (a["COLOR_0"].ha()) { q = acesso(a["COLOR_0"].i(), 8, c, s); for (size_t k = 0; k < std::min(n, c); k++) { uint16_t z; std::memcpy(&z, q + k * s, 2); r.v[k].u = z / 65535.f; } }      // publico: a cor do ponto diz a peca da roupa
             const int ia = p["indices"].i(); const int ct = j["accessors"][ia]["componentType"].i(); const size_t e = ct == 5125 ? 4 : ct == 5123 ? 2 : 1; q = acesso(ia, e, c, s); r.i.resize(c); for (size_t k = 0; k < c; k++) { uint32_t x = 0; std::memcpy(&x, q + k * s, e); if (x >= n) throw std::runtime_error("indice fora da malha: " + arq); r.i[k] = x; }
             ps.push_back(std::move(r)); } g.malhas.push_back(std::move(ps)); }
     for (const Json &x : j["nodes"].l) { NoGlb r; r.nome = x["name"].t; r.malha = x["mesh"].i(); if (x["matrix"].ha()) { for (int k = 0; k < 16; k++) r.local.m[k / 4][k % 4] = (float)x["matrix"][k].num(); }
