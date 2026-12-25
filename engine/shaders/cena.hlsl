@@ -7,10 +7,12 @@ struct Lugar { row_major float4x4 m; }; StructuredBuffer<Lugar> mundos : registe
 Texture2D T[] : register(t0, space0); Texture2DArray<float> sombras : register(t0, space2);
 SamplerState liso : register(s0); SamplerComparisonState comp : register(s1); SamplerState borda : register(s2);
 struct Ent { float3 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD; uint i : SV_InstanceID; };
-struct Sai { float4 pos : SV_Position; float3 w : W; float3 n : N; float2 uv : UV; };
-Sai vs(Ent e) { Sai s; float4x4 m = mundos[inst + e.i].m; s.w = mul(float4(e.p, 1), m).xyz; s.n = mul(e.n, (float3x3)m); s.uv = e.uv; s.pos = mul(float4(s.w, 1), vp); return s; }
+struct Sai { float4 pos : SV_Position; float3 w : W; float3 n : N; float2 uv : UV; nointerpolation float2 eixo : EIXO; };
+// Arvore de longe: uma tabua virada para quem olha (ou para o sol, na sombra), com a vista mais proxima das 8.
+void tabua(inout Ent e, float4x4 m, float3 d) { float g = length(m[0].xyz); d.y = 0; d = normalize(d); float3 o = mul((float3x3)m, d) / g; float a = atan2(o.x, o.z) / 6.2831853 * 8, k = fmod(round(a) + 8, 8); e.uv = (float2(fmod(k, 4), floor(k / 4)) + lerp(.004, .996, e.uv)) / float2(4, 2); float3 r = float3(d.z, 0, -d.x); e.p = r * e.p.x * g + float3(0, e.p.y * g, 0) + m[3].xyz; }
+Sai vs(Ent e) { Sai s; float4x4 m = mundos[inst + e.i].m; s.eixo = normalize(m[0].xz); if (mats[mat].tipo == 4) { tabua(e, m, olho.xyz - m[3].xyz); s.w = e.p; } else s.w = mul(float4(e.p, 1), m).xyz; s.n = mul(e.n, (float3x3)m); s.uv = e.uv; s.pos = mul(float4(s.w, 1), vp); return s; }
 struct SSai { float4 pos : SV_Position; float2 uv : UV; };
-SSai vs_sombra(Ent e) { SSai s; s.pos = mul(mul(float4(e.p, 1), mundos[inst + e.i].m), luz[faixa]); s.uv = e.uv; return s; }
+SSai vs_sombra(Ent e) { SSai s; float4x4 m = mundos[inst + e.i].m; float3 w; if (mats[mat].tipo == 4) { tabua(e, m, sol.xyz); w = e.p; } else w = mul(float4(e.p, 1), m).xyz; s.pos = mul(float4(w, 1), luz[faixa]); s.uv = e.uv; return s; }
 void ps_sombra(SSai s) { Mat m = mats[mat]; if (m.tex >= 0 && T[m.tex].Sample(liso, s.uv).a < .4) discard; }
 float h21(float2 p) { uint2 q = asuint(int2(floor(p))); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = (h ^ (h >> 15)) * 2246822519u; h ^= h >> 13; return h * 2.3283064e-10; }
 float ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
@@ -47,13 +49,15 @@ float4 cor(Sai s, bool frente, bool mistura) {
 		float3 pe = T[tx2.w].Sample(liso, s.w.xz * .42).rgb / T[tx2.w].SampleLevel(liso, .5, 12).rgb; float3 e = lerp(float3(.165, .066, .034), float3(.25, .135, .085), saturate(b1 * .6 + b2 * .6)) * (.4 + .6 * pe);
 		float t = smoothstep(.36, .86, k.g * 1.05 + (b1 - .5) * .75 + (b2 - .5) * .45), i = smoothstep(.80, .45, n.y) * .85; t = max(t, m.corte * i); c = lerp(c, e, t); c = lerp(c, float3(.17, .155, .14) * (.8 + .4 * b2), smoothstep(.35, .6, k.r));
 		a = float4(c, 1); r = .92; spec = .015; n = normal_mapa(n, s.w, s.w.xz * .37, T[tx2.y].Sample(liso, s.w.xz * .37).rgb, .7 * perto);
+	} else if (m.tipo >= 4) {                             // folha escaneada: normal da propria copa, guardada na textura
+		float3 t = normalize(T[m.normal].Sample(liso, s.uv).rgb * 2 - 1); n = normalize(float3(t.x * s.eixo.x - t.z * s.eixo.y, t.y, t.x * s.eixo.y + t.z * s.eixo.x)); folha = 1; spec = .012; r = .85; a.rgb *= float3(.80, .86, .66);
 	} else if (m.tipo == 3) { folha = 1; a.rgb *= lerp(.75, 1.15, saturate(s.uv.y)); n = normalize(n + float3(0, .5, 0)); spec = .02; r = .75; }
-	if (recorte) { float w = max(fwidth(a.a), 1e-3); a.a = saturate((a.a - .4) / w + .5); if (a.a < .02) discard; }
+	if (recorte) { float w = max(fwidth(a.a), m.tipo >= 4 ? .25 : 1e-3); a.a = saturate((a.a - .4) / w + .5); if (a.a < .02) discard; }
 	float3 l = sol.xyz; float nl = saturate(dot(n, l)), sm = sombra(s.w, n, dist), nv = saturate(dot(n, v)); float3 f0 = lerp(spec, a.rgb, m.metal), dif = a.rgb * (1 - m.metal);
 	float3 F = f0 + (1 - f0) * pow(1 - saturate(dot(normalize(v + l), v)), 5), luzsol = corsol.rgb * sm; float3 c = (dif / 3.14159 * (folha > 0 ? saturate((dot(n, l) + .45) / 1.45) : nl) + F * ggx(n, v, l, max(r, .05)) * nl) * luzsol * 3.14159;
 	if (folha > 0) c += dif * float3(1.1, 1.25, .5) * saturate(-dot(v, l) * .7 + .1) * luzsol * .5;
 	float3 amb = lerp(float3(.20, .19, .14), float3(.50, .60, .78), n.y * .5 + .5) * .62; float3 d = reflect(-v, n); float3 Fr = f0 + (max(1 - r, f0) - f0) * pow(1 - nv, 5);
-	c += dif * amb + ceu(d, r, false) * Fr * lerp(1, .45, r) * lerp(.35, 1, sm); if (m.verniz > 0) { float f = (.04 + .96 * pow(1 - nv, 5)) * m.verniz; c = c * (1 - f) + ceu(d, .02, true) * f * lerp(.45, 1, sm) + ggx(n, v, l, .08) * f * nl * luzsol * 3; }
+	if (folha > 0) { Fr *= .15; amb *= .8; } c += dif * amb + ceu(d, r, false) * Fr * lerp(1, .45, r) * lerp(.35, 1, sm); if (m.verniz > 0) { float f = (.04 + .96 * pow(1 - nv, 5)) * m.verniz; c = c * (1 - f) + ceu(d, .02, true) * f * lerp(.45, 1, sm) + ggx(n, v, l, .08) * f * nl * luzsol * 3; }
 	c += m.brilho; if (mistura) a.a = saturate(a.a + .5 * pow(1 - nv, 4));
 	c = lerp(c, float3(.72, .80, .90), 1 - exp(-dist * .00026)); return float4(c, a.a);
 }

@@ -1,0 +1,16 @@
+// Painel na tela durante a pilotagem: torre de posicoes, bandeira, tempos, giro, pedais, tanque e pneus.
+#pragma once
+#include <array>
+#include <map>
+#include "sim.h"
+#include "tela2d.h"
+namespace cores { const Cor FUNDO{.035f, .045f, .075f, .86f}, CLARO{.93f, .95f, .98f}, FRACO{.72f, .77f, .86f}, MARCA{.96f, .42f, .06f}, VERDE{.10f, .74f, .32f}, AMARELO{1, .80f, .06f}, VERMELHO{.93f, .16f, .14f}, AZUL{.30f, .55f, 1}, ESCURO{.04f, .04f, .06f}; }
+struct Inscrito { std::string num; Cor cor; };
+std::string tempo(double s);
+class Hud {
+public:
+    void zera(); void desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &gente, double volta_m, bool kmh, bool ffb, double dt); void aviso(const std::string &s) { aviso_ = s; t_aviso_ = 2.6; }
+private:
+    void torre(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, double L); void bandeira(Tela2D &t); void quadro(Tela2D &t, const Tela &e, bool kmh, bool ffb); void consumo(Tela2D &t, const Tela &e); struct Linha { float y = 0; int pos = 0, sinal = 0; double mudou = -9, lider = 0, frente = 0; };
+    std::map<int, Linha> l_; std::string aviso_, faixa_, dica_; double t_aviso_ = 0, t_ = 0, t_gap_ = 0, abre_ = 0, litros0_ = -1, por_volta_ = 0; bool ativa_ = false; int volta_ = -1;
+};

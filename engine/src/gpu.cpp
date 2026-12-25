@@ -62,19 +62,25 @@ int Gpu::sobe(const std::vector<Nivel> &n, DXGI_FORMAT f) {
     ja([&](ID3D12GraphicsCommandList *l) {
         for (UINT i = 0; i < n.size(); i++) { D3D12_TEXTURE_COPY_LOCATION a{}, b{}; a.pResource = r; a.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX; a.SubresourceIndex = i; b.pResource = u.r; b.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT; b.PlacedFootprint = pe[i]; l->CopyTextureRegion(&a, 0, 0, 0, &b, nullptr); }
         auto t = passa(r, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE); l->ResourceBarrier(1, &t); });
-    const int v = vaga(); dev->CreateShaderResourceView(r, nullptr, cpu(v)); static std::vector<Com<ID3D12Resource>> vivas; vivas.push_back(r); return v;
+    const int v = vaga(); dev->CreateShaderResourceView(r, nullptr, cpu(v)); if ((int)vivas_.size() <= v) vivas_.resize(v + 1); vivas_[v] = r; return v;
 }
 int Gpu::textura(const Imagem &im, bool cor) {
     std::vector<Nivel> n; for (Imagem &i : niveis(im, cor)) n.push_back({i.w, i.h, i.w * 4, i.h, std::move(i.px)}); return sobe(n, cor ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM);
 }
 // Imagem grande: comprime uma vez e guarda o resultado ao lado do arquivo.
-int Gpu::textura_grande(const std::string &arq, bool cor) {
-    const std::string g = arq + (cor ? ".bc1" : ".bc5"); const int tb = cor ? 8 : 16; std::vector<Nivel> n; WIN32_FILE_ATTRIBUTE_DATA a{}, b{};
+// Folha: cada nivel menor guarda a mesma area coberta, senao a copa some de longe.
+static void cobre(std::vector<Imagem> &n) {
+    auto area = [](const Imagem &i, float k) { size_t c = 0; for (size_t p = 3; p < i.px.size(); p += 4) c += i.px[p] * k > 102; return (double)c / (i.px.size() / 4); }; const double alvo = area(n[0], 1);
+    for (size_t l = 1; l < n.size(); l++) { float a = .25f, b = 4; for (int k = 0; k < 10; k++) { const float m = (a + b) / 2; (area(n[l], m) < alvo ? a : b) = m; } for (size_t p = 3; p < n[l].px.size(); p += 4) n[l].px[p] = (uint8_t)std::min(255.f, n[l].px[p] * b); }
+}
+int Gpu::textura_grande(const std::string &arq, int tipo) {
+    static const char *fim[4] = {".bc5", ".bc1", ".bc3", ".bc1"}; static const Bloco bl[4] = {Bloco::RELEVO, Bloco::COR, Bloco::FOLHA, Bloco::COR}; static const DXGI_FORMAT fo[4] = {DXGI_FORMAT_BC5_UNORM, DXGI_FORMAT_BC1_UNORM_SRGB, DXGI_FORMAT_BC3_UNORM_SRGB, DXGI_FORMAT_BC1_UNORM};
+    const std::string g = arq + fim[tipo]; const int tb = tipo % 2 ? 8 : 16; std::vector<Nivel> n; WIN32_FILE_ATTRIBUTE_DATA a{}, b{};
     const bool velho = !GetFileAttributesExA(arq.c_str(), GetFileExInfoStandard, &a) || !GetFileAttributesExA(g.c_str(), GetFileExInfoStandard, &b) || CompareFileTime(&a.ftLastWriteTime, &b.ftLastWriteTime) > 0;
-    if (velho) { for (const Imagem &i : niveis(le_imagem(arq), cor)) n.push_back({i.w, i.h, (i.w + 3) / 4 * tb, (i.h + 3) / 4, comprime(i, cor)});
+    if (velho) { std::vector<Imagem> v = niveis(le_imagem(arq), tipo == 1 || tipo == 2); if (tipo == 2) cobre(v); for (const Imagem &i : v) n.push_back({i.w, i.h, (i.w + 3) / 4 * tb, (i.h + 3) / 4, comprime(i, bl[tipo])});
         const std::string t = g + ".novo"; FILE *f = std::fopen(t.c_str(), "wb"); if (f) { const int32_t c[3] = {n[0].w, n[0].h, (int)n.size()}; bool ok = std::fwrite(c, 12, 1, f) == 1; for (const Nivel &x : n) ok = ok && std::fwrite(x.d.data(), 1, x.d.size(), f) == x.d.size(); ok = !std::fclose(f) && ok; if (!ok || !MoveFileExA(t.c_str(), g.c_str(), MOVEFILE_REPLACE_EXISTING)) std::remove(t.c_str()); } }
     else { const auto d = le_arquivo(g); int32_t c[3]; if (d.size() < 12) throw std::runtime_error("textura guardada cortada: " + g); std::memcpy(c, d.data(), 12); size_t o = 12; if (c[0] < 1 || c[1] < 1 || c[0] > 16384 || c[1] > 16384 || c[2] < 1 || c[2] > 15) throw std::runtime_error("textura guardada invalida: " + g);
         for (int k = 0; k < c[2]; k++) { Nivel x{std::max(1, c[0] >> k), std::max(1, c[1] >> k), 0, 0, {}}; x.passo = (x.w + 3) / 4 * tb; x.linhas = (x.h + 3) / 4; const size_t t = (size_t)x.passo * x.linhas; if (o + t > d.size()) throw std::runtime_error("textura guardada cortada: " + g); x.d.assign(d.begin() + o, d.begin() + o + t); o += t; n.push_back(std::move(x)); } }
-    return sobe(n, cor ? DXGI_FORMAT_BC1_UNORM_SRGB : DXGI_FORMAT_BC5_UNORM);
+    return sobe(n, fo[tipo]);
 }
 uint64_t Gpu::memoria() const { Com<IDXGIAdapter3> a; DXGI_QUERY_VIDEO_MEMORY_INFO i{}; if (SUCCEEDED(fabrica->EnumAdapterByLuid(dev->GetAdapterLuid(), IID_PPV_ARGS(a.novo())))) a->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &i); return i.CurrentUsage; }

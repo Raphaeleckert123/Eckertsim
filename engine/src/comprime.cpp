@@ -22,8 +22,8 @@ static void bc4(const uint8_t *p, uint8_t *o) {
     int a = 0, b = 255; for (int i = 0; i < 16; i++) { a = std::max(a, (int)p[4 * i]); b = std::min(b, (int)p[4 * i]); } uint64_t id = 0; if (a > b) for (int i = 0; i < 16; i++) { const int t = ((a - p[4 * i]) * 14 + (a - b)) / (2 * (a - b)); id |= (uint64_t)(t == 0 ? 0 : t == 7 ? 1 : t + 1) << (3 * i); }
     o[0] = (uint8_t)a; o[1] = (uint8_t)b; std::memcpy(o + 2, &id, 6);
 }
-std::vector<uint8_t> comprime(const Imagem &i, bool cor) {
-    const int bw = (i.w + 3) / 4, bh = (i.h + 3) / 4, tb = cor ? 8 : 16; std::vector<uint8_t> r((size_t)bw * bh * tb); const int nt = std::max(1u, std::min(8u, std::thread::hardware_concurrency() / 2)); std::vector<std::thread> ts;
-    for (int n = 0; n < nt; n++) ts.emplace_back([&, n] { for (int y = n; y < bh; y += nt) for (int x = 0; x < bw; x++) { uint8_t b[64]; for (int k = 0; k < 16; k++) std::memcpy(b + 4 * k, &i.px[4 * ((size_t)std::min(4 * y + k / 4, i.h - 1) * i.w + std::min(4 * x + k % 4, i.w - 1))], 4); uint8_t *o = &r[((size_t)y * bw + x) * tb]; if (cor) bc1(b, o); else { bc4(b, o); bc4(b + 1, o + 8); } } });
+std::vector<uint8_t> comprime(const Imagem &i, Bloco tipo) {
+    const int bw = (i.w + 3) / 4, bh = (i.h + 3) / 4, tb = tipo == Bloco::COR ? 8 : 16; std::vector<uint8_t> r((size_t)bw * bh * tb); const int nt = std::max(1u, std::min(8u, std::thread::hardware_concurrency() / 2)); std::vector<std::thread> ts;
+    for (int n = 0; n < nt; n++) ts.emplace_back([&, n] { for (int y = n; y < bh; y += nt) for (int x = 0; x < bw; x++) { uint8_t b[64]; for (int k = 0; k < 16; k++) std::memcpy(b + 4 * k, &i.px[4 * ((size_t)std::min(4 * y + k / 4, i.h - 1) * i.w + std::min(4 * x + k % 4, i.w - 1))], 4); uint8_t *o = &r[((size_t)y * bw + x) * tb]; if (tipo == Bloco::COR) bc1(b, o); else if (tipo == Bloco::FOLHA) { bc4(b + 3, o); bc1(b, o + 8); } else { bc4(b, o); bc4(b + 1, o + 8); } } });
     for (auto &t : ts) t.join(); return r;
 }

@@ -1,0 +1,90 @@
+#include "sim.h"
+#include <algorithm>
+#include <chrono>
+#include <windows.h>
+#include <mmsystem.h>
+using Trava = std::lock_guard<std::mutex>;
+static double lim(double x, double a, double b) { return std::min(b, std::max(a, x)); }
+void Sim::fecha() { vivo_ = false; if (fio_.joinable()) fio_.join(); vol_.close(); }
+void Sim::carrega(const std::string &trk, int m) {
+    Trava s(mxs_); Trava l(mx_); std::string e; prova_.stop(); prova_.dest.limpa(); prova_.barr.p.clear(); esquece(); pronto_ = false; pista_ = Track(); if (!pista_.load(trk, e)) throw std::runtime_error(e); som_.reset();
+    carro_ = Car(); carro_.c = m == 1 ? mc40_spec() : m == 2 ? short_spec() : m == 3 ? road_spec() : CarSpec(); base_ = carro_.c; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; aj_.cabs = base_.abs; aj_.ctc = base_.tc; aj_.propria = base_.abs > 0 || base_.tc > 0; prova_.barr.monta(pista_); carro_.reset(pista_, 0, 0, 0); pronto_ = true;
+    if (!vivo_) { vivo_ = true; fio_ = std::thread(&Sim::linha, this); }
+}
+void Sim::volante_abre(void *h) { std::string e; if (!vol_.open(h, e)) std::fprintf(stderr, "volante: %s\n", e.c_str()); }
+void Sim::eixo(int p, int ap, int ax, double a, double b) { Trava l(mx_); if (p >= 0 && p < 4 && ax >= 0 && ax < 8) ex_[p] = {ap, ax, a, b}; }
+void Sim::botao(int p, int ap, int b) { Trava l(mx_); if (p >= 0 && p < 3 && b >= 0 && b < 128) bt_[p] = {ap, b}; }
+std::string Sim::ffb_liga(int ap) { std::string e; return vol_.start_ffb(ap, e) ? "" : e; }
+void Sim::ffb(double k, double t, double a, bool inv, double det) { Trava l(mx_); ganho_ = lim(k, 0, 2); teto_ = lim(t, 0, 1); amort_ = lim(a, 0, 2); inv_ = inv; det_ = lim(det, 0, 3); vol_.set_limit((float)teto_); }
+void Sim::ffb_testa(double t) { Trava l(mx_); teste_ = lim(t, -.12, .12); }
+void Sim::curso(double g) { Trava l(mx_); curso_ = lim(g, 90, 2520); }
+void Sim::teclado(double e, double a, double f, bool h) { Trava l(mx_); if (pad_) aj_.zera(); pad_ = false; tec_.steer = e; tec_.throttle = a; tec_.brake = f; tec_.boost = h; }
+void Sim::controle(bool on, double x, double a, double f, bool h) { Trava l(mx_); if (on != pad_) aj_.zera(); pad_ = on; if (on) { padx_ = lim(x, -1, 1); tec_.throttle = a; tec_.brake = f; tec_.boost = h; } }
+void Sim::marcha(int d) { Trava l(mx_); (d > 0 ? ks_ : kd_) = 8; }
+bool Sim::engata(int m) { Trava l(mx_); return carro_.engata(m); }
+void Sim::ajudas(double a, double t, double e, double f, bool re, bool c) { Trava l(mx_); aj_.abs = lim(a, 0, 1); aj_.tc = lim(t, 0, 1); aj_.est = lim(e, 0, 1); aj_.freio = lim(f, 0, 1); aj_.re_auto = re; cambio_ = c; }
+void Sim::eletronica(double a, double t) { Trava l(mx_); aj_.cabs = base_.abs > 0 ? lim(a, 0, 1) : 0; aj_.ctc = base_.tc > 0 ? lim(t, 0, 1) : 0; }
+void Sim::acerto(double af, double ar, double mf, double mt, double am, double mar, double fr) {
+    Trava l(mx_); CarSpec &c = carro_.c; const CarSpec &b = base_; const double lf = b.cla * b.aero_front * af, lr = b.cla * (1 - b.aero_front) * ar; c.cla = lf + lr; c.aero_front = lf / c.cla; c.cda = b.cda * (1 + .10 * (af - 1) + .22 * (ar - 1));
+    c.kf = b.kf * mf; c.kr = b.kr * mt; c.cf = b.cf * am; c.cr = b.cr * am; c.brake_front = lim(b.brake_front + fr, .40, .75); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * mar;
+}
+void Sim::robo(bool on, double r) { Trava l(mx_); robo_ = on; ap_.target = 110; ap_.lane = 0; ap_.pace = lim(r, .5, 1.1); }
+void Sim::solo(double s, double lat, double v) { Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.dest.limpa(); prova_.barr.refaz(); carro_.reset(pista_, s, lat, v); carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.pneus_novos((int)uso_[1]); carro_.consumo = uso_[2]; carro_.desgaste = uso_[3]; carro_.danos = danos_; }
+void Sim::corrida(int n, int lug, unsigned sem, int voltas, bool regra, double azar, double nivel) {
+    Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.laps = voltas; prova_.rule = regra; prova_.full = regra; prova_.azar = azar; prova_.nivel = lim(nivel, .85, 1.05); carro_.reset(pista_, 0, 0, 0); const CarSpec meu = carro_.c; carro_.c = base_; prova_.setup(pista_, &carro_, n, lug, sem); carro_.c = meu;
+    for (Car *c : prova_.car) { c->danos = danos_; c->consumo = uso_[2]; c->desgaste = uso_[3]; if (pista_.agua > .35 && pista_.has_line()) c->pneus_novos(2, 55); } carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); if (pista_.agua <= .35) carro_.pneus_novos((int)uso_[1]);
+}
+void Sim::encerra() { Trava l(mx_); esquece(); prova_.stop(); }
+void Sim::volta_pista() { bool em; double s; { Trava l(mx_); em = prova_.on(); s = carro_.s; if (em) prova_.rejoin(pista_); } if (!em) solo(s, 0, 0); }
+void Sim::tanque(double li, int p, double c, double d) { Trava l(mx_); uso_[0] = li; uso_[1] = p; uso_[2] = c; uso_[3] = d; }
+void Sim::danos(double x) { Trava l(mx_); danos_ = carro_.danos = lim(x, 0, 1.5); for (Car *c : prova_.car) c->danos = danos_; }
+void Sim::agua(double x) { Trava l(mx_); pista_.agua = lim(x, 0, 1); }
+void Sim::passo() {                                      // 1 ms
+    if (!pronto_ || parado_) { vol_.set_torque((float)teste_); return; }
+    Controls u = tec_; carro_.guina = 0;
+    if (pad_) u.steer = aj_.volante(carro_, padx_, .001); else {
+        DeviceState s[4]; for (int i = 0; i < 4; i++) s[i] = vol_.state(ex_[i].ap); auto le = [&](int i) { const Eixo &a = ex_[i]; return !s[i].connected || std::fabs(a.fundo - a.solto) < .05 ? 0. : lim((s[i].axes[a.ax] - a.solto) / (a.fundo - a.solto), 0, 1); };
+        if (s[0].connected) u.steer = -s[0].axes[ex_[0].ax] * curso_ * .5 * 3.14159265 / 180; if (ex_[1].ap >= 0) u.throttle = std::max(u.throttle, le(1)); if (ex_[2].ap >= 0) u.brake = std::max(u.brake, le(2)); if (ex_[3].ap >= 0) u.clutch = le(3);
+        bool b[3]; for (int i = 0; i < 3; i++) { const auto d = vol_.state(bt_[i].ap); b[i] = d.connected && d.buttons[bt_[i].b]; } u.up |= b[0]; u.down |= b[1]; u.boost |= b[2];
+    }
+    const bool ia = prova_.on() ? robo_ || !prova_.manual() : robo_;
+    if (prova_.on() && ia) {} else if (robo_) u = ap_.drive(pista_, carro_, .001); else if (cambio_ && carro_.gear > 0 && !(u.down && carro_.gear == 1)) { u.up = sobe_ = !sobe_ && carro_.rpm > carro_.c.rpm_max * .98 && carro_.gear < 6; u.down = desce_ = !desce_ && want_down(carro_.c, carro_.rpm, carro_.gear); }
+    if (ks_ > 0) { u.up = ks_ > 4; ks_--; } if (kd_ > 0) { u.down = kd_ > 4; kd_--; } if (!ia) aj_.aplica(pista_, carro_, ap_, u, .001); else aj_.zera();
+    if (prova_.on()) { prova_.step(pista_, ia ? nullptr : &u); if (ia) u = prova_.drv[0].u; } else { eu_.assign(1, &carro_); carro_.push = carro_.twist = {}; prova_.barr.passo(pista_, eu_, .001); carro_.step(pista_, u, .0005); carro_.step(pista_, u, .0005); prova_.dest.passo(pista_, eu_, .001); }
+    usado_ = u; vel_ += ((u.steer - ue_) * 1000 - vel_) * .06; ue_ = u.steer;
+    const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049; fx_ = (br + (br - liso_) * det_) * ganho_ - amort_ * vel_ / 6; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .8 ? a : .8 + .2 * std::tanh((a - .8) / .2));
+    vol_.set_torque(teste_ != 0 ? (float)teste_ : robo_ || pad_ ? 0.f : (float)((inv_ ? 1 : -1) * std::copysign(f, fx_)));
+}
+Sim::Pose Sim::de(const Car &c) { Pose a; a.p = c.pos; a.q = c.q; for (int k = 0; k < 4; k++) { a.u[k] = c.wh[k].u; a.giro[k] = c.wh[k].spin; } return a; }
+void Sim::guarda() { auto &a = anel_[nq_++ % 64]; a.clear(); if (prova_.on()) for (Car *c : prova_.car) a.push_back(de(*c)); else a.push_back(de(carro_)); }
+Sim::Pose Sim::pose(size_t i, const Car &c) const {      // entre dois passos da fisica, no instante do quadro
+    if (nq_ < 2) return de(c); const long a = std::clamp((long)std::floor(rt_), std::max(0L, nq_ - 63), nq_ - 1), b = std::min(a + 1, nq_ - 1); const auto &x = anel_[a % 64], &y = anel_[b % 64]; if (i >= x.size() || i >= y.size()) return de(c); const Pose &A = x[i], &B = y[i]; const double f = lim(rt_ - a, 0, 1); if (len(B.p - A.p) > 2) return B;
+    Pose r; r.p = A.p + (B.p - A.p) * f; const double *p = &A.q.w; (void)p; const double sg = A.q.w * B.q.w + A.q.x * B.q.x + A.q.y * B.q.y + A.q.z * B.q.z < 0 ? -1 : 1; auto m = [&](double u, double v) { return u + (v * sg - u) * f; }; r.q.w = m(A.q.w, B.q.w); r.q.x = m(A.q.x, B.q.x); r.q.y = m(A.q.y, B.q.y); r.q.z = m(A.q.z, B.q.z);
+    const double n = 1 / std::sqrt(r.q.w * r.q.w + r.q.x * r.q.x + r.q.y * r.q.y + r.q.z * r.q.z); r.q.w *= n; r.q.x *= n; r.q.y *= n; r.q.z *= n; for (int k = 0; k < 4; k++) { r.u[k] = A.u[k] + (B.u[k] - A.u[k]) * f; r.giro[k] = A.giro[k] + std::remainder(B.giro[k] - A.giro[k], 6.283185307) * f; } return r;
+}
+void Sim::linha() {
+    using R = std::chrono::steady_clock; timeBeginPeriod(1); auto prox = R::now();
+    while (vivo_) { prox += std::chrono::milliseconds(1); const auto t = R::now(); if (prox < t - std::chrono::milliseconds(40)) prox = t; { Trava l(mx_); if (!manual_) { passo(); if (pronto_ && !parado_) guarda(); } ms_ = std::max(ms_ * .999, std::chrono::duration<double, std::milli>(R::now() - t).count()); } std::this_thread::sleep_until(prox); }
+    timeEndPeriod(1);
+}
+void Sim::anda(int ms) { Trava l(mx_); for (int i = 0; i < ms; i++) { passo(); guarda(); } }
+const Tela &Sim::tela(double dt) {
+    Trava l(mx_); const double u = nq_ - 1.; if (manual_) rt_ = u - 1; else if (!parado_) { rt_ += dt * 1000; const double e = u - 7 - rt_; if (std::fabs(e) > 30) rt_ = u - 7; else rt_ += e * std::min(1., dt * 4); } rt_ = lim(rt_, std::max(0., u - 60), std::max(0., u));
+    Tela &t = tela_; t.eu = carro_; t.u = usado_; t.ffb = vol_.output(); t.satura = std::fabs(fx_) > teto_; t.abs = aj_.luz_abs > .4; t.tc = aj_.luz_tc > .4; t.gasto_ms = ms_; t.c.clear(); t.of.clear();
+    auto poe = [&](size_t i, const Car &c) { const Pose p = pose(i, c); const M3 r = p.q.m(); CarroTela k; k.m = M4::de(g(r.y * -1), g(r.z), g(r.x * -1), g(p.p)); for (int w = 0; w < 4; w++) { k.u[w] = (float)p.u[w]; k.giro[w] = (float)std::fmod(p.giro[w], 6.283185307); } k.ester = (float)(c.steer / c.c.steer_ratio); k.s = c.s; k.lat = c.lat; k.v = c.speed(); k.lugar = prova_.on() ? prova_.place[i] : 0; k.andou = prova_.on() ? prova_.progress((int)i) : 0; t.c.push_back(k); };
+    Prova &p = t.p; p = Prova(); p.on = prova_.on(); if (!p.on) { poe(0, carro_); return t; }
+    for (size_t i = 0; i < prova_.car.size(); i++) poe(i, *prova_.car[i]);
+    p.fim = prova_.over; p.lider = prova_.lead0(); p.zona = prova_.inzone(); p.fase = (int)prova_.phase; p.passo = prova_.step_y; p.voltas = prova_.laps; p.relogio = prova_.clock; p.verde = prova_.green; p.ate_mao = std::max(0., -(prova_.progress(0) + pista_.length() - 2200)); p.assume = std::max(0., prova_.toma - prova_.clock); p.chegada = prova_.drv[0].fin; p.pena = prova_.drv[0].pen; for (size_t k = 1; k < prova_.queue.size(); k++) if (prova_.queue[k] == 0) p.segue = prova_.queue[k - 1];
+    for (auto o : prova_.crew) { const double L = pista_.length(), x = o.v * prova_.sub(); o.s = Autopilot::wrap(o.s + x, L); o.spin += x / .36; const V3 a = pista_.at(o.s, o.lat), b = pista_.at(Autopilot::wrap(o.s + 1.5, L), o.lat + 1.5 * std::tan(o.rumo)), e = pista_.at(o.s, o.lat + .8), f = unit(b - a), n = unit(cross(f, e - a)), s = cross(f, n); t.of.push_back({o.kind, M4::de(g(s), g(n), g(f * -1), g(a)), (float)std::fmod(o.spin, 6.283185307), o.lights}); }
+    return t;
+}
+std::vector<Chegada> Sim::resultado() { Trava l(mx_); std::vector<Chegada> r; const int n = (int)prova_.car.size(); for (int p = 0; p < n; p++) for (int i = 0; i < n; i++) if (prova_.place[i] == p) r.push_back({i, (int)std::max(0., std::floor(prova_.progress(i) / pista_.length())), prova_.drv[i].fin, prova_.drv[i].pen, prova_.drv[i].out}); return r; }
+void Sim::som(int mic, F3 pos, F3 dir, F3 vel, int n, float *out) {
+    Trava s(mxs_); std::vector<SoundCar> cs; auto add = [&](const Car &c, double thr) {
+        double sl = 0; for (auto &w : c.wh) sl = std::max(sl, (double)w.slip); SoundCar s; s.pos = c.pos; s.vel = c.vel; s.fwd = c.q.m() * V3{1, 0, 0}; s.rpm = c.rpm; s.thr = thr; s.gap = c.wall_gap; s.def = c.air.def; s.turb = c.air.turb; s.slip = sl; s.gear = c.gear; s.cyl = c.c.cyl; s.rmax = c.c.rpm_max * .97;
+        if (cs.empty()) { double wr, wl, h = c.s; pista_.walls(c.s, wr, wl); const V3 p = pista_.at(c.s, 0); auto q = pista_.query(p.x, p.y, h); const double dr = c.lat - q.outer + wr, md = pista_.mid(c.s), dl = md > 0 ? md - c.lat : q.inner + wl - c.lat; s.lado = dl < dr ? 1 : -1; s.amb = lim(1.35 - (dr + dl) / 21, 0, 1); const Box &b = pista_.box;
+            for (int k = 0; k < 2; k++) if (b[k ? "eco3" : "eco1"] > 0) { const double a = b[k ? "eco2" : "eco0"], e = b[k ? "eco3" : "eco1"], L = pista_.length(), x = std::fmod(c.s - a + 2 * L, L), w = std::fmod(e - a + L, L); if (x < w) s.arq = std::max(s.arq, lim(std::min(x, w - x) / 60, 0, 1)); } }
+        cs.push_back(s); };
+    { Trava l(mx_); if (!pronto_) { std::fill(out, out + 2 * n, 0.f); return; } if (prova_.on()) for (size_t i = 0; i < prova_.car.size(); i++) add(*prova_.car[i], prova_.drv[i].u.throttle); else add(carro_, usado_.throttle); }
+    auto f = [](F3 v) { return V3{v.x, -v.z, v.y}; }; som_.render(cs, std::clamp(mic, 0, 3), f(pos), f(dir), f(vel), n, out);
+}
