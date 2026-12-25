@@ -43,14 +43,13 @@ def boxes(M):
     hr, hl, g0, g1, l0, l1 = BX["hr"], BX["hl"], INF["p_bico0"], INF["p_bico1"], INF["lim0"], INF["lim1"]; dentro = (SB > g0) & (SB < g1); area = (SB > l0+16) & (SB < l1-12); fr = np.linspace(-1, 1, 9)
     fita_box("box_piso_via", [np.clip(np.where(f < 0, hr, hl)*f+(BX["wr"]*-1*(f <= -1))+(.7*(f >= 1)), -hr-BX["wr"], np.maximum(-hr-BX["wr"], -BX["ml"]+.05)) for f in fr], .03, M["asphalt"])      # so ate a borda da pista: por cima dela faria emenda; fita_box("box_faixa_v", [-4.08, -3.95], .045, M["line"], dentro); fita_box("box_faixa_e", [3.6, 3.73], .045, M["line"], dentro)
     for i, x in enumerate((l0, l1)): fita_box(f"box_lim{i}", [-3.9, 3.6], .046, M["line"], (SB >= x) & (SB <= x+1))
+    fita_box("box_patio", [-17.2, -14.5, -hr-BX["wr"]-.02], .03, M["asphalt"], dentro)      # atras do muro, onde ficam equipe e equipamento
     muro_box("box_muro_e", hl+.8, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); muro_box("box_muro_e2", hl+1.2, -.3, 1.02, M["muro"], (7.2, 1.32), dentro); fita_box("box_muro_t", [hl+.8, hl+1.2], 1.02, M["muro"], dentro); muro_box("box_muro_d", -hr-BX["wr"], -.3, .95, M["muro"], (7.2, 1.32), dentro)
-    V, F, EV, EF, TV, TF = [], [], [], [], [], []
+    V, F = [], []
     for k in range(int(INF["vagas"])):                               # vaga pintada, pit wall com carrinho, pneus e aparelho de reabastecimento
         a = int(round(INF["vaga0"]+INF["passo"]*k)); ax, nn = BX["T"][a], NB[a]; z = float(zb(a, -8.)); P0 = lambda u, l: PB[a]+ax*u+nn*l
         for u0, u1, a0, a1 in ((-3.3, 3.3, -8.35, -8.25), (-3.3, 3.3, -5.4, -5.3), (3.2, 3.32, -8.35, -5.3), (-6.8, -6.7, -9.8, -4.0)): o = len(V); V += [(*P0(u, l), z+.047) for u, l in ((u0, a0), (u1, a0), (u1, a1), (u0, a1))]; F.append((o, o+1, o+2, o+3))
-        box(EV, EF, P0(1.2, -12.2), ax, 2.6, 1.1, z, z+1.75); box(EV, EF, P0(-2.6, -11.6), ax, .7, .7, z, z+2.3); box(EV, EF, P0(-2.6, -11.0), ax, .12, 1.5, z+2.2, z+2.3)
-        for u in (3.6, 4.4): box(TV, TF, P0(u, -11.4), ax, .68, .68, z, z+1.45)
-    mesh("vagas", V, F, M["line"]); mesh("box_equip", EV, EF, M["azul"]); mesh("box_pneus", TV, TF, M["dark"]); return area
+    mesh("vagas", V, F, M["line"]); return area      # gente e equipamento: game/vida_box.gd
 
 
 def vida(M, C3, GP, rp):

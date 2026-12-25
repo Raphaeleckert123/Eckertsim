@@ -61,6 +61,7 @@ var volta_t := 0
 var por_volta := 0.0
 var roda_fora := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]    # troca de pneu: roda fora do cubo
 var trailer_cam := Callable()
+var vida_box: Node3D      # gente e equipamento do box
 var macaco := 0.0       # carro erguido no box (m)
 var pit := 0            # box assistido: 0 nao, 1 entrando, 2 parado, 3 saindo
 var mic := -1           # -1 = mistura do ponto de vista; 0 a 4 = so aquele microfone
@@ -121,6 +122,9 @@ func _ready() -> void:
 	equipe = preload("res://equipe.gd").new()
 	equipe.main = self
 	add_child(equipe)
+	vida_box = preload("res://vida_box.gd").new()
+	vida_box.main = self
+	add_child(vida_box)
 	danos = preload("res://danos.gd").new()
 	danos.main = self
 	add_child(danos)
@@ -393,8 +397,10 @@ func _scenery() -> void:
 					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				"agua" when track in RUAS:
 					m.set_surface_override_material(i, agua_)
-				"asphalt", "apron" when track in RUAS:
-					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "rua": mat.resource_name == "asphalt", "tom": 1.0 if mat.resource_name == "asphalt" else 1.10}.merged(_tar(["pista", "remendo"])).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg"), "baixo": noise})))
+				"asphalt", "apron", "asf_escuro", "concreto_rua" when track in RUAS:
+					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "rua": mat.resource_name != "apron", "placas": mat.resource_name == "concreto_rua", "tom": {"asphalt": 1.0, "asf_escuro": 0.72}.get(mat.resource_name, 1.10)}.merged(_tar(["pista", "remendo"])).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg"), "baixo": noise})))
+				"tinta_branca", "tinta_amarela":
+					mat.render_priority = 1
 				"line" when track in RUAS:
 					mat.albedo_color = Color(0.60, 0.60, 0.57)
 					mat.render_priority = 1
@@ -790,6 +796,7 @@ func _process(dt: float) -> void:
 	if not rivals.is_empty():
 		_race_update()
 	equipe.atualiza(dt)
+	vida_box.atualiza(dt)
 	_conta_tanque()
 	danos.atualiza()
 	pneus.atualiza()
@@ -823,6 +830,9 @@ func start_race(auto := true, slot := 10, seed_ := 3, n := 33, op := {}) -> void
 	for k in 32:
 		rivals[k].node.visible = k < n - 1
 	sim.set_autopilot(auto, 110.0, 0.0)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--semente="):
+			seed_ = int(arg.trim_prefix("--semente="))
 	sim.race_setup(n, slot, seed_)
 	_consumiveis()
 	sim.set_paused(false)
@@ -1015,6 +1025,11 @@ func _direct(clock: float, green: float) -> void:
 	elif clock < 8.5:
 		cam_mode = Cam.CHASE
 		cam.look_at_from_position(_at(s - 42.0, 0.0, 15.0), _at(s + 35.0, 0.0, 0.0))
+	elif (green < 0.0 or clock < green + 3.6) and ls > 700.0 and ls < 3500.0:      # lider longe da reta principal: dali a camera so veria arquibancada
+		cam_mode = Cam.COCKPIT if int(clock / 7.0) % 2 else Cam.CHASE
+		_camera(0.016)
+		if cam_mode == Cam.CHASE:
+			cam.look_at_from_position(_at(ls + 30.0, 1.0, 6.5), _at(ls - 30.0, 0.0, 0.0))
 	elif green < 0.0 or clock < green + 3.6:
 		cam_mode = Cam.TV
 		cam.look_at_from_position(_at(45.0, 20.0, 6.0), _at(ls - 25.0, 0.0, 0.5))

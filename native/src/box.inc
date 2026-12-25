@@ -1,6 +1,8 @@
     // ---- Paradas: pilotos entram, param na vaga, trocam pneus, abastecem e saem. Serve para o box ao lado da pista (oval) e para o box em via propria (rua).
     const Track *pista_ = nullptr;
+public:
     int vaga_de(int i) const { const int n = std::max(1, (int)pista_->box["vagas"]); if ((int)car.size() * 2 <= n) return (2 * i + 1) % n; return ((i == 0 ? n / 2 : i <= n / 2 ? i - 1 : i) + (n > (int)car.size() ? 1 : 0)) % n; }       // o jogador fica no meio
+private:
     double na_vaga(int i, bool via) const { const Car &c = *car[i]; const Box &b = pista_->box; const double v = b.vaga(vaga_de(i)); return via ? v - c.sp : dist(c.s, Autopilot::wrap(v, L_)); }     // metros ate parar
     bool no_box(int i) const { return drv[i].box >= 2 && (car[i]->via || car[i]->lat > at(hi_, car[i]->s) + 1.6); }
     // Quer parar? combustivel no fim, pneu gasto, dano, ou amarela com meio tanque

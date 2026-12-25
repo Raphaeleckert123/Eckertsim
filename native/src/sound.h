@@ -126,7 +126,7 @@ private:
             const double at = .00010 * v.rpm / 120, com = std::sqrt(carga), sem = std::sqrt(1 - carga); double w[2] = {}, gn[6] = {};      // o lado direito ouve 0,1 ms depois (mais que isso cancela as ordens altas)
             if (q4) for (int k = 0; k < 2; k++) {
                 const double g = k ? 1 - carga : carga, gr = k ? sem : com; const float *A = K20_RPM[k]; const int a = v.rpm > A[1] ? 1 : 0; const double u = std::clamp((v.rpm - A[a]) / std::max(1.f, A[a + 1] - A[a]), 0., 1.);
-                for (int e = 0; e < 2; e++) w[e] += g * ((1 - u) * ler(K20_TAB[k][a], v.ph - e * at) + u * ler(K20_TAB[k][a + 1], v.ph - e * at)); for (int b = 0; b < 6; b++) gn[b] += gr * ((1 - u) * K20_NOI[k][a][b] + u * K20_NOI[k][a + 1][b]);
+                for (int e = 0; e < 2; e++) w[e] += g * ((1 - u) * ler(K20_TAB[k][a], v.ph - e * at) + u * ler(K20_TAB[k][a + 1], v.ph - e * at)); for (int b = 0; b < 6; b++) gn[b] += gr * (b > 2 ? 2.4 : 1) * ((1 - u) * K20_NOI[k][a][b] + u * K20_NOI[k][a + 1][b]);
             }
             else for (int k = 0; k < 2; k++) {
                 const double g = k ? 1 - carga : carga, gr = k ? sem : com; const float *A = V6_RPM[k]; int a = 0; while (a < 3 && v.rpm > A[a + 1]) a++; const double u = std::clamp((v.rpm - A[a]) / (A[a + 1] - A[a]), 0., 1.);
@@ -154,7 +154,7 @@ private:
         static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = q4 ? F4 : F6;      // F4: ressonancias do som original do MC40
         static const double G[4][6] = {{1.6, 1.45, .85, 1.05, .80, .34}, {1.2, 1.35, 1.05, 1.45, 1.10, .55}, {1.4, 1.6, .88, .82, .66, .34}, {1.1, 1.5, .85, .90, .72, .36}};
         const double *gk = G[on_ ? mic : inside ? MIC_REAR : mic]; for (int b = 0; b < 6; b++) v.f[b].set(F[b] * dop, Q[b]);
-        static const double Q4[6] = {.6, .5, 1.2, 1.7, 1.9, 1.5};
+        static const double Q4[6] = {.6, .36, 1.2, 1.7, 3.8, 2.4};      // de fora: faixas medidas na passagem do MC50 na curva 1 (300 a 2400 Hz quase iguais)
         v.lp.set(air); v.lp2.set(air * 1.6); v.nl.set(5200); v.sub[0].set(95, .9); v.sub[1].set(95, .9);
         const double kv = 1 - std::exp(-1 / (.025 * SR)), kp = 1 - std::exp(-1 / (.006 * SR)), kt = 1 - std::exp(-1 / (.18 * SR)), kq = 1 - std::exp(-1 / (.42 * SR)), near = on_ ? 0 : std::pow(std::min(1., 6 / D), 1.4) * std::pow(std::sqrt(dot(c.vel, c.vel)) / 100, 2) * (inside ? .35 : .8);
         for (int j = 0; j < n; j++) {

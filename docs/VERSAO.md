@@ -3,9 +3,11 @@
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital.
 
 Novidades:
-- Rodada: o pneu que perde a aderência agora freia o carro, em vez de deslizar como no gelo
-- Os outros carros não tremem mais na tela nem se teleportam
-- Colisão no muro que se vê, com contato no bico e na traseira
-- Indianápolis: pelotão mais junto, trocas de líder, serpente quase até a linha interna
+- MC40: frente e traseira refeitas sobre as fotos, com câmbio, suspensão e difusor à vista
+- MC40: som novo por dentro e por fora, medido em gravações do mesmo motor; giro máximo de 7.900 rpm
+- Tarumã: zebras e faixas de concreto mais estreitas, a do Laço bem mais
+- Boxes com equipe, equipamento e gente trabalhando nas quatro pistas
+- Long Beach: escapes, box, chafariz, marcações e concreto no asfalto
+- Pilotos da IA usam mais da aderência depois que os pneus esquentam
 
-Em desenvolvimento: Long Beach está incompleta. O jogo online ainda não foi testado entre casas diferentes.
+Falta saber: a relargada depois da amarela ainda falha em parte dos casos nas pistas de rua e em Tarumã. O jogo online ainda não foi testado entre casas diferentes.

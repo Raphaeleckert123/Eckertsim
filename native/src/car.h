@@ -34,6 +34,7 @@ struct CarSpec {
     double trail_mech = 0.018, trail_pneu = 0.028;               // (E) m
     bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
     double iw_f = 0.95, iw_r = 1.35;                             // (E)
+    double cautela = .95, aperta = 0, teme = 2.2;      // pilotos da IA em misto e rua: ritmo da primeira volta; quanto forcam a mais com pneu quente; quanto descontam da curva pelo ar sujo do carro da frente (E, medido com ritmo_test)
     double uso = .775, freia = .72, traciona = .6, rua = 1;      // rua: quanto disso ainda usa com muro colado na pista; (E) fracao da aderencia que o piloto automatico usa na curva, na freada e na saida
     double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
     double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
@@ -52,6 +53,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
     const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
     for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
     c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
+    c.cautela = .92; c.aperta = .01; c.teme = 1;
     c.mu = 1.93; c.uso = .87; c.freia = .82; c.traciona = .72; c.q_ref = 1800; c.gasta = 3.6; c.t_bom = 80;      // pneu de misto e rua, mais macio que o de oval; calibrado pelo ritmo real de St. Petersburg (E)
     return c;
 }
@@ -62,7 +64,8 @@ inline CarSpec mc40_spec() {
     c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
     c.mu = 1.43; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.48; c.uso = .86; c.freia = .78; c.traciona = .70; c.rua = .90; c.raio_scrub = .020;      // limite perto de 1:05 em Taruma; docs/mc40_medidas.md
     c.ffb_ref = 20; c.cla = 2.30; c.aero_front = .42;
-    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 86; c.janela = 7; c.queda = 15; c.esquenta = 1.9; c.gasta = 2.5; c.torque_max = 262; c.rpm_max = 8600; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 86; c.janela = 7; c.queda = 15; c.esquenta = 1.9; c.gasta = 2.5; c.torque_max = 285; c.rpm_max = 7900; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
+    // giro maximo medido na onboard do MC50 (mesmo motor): trocas entre 7.600 e 7.800
     const double kmh[6] = {88, 117, 146, 174, 203, 236};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     c.abs = .8; c.tc = .7;                                       // o MC40 tem ABS e controle de tracao de serie (usuario); intensidade (E)

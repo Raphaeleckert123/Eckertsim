@@ -21,14 +21,19 @@ Origem: **M** medido em foto com a câmera calculada (4 fotos: duas de 2022, dua
 | Borda traseira | f -3190 a -3330, z 690 a 780 | M |
 | Fim do difusor | f -3513 a -3594, z 100 a 140 | M |
 | Placa da asa | f -3706, z 828 a 995, l ± 1022 | M |
-| Asa, versão 2026 | cerca de 50 mm mais baixa | M (uma foto) |
+| Asa, versão 2026 | plano 100 mm e placas 50 mm mais baixos que em 2022 | M (duas fotos) |
+| Queixo | abaixo do vinco fecha até 270 mm para dentro nos cantos | M (uma foto) |
+| Topo do para-lama dianteiro | crista em l ± 885 a 900 | M (uma foto) |
+| Retrovisores 2026 | l ± 760 a 970 | M (uma foto) |
+| Lanternas | l ± 655, z 475, diâmetro 140, viradas para fora | M na altura, E no resto |
+| Câmbio, suspensão e tubos à vista atrás | posição pela foto de 2022 | E na forma |
 | Pneus | raio 315 e 330, largura 270 e 300 | E |
 | Bitolas | 1620 na frente e atrás | E |
 | Rodas | BBS de 18 pol., porca central | P |
 | Chassi, motor, câmbio | Metalmoro MR18, Honda K20 turbo, Sadev ST90 | P |
 | Vinco do bico | f 1177 no centro, 1033 em l ± 625, cerca de 865 em l ± 800; z 384 a 392 | M |
-| Boca | meia largura 625, z 205 a 375 | M |
-| Faróis 2026 | dois por lado, l ± 552, z 334 e 262, diâmetro 72 | M (uma foto) |
+| Boca | meia largura 628 em cima e 604 embaixo, z 146 a 375 | M |
+| Faróis 2026 | dois por lado, atrás da tela, l ± 532, z 318 e 226, diâmetro 66 | M (uma foto) |
 | Farol 2022 | caixa com lente no canto, f 779 a 976, z 150 a 350; lâmpada de 112 | M (uma foto) |
 | Aletas e placa de canto | contorno em f e z nas duas versões; l ± 1000 | M (l estimado) |
 | Volante | formato do Lotse PRS, medido em foto frontal; largura 290 | E na escala |
@@ -59,13 +64,16 @@ A matéria de 2022 cita motor Ford Duratec 2.3 de 280 cv; o Honda K20 turbo veio
 da IA, que usava 77% da aderência, e o que sobrava ficava para quem dirige. Agora: aderência 1,43 (era 1,555), arrasto 1,48 (era 1,20) e
 IA a 86%. O limite se mede com `limite_test game/data/taruma.trk mc40`; rode sempre que mexer no carro, não só o `ritmo_test`.
 
-**Som.** O timbre vem da onboard `YxAD-SgC548`, que é do MC40 (Santa Cruz 200, 2026). O assobio do turbo era estimativa e soava como o P2;
-ficou quase nulo. Restam o ar da admissão e o alívio, ainda estimados.
+**Som.** As ordens do motor vêm da [onboard do MC50 #50](https://www.instagram.com/reel/DgbIhpwROu9/) em Tarumã (1:05,659), que usa o mesmo motor e preparo,
+segundo o usuário. O ruído de fundo vem da onboard `YxAD-SgC548`, do próprio MC40. O som de fora segue a [passagem na curva 1](https://www.instagram.com/reel/DgSifjDRxQa/).
+Só os números medidos entram no jogo. O motor real trabalha entre 5.450 e 7.820 rpm, com trocas entre 7.600 e 7.800, por isso o giro máximo do modelo passou de 8.600
+para 7.900 com a mesma potência. O ar da admissão e o alívio do turbo ainda são estimados.
 
 ## Como conferir
 
 `bash build/tmp/car.sh 2026` refaz o modelo e grava `build/tmp/cmp_mc40.jpg`, com o contorno do modelo sobre as quatro fotos.
-A foto de frente de 2026 tem a câmera menos precisa: retrovisores e asa saem deslocados nela e batem na foto lateral.
+A câmera da foto de frente de 2026 foi recalculada em 25/12/2026 com 15 pontos. A anterior estava girada e deixou a frente quadrada: teto, retrovisores e para-lama
+saíam fora do carro. Restam até 5 cm de erro na asa.
 
 ## O que melhoraria com fotos da equipe
 

@@ -18,13 +18,16 @@
 public:
     int volta_pista_n(int i) const { return misto ? volta_pista_[i] : 0; }
 private:
+    // Parte da aderencia que vem da asa na velocidade planejada daqui: so ela some atras de outro carro
+    double pressao(const Car &c) const { const double v = ref_ap_.planned(c.s + c.speed() * .3), a = .5 * c.c.rho * c.c.cla * v * v / c.c.mass; return a / (9.81 + a); }
+    double quente() const { return smooth((clock - green - 30) / 40) * (phase == GREEN ? 1 : 0); }      // 0 na primeira volta (pneu frio, pelotao espremido), 1 depois
     void pensa_misto(int i) {
         if (drv[i].out) return; const double T = .01; Car &c = *car[i]; Driver &d = drv[i]; const double v = c.speed(), la = 4 + v * .24, base = at(base_, c.s + la), lo = at(lo_, c.s + la), hi = at(hi_, c.s + la); double vl = 200, mn = lo, mx = hi, gap = 1e9; int blo = -1;
         for (int j : near_[i]) {
             if (drv[j].out) continue; const Car &o = *car[j]; const double x = dist(c.s, o.s), dl = o.lat - c.lat, g = x - LEN, dd = (o.lat - at(base_, o.s)) - (c.lat - at(base_, c.s)); const bool fila = x > LEN * .6 && x < 40 && std::fabs(dd) < 1.9;      // dd: afastamento contado a partir da linha. No meio de um S o carro da frente parece ao lado, mas vai na mesma linha
             if (std::fabs(x) < LEN + 1.2) { if (dl > 0) mx = std::min(mx, o.lat - 2.35); else mn = std::max(mn, o.lat + 2.35); if (x < LEN * .6 || (std::fabs(dl) > 1.7 && !fila)) continue; }
             if (x <= 0 || x > 110) continue; const double meu = std::clamp(at(base_, o.s) + d.off, at(lo_, o.s), at(hi_, o.s)), w = std::min(1., x / 45); if (!fila && std::fabs(o.lat - (c.lat * (1 - w) + meu * w)) > 2.2) continue;
-            const double r = g - 2.2 - (clock < green + 25 ? .16 : .11) * v, u = o.speed(), lim = r > 0 ? std::sqrt(u * u + 2 * 7. * r) : std::max(u < 3 && std::fabs(dl) > .6 ? 3. : 0., u + 1.2 * r); if (lim < vl) vl = lim; if (g < gap) { gap = g; blo = j; }
+            const double r = g - 2.2 - (.16 - .05 * quente()) * v, u = o.speed(), lim = r > 0 ? std::sqrt(u * u + 2 * (7 + (.77 * c.c.freia * c.c.mu * 9.81 - 7) * quente()) * r) : std::max(u < 3 && std::fabs(dl) > .6 ? 3. : 0., u + 1.2 * r); if (lim < vl) vl = lim; if (g < gap) { gap = g; blo = j; }
         }
         // Parados, destrocos e resgate: contorna pelo lado com mais espaco
         std::vector<std::pair<double, double>> ob; double desvio = 0, perto = 1e9, sobra = 9;
@@ -56,7 +59,7 @@ private:
         }
         if (contorna && !tampado && d.crash != 2 && d.crash != 1) vl = std::max(vl, 5.);
         const double fora = std::fabs(d.off), dano = c.avaria() > .45 ? .75 : 1; d.vlim = std::min(vl, phase == FORM ? VLARGA : 200.); d.v0 = v; const double solta = smooth((clock - green - 55) / 20) * (phase == GREEN ? 1 : 0);      // na primeira volta o pelotao vai espremido: margem inteira. Depois, quem persegue aperta e o pelotao anda junto do lider
-        d.limit = (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? .95 : 1) * (1 - .35 * c.air.def) * dano * std::sqrt((agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
+        d.limit = (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., place[i] / 4.)) * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? c.c.cautela : 1) * ((1 - .35 * c.air.def) * (1 - quente()) + quente() * std::sqrt(std::max(.3, 1 - c.c.teme * c.air.def * pressao(c)))) * (1 + c.c.aperta * quente()) * dano * std::sqrt((agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
     }
     // Longe dos olhos de quem joga: so ai um carro abandonado pode sair da pista (sem resgate)
     bool longe(int i) const { for (int j = 0; j < (int)car.size(); j++) if (j != i && (papel == 1 ? fora(j) : j == 0) && std::fabs(dist(car[i]->s, car[j]->s)) < 260 && len(car[i]->pos - car[j]->pos) < 700) return false; return i != 0 || papel == 1; }

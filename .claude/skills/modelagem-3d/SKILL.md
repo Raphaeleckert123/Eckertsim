@@ -45,6 +45,9 @@ Peça mecânica com furo, chanfro e rosca: build123d em `tools/cad/venv/Scripts/
 - **Verniz:** o glTF não leva para o Godot; `main.gd` liga de novo pelo nome do material.
 - **Textura de carbono:** `carbon` na carroceria (contraste baixo), `carbon2` no volante.
 
+- **Confira a câmera antes da forma.** Se o contorno erra o teto, o retrovisor e a asa para o mesmo lado, o erro é da câmera, não do modelo.
+  A frente do MC40 ficou quadrada por isso.
+
 ## 4. Conferência
 
 1. `faces com normal contrária` tem de dar zero.

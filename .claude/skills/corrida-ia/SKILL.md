@@ -44,6 +44,9 @@ Balançar o carro na reta (serpente) para fugir do vácuo só existe no oval. Es
 - Pneu gasto faz a frente abrir mais a cada volta. O piloto reduz o ritmo (`cede`) em vez de tirar o pé no meio da curva, que causa batida atrás.
 - No meio de um S o carro da frente parece estar ao lado. Compare o afastamento a partir da linha, não da pista.
 
+- Três ajustes por carro em `car.h`: `cautela` (ritmo da primeira volta), `aperta` (ritmo extra com pneu quente) e `teme` (desconto na curva
+  por andar no ar sujo). `quente()` só libera o ritmo entre 30 e 70 s depois da verde. Com `teme` baixo Tarumã bate; com `aperta` de 2% St. Pete perde roda.
+
 ## 5. Falhas conhecidas
 
 - Relargada: um dos quatro casos em Tarumã e os casos 0 e 1 em St. Pete.

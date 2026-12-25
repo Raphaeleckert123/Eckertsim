@@ -19,6 +19,9 @@ A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir.
 
 | O quê | Onde |
 |---|---|
+| Marcações e concreto do asfalto de Long Beach | `tools/blender/pintura.py` |
+| Prédio e pátio do box nas pistas de rua | `tools/blender/boxe.py` |
+| Gente e equipamento no box, todas as pistas | `game/vida_box.gd` |
 | Zebra, concreto, brita, muros, barrancos, inclinação | tabelas no começo de `tools/geo/bake_taruma.py` |
 | Grama, terra e mato (classes lidas da foto) | `tools/geo/solo_taruma.py` |
 | Malha, cerca, arquibancada, público, túnel, carros do miolo | `tools/blender/taruma.py` |
@@ -44,6 +47,7 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 - Alambrado só na arquibancada da reta até a entrada da 1 e no miolo, onde fica o público.
 - O morro que divide a pista na curva 3 não tem cerca: só barranco e pneu dos dois lados.
 - Há uma passagem de resgate antes do Tala e um túnel sob a curva 1.
+- A zebra do Laço é bem estreita (0,35 m no jogo). A maioria das outras é menos larga do que a foto aérea sugere, e o concreto também.
 - O muro do box termina na zebra da curva 1, sem linha branca do lado de dentro.
 - Ao lado direito das vagas da largada Le Mans é brita. A pista tem mais grama que barro.
 

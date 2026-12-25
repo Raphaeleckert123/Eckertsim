@@ -1,6 +1,6 @@
 """Gera native/src/timbre.h: um ciclo de motor (720 graus) por faixa de giro, com e sem carga, mais o ruido por banda.
 V6: sintese aditiva com o peso de cada meia-ordem MEDIDO no espectro de uma onboard da Indy de 2025 (Long Beach, 1 min de corrida); so os numeros abaixo, nenhum trecho do audio.
-K20: mesma medida numa onboard do MC40 #5 de 2026."""
+K20: ordens medidas na onboard do MC50 #50 de 2026 (mesmo motor), piso medido na do MC40 #5."""
 import os, wave, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M = 1024; NH = 90; BAND = [170, 340, 700, 1400, 2800, 5600]
 # giro, nivel (dB), ordens 0,5 a 20 (dB sobre a mais forte), chao entre as ordens
@@ -20,7 +20,14 @@ K_ON = [(5329, -20., "-11,-11,-10,0,-10,-10,-18,-7,-18,-18,-16,-9,-16,-22,-21,-1
         (6541, -16.5, "-21,-29,-18,0,-18,-33,-27,-18,-30,-33,-23,-29,-32,-33,-39,-30,-39,-38,-33,-33,-38,-38,-43,-41,-44,-39,-41,-40,-36,-37,-42,-38,-40,-40,-38,-38,-38,-39,-39,-37", "-30,-34,-28,-28,-37,-40,-40,-42,-41,-44,-41,-41,-44,-47,-46,-45,-48,-47,-43,-43,-45,-47,-44,-46,-48,-49,-47,-45,-42,-44,-44,-43,-42,-44,-40,-43,-41,-41,-41,-41")]
 K_OFF = [(5759, -20., "-16,-19,-15,0,-9,-22,-27,-12,-27,-26,-27,-19,-25,-29,-29,-20,-33,-35,-35,-31,-36,-30,-31,-31,-38,-34,-36,-35,-36,-37,-37,-32,-38,-33,-34,-35,-35,-35,-35,-33", "-20,-26,-21,-10,-19,-31,-28,-25,-34,-33,-32,-31,-33,-34,-32,-33,-38,-39,-38,-38,-38,-35,-37,-39,-40,-40,-40,-40,-41,-41,-38,-38,-39,-38,-37,-37,-38,-37,-35,-36"),
          (6442, -18.5, "-21,-25,-19,0,-18,-30,-29,-17,-32,-27,-26,-29,-31,-31,-36,-29,-38,-37,-37,-34,-38,-39,-40,-39,-44,-40,-41,-39,-40,-38,-41,-36,-41,-41,-38,-39,-40,-42,-41,-36", "-21,-28,-28,-27,-29,-35,-31,-36,-38,-39,-38,-39,-36,-43,-38,-44,-44,-42,-39,-44,-44,-45,-46,-46,-47,-45,-48,-45,-44,-46,-42,-41,-44,-42,-42,-44,-47,-41,-42,-41")]
-K_OFF = K_OFF[:1]+K_OFF        # tres faixas nas duas tabelas
+# MC50 #50, mesmo motor e preparo (dito pelo usuario): volta de classificacao de 2026 em Taruma. dB sobre a ordem 2, medidos nas ordens HM; giro real de 5.450 a 7.820.
+HM = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12]
+MC50 = {5700: [-23, -18, -22, 0, -22, -22, -18, -12, -24, -14, -27, -26, -31, -33], 6750: [-24, -22, -22, 0, -18, -24, -23, -9, -30, -20, -33, -24, -29, -37], 7700: [-26, -26, -28, 0, -18, -25, -28, -18, -32, -24, -34, -25, -32, -40]}
+def mc50(rpm, nv, piso, sobe=0.):
+    """Linha da tabela: ordens medidas no MC50; meias ordens altas 3 dB abaixo das vizinhas; piso entre ordens da onboard do MC40."""
+    o = np.arange(1, 41)/2; v = np.interp(o, HM, MC50[rpm]); v = np.where((o > 4) & (o % 1 > 0), v-3, v)-np.maximum(0, o-12)*.7; v = np.where(np.isin(o, (14, 16)), v+4, v); v = np.where(o == 2, 0, v+sobe); return (rpm, nv, ",".join("%.1f" % x for x in v), piso)
+K_ON = [mc50(5700, -19., K_ON[1][3]), mc50(6750, -17., K_ON[2][3]), mc50(7700, -16., K_ON[2][3])]
+K_OFF = [mc50(5700, -20., K_OFF[0][3], -3), mc50(6750, -18.5, K_OFF[1][3], -3), mc50(7700, -17.5, K_OFF[1][3], -3)]
 FIRE = np.array([0, .125, 1/3., .125+1/3., 2/3., .125+2/3.]); PESO = np.array([1., .92, 1.06, .97, .90, 1.03]); h = np.arange(1, NH+1)
 fase = np.angle((PESO[:, None]*np.exp(-2j*np.pi*FIRE[:, None]*h)).sum(0))+np.random.default_rng(4).uniform(-1.1, 1.1, NH)      # fases das explosoes, espalhadas pelo escape
 db = lambda s: np.array([float(v) for v in s.split(",")]); tabs, noi, rp = [], [], []
@@ -32,7 +39,7 @@ for G in (ON, OFF, K_ON, K_OFF):
         tot = np.sqrt((A**2).sum()/2+(gn**2/3*np.array(BAND)*1.1/24000).sum()); k = 10**((nv+18)/20)*.45/tot
         y = (k*A[:, None]*np.cos(2*np.pi*h[:, None]*np.arange(M)/M+fase[:, None])).sum(0); tabs.append(y); noi.append(k*gn); rp.append(rpm)
 arr = lambda v: "{"+",".join("%.4g" % x for x in v)+"}"
-out = ["// Gerado por tools/make_timbre.py (nao editar). V6: 5 giros com carga e 5 sem carga, peso das ordens medido em onboard real. K20: 3 giros com e 3 sem carga, medidos na onboard do MC40.", "#pragma once", f"static const int TAB_N = {M};", "static const float V6_RPM[2][5] = {"+arr(rp[:5])+","+arr(rp[5:10])+"};",
+out = ["// Gerado por tools/make_timbre.py (nao editar). V6: 5 giros com carga e 5 sem carga, peso das ordens medido em onboard real. K20: 3 giros com e 3 sem carga, medidos em onboards do MC50 e do MC40.", "#pragma once", f"static const int TAB_N = {M};", "static const float V6_RPM[2][5] = {"+arr(rp[:5])+","+arr(rp[5:10])+"};",
        "static const float V6_TAB[2][5][%d] = {{%s},{%s}};" % (M, ",\n".join(map(arr, tabs[:5])), ",\n".join(map(arr, tabs[5:10]))), "static const float V6_NOI[2][5][6] = {{%s},{%s}};" % (",".join(map(arr, noi[:5])), ",".join(map(arr, noi[5:10]))), "static const float NOI_F[6] = "+arr(BAND)+";"]
 out += ["static const float K20_RPM[2][3] = {%s,%s};" % (arr(rp[10:13]), arr(rp[13:16])), "static const float K20_TAB[2][3][%d] = {{%s},{%s}};" % (M, ",\n".join(map(arr, tabs[10:13])), ",\n".join(map(arr, tabs[13:16]))),
         "static const float K20_NOI[2][3][6] = {{%s},{%s}};" % (",".join(map(arr, noi[10:13])), ",".join(map(arr, noi[13:16])))]
