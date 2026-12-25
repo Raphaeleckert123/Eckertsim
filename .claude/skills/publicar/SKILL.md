@@ -38,3 +38,7 @@ O repositório é público e o usuário quer o PC e o GitHub sempre iguais.
 1. Atualize `docs/VERSAO.md`.
 2. Envie uma etiqueta nova: `git tag vX.Y && git push origin vX.Y`. O GitHub monta e publica sozinho (`.github/workflows/pacote.yml`, usa `tools/pacote.py`).
 3. Confirme na página de Releases que o zip apareceu.
+
+## Assinatura do online
+
+Qualquer linha mudada nos arquivos da lista `assina()` de `build.py` (até comentário, inclusive em `sala.h`) muda `FISICA` e separa quem corre junto. Versão que só mexe em som ou imagem: não toque nesses arquivos, mantenha `VERSAO_JOGO` e confira que `build/gen/assinatura.h` continua igual.
