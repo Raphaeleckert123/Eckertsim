@@ -25,11 +25,15 @@ Modelo *Cena::modelo(const std::string &arq, bool pista, const std::map<std::str
         if (pista) {} else if (nome == "display") { r.tipo = 6; r.tex = -1; r.sobra[0] = 1; } else if (nome == "espelho") { r.tipo = 7; r.tex = -1; r.verniz = 0; } else if (nome == "livery" || nome == "paint" || nome == "accent") { r.verniz = 1; r.aspero = .42f; }
         mats.push_back(r); passe.push_back(p); nomes.resize(mats.size()); nomes.back() = nome;
     }
-    for (const auto &l : g.malhas) { std::vector<Malha> q; for (const Parte &p : l) q.push_back(poe(p, b + p.material)); m->malhas.push_back(std::move(q)); }
+    for (const auto &l : g.malhas) { std::vector<Malha> q; for (const Parte &p : l) if (pista && p.i.size() > 9000) fatia(p, b + p.material, 90, q); else q.push_back(poe(p, b + p.material)); m->malhas.push_back(std::move(q)); }
     if (!pista) for (const NoGlb &x : g.nos) { if (x.malha < 0) continue; const bool vidro = x.nome.rfind("mirror_glass", 0) == 0, led = x.nome == "wheel_leds" || x.nome == "cockpit_leds"; auto &l = m->malhas[x.malha];
         for (size_t k = 0; k < l.size(); k++) { if (vidro || (led && mats[l[k].mat].tipo == 6)) { Material q = mats[l[k].mat]; if (vidro) { q = Material{}; q.tipo = 7; q.tex = q.normal = -1; q.aspero = .08f; } else q.sobra[0] = 2.2f; const std::string nm = vidro ? "espelho" : "display"; mats.push_back(q); passe.push_back(Passe::OPACO); nomes.push_back(nm); l[k].mat = (int)mats.size() - 1; }
             Material &q = mats[l[k].mat]; if (q.tipo != 7) continue; q.cor[0] = q.cor[2] = 1e9f; q.cor[1] = q.cor[3] = -1e9f; for (const Vertice &v : g.malhas[x.malha][k].v) { const float a = std::fabs(v.p.x); q.cor[0] = std::min(q.cor[0], a); q.cor[1] = std::max(q.cor[1], a); q.cor[2] = std::min(q.cor[2], v.p.y); q.cor[3] = std::max(q.cor[3], v.p.y); } } }      // espelho: de onde a onde vai o vidro, para os dois lados
     m->nos = std::move(g.nos); m->some.assign(m->nos.size(), 0); modelos.push_back(std::move(m)); return modelos.back().get();
+}
+void Cena::fatia(const Parte &p, int mat, float L, std::vector<Malha> &s) {
+    std::map<std::pair<int, int>, std::vector<uint32_t>> g; for (size_t i = 0; i + 2 < p.i.size(); i += 3) { const F3 c = (p.v[p.i[i]].p + p.v[p.i[i + 1]].p + p.v[p.i[i + 2]].p) * (1 / 3.f); auto &q = g[{(int)std::floor(c.x / L), (int)std::floor(c.z / L)}]; q.insert(q.end(), {p.i[i], p.i[i + 1], p.i[i + 2]}); }
+    const int32_t base = (int32_t)v_.size(); v_.insert(v_.end(), p.v.begin(), p.v.end()); for (auto &x : g) { Malha r{(uint32_t)i_.size(), (uint32_t)x.second.size(), base, mat, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}}; for (uint32_t i : x.second) { const F3 &a = p.v[i].p; r.mi = {std::min(r.mi.x, a.x), std::min(r.mi.y, a.y), std::min(r.mi.z, a.z)}; r.ma = {std::max(r.ma.x, a.x), std::max(r.ma.y, a.y), std::max(r.ma.z, a.z)}; } i_.insert(i_.end(), x.second.begin(), x.second.end()); s.push_back(r); }
 }
 void Cena::arvores(const std::string &arq, const std::string &lugares, const std::string &tex) {
     static const char *N[6][2] = {{"euc_a", "euc_c"}, {"euc_b", "euc_d"}, {"pinus", "pinus_b"}, {"copa_a", "copa_c"}, {"copa_b", "copa_d"}, {"arbusto", "arbusto_b"}};

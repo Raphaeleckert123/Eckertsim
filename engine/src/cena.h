@@ -21,7 +21,7 @@ public:
     void leve(Modelo &m, std::initializer_list<float> casas);      // junta pontos vizinhos, uma casa (m) por nivel
     void fecha();                                       // manda tudo para a placa
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
-    Malha poe(const Parte &p, int mat);
+    Malha poe(const Parte &p, int mat); void fatia(const Parte &p, int mat, float lado, std::vector<Malha> &saida);      // fatia: a mesma malha em pedacos de terreno, para so desenhar os que aparecem
 private:
     std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
 };
