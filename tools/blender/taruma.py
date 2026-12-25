@@ -378,8 +378,8 @@ def main():
         def em(s_, l_):                                              # posto medido: afastamento lido na foto aerea
             k_ = np.array([int(round(s_/DS)) % N]); e = int(l_ > 0); mu = float((WL if e else WR)[k_[0]]+CF[k_[0], e])+1.5; l_ = min(l_, -mu) if l_ < 0 else l_      # do lado de fora, nunca na frente do muro
             z_ = max(float(h_at(k_, np.array([l_+q_]))[0]) for q_ in (-.9, 0., .9)); p_ = P[k_[0]]+NN[k_[0]]*l_; return [round(float(v_), 3) for v_ in (p_[0], z_, -p_[1])]
-        # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1600, 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 e a casinha da mureta
-        json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+em(s_, l_) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
+        # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 e a casinha da mureta. A de 1600 e a mesma de 890, no barranco que divide a pista: o 1 no fim diz que so leva a luz
+        json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+(em(s_, l_) if s_ != 1600 else em(890, 29.)+[1]) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
                    "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
         GP, rp = [], np.random.default_rng(31)                       # publico: x, y, z, giro, pose (0 em pe, 1 filma, 2 torce, 3 e 4 sentados), semente; lotacao estimada
         def pessoa_(p_, z_, alvo, pose_): d_ = np.asarray(alvo)-p_; GP.append((p_[0], z_, -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), pose_, rp.random()))
