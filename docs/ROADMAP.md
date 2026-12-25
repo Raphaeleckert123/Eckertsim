@@ -65,6 +65,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 - [ ] Relargada em Taruma: a amarela demora ou se repete com o pelotao cheio (falha antiga)
 - [x] Versao 0.3 no GitHub, compilada e com instalador (pedido)
 - [~] MC40 soa aspirado: turbo (sopro, assobio, alivio) tem de aparecer no som (pedido)
+- [~] Marcha lenta e giro baixo do MC40 soam estranhos (pedido)
 - [~] Cruzar o som simulado com os videos reais do MC40/MC50 e ajustar coletor, escape e turbo (pedido)
 - [~] (ramo som-gases) Som por simulacao dos gases (cilindro, valvulas, ondas no escapamento, turbo) para o K20 turbo e o V6 da Indy, tendo como base o firing-order (MIT), indicado pelo usuario
 
