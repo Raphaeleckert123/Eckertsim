@@ -1,6 +1,13 @@
 # Como instalar e abrir
 
-Só para Windows de 64 bits. Não precisa compilar nada: a física já vem pronta em `game/bin/indysim.dll`.
+Só para Windows de 64 bits.
+
+## Jeito fácil: jogo pronto
+1. Abra [Releases](https://github.com/Raphaeleckert123/Eckertsim/releases) e baixe `IndySim-...-windows.zip`.
+2. Extraia o zip inteiro em uma pasta com pelo menos 2 GB livres.
+3. Abra `JOGAR.bat`. Depois siga na parte 4, Dirigir.
+
+As partes 1 a 3 são para quem quer abrir o projeto no Godot. A física já vem pronta em `game/bin/indysim.dll`.
 
 ## 1. Baixe o Godot
 Baixe o **Godot 4.7.1** (versão *Standard*, Windows 64 bits) em https://godotengine.org/download/archive/ e descompacte em qualquer pasta. Ele não tem instalador: é um `.exe` que abre direto.

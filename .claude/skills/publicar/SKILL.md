@@ -32,6 +32,8 @@ O repositório é público e o usuário quer o PC e o GitHub sempre iguais.
 - Forçar envio, apagar histórico ou ramo.
 - Mexer em roteador, firewall ou conta.
 
-## 5. Pendente
+## 5. Jogo pronto (Releases)
 
-Executável pronto para baixar: falta o pacote de exportação do Godot (1,28 GB), ainda não autorizado.
+1. Atualize `docs/VERSAO.md`.
+2. Envie uma etiqueta nova: `git tag vX.Y && git push origin vX.Y`. O GitHub monta e publica sozinho (`.github/workflows/pacote.yml`, usa `tools/pacote.py`).
+3. Confirme na página de Releases que o zip apareceu.
