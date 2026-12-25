@@ -94,14 +94,13 @@ private:
         if (v.passo-- <= 0) { v.passo = 63; v.ar.set(750 + 1100 * v.turbo, .8); v.chia.set(3400 + 2800 * v.turbo, 5); }
         const double t2 = v.turbo * v.turbo; return std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
     }
-    // A bordo: mistura e curva achadas no ajuste contra as onboards (capacete: a do MC50; santantonio: a do MC40 #5)
-    void interno(const double *q, double tu, double rpm, int mic, int j, std::vector<double> &L, std::vector<double> &R, std::vector<double> &own) {
-        const double NIVEL = mic == MIC_COCKPIT ? .036 : .06, w = std::clamp((rpm - 2300) / 2300, 0., 1.);
-        if (j == 0 && mic != mic_g_) { mic_g_ = mic; double d[LN]; for (int k = 0; k < LN; k++) d[k] = LENTA[1][k] + (mic == MIC_COCKPIT ? 0 : 1.5 + 2.5 * std::clamp((k - 13) / 4., 0., 1.)); for (auto &c : bai_) c.poe(LF, d, LN); for (auto &c : cur_) c.poe(mic == MIC_COCKPIT ? std::array<double, 6>{6.97, 7.83, 3.12, -9.34, -4.96, 0} : std::array<double, 6>{3.25, 3.21, -4.41, -6.63, 0, 0}); }
-        double y[2]; for (int e = 0; e < 2; e++) { const double x = q[e] + .18 * q[2] * (e ? 1.08 : .92), b = (x + .35 * q[3]) * (1 - w); y[e] = NIVEL * cur_[e].run(x * w) + (mic == MIC_COCKPIT ? .6 : .8) * tu * (e ? .82 : 1); if (w < 1) y[e] += bai_[e].run(b); else bai_[e].guarda(0); }
-        ml_[mi_][0] = (float)y[0]; ml_[mi_][1] = (float)y[1]; const double el = ml_[(mi_ - 197) & 2047][1], er = ml_[(mi_ - 283) & 2047][0]; mi_ = (mi_ + 1) & 2047; y[0] += .28 * el; y[1] += .28 * er; L[j] += y[0]; R[j] += y[1]; own[j] = (y[0] + y[1]) * .5;
+    // A bordo, giro baixo: simulacao dos gases com a curva do motor real parado
+    void interno(const double *q, double g, int mic, int j, std::vector<double> &L, std::vector<double> &R, std::vector<double> &own) {
+        if (j == 0 && mic != mic_g_) { mic_g_ = mic; double d[LN]; for (int k = 0; k < LN; k++) d[k] = LENTA[1][k] + (mic == MIC_COCKPIT ? 0 : 1.5 + 2.5 * std::clamp((k - 13) / 4., 0., 1.)); for (auto &c : bai_) c.poe(LF, d, LN); }
+        double y[2]; for (int e = 0; e < 2; e++) y[e] = g * bai_[e].run(q[e] + .18 * q[2] * (e ? 1.08 : .92) + .35 * q[3]);
+        mg_[mj_][0] = (float)y[0]; mg_[mj_][1] = (float)y[1]; const double el = mg_[(mj_ - 197) & 2047][1], er = mg_[(mj_ - 283) & 2047][0]; mj_ = (mj_ + 1) & 2047; y[0] += .28 * el; y[1] += .28 * er; L[j] += y[0]; R[j] += y[1]; own[j] += (y[0] + y[1]) * .5;
     }
-    gases::Curva<> cur_[2]; gases::Curva<2047> bai_[2], baf_; int mic_g_ = -1; bool baf_ok_ = false;
+    float mg_[2048][2] = {}; int mj_ = 0; gases::Curva<2047> bai_[2], baf_; int mic_g_ = -1; bool baf_ok_ = false;
     std::unique_ptr<gases::Motor> gas_;
 public:
     bool usa_gases = true;
@@ -206,14 +205,14 @@ private:
             const double kd = std::exp(-1 / ((.00042 + .0003 * (1 - T)) * SR) * v.dop); double y[2];
             for (int b = 0; b < 2; b++) { v.x[b] *= kd; v.s[b] += (v.x[b] - v.s[b]) * .32; y[b] = v.s[b]; } if (q4) y[1] = y[0] * .92;
             { const double g0 = v.sub[0].run(y[0]), g1 = v.sub[1].run(y[1]); y[0] += 1.6 * idle * g0; y[1] += 1.6 * idle * g1; } double ex = y[0] + .48 * y[1]; v.env += (ex - v.env) * .02; const double nz = v.nl.run(rnd()); ex += nz * (ex * .55 + .03 * T * rr * 4);
-            if (q4 && me && usa_gases) {      // motor do jogador pela simulacao dos gases
-                if (!gas_) gas_ = std::make_unique<gases::Motor>(gases::k20()); double q[4]; gas_->quadro(v.rpm * v.dop, std::max(c.thr, bl), v.cut > 0, lenta >= 1, q); q[0] = grito(v, 0, q[0], on_ ? 2. : 1.25); q[1] = grito(v, 1, q[1], on_ ? 2. : 1.25);
-                if (on_) { interno(q, sopro(v, nz), v.rpm, mic, j, L, R, own); continue; }
-                if (!baf_ok_) { baf_ok_ = true; baf_.poe(LF, LENTA[0], LN); } const double x4 = .5 * (q[0] + q[1]) + .18 * q[2], w4 = std::clamp((v.rpm - 2300) / 2300, 0., 1.);
-                double o = x4 * w4 * .045 + sopro(v, nz) * .8; if (w4 < 1) o += baf_.run((x4 + .35 * q[3]) * (1 - w4)); else baf_.guarda(0); o += v.near_ * nz * .55; o = v.lp2.run(v.lp.run(o)); own[j] = o * std::min(1., v.gain); L[j] += o * v.gain * std::sqrt(.5 * (1 - v.pan)) * 1.2; R[j] += o * v.gain * std::sqrt(.5 * (1 + v.pan)) * 1.2; continue; }
-            if (on_) { board(v, c, y, nz, T, j, mic, L, R, own, KL, KR); continue; }
+            // Motor do jogador: simulacao dos gases so em giro baixo; de 3.300 rpm para cima manda o som medido nas onboards (pedido do usuario: so a baixa precisava mudar)
+            const double wl = q4 && me && usa_gases ? std::clamp((3300 - v.rpm) / 900, 0., 1.) : 0, ga = std::sqrt(wl) * (1 - .80 * std::min(1., v.thr)), gb = std::sqrt(1 - wl); double qg[4] = {}; const bool gas = q4 && me && usa_gases && v.rpm < 3900;      // comeca a girar antes de entrar na mistura
+            if (gas) { if (!gas_) gas_ = std::make_unique<gases::Motor>(gases::k20()); gas_->quadro(v.rpm * v.dop, std::max(c.thr, bl), v.cut > 0, lenta >= 1, qg); }
+            if (on_) { const double l0 = L[j], r0 = R[j]; own[j] = 0; board(v, c, y, nz, T, j, mic, L, R, own, KL, KR); if (wl > 0) { L[j] = l0 + (L[j] - l0) * gb; R[j] = r0 + (R[j] - r0) * gb; own[j] *= gb; } if (gas || j == 0) interno(qg, ga, mic, j, L, R, own); continue; }
+            double og = 0; if (gas) { if (!baf_ok_) { baf_ok_ = true; baf_.poe(LF, LENTA[0], LN); } og = ga * baf_.run(.5 * (qg[0] + qg[1]) + .18 * qg[2] + .35 * qg[3]); }
             const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * v.f[b].run(h);
             o = std::tanh(o * 1.5) * .75; if (q4) o = grito(v, 0, descarga(v, 0, o));
+            if (wl > 0) o = o * gb + og;
             v.wt += PI2 * (q4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * v.dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) * v.dop / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;
             o += sopro(v, nz) * .8 + (q4 ? 0 : .010) * v.turbo * v.turbo * (std::sin(v.wt) + .5 * nz) + .016 * (.4 + .6 * T) * std::sin(v.wg) * rr + v.blow * nz * .09;
             if (v.clk > 0) { const double k = knock(v, nz) * (me ? .30 : .10); o += k; if (me && mic == MIC_REAR) { KL[j] += k * .5; KR[j] += k * .5; } }
