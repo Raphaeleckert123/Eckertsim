@@ -9,7 +9,7 @@ const LONAS := [Color(0.85, 0.85, 0.82), Color(0.10, 0.22, 0.55), Color(0.60, 0.
 const PANOS := [Color(0.02, 0.35, 0.12), Color(0.65, 0.05, 0.04), Color(0.80, 0.62, 0.04), Color(0.85, 0.85, 0.85)]
 
 static func monta(main: Node3D) -> void:
-	var d := FileAccess.get_file_as_bytes("res://data/ambiente_%s.bin" % ("tar" if main.track == "taruma" else "stp")).to_float32_array()
+	var d := FileAccess.get_file_as_bytes("res://data/ambiente_%s.bin" % main.RUAS.get(main.track, "tar")).to_float32_array()
 	if d.is_empty():
 		return
 	var cena: Node3D = load("res://models/ambiente.glb").instantiate()
@@ -51,7 +51,10 @@ static func monta(main: Node3D) -> void:
 		raiz.add_child(n)
 	cena.free()
 	if DisplayServer.get_name() != "headless" and main.track == "stpete":
-		for a in [[2570.0, -60.0], [2900.0, -60.0], [620.0, -20.0], [1690.0, -20.0], [1500.0, -20.0]]:
+		for a in [[2600.0, 20.0], [2850.0, 20.0], [620.0, -20.0], [1690.0, -20.0], [1500.0, -20.0]]:
+			_som(raiz, "publico", main.sim.track_point(a[0], a[1]) + Vector3.UP * 4.0, 0.0, 34.0)
+	elif DisplayServer.get_name() != "headless" and main.track == "longbeach":
+		for a in [[3000.0, 20.0], [120.0, 20.0], [1040.0, 20.0], [2380.0, -20.0], [2620.0, 20.0]]:
 			_som(raiz, "publico", main.sim.track_point(a[0], a[1]) + Vector3.UP * 4.0, 0.0, 34.0)
 	elif DisplayServer.get_name() != "headless":
 		_som(raiz, "publico", meio + Vector3.UP * 3.0, -4.0, 30.0)

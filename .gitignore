@@ -12,3 +12,4 @@ __pycache__/
 *.blend1
 *.avi
 *.mp4
+data/*/laser_grade.npz

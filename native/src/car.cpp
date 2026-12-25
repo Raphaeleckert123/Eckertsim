@@ -184,13 +184,15 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     wall_gap = std::min(la_ - wr, wl - la_) - .98;
     double inc_ = 0; if (t.kit) { double r0, l0, r1, l1; t.walls(sl_ - 1, r0, l0); t.walls(sl_ + 1, r1, l1); inc_ = la_ - wr < wl - la_ ? (r0 - r1) * .5 : (l1 - l0) * .5; if (std::fabs(inc_) < .25) inc_ = 0; } const double cinc_ = 1 / std::sqrt(1 + inc_ * inc_);
     double toca[3] = {0, 0, 0};
-    if (la_ < wr + 3.8 || la_ > wl - 3.8) {
+    const bool quina = t.quina(sl_);
+    if (quina || la_ < wr + 3.8 || la_ > wl - 3.8) {
         const V3 left = V3{-me.dir.y, me.dir.x, 0};
         for (int i = 0; i < 4; i++) {
             V3 r{i < 2 ? 1.95 : -2.1, (i & 1) ? -.98 : .98, -.2}; if (pn_ & (la_ - wr < wl - la_ ? 1 : 2)) {      // pneus com barranco atras: contato na altura do centro de massa e no plano do chao, inclinado ou nao
                 const V3 fr = std::fabs(R.x.z) < .9 ? unit(V3{R.x.x, R.x.y, 0}) : V3{1, 0, 0}, es{-fr.y, fr.x, 0}; r = R.t(fr * r.x + es * (r.y * std::max(.6, std::fabs(R.z.z)))); }
             const double at = la_ + dot(R * r, left);
-            const bool rs = at < wr; const double d = (rs ? wr - at : at - wl) * cinc_; const V3 nw = inc_ ? unit((rs ? left : left * -1) + V3{me.dir.x, me.dir.y, 0} * (rs ? -inc_ : inc_)) : rs ? left : left * -1;
+            bool rs = at < wr; double d = (rs ? wr - at : at - wl) * cinc_; V3 nw = inc_ ? unit((rs ? left : left * -1) + V3{me.dir.x, me.dir.y, 0} * (rs ? -inc_ : inc_)) : rs ? left : left * -1;
+            if (quina && !(md > 0 && at < 0)) { rs = at < 0; d = t.no_muro(pos + R * r, sl_, rs, nw); }
             if (d > 0) {
                 const V3 vp = R * (v + cross(omg, r)); const double vn = dot(vp, nw); bate(r.x, r.y, -vn);
                 const double g = pn_ & (rs ? 1 : 2) ? 1.6 : rs && md * (la_ - md) <= 0 ? sf : 0;       // SAFER: cede ate ~40 cm e devolve pouca energia

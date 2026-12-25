@@ -2,7 +2,7 @@ extends Node
 # Servidor dedicado, sem janela: Godot --headless --path game -- --servidor [--pista=ims] [--voltas=20] [--carros=33] [--porta=24680] [--espera=60] [--horas=6] [--nivel=1.0] [--endereco=meu.dominio]
 # Simula os bots, as bandeiras e o resgate; quem entra assume um carro, quem sai devolve ao bot. Escreve a URL no console e em user://servidor.txt.
 const Rede := preload("res://rede.gd")
-const MAX := {"ims": 33, "stpete": 27, "taruma": 20}
+const MAX := {"ims": 33, "stpete": 27, "longbeach": 27, "taruma": 20}
 const MODELO := {"ir18": 0, "mc40": 1, "mc40_2022": 1, "ir18_road": 3}
 var op := {"pista": "ims", "voltas": "20", "carros": "33", "porta": "24680", "espera": "60", "horas": "6", "nivel": "1.0", "endereco": "", "carro": ""}
 var sim: Node
@@ -30,7 +30,7 @@ func _ready() -> void:
 	if not MAX.has(op.pista):
 		op.pista = "ims"
 	if not MODELO.has(op.carro):
-		op.carro = {"ims": "ir18", "stpete": "ir18_road", "taruma": "mc40"}[op.pista]
+		op.carro = {"ims": "ir18", "stpete": "ir18_road", "longbeach": "ir18_road", "taruma": "mc40"}[op.pista]
 	n = clampi(int(op.carros), 2, MAX[op.pista])
 	Engine.max_fps = 120
 	sim = ClassDB.instantiate("IndySim")

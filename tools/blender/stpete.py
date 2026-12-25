@@ -2,7 +2,7 @@
 Estimado: altura dos predios sem etiqueta, arquibancadas, portico. Uso: blender -b --factory-startup -P tools/blender/stpete.py"""
 import json, os, sys
 os.environ["CENARIO"] = "stpete"; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from taruma import *
+from rua import *
 HWv = d["hw"]; GR = d["gr"]; CT = json.load(open(os.path.join(R, "data/stpete/curvas.json")))["curvas"]; RAW = os.path.join(R, "data/raw/stpete"); X0, Y0, LADO = 750., 100., 1200.       # foto: canto e tamanho, em metros locais
 uvf = lambda p: np.c_[(p[:, 0]+ORG[0]-X0)/LADO, (p[:, 1]+ORG[1]-Y0)/LADO]
 
@@ -51,21 +51,6 @@ def boxes(M):
         box(EV, EF, P0(1.2, -12.2), ax, 2.6, 1.1, z, z+1.75); box(EV, EF, P0(-2.6, -11.6), ax, .7, .7, z, z+2.3); box(EV, EF, P0(-2.6, -11.0), ax, .12, 1.5, z+2.2, z+2.3)
         for u in (3.6, 4.4): box(TV, TF, P0(u, -11.4), ax, .68, .68, z, z+1.45)
     mesh("vagas", V, F, M["line"]); mesh("box_equip", EV, EF, M["azul"]); mesh("box_pneus", TV, TF, M["dark"]); return area
-
-
-def palmeiras(q, M):
-    V, F, U, O, TV, TF = [], [], [], [], [], []; z = surf(q); n = 0
-    for (x, y), h0 in zip(q, z):
-        H = rng.uniform(8, 14); inc = rng.uniform(-.05, .05, 2)*H; t = len(TV)
-        for i in range(4): f = i/3; w = .24-.08*f; TV += [(x+inc[0]*f*f+w*np.cos(b), y+inc[1]*f*f+w*np.sin(b), h0-.3+(H+.3)*f) for b in np.arange(6)*np.pi/3]
-        for i in range(3): TF += [(t+6*i+j, t+6*i+(j+1) % 6, t+6*i+6+(j+1) % 6, t+6*i+6+j) for j in range(6)]
-        c = np.array([x+inc[0], y+inc[1], h0+H])
-        for k in range(15):                                          # folha arqueada em tres pedacos
-            a = k*2.4+rng.uniform(-.2, .2); el = rng.uniform(-.25, .95); L_ = rng.uniform(2.3, 3.1); dr = np.array([np.cos(a), np.sin(a), 0]); sd = np.array([-np.sin(a), np.cos(a), 0]); p = c.copy(); pts = [p.copy()]
-            for j in range(3): e = el-.75*j; p = p+(dr*np.cos(e)+np.array([0, 0, np.sin(e)]))*L_/3; pts.append(p.copy())
-            for j, w in enumerate((.18, .62, .55, .08)): V += [tuple(pts[j]-sd*w-[0, 0, .18*w]), tuple(pts[j]+sd*w-[0, 0, .18*w])]; U += [(0, j/3), (1, j/3)]; O += [(dr[0]*.4, dr[1]*.4, .9)]*2
-            F += [(n+2*j, n+2*j+1, n+2*j+3, n+2*j+2) for j in range(3)]; n += 8
-    mesh("palmas", V, F, M["palma"], U, nrm=np.array(O)/np.linalg.norm(O, axis=1)[:, None]); mesh("palmas_tronco", TV, TF, M["trunk"], smooth=True)
 
 
 def vida(M, C3, GP, rp):
@@ -119,17 +104,6 @@ def main():
     a = .265+.022*a; asp = image("stp_asphalt", np.dstack([a*1.03, a, a*.97])); rw = np.zeros((16, 64, 3)); rw[:, :32] = (.62, .035, .03); rw[:, 32:] = (.76, .75, .72); rw = np.kron(rw, np.ones((8, 8, 1))); rw *= 1-.35*np.clip(rng.random((128, 512, 1))*1.6-.7, 0, 1)
     mu = np.ones((128, 512, 3))*(.70, .69, .66); mu *= (.93+.07*rng.random((128, 512, 1))); mu[:, 250:254] *= .45; mu[:, 508:] *= .45; mu[:14] *= .72                         # bloco de concreto de ~3,6 m
     fx = np.ones((128, 512, 3))*(.78, .06, .05); fx[:, 256:] = (.88, .87, .84); fx[:, 250:254] *= .5; fx[:, 508:] *= .5; fx[:16] *= .7
-    def fachada(par, vid, x0, x1, y0, y1, varanda, div):               # modulo de 4,2 x 3,4 m em 128 pontos; quatro por quatro para nao repetir igual
-        f = np.ones((512, 512, 3))*par; f *= (1-.10*np.clip(B.smooth2(rng.standard_normal((512, 512)), 9.)*9, 0, 1))[..., None]; g_ = np.linspace(0, 1, 128)[:, None, None]
-        for a in range(4):
-            for b in range(4):
-                m = f[a*128:a*128+128, b*128:b*128+128]; v = np.array(vid)*(.55+.9*g_)*rng.uniform(.75, 1.3); v = np.broadcast_to(v, (128, 128, 3)).copy(); ct = rng.random()
-                if ct < .45: v[int(y1-(y1-y0)*rng.uniform(.25, .9)):y1] = np.array((.62, .58, .50))*rng.uniform(.45, .9)
-                m[y0:y1, x0:x1] = v[y0:y1, x0:x1]
-                for d_ in range(1, div): x_ = x0+(x1-x0)*d_//div; m[y0:y1, x_-2:x_+2] = np.array(par)*.55
-                m[y0-5:y0, x0-3:x1+3] *= 1.12; m[y1:y1+4, x0-2:x1+2] *= .55; m[:5] *= .72
-                if varanda: m[4:16] = np.array(par)*.92; m[16:44, 4:124] = m[16:44, 4:124]*.55+np.array((.35, .42, .45))*.45; m[y1-10:y1] *= .55
-        return np.clip(f, 0, 1)
     FAC = (fachada((.80, .77, .71), (.10, .16, .20), 18, 110, 36, 104, False, 2), fachada((.60, .34, .24), (.08, .11, .14), 34, 94, 34, 98, False, 2), fachada((.62, .68, .72), (.16, .27, .34), 4, 124, 14, 122, False, 3), fachada((.88, .84, .76), (.12, .20, .25), 10, 118, 16, 110, True, 3)); fa = FAC[0]
     xx, yy = np.meshgrid(np.arange(256), np.arange(256)); fw = ((xx+yy) % 32 < 2) | ((xx-yy) % 32 < 2) | (yy % 128 < 4) | (xx < 5); fe = np.zeros((256, 256, 4)); fe[..., :3] = .50; fe[..., 3] = fw*.85
     lf = np.zeros((256, 256, 4)); lf[..., :3] = (.13, .20, .07); yy, xx = np.mgrid[:256, :256]
@@ -185,28 +159,9 @@ def main():
     lc = lambda px, py: np.array([750+px*.3-ORG[0], 1300-py*.3-ORG[1]]); c = [lc(*p) for p in ((1285, 3015), (1335, 3090), (1955, 2770), (1900, 2700))]; z = float(surf(np.array(c)).mean()); V, F = [], []; ax = (c[2]-c[1])/np.hypot(*(c[2]-c[1])); lg = np.hypot(*(c[2]-c[1])); ct = sum(c)/4
     for i in np.arange(-lg/2+2, lg/2, 9.): [box(V, F, ct+ax*i+np.array([-ax[1], ax[0]])*w, ax, .35, .35, z-.5, z+7) for w in (-11.5, 11.5)]
     mesh("box_col", V, F, M["steel"]); V, F = [], []; box(V, F, ct, ax, lg, 25, z+7, z+7.5); mesh("box_teto", V, F, M["azul"]); V, F = [], []; box(V, F, ct, ax, lg, 23, z+3.3, z+3.6); mesh("box_piso", V, F, M["teto"])
-    def arq(nome, s0, s1, sg, gap=3., base=None):
-        idx = np.arange(int(s0/DS), int(s1/DS)) % N; W_ = WL if sg > 0 else WR; V, F, U = [], [], []; nd = 11
-        for a_ in range(nd):
-            w0 = (W_[idx].max() if base is None else base)+gap; l0, l1 = w0+a_*.85, w0+(a_+1)*.85; zb = h_at(idx, np.full(len(idx), sg*min(27., l0)))+1.2+a_*.42; o_ = len(V)
-            for i, zz in zip(idx, zb): p0, p1 = P[i]+NN[i]*sg*l0, P[i]+NN[i]*sg*l1; V += [(*p0, zz-.42), (*p0, zz), (*p1, zz)]
-            m = len(idx); ss_ = np.arange(m)*DS; U += [v for q_ in ss_ for v in ((q_/12, a_*.09), (q_/12, a_*.09+.05), (q_/12, a_*.09+.09))]
-            for i in range(m-1): b = o_+i*3; f = [(b, b+3, b+4, b+1), (b+1, b+4, b+5, b+2)]; F += f if sg < 0 else [t_[::-1] for t_ in f]
-        # publico sentado de verdade em cada degrau, blocos mais cheios e mais vazios; estrutura metalica atras (lotacao sorteada)
-        for a_ in range(nd):
-            l0 = (W_[idx].max() if base is None else base)+gap+a_*.85; gr_ = rp.random(60); u_ = .8
-            while u_ < len(idx)*DS-1:
-                q_ = int(u_/DS)
-                if (u_ % 14) > 1.3 and rp.random() < .22+.62*gr_[int(u_/14)*3 % 60]: sn = rp.random() < .72; p_ = P[idx[q_]]+NN[idx[q_]]*sg*(l0+(.12 if sn else .5)); d_ = P[idx[q_]]-p_; GP.append((*p_[:1], float(V[(a_*len(idx)+q_)*3+1][2])-(.40 if sn else 0), -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), int(rp.choice((3, 4))) if sn else int(rp.choice((0, 1, 2), p=(.45, .2, .35))), rp.random()))
-                u_ += rp.uniform(.66, 1.1)
-        BV, BF = [], []; lt_ = (W_[idx].max() if base is None else base)+gap+nd*.85
-        for i in range(0, len(idx), 3):
-            zt_ = V[((nd-1)*len(idx)+i)*3+1][2]; q0 = P[idx[i]]+NN[idx[i]]*sg*(lt_+.05); zg = float(surf(q0[None])[0]); box(BV, BF, q0, T[idx[i]], .10, .10, zg-.5, zt_+1.1)
-            for f_ in (.25, .5, .75): q1 = P[idx[i]]+NN[idx[i]]*sg*(lt_-nd*.85*f_); box(BV, BF, q1, T[idx[i]], .08, .08, zg-.5, zt_-.42*nd*f_-.45)
-        mesh(nome+"_ferro", BV, BF, M["steel"]); mesh(nome, V, F, M["alum"], U)
     GP = []; rp = np.random.default_rng(31)
-    c_ = CT; arq("arq_reta", L-420, L-300, -1, base=57.); arq("arq_reta2", L-120, L+60, -1, base=57.);      # atras da pista de box
-    arq("arq_t4", c_["T4"]-120, c_["T4"]-35, -1); arq("arq_t10", c_["T10"]+45, c_["T10"]+170, -1); arq("arq_t9", c_["T9"]+260, c_["T9"]+330, -1)
+    c_ = CT                                                      # arquibancadas da reta atras do muro da esquerda (onboard de 2025); arq() recusa degrau perto de qualquer trecho da pista ou do box
+    for nm_, a_, b_, sg_ in (("reta", L-430, L-230, 1), ("reta2", L-215, L-20, 1), ("reta3", 5, 95, 1), ("t4", c_["T4"]-130, c_["T4"]-40, -1), ("t10", c_["T10"]+45, c_["T10"]+170, -1), ("t9", c_["T9"]+300, c_["T9"]+380, -1)): arq("arq_"+nm_, a_, b_, sg_, M, GP, rp)
     # arvores onde a foto mostra copa (verde escuro)
     g8 = C3[:4000, :4000].reshape(500, 8, 500, 8, 3).mean((1, 3)); g8 = (g8/.8)**(1/1.45); lum = g8.mean(2); veg = (g8[..., 1] > g8[..., 0]*1.02) & (g8[..., 1] > g8[..., 2]*1.12) & (lum > .12) & (lum < .36); jj, ii = np.nonzero(veg); q = np.c_[X0+(ii+.5)*2.4, Y0+(jj+.5)*2.4]-ORG[:2]; q = q[ground(*q.T) > .45]; q = q[rng.permutation(len(q))]; k, lat, r = near(q); lim = np.where(lat > 0, WL[k], WR[k]); q = q[(r > lim+3.2)]; keep = []
     cell = {}

@@ -160,7 +160,7 @@ static void utm16(double lat, double lon, double& x, double& y) {
 
 int main(int argc, char** argv) {
     if (argc < 6) { fprintf(stderr, "uso: laz ORGX ORGY ORGZ saida.bin arquivo.laz...\n"); return 2; }
-    double ox = atof(argv[1]), oy = atof(argv[2]), oz = atof(argv[3]); std::vector<float> X, Y, Z; std::vector<U16> I, F; std::vector<U8> C, R; int bad = 0; auto ck = std::make_unique<Chunk>();
+    double ox = atof(argv[1]), oy = atof(argv[2]), oz = atof(argv[3]); std::vector<float> X, Y, Z; std::vector<U16> I, F; std::vector<U8> C, R; int bad = 0; auto ck = std::make_unique<Chunk>(); const char* gl = getenv("LAZ_GRAUS"); const double giro = (gl ? atof(gl) : 0)*3.14159265358979323846/180;   // soma a longitude: leva outra zona UTM ao meridiano da 16
     for (int a = 5; a < argc; a++) {
         FILE* fh = fopen(argv[a], "rb"); if (!fh) { fprintf(stderr, "nao abri %s\n", argv[a]); bad++; continue; }
         fseek(fh, 0, SEEK_END); std::vector<U8> b(ftell(fh)); fseek(fh, 0, SEEK_SET); size_t got = fread(b.data(), 1, b.size(), fh); fclose(fh); const U8* p = b.data();
@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
             const U8* s = p+st[c]; ck->start(s, extra); Dec d; d.init(s+len, p+b.size()); U32 m = c+1 < nc ? csize : n-c*csize;
             for (U32 i = 0; i < m; i++) {
                 Pt t = i ? ck->next(d) : ck->last; if (!i) t.in = rd<U16>(s+12); I32 w[3] = {t.x, t.y, t.z}; for (int k = 0; k < 3; k++) { if (w[k] < lo[k]) lo[k] = w[k]; if (w[k] > up[k]) up[k] = w[k]; } int r = t.bits&7; if (r >= 1 && r <= 5) ret[r-1]++;
-                double mx = t.x*sc[0]+of[0], my = t.y*sc[1]+of[1], ux, uy; utm16(atan(sinh(my/6378137.)), mx/6378137., ux, uy);
+                double mx = t.x*sc[0]+of[0], my = t.y*sc[1]+of[1], ux, uy; utm16(atan(sinh(my/6378137.)), mx/6378137.+giro, ux, uy);
                 X.push_back((float)(ux-ox)); Y.push_back((float)(uy-oy)); Z.push_back((float)(t.z*sc[2]+of[2]-oz)); I.push_back(t.in); C.push_back(t.cls&31); R.push_back((U8)((r << 4) | ((t.bits >> 3)&7))); F.push_back(t.src);
             }
         }

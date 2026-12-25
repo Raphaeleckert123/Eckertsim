@@ -6,6 +6,7 @@ const Controle := preload("res://controle.gd")
 const PISTAS := {
 	"ims": {"onde": "Speedway, Indiana", "que": "Oval de 4.023 m", "carros": ["ir18", "ir18_short", "ir18_road"], "max": 33},
 	"stpete": {"onde": "St. Petersburg, Flórida", "que": "Rua, 2.927 m, 14 curvas", "carros": ["ir18_road", "mc40", "mc40_2022"], "max": 27},
+	"longbeach": {"onde": "Long Beach, Califórnia", "que": "Rua, 3.167 m, 11 curvas", "carros": ["ir18_road", "mc40", "mc40_2022"], "max": 27},
 	"taruma": {"onde": "Viamão, Rio Grande do Sul", "que": "Misto, 3.014 m, 9 curvas", "carros": ["mc40", "mc40_2022", "ir18_road"], "max": 20}}
 const TIPOS := {"treino": "Treino livre", "corrida": "Corrida", "online": "Multijogador", "demo": "Volta demo"}
 const Rede := preload("res://rede.gd")

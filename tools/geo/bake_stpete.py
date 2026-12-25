@@ -24,8 +24,8 @@ def ground(x, y):
 
 
 # por curva: (nome, lado de dentro, zebra alta, larg.; recuo do muro de fora, antes e depois do meio da curva em m)
-CURVAS = [("T1", -1, .085, 1.9, 12, 28, 45), ("T2", 1, .075, 2.4, 6, 28, 32), ("T3", -1, 0, .3, 6, 30, 26), ("T4", -1, .075, 2.4, 8, 22, 24), ("T5", 1, .07, 2.4, 5, 22, 24), ("T6", 1, .055, 1.2, 2.2, 16, 14), ("T7", -1, .055, 1.2, 2.5, 14, 16),
-          ("T8", -1, .07, 1.4, 3, 16, 18), ("T9", -1, .07, 1.4, 3, 16, 20), ("T10", 1, .085, 1.9, 9, 24, 24), ("T11", -1, .065, 1.4, 2.4, 17, 16), ("T12", 1, .08, 1.8, 5, 17, 20), ("T13", -1, .085, 2.8, 9, 44, 46), ("T14", -1, 0, .3, 9, 26, 30)]      # T3 e T14 sem zebra; T13 com uma so, longa, por dentro do arco (foto e onboard de 2025)
+CURVAS = [("T1", -1, .085, 1.9, 12, 28, 45), ("T2", 1, .075, 2.4, 6, 28, 32), ("T3", -1, 0, .3, 6, 30, 26), ("T4", -1, .075, 2.4, 1.6, 22, 24), ("T5", 1, .07, 2.4, 3, 22, 24), ("T6", 1, .055, 1.2, 2.2, 16, 14), ("T7", -1, .055, 1.2, 2.5, 14, 16),
+          ("T8", -1, .07, 1.4, 1.6, 16, 18), ("T9", -1, .07, 1.4, 3, 16, 20), ("T10", 1, .085, 1.9, 2.4, 24, 24), ("T11", -1, .065, 1.4, 2.4, 17, 16), ("T12", 1, .08, 1.8, 3, 17, 20), ("T13", -1, .085, 2.8, 9, 44, 46), ("T14", -1, 0, .3, 9, 26, 30)]      # T3 e T14 sem zebra; T13 com uma so, longa, por dentro do arco (foto e onboard de 2025)
 # zebra do lado de fora na saida: (curva, comeco e fim em m depois do meio da curva, altura, largura); so onde o muro recua
 SAIDA = [("T8", 8, 30, .05, 1.2), ("T9", 8, 32, .05, 1.2), ("T10", 10, 40, .06, 1.6), ("T12", 8, 32, .055, 1.4)]      # no onboard as saidas de T1 a T5, T13 e T14 nao tem zebra
 
@@ -44,13 +44,41 @@ def racing(q, n, lim, h=4.):
     print("linha: passos", w+1, "ultima mudanca %.2f m" % abs(p).max()); return periodic(np.interp(np.arange(N), np.r_[I, N], np.r_[a, a[0]]), 10, 1.)
 
 
-# Ondulacoes que os pilotos citam (T3 no apice e na saida, chegada a T9, chicane T11/T12, emenda com a pista de pouso em T1 e T14). O laser suaviza isso: lugar documentado, altura ESTIMADA.
+# Ondulacoes curtas (menos de 7 m), que a grade do laser nao pega: lugar citado pelos pilotos, altura ESTIMADA. O resto do asfalto sai do laser (rugas).
 # (curva, desvio em m, comprimento da onda, quantas, altura em m, centro lateral, meia largura)
-ONDAS = [("T1", 24, 5, 1, .016, 0, 9), ("T1", 95, 9, 2, .009, 0, 9), ("T3", -6, 5.5, 2, .022, -2, 5), ("T3", 38, 8, 3, .017, 1.5, 6), ("T3", 95, 11, 5, .012, 0, 8), ("T3", 190, 13, 4, .011, -1, 8), ("T4", -75, 7, 3, .012, 1, 7), ("T9", -78, 8, 4, .014, 0, 7), ("T9", 2, 6, 2, .017, -1.5, 5), ("T10", -95, 9, 3, .012, 0, 7), ("T11", -30, 7, 2, .013, 0, 6), ("T12", 6, 6, 2, .016, 1, 5), ("T14", 60, 6, 1, .014, 0, 9)]
+ONDAS = [("T1", 24, 5, 1, .016, 0, 9), ("T3", -6, 5.5, 2, .018, -2, 5), ("T9", 2, 6, 2, .014, -1.5, 5), ("T12", 6, 6, 2, .014, 1, 5), ("T14", 60, 6, 1, .014, 0, 9)]
+
+
+FORCA = .7      # fracao da rugosidade medida usada fora do calombo: inteira, o piloto automatico escapa na saida da T10
+
+
+def rugas(q, n, hw, off, road, ds, sg=(2., 1.2), minimo=2.5):
+    """Asfalto de verdade: altura media dos pontos do laser em celulas de 1 x 1 m, menos o plano liso da pista. Vale so onde ha pontos dos dois lados da celula; some perto do meio-fio."""
+    from scipy.ndimage import gaussian_filter as gf
+    from scipy.spatial import cKDTree
+    a = np.load(os.path.join(R, "data/raw", os.path.basename(D), "laser.npz")); m = a["c"] == 2; x = np.c_[a["x"][m], a["y"][m]].astype(float); z = a["z"][m].astype(float); d, k = cKDTree(q).query(x, distance_upper_bound=11); o = np.isfinite(d); x, z, k = x[o], z[o], k[o]
+    l = ((x-q[k])*n[k]).sum(1); j = np.round(l-off[0]).astype(int); g = (j > 0) & (j < len(off)-1); f = k[g]*len(off)+j[g]; res = z[g]-(road[k[g], j[g]]+(l[g]-off[j[g]])*(road[k[g], j[g]+1]-road[k[g], j[g]])); b = abs(res) < .16
+    c = np.bincount(f[b], minlength=road.size).reshape(road.shape).astype(float); h = np.bincount(f[b], res[b], minlength=road.size).reshape(road.shape); w = gf(c, sg, mode=("wrap", "nearest")); r = gf(h, sg, mode=("wrap", "nearest"))/np.maximum(w, 1e-3); tem = w > minimo; lon = gf(r*tem, (18, 0), mode=("wrap", "nearest"))/np.maximum(gf(tem*1., (18, 0), mode=("wrap", "nearest")), 1e-3); tem = gf(tem*1., (1.5, .7), mode=("wrap", "nearest"))**2      # peso macio: buraco nos dados nao vira degrau
+    fade = np.clip((hw[:, None]-abs(off)[None]+.3)/1.2, 0, 1); return np.clip((r-lon)*tem, -.09, .09)*fade
+
+
+# escape de pista de rua: a rua segue reto depois da curva, na mesma largura, ate os pneus na frente do concreto (foto aerea): curva, m antes do meio da curva onde a rua ainda e reta, m alem da borda de fora
+RETO = [("T1", 45, 18, 9.), ("T4", 22, 13, 3.6), ("T8", 20, 22, 3.6), ("T10", 26, 22, 4.5)]      # ultimo numero: quanto a boca abre no lado da saida, pelo raio do meio-fio da esquina
+
+
+def segue_reto(q, n, t, hw, ds, sT, lado, wr, wl):
+    """Abre o muro de fora so no corredor da rua que segue reto. Devolve onde fica o fundo do corredor (curva, lado, de, ate em m do meio da curva)."""
+    N = len(q); lt = np.arange(0, 35, .25); fundo = []
+    for c, a, prof, boca in RETO:
+        ic = int(round(sT[c]/ds)); i0 = (ic-int(a/ds)) % N; u, m, w = t[i0], n[i0], hw[i0]+.8; sg = -lado[c]; W = wl if sg > 0 else wr; I = (ic+np.arange(-int(a/ds), int(60/ds))) % N
+        X = q[I][:, None]+n[I][:, None]*(sg*lt)[None, :, None]-q[i0]; al, la = X@u, X@m; j = np.clip(np.searchsorted(lt, hw[I]), 0, len(lt)-1); alc = al[np.arange(len(I)), j]; ap = (q[I]-q[i0])@u; borda = (ap+hw[I]*np.abs(n[I]@u)).max(); den = (la*sg < w) & (la*sg > -w-boca) & (al < borda+prof) & (n[I]@u*sg > .25)[:, None]
+        den |= lt[None] < hw[I][:, None]+.8; k = np.where(den.all(1), len(lt)-1, (~den).argmax(1)-1); f = lt[k]; bom = f > hw[I]+2.; W[I] = np.where(bom, np.maximum(W[I], f), W[I]); g = np.flatnonzero(f > hw[I]+prof*.6)
+        print("rua segue reto", c, "abre", int(bom.sum()), "m, fundo", (len(g) and ((g[0]-int(a/ds))*ds, (g[-1]-int(a/ds))*ds)), "alem da borda %.1f m" % (f-hw[I]).max()); fundo += [(c, int(sg > 0), float((g[0]-int(a/ds))*ds), float((g[-1]-int(a/ds))*ds))] if len(g) else []
+    return fundo
 
 
 # barreira de pneu na frente do muro de fora: (curva, 1 = esquerda, comeco e fim em m a partir do meio da curva); 0,75 m de fundura
-PNEUS = (("T1", 1, -6, 34), ("T2", 0, -4, 26), ("T4", 1, -10, 16), ("T5", 0, -6, 14), ("T8", 1, -8, 14), ("T10", 0, -8, 20), ("T12", 0, -4, 14), ("T13", 1, -16, 30), ("T14", 1, -8, 20))
+PNEUS = (("T1", 1, -22, 44), ("T2", 0, -14, 34), ("T3", 1, -12, 28), ("T4", 1, -2, 9), ("T5", 0, -12, 22), ("T7", 1, -6, 14), ("T8", 1, 1, 9), ("T9", 1, -10, 18), ("T10", 0, 3, 13), ("T11", 1, -8, 12), ("T12", 0, -10, 22), ("T13", 1, -26, 44), ("T14", 1, -18, 30))
 
 
 def ondas(ss, off, sT, L):
@@ -88,9 +116,14 @@ def main():
         for e, sg in enumerate((-1, 1)):
             c = g & (abs(al) < 4) & (la*sg > 0) & (la*sg < 70)
             if c.any(): far[i, e] = (la*sg)[c].min()/2
-    wr, wl = periodic(wr, 10, ds, 2), periodic(wl, 10, ds, 2); assert (wr < far[:, 0]).all() and (wl < far[:, 1]).all(), "muros se cruzam"
-    lar = np.where(off[None] < 0, wr[:, None], wl[:, None]); u = st5((abs(off)[None]-lar-.5)/6); aberto = (ss > sT["T13"]-90) | (ss < sT["T1"]+12); lar = np.where(aberto[:, None] & (off[None] < 0), hw[:, None]+2.5, lar); u = st5((abs(off)[None]-lar-.5)/6); Z = road*(1-u)+periodic(G, 14, ds, 2)*u; Z = Z+ondas(ss, off, sT, L)*(1-u); Zr = Z.min()      # reta: grama no nivel do terreno ate o muro do box
-    a = T.racing(q, n, hw-1.5); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr])
+    gl_ = np.load(os.path.join(D, "laser_grade.npz")); C_ = float(gl_["c"]); lt = np.arange(0, 26, .5)      # recuo so ate o primeiro obstaculo fixo (predio, poste, tronco) visto pelo laser
+    for e, W_ in ((-1, wr), (1, wl)):
+        X_ = q[:, None]+n[:, None]*(e*lt)[None, :, None]; oc = gl_["alt"][(X_[..., 1]/C_).astype(int).clip(0, gl_["alt"].shape[0]-1), (X_[..., 0]/C_).astype(int).clip(0, gl_["alt"].shape[1]-1)] > 3.; oc &= lt[None] > hw[:, None]+2.; oc = oc & np.roll(oc, 1, 1); livre = np.where(oc.any(1), lt[oc.argmax(1)]-1.4, 99.); from scipy.ndimage import minimum_filter1d; W_[:] = np.minimum(W_, np.maximum(minimum_filter1d(livre, 7, mode="wrap"), hw+.8))
+    wr, wl = periodic(wr, 10, ds, 2), periodic(wl, 10, ds, 2); wr, wl = np.maximum(wr, hw+.7), np.maximum(wl, hw+.7); segue_reto(q, n, t, hw, ds, sT, lado, wr, wl); print("recuo do muro de fora (m):", {c[0]: round(float((wr if c[1] > 0 else wl)[(abs(dd(ss, sT[c[0]])) < 30)].max()-hw[abs(dd(ss, sT[c[0]])) < 30].mean()), 1) for c in CURVAS}); assert (wr < far[:, 0]).all() and (wl < far[:, 1]).all(), "muros se cruzam"
+    lar = np.where(off[None] < 0, wr[:, None], wl[:, None]); u = st5((abs(off)[None]-lar-.5)/6); aberto = (ss > sT["T13"]-90) | (ss < sT["T1"]+12); lar = np.where(aberto[:, None] & (off[None] < 0), hw[:, None]+2.5, lar); u = st5((abs(off)[None]-lar-.5)/6); Z = road*(1-u)+periodic(G, 14, ds, 2)*u; RG = FORCA*np.clip(rugas(q, n, hw, off, road, ds), -.05, .05); xb = dd(ss, sT["T3"]+135); pb = (st5((xb+45)/20)*st5((45-xb)/20))[:, None]; RG = RG*(1-pb)+rugas(q, n, hw, off, road, ds, (.9, .7), 1.)*pb;      # no calombo da segunda reta vale a medida menos filtrada
+    Z = Z+(ondas(ss, off, sT, L)+RG)*(1-u); Zr = Z.min()      # reta: grama no nivel do terreno ate o muro do box
+    x = dd(ss, sT["T3"]); cal = (x > 60) & (x < 230); jc = (off > 1) & (off < hw.min()); pior = np.abs(RG[:, jc]).max(1)*cal; ic = int(pior.argmax()); print(f"calombo da segunda reta: s {ss[ic]:.0f} ({x[ic]:.0f} m depois da T3), {RG[ic][jc].min()*100:.0f}..{RG[ic][jc].max()*100:.0f} cm na metade esquerda, {np.abs(RG[ic][(off < -1) & (off > -5)]).max()*100:.0f} cm na direita")
+    xc = dd(ss, ss[ic]); foge = st5((xc+45)/30)*st5((45-xc)/30); a = T.racing(q, n, (hw-1.5)*(1-foge)+np.minimum(hw-1.5, .6)*foge, lim_dir=hw-1.5); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr])
     # grama so onde existe perto da pista: entre a pista do aeroporto e os boxes, e por dentro/fora das curvas 13 e 14
     gr = np.maximum(wr-hw+1, 1.); gl = np.maximum(wl-hw+1, 1.); h = (dd(ss, sT["T13"]) > -20) & (dd(ss, sT["T14"]) < 25); gr = np.where(h, KB[:, 2]+.1, gr); gl = np.where(h, 1.5, gl)
     fr, fl = wr.copy(), wl.copy()                                     # para a fisica a parede comeca no pneu

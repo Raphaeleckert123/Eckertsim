@@ -35,11 +35,14 @@ public:
     static constexpr double PNEU_FUNDO = .95; int pneus(double s) const;      // barreira de pneus: 1 = lado direito, 2 = esquerdo (so em circuito misto); fundo: da frente dos pneus ate o muro
     bool grass(double s, double lat, double outer, double inner) const; bool brita(double s, double lat) const { return classe(s, lat) == 2; } bool terra(double s, double lat) const { return classe(s, lat) == 3; } int classe(double s, double lat) const;      // mapa de pavimento: 0 grama, 1 asfalto, 2 brita, 3 terra
     void walls(double s, double &r, double &l) const;       // distancia da borda ate cada muro
+    bool quina(double s) const;      // muro com degrau por perto (rua que segue reto depois da curva): o contato tem de ser medido no desenho do muro
+    double no_muro(V3 p, double s, bool dir, V3 &nw) const;      // quanto o ponto passou do muro no plano do chao (0 = dentro da pista) e para que lado o muro empurra
     void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
 private:
     bool zebra_ = false;
     enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
     double col(double s, int k) const;
+    std::vector<uint8_t> quina_; void marca_quinas();
     bool groove_ = false; int n_ = 0, m_ = 0; double ds_ = 2, o0_ = 0, do_ = 1;
     std::vector<char> mask_; std::vector<float> c_, z_, line_;     // c_: x, y, ext, int
     void line(double s, double out[4], double d1[2], double d2[2]) const;

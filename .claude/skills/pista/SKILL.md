@@ -58,3 +58,14 @@ O modelo leva cerca de 90 segundos. Rode em segundo plano.
 1. `passareto`, `barreira` e `linha` sem falha (o carro não atravessa nem sobe em nada).
 2. Fotos com `tests/vistas.gd` nos pontos alterados, na altura do piloto.
 3. Medida de quadros (skill `desempenho`) se entrou objeto novo.
+
+## 7. Pistas de rua (St. Pete, Long Beach)
+
+Ordem: `lidar_pista.py <pista>` (baixa o laser), `confere_laser.py <pista>`, `encaixa.py <pista>` (encosta o traçado no meio-fio), `bake_<pista>.py`, `bake_stpete_box.py` (só St. Pete), `tools/blender/<pista>.py`, importação.
+
+- **Área de escape é a rua que segue reto** depois da curva, na mesma largura, com pneus no fundo e concreto atrás. Nunca alargue a curva inteira. Tabela `RETO` em `bake_stpete.py`; confira na foto quais ruas continuam.
+- Onde a copa das árvores esconde o meio-fio, o encaixe pelo laser erra: confira contra a zebra pintada na foto.
+- Asfalto: `rugas()` usa os pontos do laser; `FORCA` acima de 0,7 derruba o piloto automático na saída da T10.
+- St. Pete: calombo na metade esquerda da segunda reta, 125 m depois da T3; a linha dos carros desvia para a direita.
+- A Indy larga sempre em movimento: sem vagas de largada pintadas.
+- Arquibancada: `arq()` em `rua.py` recusa degrau a menos de 2 m do muro de qualquer trecho.

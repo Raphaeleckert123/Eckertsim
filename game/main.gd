@@ -15,7 +15,7 @@ enum Cam { COCKPIT, TCAM, CHASE, TV }
 
 static var sessao := {}         # escolhida no menu inicial: tipo ("treino", "corrida" ou "demo"), litros, composto, consumo, desgaste
 static var track := ""           # "ims" ou "taruma"; sobrevive a troca de cena
-const NAMES := {"ims": "Indianápolis (oval)", "stpete": "St. Petersburg (rua)", "taruma": "Tarumã"}
+const NAMES := {"ims": "Indianápolis (oval)", "stpete": "St. Petersburg (rua)", "longbeach": "Long Beach (rua)", "taruma": "Tarumã"}
 var sim: Node
 var car := Node3D.new()
 var wheels: Array[Node3D] = []
@@ -72,12 +72,13 @@ var motor: AudioStreamPlayer
 const BORDO := {"abs": ["ABS", 0.1, 0.0, 1.0], "tc": ["TC", 0.1, 0.0, 1.0], "jack": ["Weight jacker", 0.00159, -0.0127, 0.0127], "freio": ["Freio na frente", 0.005, -0.05, 0.05],
 	"barra_f": ["Barra dianteira", 0.1, 0.5, 1.5], "barra_t": ["Barra traseira", 0.1, 0.5, 1.5], "mapa": ["Mapa do motor", 0.02, 0.84, 1.0], "gain": ["Força do FFB", 0.05, 0.0, 1.5], "detalhe": ["Detalhe da pista no FFB", 0.1, 0.0, 3.0], "spotter": ["Volume do spotter", 10.0, 0.0, 200.0], "halo": ["Opacidade do halo", 0.1, 0.1, 1.0]}
 const MICS := ["capacete", "santantônio", "escapamento", "câmbio", "asa traseira"]
+const RUAS := {"stpete": "stp", "longbeach": "lbc"}      # pistas de rua: sufixo dos dados de publico, arvores e ambiente
 const RS := 29         # numeros por carro em race_state
 
 func _ready() -> void:
 	preload("res://menu.gd").sem_controle_no_menu()
 	if track == "":
-		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "stpete" if "--stpete" in OS.get_cmdline_user_args() else "ims"
+		track = "taruma" if "--taruma" in OS.get_cmdline_user_args() else "stpete" if "--stpete" in OS.get_cmdline_user_args() else "longbeach" if "--longbeach" in OS.get_cmdline_user_args() else "ims"
 	if car_id == "":
 		var a := OS.get_cmdline_user_args()
 		car_id = "mc40_2022" if "--mc40_2022" in a else "mc40" if "--mc40" in a else "ir18_short" if "--short" in a else "ir18_road" if "--road" in a or track != "ims" else "ir18"
@@ -357,9 +358,9 @@ func _scenery() -> void:
 		preload("res://mato.gd").planta(self)
 		preload("res://publico.gd").senta(self)
 		preload("res://ambiente.gd").monta(self)
-	if track == "stpete":
-		preload("res://mato.gd").planta(self, "stp")
-		preload("res://publico.gd").senta(self, "stp")
+	if track in RUAS:
+		preload("res://mato.gd").planta(self, RUAS[track])
+		preload("res://publico.gd").senta(self, RUAS[track])
 		preload("res://ambiente.gd").monta(self)
 		var ond := NoiseTexture2D.new()
 		ond.width = 512
@@ -388,11 +389,11 @@ func _scenery() -> void:
 					mat.albedo_texture = load("res://textures/tar_%s.png" % nm)
 					mat.albedo_color = Color.WHITE
 					mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-				"agua" when track == "stpete":
+				"agua" when track in RUAS:
 					m.set_surface_override_material(i, agua_)
-				"asphalt", "apron" when track == "stpete":
+				"asphalt", "apron" when track in RUAS:
 					m.set_surface_override_material(i, _shader("res://road_tar.gdshader", {"simples": true, "rua": mat.resource_name == "asphalt", "tom": 1.0 if mat.resource_name == "asphalt" else 1.10}.merged(_tar(["pista", "remendo"])).merged({"asf": load("res://textures/real_asf.jpg"), "asf_n": load("res://textures/real_asf_n.jpg"), "baixo": noise})))
-				"line" when track == "stpete":
+				"line" when track in RUAS:
 					mat.albedo_color = Color(0.60, 0.60, 0.57)
 					mat.render_priority = 1
 				"asphalt":
@@ -810,7 +811,7 @@ func _process(dt: float) -> void:
 func start_race(auto := true, slot := 10, seed_ := 3, n := 33, op := {}) -> void:
 	menu.visible = false
 	if track != "ims":                  # grade em fila dupla na reta: cabem menos carros
-		n = mini(n, 27 if track == "stpete" else 20)
+		n = mini(n, 27 if track in RUAS else 20)
 		slot = mini(slot, n - 1)
 	_rivals()
 	sim.race_rules(op.get("voltas", film_laps), op.get("regra", 1), op.get("completa", false), op.get("chance", 0.0))

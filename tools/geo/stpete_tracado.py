@@ -3,10 +3,10 @@ Pixel -> metro local: x = 750+px*0,3, y = 1300-py*0,3 a partir do canto da exten
 import math, os, sys
 import numpy as np
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-V = [  # px, py, raio, largura depois do vertice, nome
-    (812, 3540, 25, 13.5, "T1"), (812, 3085, 34, 14, "T2"), (600, 2972, 60, 15.5, ""), (443, 2835, 60, 15, ""), (353, 2700, 42, 13, "T3"), (353, 2270, 400, 13, ""),
-    (361, 1404, 13, 12.5, "T4"), (632, 1390, 20, 12.5, "T5"), (636, 1270, 26, 11.5, "T6"), (556, 1160, 24, 10.5, "T7"), (590, 765, 12.5, 12, "T8"), (955, 752, 14, 11.5, "T9"), (890, 1300, 500, 11.5, ""), (862, 1735, 70, 11.5, ""),
-    (1405, 2600, 13, 11, "T10"), (2225, 2370, 22, 11, "T11"), (2400, 2452, 20, 11.5, "T12"), (3017, 2122, 42, 14, "T13"), (3017, 2408, 25, 14.8, "T14")]      # reta do aerodromo: muro de fora a ~3,3 m da linha central da pista de pouso (onboard de 2025), por isso a pista fica quase toda do lado de dentro dela
+V = [  # px, py, raio, largura depois do vertice, nome; retas encaixadas no meio-fio do laser (encaixa.py): erro mediano 8 cm
+    (812, 3543, 25, 13.5, 'T1'), (823, 3066, 34, 12.8, 'T2'), (569, 2947, 60, 12.8, ''), (464, 2829, 60, 13.2, ''), (350, 2701, 42, 13, 'T3'), (352, 2270, 400, 13, ''),
+    (353, 1400, 13, 12.5, 'T4'), (635, 1394, 20, 12.5, 'T5'), (642, 1270, 26, 11.5, 'T6'), (557, 1161, 24, 10.5, 'T7'), (588, 758, 12.5, 12, 'T8'), (965, 743, 14, 10.4, 'T9'), (912, 1090, 500, 10.4, ''),
+    (878, 1782, 70, 12.5, ''), (1410, 2593, 13, 12.6, 'T10'), (2235, 2365, 22, 11, 'T11'), (2432, 2434, 80, 11.5, 'T12'), (3017, 2122, 42, 14, 'T13'), (3017, 2408, 25, 14.8, 'T14')]      # reta do aerodromo: muro de fora a ~3,3 m da linha central da pista de pouso (onboard de 2025), por isso a pista fica quase toda do lado de dentro dela
 px2m = lambda p: np.array([750+p[0]*.3, 1300-p[1]*.3]); m2px = lambda q: np.c_[(q[:, 0]-750)/.3, (1300-q[:, 1])/.3]
 
 
