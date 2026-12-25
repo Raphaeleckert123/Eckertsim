@@ -16,6 +16,8 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Curva 1 de Taruma: muro atras dos pneus, alambrado em cima do morro e concreto no aterro ate depois do tunel (falta o usuario conferir)
 - [ ] Brita das areas de escape de Taruma: existe na fisica, mas o motor novo nao desenha (aparece grama)
 - [x] PSDP de Taruma refeito por fotos publicas: passarela alta sobre o pitlane, placa e semaforo na ponta da pista (falta o usuario conferir)
+- [x] Som ecoando do MC40 (pedido): ambiente e escapamento; por fora aprovado
+- [x] Som de dentro do MC40 mais perto da onboard do MC50: ruido de cambio, carroceria e asfalto por baixo da nota (usuario: "deu um salto")
 - [ ] Endurance: carro batido ou quebrado e rebocado ate o box; lista de reparo de qualquer peca, tempo proporcional ao dano, ate 20 min; depois volta a correr
 - [ ] Troca de piloto no box
 - [ ] Espectadores e modo de transmissao: controle remoto das cameras e telas proprias de TV

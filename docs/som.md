@@ -61,3 +61,5 @@ Um celular ou gravador, com autorização da equipe, carro parado e aquecido:
 - repetir com o gravador no cockpit e a 2 m do escape, sem ganho automático.
 
 Parado não há carga. O som com carga continua vindo das onboards, ou de dinamômetro se a equipe usar um.
+
+**Dentro do MC40 contra a onboard do MC50.** O jogo tinha de 10 a 17 dB a menos de ruido entre 85 e 1.900 Hz ("puro demais"). `tools/som/compara_dentro.py` mede a diferenca e `tools/som/ajusta_cama.py` acha os ganhos (`cama`, em `sound.h`). Acima de 2,5 kHz o ruido fica abaixo da onboard de proposito: o usuario pediu pouco chiado. `--eco-antigo` toca o som da 0.4.1.
