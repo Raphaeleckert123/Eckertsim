@@ -5,6 +5,7 @@ data/raw/
 game/.godot/
 game/bin/*
 !game/bin/indysim.dll
+!game/bin/EckertSim.exe
 tools/cad/venv/
 data/taruma/glo30.tif
 __pycache__/

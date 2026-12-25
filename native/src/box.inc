@@ -15,7 +15,7 @@ private:
     double agua = 0;
     // Pneu de chuva ou liso? Olha a agua na pista, a chuva de agora e a que chega em poucos minutos; so troca com folga, para nao ficar entrando e saindo
     bool de_chuva(int comp) const {
-        const Clima *k = pista_->clima.get(); if (!k) return agua > .35; const double ja = k->chuva, vem = std::max(k->chuva_em(k->cx, k->cy, 90), k->chuva_em(k->cx, k->cy, 180)); return comp == 2 ? agua > .045 || ja > .3 || vem > 2 : agua > .10 && ja > .5;
+        const Clima *k = pista_->clima.get(); if (!k) return agua > .35; const double ja = k->chuva, vem = std::max(k->chuva_em(k->cx, k->cy, 90), k->chuva_em(k->cx, k->cy, 180)); return comp == 2 ? agua > .045 || ja > .3 || vem > 2 : (agua > .10 && ja > .5) || (ja > .3 && vem > 6);
     }
     double piso_box(const Car &c, double v) const { return pista_->clima && !c.via ? pista_->confia(c.s, c.lat, v, c.composto) * (c.composto == 2 ? c.quente_ : 1) : 1; }
 public:

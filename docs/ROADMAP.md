@@ -33,6 +33,20 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 
 - [x] Pilotos em Indianapolis andando pelo centro: linha refeita, mais perto do muro nas retas e da linha branca nas curvas
 
+- [x] Trailer da chuva: cortes de varios angulos, a chuva chegando e chuva forte, sem painel
+
+- [x] Formacoes de chuva mais amplas, em tamanho real (nucleos de varios km dentro de uma area maior de chuva fraca), com radar em escala maior
+
+- [ ] Requisitos para 12 Horas de Taruma online com 50 carros, e o que falta (docs/12h_taruma.md)
+
+- [ ] Replay gravado como no iRacing (corrida inteira, voltar, camera lenta, trocar de carro e camera)
+- [ ] Voltar para a corrida depois de queda da internet ou do servidor
+- [ ] Servidor que nao cai: dois servidores sincronizados, o reserva assume
+- [ ] Troca de piloto no box
+- [ ] Fogos de artificio na reta, junto da arquibancada
+- [ ] Livro de regras das 12 Horas de Taruma e largada Le Mans
+- [ ] Modo transmissao: acesso de broadcaster, cameras de TV e controle remoto pela web ou em outra tela
+
 ### C. O que falta trazer do Godot
 - [ ] Safety car, resgate, socorristas e fiscais na pista
 - [ ] Barreira de pneus que se desmonta, pneus soltos, pedacos de carro e asa quebrada

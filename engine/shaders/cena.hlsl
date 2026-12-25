@@ -21,11 +21,17 @@ void ps_sombra(SSai s) { Mat m = mats[mat]; if (m.tex >= 0 && T[m.tex].Sample(li
 float h21(float2 p) { uint2 q = asuint(int2(floor(p))); uint h = q.x * 1597334677u ^ q.y * 3812015801u; h = (h ^ (h >> 15)) * 2246822519u; h ^= h >> 13; return h * 2.3283064e-10; }
 float ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
 float fbm(float2 p) { float s = 0, a = .5; for (int k = 0; k < 5; k++) { s += a * ruido(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+// Formacao de chuva vindo: base escura e rasgada em cima, veu de chuva caindo embaixo, mais claro e com riscos inclinados. a: quanto cobre
+float4 cortina(float3 d, bool fino) {
+	float2 e = normalize(d.xz + 1e-5); float lado = e.x * frente.y - e.y * frente.x, n = fino ? fbm(float2(lado * 5 + 3, d.y * 7)) : .5, k = smoothstep(frente.w, frente.w + .45, dot(e, frente.xy) + (n - .5) * .22);
+	float teto = .34 + .16 * (fino ? fbm(float2(lado * 3.1 + 40, 2)) - .5 : 0) + .10 * (n - .5), base = .105 + .05 * (fino ? fbm(float2(lado * 6 + 11, 5)) - .5 : 0); float r = fino ? fbm(float2((lado + d.y * .22) * 26, d.y * 1.6)) : .5;
+	float3 nu = ceu_h.rgb * float3(.27, .31, .37) * (.72 + .56 * n), ch = ceu_h.rgb * float3(.42, .47, .53) * (.70 + .60 * r); return float4(lerp(ch, nu, smoothstep(base - .035, base + .035, d.y)), k * frente.z * smoothstep(teto + .10, teto - .08, d.y) * .94);
+}
 float3 ceu(float3 d, float aspero, bool nuvem) {
 	float h = saturate(d.y); float3 c = lerp(ceu_h.rgb, ceu_z.rgb, pow(h, .5)); float s = saturate(dot(d, sol.xyz));
 	c += corsol.rgb * (.05 * pow(s, 8) + .10 * pow(s, 90)) * (1 - aspero);
 	if (nuvem && d.y > .015) { float2 q = d.xz / (d.y + .12) * 1.15 + float2(.8, .5) * tela.w * .003; float lo = .56 - .46 * ceu_z.w, n = fbm(q), v = smoothstep(lo, lo + .24, n), e = smoothstep(.52, .86, fbm(q + sol.xz * .16)); c = lerp(c, lerp(corsol.rgb * .46 + ceu_h.rgb * .5, ceu_h.rgb * float3(.93, .83, .77), e), v * .88 * smoothstep(.015, .16, d.y)); }
-	if (frente.z > .01) { float2 e = normalize(d.xz + 1e-5); float k = smoothstep(frente.w, 1, dot(e, frente.xy) + (nuvem ? (fbm(e * 5 + d.y * 3) - .5) * .10 : 0)) * frente.z, v = smoothstep(.75, .05, d.y); c = lerp(c, ceu_h.rgb * float3(.50, .54, .60), k * v * .85); }      // parede escura de chuva vindo
+	if (frente.z > .01) { float4 q = cortina(d, nuvem); c = lerp(c, q.rgb, q.a); }
 	return lerp(amb_b.rgb * 1.65, c, smoothstep(-.04 - aspero * .5, .02 + aspero * .5, d.y));
 }
 static const float FOLGA[4] = {.00002, .00005, .00016, .0004};      // 3 cm perto, 64 cm so na faixa mais longe
@@ -63,6 +69,7 @@ float3 lampadas(float3 w, float3 n, float3 v, float3 dif, float3 f0, float r, fl
 float hs(float x) { return frac(sin(x * 91.17) * 4373.13); }
 static const float3 ROUPA[8] = {float3(.80, .80, .78), float3(.02, .02, .025), float3(.45, .03, .03), float3(.03, .08, .30), float3(.06, .22, .10), float3(.70, .45, .05), float3(.25, .26, .28), float3(.10, .30, .55)};
 float3 gente(float k, float3 z, float eq) { if (eq > 0 && k >= .12) return k < .62 ? lerp(float3(.75, .75, .72), float3(.80, .22, .03), step(.5, z.x)) : k < .87 ? float3(.78, .22, .03) : .03; z.z = frac(z.z); float3 pele = lerp(float3(.62, .38, .26), float3(.16, .08, .05), hs(z.x * 7) * hs(z.y * 3)); if (k < .12) return pele; if (k < .37) return ROUPA[(int)(z.z * 7.99)]; if (k < .62) return hs(z.z * 5) > .6 ? float3(.32, .27, .20) : float3(.03, .05, .12); if (k < .87) return hs(z.x * 13) > .55 ? ROUPA[(int)(hs(z.y * 17) * 7.99)] : lerp(float3(.015, .01, .008), float3(.20, .12, .05), hs(z.z * 19)); return .45; }
+float3 ar(float3 c, float dist, float3 d) { c = lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * max(amb_b.w, .0001))); if (frente.z > .01 && dist > 700) { float4 q = cortina(float3(d.x, 0, d.z) / dist, false); c = lerp(c, q.rgb, q.a * smoothstep(700, 4200, dist)); } return c; }      // o morro la longe some dentro da chuva que vem
 float3 ar(float3 c, float dist) { return lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * max(amb_b.w, .0001))); }
 float4 cor(Sai s, bool frente, bool mistura) {
 	Mat m = mats[mat]; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
@@ -132,7 +139,7 @@ float4 cor(Sai s, bool frente, bool mistura) {
 		float go = 0, br = 0, novo = 1; if (mapa.w > 0) { float3 pv = s.loc - float3(-.10, .765, -1.027); float2 lp = float2(pv.x, dot(pv, float3(0, .441, .898))); lp.y = pv.y * .441 - pv.z * -.898; float ro = length(lp), an = atan2(lp.x, lp.y) + 0; float t = frac(mapa.w), P = floor(mapa.w) * .01, xx = an / 1.22;
 			if (ro < .45 && abs(xx) < 1 && s.loc.z < -.4) { float t1 = acos(-xx) / 6.2831853, ds = min(frac(t - t1 + 1), frac(t - (1 - t1) + 1)) * P; novo = saturate(ds * (.10 + ceu_h.w * .022)); } } for (int k = 0; k < 2; k++) { float tm = k ? .006 : .013; float2 q = float2(s.loc.x, s.loc.z * .8 + s.loc.y) / tm + k * 7.3, ce = floor(q); float h = h21(ce), h2 = h21(ce + 31.7), vv = frac(h2 + tela.w * (.10 + .25 * h)); float2 o = frac(q) - .5 - (float2(h, h2) - .5) * .4; float ra = (.14 + .24 * h) * smoothstep(0, .1, vv) * smoothstep(1, .7, vv); float x = step(h2, saturate(.10 + ceu_h.w * .022)) * smoothstep(ra, ra * .7, length(o)); x *= step(h2 * 1.7 % 1, novo); go = max(go, x); br += x * (o.y / max(ra, .01)); }
 		c = lerp(c, amb_c.rgb * (.55 + .5 * br), go); a.a = max(a.a, go * .42); }
-	return float4(ar(c, dist), a.a);
+	return float4(ar(c, dist, s.w - olho.xyz), a.a);
 }
 float4 ps(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false); }
 float4 ps_vidro(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, true); }

@@ -1,20 +1,20 @@
 // Tempo: ar, umidade, vento, nuvem, pressao e chuva durante a sessao. A chuva e um campo no espaco, em metros: faixas e pancadas que o vento de cima
-// empurra por cima da pista, entao pode chover em uma curva e nao na outra. O asfalto (temperatura e agua por trecho) fica no Piso.
-// Contas de fisica conhecida (gas ideal, balanco de calor); tamanhos de pancada tipicos (centenas de metros a poucos km) e coeficientes do asfalto sao ordem de grandeza (E).
+// empurra por cima da pista. A borda da frente e marcada: por um ou dois minutos chove em uma curva e nao na outra. O asfalto (temperatura e agua por trecho) fica no Piso.
+// Contas de fisica conhecida (gas ideal, balanco de calor); tamanhos tipicos (nucleo de 5 a 12 km, chuva fraca atras por mais 10 a 30 km, linha de temporal de dezenas de km) e coeficientes do asfalto sao ordem de grandeza (E).
 #pragma once
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 struct Clima {
     enum Tipo { LIMPO, PARCIAL, NUBLADO, GAROA, CHUVA, TEMPORAL, TORRENCIAL, PANCADAS };
-    struct Pancada { double x = 0, y = 0, r = 0, pico = 0, id = 0, vida = 0; };
+    struct Pancada { double x = 0, y = 0, r = 0, pico = 0, id = 0, vida = 0, larga = 1; };      // r: do centro a borda no sentido do vento (m); larga: quantas vezes maior de lado
     int tipo = LIMPO; bool molha = true;            // molha: a pista corre com chuva (oval nao)
     double base = 22, vbase = 2.5, hora = 10, lat = -30, ritmo = 1;      // temperatura do ar pedida (C, ao meio da tarde), vento medio (m/s), hora do dia, latitude, velocidade do relogio
     double ar = 22, umid = .55, vento = 2.5, vdir = .8, nuvem = .1, chuva = 0, press = 1013, t = 0;      // nuvem e chuva (mm/h): media na area da pista
     double cx = 0, cy = 0, raio = 600; Pancada p[6];
     void comeca(int k, double temp, double v, double h, double la, bool m, unsigned sem) { *this = Clima(); tipo = k; base = temp; vbase = v; hora = h; lat = la; molha = m; rng_ = sem * 2654435761u + 12345; vdir = 6.2832 * sorte(); sx_ = 4e4 * sorte(); sy_ = 4e4 * sorte(); onde(0, 0, 600); }
     void onde(double x, double y, double r) {       // onde fica a pista no mapa e de que tamanho ela e
-        cx = x; cy = y; raio = r; for (Pancada &q : p) q = {}; if (tipo == PANCADAS || tipo == TEMPORAL) { nasce(p[0], 60 + 260 * sorte()); nasce(p[1], 420 + 500 * sorte()); prox_ = 500 + 500 * sorte(); }
+        cx = x; cy = y; raio = r; for (Pancada &q : p) q = {}; if (tipo == PANCADAS || tipo == TEMPORAL) { nasce(p[0], 60 + 260 * sorte()); p[0].id = 400; p[0].vida += 400; nasce(p[1], 3000 + 1800 * sorte()); prox_ = 3200 + 2400 * sorte(); }
         media(); vento = vbase; ar = alvo_ar(); umid = umido(); passo(1e-3);
     }
     void passo(double dt) {                         // dt em segundos de sessao
@@ -22,7 +22,7 @@ struct Clima {
         auto anda = [&](double &x, double a, double tau) { x += (a - x) * (1 - std::exp(-d / tau)); };
         raj_ += -raj_ / 9 * dt + std::sqrt(2 * dt / 9) * gauss(); gira_ += -gira_ / 60 * dt + std::sqrt(2 * dt / 60) * gauss();
         for (Pancada &q : p) if (q.r > 0) { q.x += ux() * d; q.y += uy() * d; q.id += d; if (q.id > q.vida) q = {}; }
-        if ((tipo == PANCADAS || tipo == TEMPORAL) && (prox_ -= d) < 0) { for (Pancada &q : p) if (q.r <= 0) { nasce(q, 240 + 300 * sorte()); break; } prox_ = 380 + 700 * sorte(); }
+        if ((tipo == PANCADAS || tipo == TEMPORAL) && (prox_ -= d) < 0) { for (Pancada &q : p) if (q.r <= 0) { nasce(q, 2000 + 900 * sorte()); break; } prox_ = 2800 + 3000 * sorte(); }
         if ((conta_ += dt) > .05) { conta_ = 0; media(); }
         vento = std::max(0., vbase * (1 + .28 * raj_) + 5 * std::min(1., chuva / 25)); vd_ = vdir + .22 * gira_; anda(umid, umido(), 600); press = 1013 - 6 * nuvem - .3 * std::min(chuva, 20.); anda(ar, alvo_ar(), 500);
     }
@@ -30,9 +30,9 @@ struct Clima {
     double chuva_em(double x, double y, double dt = 0) const {
         if (!molha) return 0; static const double C[8] = {0, 0, 0, 1.4, 7, 22, 75, 0}, L[8] = {0, 0, 0, .30, .16, .20, .02, 0}; double s = 0;
         if (C[tipo] > 0) { const double f = campo(x, y, dt), g = std::max(0., f - L[tipo]) / (1 - L[tipo]), m = (.5 - L[tipo]) / (1 - L[tipo]); s = C[tipo] * std::pow(g / m, 1.4); }
-        for (const Pancada &q : p) if (q.r > 0) s += q.pico * forca(q, dt) * perfil(q, x, y, dt, 1) * (.55 + .9 * campo(x * 2.6, y * 2.6, dt)); return s < .04 ? 0 : s;
+        for (const Pancada &q : p) if (q.r > 0) s += forca(q, dt) * (q.pico * perfil(q, x, y, dt) * (.35 + 1.3 * campo(x * 1.6, y * 1.6, dt)) + (1 + .07 * q.pico) * cauda(q, x, y, dt) * (.4 + 1.2 * campo(x, y, dt))); return s < .04 ? 0 : s;
     }
-    double nuvem_em(double x, double y, double dt = 0) const { static const double N[8] = {.04, .42, .93, .97, 1, 1, 1, .38}; double n = N[tipo] + (tipo == PARCIAL || tipo == PANCADAS ? .9 : .1) * (campo(x * 1.7 + 9e3, y * 1.7, dt) - .5); for (const Pancada &q : p) if (q.r > 0) n = std::max(n, forca(q, dt) * perfil(q, x, y, dt, 1.7)); return std::clamp(n, 0., 1.); }
+    double nuvem_em(double x, double y, double dt = 0) const { static const double N[8] = {.04, .42, .93, .97, 1, 1, 1, .38}; double n = N[tipo] + (tipo == PARCIAL || tipo == PANCADAS ? .9 : .1) * (campo(x * 1.7 + 9e3, y * 1.7, dt) - .5); for (const Pancada &q : p) if (q.r > 0) n = std::max(n, forca(q, dt) * teto(q, x, y, dt)); return std::clamp(n, 0., 1.); }
     double ux() const { return -std::cos(vdir) * (5 + 1.6 * vbase); } double uy() const { return -std::sin(vdir) * (5 + 1.6 * vbase); }      // vento la em cima, que leva a chuva (m/s)
     double altura() const { const double G = .017453293, H = (hora - 12) * 15 * G, de = (lat < 0 ? -10 : 10) * G, f = lat * G; return std::max(0., std::sin(f) * std::sin(de) + std::cos(f) * std::cos(de) * std::cos(H)); }      // seno da altura do sol
     double calor(double n) const { const double e = altura(); return e <= 0 ? 0 : 1000 * e * std::exp(-.12 / std::max(e, .06)) * (1 - .78 * n * n); } double calor() const { return calor(nuvem); }      // W/m2 no chao
@@ -46,10 +46,16 @@ private:
     double sorte() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return (rng_ & 0xffffff) / 16777216.; } double gauss() { double s = -6; for (int i = 0; i < 12; i++) s += sorte(); return s; }
     static double h_(int i, int j) { uint32_t x = (uint32_t)(i * 73856093) ^ (uint32_t)(j * 19349663); x ^= x >> 13; x *= 0x5bd1e995; x ^= x >> 15; return (x & 0xffff) / 65535.; }
     static double onda(double x, double y) { const double a = std::floor(x), b = std::floor(y); double u = x - a, v = y - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const int i = (int)a, j = (int)b; return (h_(i, j) * (1 - u) + h_(i + 1, j) * u) * (1 - v) + (h_(i, j + 1) * (1 - u) + h_(i + 1, j + 1) * u) * v; }
-    double campo(double x, double y, double dt) const { const double T = t + dt, a = x - ux() * T + sx_, b = y - uy() * T + sy_; return std::clamp(.5 + 1.25 * (.55 * onda(a / 1900, b / 1900) + .30 * onda(a / 620 + T / 500, b / 620) + .15 * onda(a / 210, b / 210 - T / 160) - .5), 0., 1.); }      // manchas de 2 km a 200 m, que tambem mudam sozinhas
+    double campo(double x, double y, double dt) const { const double T = t + dt, a = x - ux() * T + sx_, b = y - uy() * T + sy_; return std::clamp(.5 + 1.25 * (.55 * onda(a / 5200, b / 5200) + .30 * onda(a / 1700 + T / 900, b / 1700) + .15 * onda(a / 520, b / 520 - T / 300) - .5), 0., 1.); }      // manchas de 5 km a 500 m, que tambem mudam sozinhas
     double forca(const Pancada &q, double dt) const { const double i = q.id + dt; return std::clamp(i / 180, 0., 1.) * std::clamp((q.vida - i) / 240, 0., 1.); }
-    double perfil(const Pancada &q, double x, double y, double dt, double k) const { const double a = x - q.x - ux() * dt, b = y - q.y - uy() * dt, d = (a * a + b * b) / (q.r * q.r * k * k); return d > 4 ? 0 : std::exp(-d * d); }      // borda bem marcada, como em pancada de verdade
-    void nasce(Pancada &q, double chega) { const double u = std::hypot(ux(), uy()), z = sorte(), r = 350 + 1500 * z * z, l = (raio + .5 * r) * (2 * sorte() - 1), d = u * chega + r + raio, f = sorte(); q = {cx - ux() / u * d - uy() / u * l, cy - uy() / u * d + ux() / u * l, r, 5 + 65 * f * f, 0, chega + 2.6 * (r + raio) / u + 300 + 600 * sorte()}; }
+    // Distancia ate a borda (m, negativa dentro) e quanto o lugar esta atras do centro no sentido do vento
+    double borda(const Pancada &q, double x, double y, double dt, double &tras) const { const double u = std::hypot(ux(), uy()), ex = ux() / u, ey = uy() / u, a = x - q.x - ux() * dt, b = y - q.y - uy() * dt, l = (b * ex - a * ey) / q.larga; tras = -(a * ex + b * ey); return std::sqrt(tras * tras + l * l) - q.r; }
+    Pancada area(const Pancada &q) const { const double u = std::hypot(ux(), uy()), k = q.larga > 3 ? 2.5 : 1.35; return {q.x - ux() / u * (k - .9) * q.r, q.y - uy() / u * (k - .9) * q.r, k * q.r, 0, 0, 0, q.larga}; }      // linha de temporal arrasta dezenas de km de chuva fraca; pancada isolada, poucos km
+    static double degrau(double d, double w) { return d > 9 * w ? 0 : 1 / (1 + std::exp(d / w)); }
+    double perfil(const Pancada &q, double x, double y, double dt) const { double tr; const double d = borda(q, x, y, dt, tr); return degrau(d, 130 + .16 * q.r * std::clamp(.5 + tr / q.r, 0., 1.)); }      // frente em poucas centenas de metros, traseira se desfaz devagar
+    double cauda(const Pancada &q, double x, double y, double dt) const { double tr; const Pancada g = area(q); const double d = borda(g, x, y, dt, tr); return degrau(d, 200 + .12 * g.r * std::clamp(.5 + tr / g.r, 0., 1.)); }      // chuva fraca e ampla que vem atras do nucleo
+    double teto(const Pancada &q, double x, double y, double dt) const { double a, b; const Pancada g = area(q); return std::max(degrau(borda(q, x, y, dt, a) - 1500, 350), degrau(borda(g, x, y, dt, b) - 1200, 500)); }      // a nuvem chega antes da chuva
+    void nasce(Pancada &q, double chega) { const bool li = tipo == TEMPORAL; const double u = std::hypot(ux(), uy()), z = sorte(), r = 2500 + 3500 * z, a = li ? 4 + 4 * sorte() : 1 + 1.2 * sorte(), l = .75 * r * a * (2 * sorte() - 1), f = sorte(), fr = r * std::sqrt(1 - .5625 * std::pow(l / (.75 * r * a), 2)), d = u * chega + fr + raio; q = {cx - ux() / u * d - uy() / u * l, cy - uy() / u * d + ux() / u * l, r, (li ? 25 : 8) + (li ? 50 : 60) * f * f, 0, chega + (7 * r + 2 * raio) / u + 600, a}; }
     void media() { double c = 0, n = 0; for (int i = 0; i < 9; i++) { const double x = cx + (i % 3 - 1) * raio * .6, y = cy + (i / 3 - 1) * raio * .6; c += chuva_em(x, y); n += nuvem_em(x, y); } chuva = c / 9; nuvem = n / 9; }
     double alvo_ar() const { return base - 4.5 * (1 - std::cos((hora - 15) / 24 * 6.2832)) - 2.0 * (nuvem - .1) - .12 * std::min(chuva, 25.); }
 };

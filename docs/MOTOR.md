@@ -48,7 +48,7 @@ A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor nov
 
 `native/src/clima.h` guarda o tempo e as pancadas em metros; `native/src/piso.h` guarda água, temperatura e borracha em uma grade de 1024 por 64 pontos ao longo da pista. Física, pilotos, imagem, som e radar leem os dois.
 
-`--tempo 0-7`: limpo, sol e nuvens, nublado, garoa, chuva, temporal, torrencial, pancadas. `--temp C`: temperatura do ar. `--chega s`: adianta o tempo até uma pancada estar a tantos segundos da pista. `--video arquivo.mp4`: grava uma volta com som; com `--carros n`, em corrida.
+`--tempo 0-7`: limpo, sol e nuvens, nublado, garoa, chuva, temporal, torrencial, pancadas. `--temp C`: temperatura do ar. `--chega s`: adianta o tempo até uma pancada estar a tantos segundos da pista. `--video arquivo.mp4`: grava uma volta com som; com `--carros n`, em corrida. `--trailer --video arquivo.mp4`: grava o trailer da chuva, com cortes e sem painel.
 
 `python tools/trilha.py saida.wav segundos` compõe a música dos vídeos. `tools/junta_mp4.py` mistura com o som do jogo.
 

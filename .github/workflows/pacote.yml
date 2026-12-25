@@ -33,4 +33,4 @@ jobs:
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip --title "IndySim ${GITHUB_REF_NAME#v} (Windows)" --notes-file docs/VERSAO.md
+        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip --title "Eckert Sim ${GITHUB_REF_NAME#v} (Windows)" --notes-file docs/VERSAO.md
