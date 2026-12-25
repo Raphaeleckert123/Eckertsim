@@ -1,0 +1,52 @@
+# Motor de som: diagnóstico e plano
+
+Escrito em 25/12/2026, a pedido do usuário, depois de o som do MC40 piorar com ajustes locais.
+
+## O que está errado hoje
+
+1. **Faltam medidas.** O K20 tem 3 giros medidos com carga e 3 sem (5.700, 6.750 e 7.700 rpm) e a marcha lenta (1.730). Entre 1.730 e 5.700 rpm não há medida: ali é estimativa. O V6 tem 5 giros por condição, de 5.900 a 11.400.
+2. **Três motores de som empilhados** em `native/src/sound.h`: explosão sintetizada, tabelas das onboards e simulação dos gases. Cada um tem curva própria, e a costura entre eles aparece ao subir o giro.
+3. **O controle de volume final corrige sozinho** e esconde a diferença entre giro baixo e corte.
+4. **Os testes olham giro parado.** Nenhum mede a subida inteira, que foi onde a 0.4 quebrou.
+
+## O que a pesquisa mostrou
+
+| Método | Situação |
+|---|---|
+| Gravação do carro cortada em grãos ou laços, com e sem carga | Comum em jogos. Exige gravação própria ou autorizada |
+| Ordens do motor + faixas de ruído, com ganhos medidos por giro e carga | Em teste de escuta com 12 pessoas empatou com a gravação para leigos (61 a 61) e chegou perto para especialistas (71 a 76). Só ordens, sem ruído: 35 |
+| Pulso de explosão + ressonância do escape | 5,7% melhor que ordens + ruído na medida dos autores, mas só testado com som sintético |
+
+Fontes: [EONE](https://arxiv.org/html/2606.21521v1), [ordens medidas de gravação](https://arxiv.org/html/2603.07584v2), [pulso e ressonância](https://arxiv.org/html/2603.09391), [grãos e laços](https://www.boomlibrary.com/blog/the-car-engine-sound-primer-mike-caviezel/).
+Os artigos têm licença não comercial: entram as ideias, não o código nem os dados deles.
+
+## Projeto novo
+
+Um motor só para todos os carros, em módulos separados:
+
+- **Fonte:** ordens de 0,5 em 0,5 e faixas de ruído que pulsam com as explosões. Ganhos em tabela contínua de giro x carga, sem troca de método no meio.
+- **Eventos:** corte, troca, redução, estouro, partida, turbo.
+- **Escuta:** capacete, santantônio, atrás, beira da pista. A posição muda o caminho do som, nunca o motor.
+- **Ambiente:** muro, arquibancada, vento, público.
+- **Volume:** ganho fixo com limitador só no pico, para a subida de giro aparecer.
+
+## Etapas
+
+1. Medir a varredura inteira das onboards (subidas, trocas e reduções), com o giro seguido ao longo do tempo.
+2. Montar as tabelas de giro x carga do K20; marcar o que não tiver medida.
+3. Escrever a fonte nova ao lado da atual e comparar às cegas: antiga, nova.
+4. Passar escuta, eventos e volume; depois apagar os três motores antigos.
+5. Repetir com o V6 da Indy.
+
+Critério para trocar: subida contínua de volume e brilho de 2.000 rpm ao corte, sem degrau; erro contra as gravações menor que o atual em todos os giros medidos; e o ouvido do usuário.
+
+## Gravação que resolveria o que falta
+
+Um celular ou gravador, com autorização da equipe, carro parado e aquecido:
+
+- 30 s em marcha lenta;
+- giro firme por 5 s a cada 1.000 rpm, até onde a equipe permitir;
+- três subidas lentas e três toques;
+- repetir com o gravador no cockpit e a 2 m do escape, sem ganho automático.
+
+Parado não há carga. O som com carga continua vindo das onboards, ou de dinamômetro se a equipe usar um.
