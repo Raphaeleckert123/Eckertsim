@@ -147,14 +147,15 @@ def carenagem():
         b = Chapa("piso_"+t, PISO if s > 0 else esp_l(PISO), 40, 7, cor=lambda c, f, r: "b" if c < .40 else "v"); b.fecha()
     for o in M.CORT: bpy.data.objects.remove(o)
     M.CORT.clear()
-    linha("capo", mi, [(-385, 0, 575), (-385, -250, 555), (-385, -430, 510)]); fita("tampa_e", mi, [(-1870, 0, 702), (-1870, 440, 684), (-1870, 690, 525)]); q = mi.G[np.abs(mi.G[:, 18, 0]+1870).argmin(), 2:19][::-1]; fita("tampa_d", mi, [tuple(p) for p in q[::2]])
+    emenda("capo_m", mi, -385); emenda("tampa_m", mi, -1870)
     linha_l(fl, "capo_l", [(-380, 500, 508), (-383, 700, 550), (-385, 858, 522), (-385, 888, 420)]); linha_l(fl, "tampa_l", [(-1870, 540, 500), (-1868, 800, 517), (-1866, 926, 501), (-1850, 905, 432)])
     return fl, mi
 
 
-def fita(nome, S, Q):
-    """Emenda de um lado so (o miolo nao e simetrico)."""
-    linha(nome, S, Q); bpy.data.objects.remove(bpy.data.objects[nome+"D"])
+def emenda(nome, S, f, larg=4.):
+    """Emenda transversal do miolo: corre pela propria grade, na secao f, de beirada a beirada (os dois lados nao sao iguais)."""
+    G, N = S.G, S.N; P = lambda x: np.array([[np.interp(x, G[np.argsort(G[:, j, 0]), j, 0], np.sort(G[:, j, 0]) if e == 0 else G[np.argsort(G[:, j, 0]), j, e]) for e in range(3)] for j in range(1, G.shape[1]-1)])
+    n = np.array([N[np.abs(G[:, j, 0]-f).argmin(), j] for j in range(1, G.shape[1]-1)]); a, b = P(f+larg/2)+n*.7, P(f-larg/2)+n*.7; m = len(a); obj(nome, [tuple(q/1000) for q in (*a, *b)], [(i, i+1, m+i+1, m+i) for i in range(m-1)], "linha")
 
 
 def linha_l(fl, nome, Q):
@@ -177,6 +178,7 @@ def aero():
         for i in range(12): f = -.40-i*.18; tube(f"rebite_{t}{i}", [(f, s*.882, .054), (f, s*.887, .054)], .007, "metal", 8)
         # painel lateral recuado, com a boca do radiador atras
         q = surf.curve(np.array([(-405, 725, 0), (-520, 775, 0), (-700, 822, 0), (-1000, 850, 0), (-1430, 858, 0)], float), 16)[:, :2]/1000; n = len(q); obj("painel_"+t, [(f, s*l, z) for z in (.07, .452) for f, l in q], [(i, i+1, n+i+1, n+i) if s > 0 else (n+i, n+i+1, i+1, i) for i in range(n-1)], "carbon", smooth=False)
+        for e in (1, -1): quad(f"lado_frente{t}{e}", [(-412, s*540, 50), (-412, s*735, 50), (-412, s*735, 420), (-412, s*540, 470)][::e], "dark")
         quad("lado_fundo"+t, [(-1420, s*640, 60), (-1840, s*640, 60), (-1840, s*640, 470), (-1420, s*640, 470)][::s], "dark"); quad("radiador_"+t, [(-1445, s*800, 80), (-1800, s*700, 80), (-1800, s*700, 440), (-1445, s*800, 440)][::s], "mesh"); quad("duto_tri"+t, [(-2090, s*790, 90), (-2370, s*790, 90), (-2370, s*790, 370), (-2090, s*790, 370)][::s], "dark")
         # tomada de ar do conves traseiro
         S = []
@@ -235,8 +237,8 @@ def rodas():
             add(P, [f for e in (0, 4) for f in ((e, e+1, e+5, e+4), (e+2, e+3, e+7, e+6), (e, e+2, e+6, e+4), (e+1, e+3, e+7, e+5))], 1)
         obj("wheel_"+t, V, F, ["rubber", "rim", "metal", "disc", "laranja"], Mt, origin=o)
     for s, t in ((1, "L"), (-1, "R")):
-        for ax, cz, r, tr, w in ((0, RF+.004, .262, TF, WF), (-WB, RR+.02, .280, TR, WR)):
-            q = np.linspace(-.42, math.pi+.42, 40); V = [(ax+r*math.cos(x), s*y, cz+r*math.sin(x)) for y in (.55, .868) for x in q]; n = len(q); obj(f"well_{t}_{ax}", V+[(ax, s*.55, cz)], [(i, i+1, n+i+1, n+i) for i in range(n-1)]+[(i, i+1, 2*n) for i in range(n-1)], "dark"); tube(f"hub_{t}_{ax}", [(ax, s*.50, cz), (ax, s*(tr/2-w*.1), cz)], .05, "carbon", 14)
+        for ax, cz, r, tr, w, y0 in ((0, RF, .288, TF, WF, .615), (-WB, RR+.012, .312, TR, WR, .56)):
+            q = np.linspace(-.42, math.pi+.42, 40); V = [(ax+r*math.cos(x), s*y, cz+r*math.sin(x)) for y in (y0, .850) for x in q]; n = len(q); obj(f"well_{t}_{ax}", V+[(ax, s*y0, cz)], [(i, i+1, n+i+1, n+i) for i in range(n-1)]+[(i, i+1, 2*n) for i in range(n-1)], "dark"); tube(f"hub_{t}_{ax}", [(ax, s*.50, cz), (ax, s*(tr/2-w*.1), cz)], .05, "carbon", 14)
             plate(f"pinca_{t}_{ax}", [(ax-.150, cz-.05), (ax-.150, cz+.06), (ax-.095, cz+.05), (ax-.095, cz-.04)], "l", s*(tr/2-.045), s*(tr/2+.030), "caliper", .006)
 
 
@@ -257,7 +259,7 @@ def cabine():
 
 
 def build():
-    bpy.ops.wm.read_factory_settings(use_empty=True); materiais(); mat("laranja", (.80, .20, .02), .35); mat("display", (.02, .02, .025), .25)
+    bpy.ops.wm.read_factory_settings(use_empty=True); materiais(); mat("rim", (.055, .055, .06), .32, .6); mat("laranja", (.80, .20, .02), .35); mat("display", (.02, .02, .025), .25)
     r = carenagem(); aero(); santo(r[1]); rodas(); cabine(); return r
 
 

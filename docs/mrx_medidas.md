@@ -102,13 +102,19 @@ O carro está no menu (`mrx`) para Tarumã, St. Petersburg e Long Beach, com `mr
 - **Som:** o do MC40 (4 cilindros turbo).
 
 Testado sem o jogo aberto: 12 carros por 4 voltas em Tarumã, melhor volta 63,0 s, sem toque nem bandeira amarela; 8 carros por 3 voltas em St. Petersburg, 84,4 s, também sem toque.
-Acima de 82% da aderência o piloto do `limite_test` sai da pista; o MC40 faz o mesmo a partir de 86% nesta versão. O motor gráfico não foi compilado nem rodado com este carro.
+Acima de 82% da aderência o piloto do `limite_test` sai da pista; o MC40 faz o mesmo a partir de 86% nesta versão. 
+## No jogo
+
+O motor foi compilado com este carro junto com `otim/tudo`, e rodado em Direct3D 12 por software: corrida em Tarumã com três MRX, câmeras de fora, cabine e retrovisor, e as páginas do menu.
+Rodas, volante, piloto à esquerda, pintura, sombra e retrovisor aparecem no lugar. A redução de malha de `otim/tudo` muda a forma em até 0,29 mm no carro do jogador e 1,3 mm no rival de perto.
+
+Não verificado: quadros por segundo, placa de vídeo de verdade, volante e FFB, som ouvido e jogo na chuva ou à noite com este carro.
 
 ## Como refazer e conferir
 
 ```
 python tools/blender/mrx_pintura.py              # textura em build/tex
-python tools/blender/mrx.py                      # game/models/mrx.glb (137.516 triângulos)
+python tools/blender/mrx.py                      # game/models/mrx.glb (136.948 triângulos)
 python tools/blender/mrx_fotos.py q34 tras cab   # imagens em build/shots
 python tools/blender/mrx_fotos.py --mascara
 python tools/blender/mrx_compara.py <pasta das fotos>
