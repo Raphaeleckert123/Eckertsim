@@ -34,9 +34,10 @@ A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir.
 
 1. `tools/geo/bake_taruma.py`
 2. `tools/geo/solo_taruma.py` (escreve a terra também no mapa da física: sempre depois do anterior)
-3. `brita()` de `texturas_taruma.py`, se as caixas de brita mudaram
-4. `tools/blender/taruma.py` no Blender
-5. Importação do Godot
+3. `tools/geo/fundo_taruma.py` (alarga a fisica ate o barranco externo, 104 m a direita: sempre depois do anterior)
+4. `brita()` de `texturas_taruma.py`, se as caixas de brita mudaram
+5. `tools/blender/taruma.py` no Blender
+6. Importação do Godot
 
 O modelo leva cerca de 90 segundos. Rode em segundo plano.
 

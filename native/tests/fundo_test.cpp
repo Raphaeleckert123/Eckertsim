@@ -1,0 +1,9 @@
+// Sai da pista para o gramado de fora entre as curvas 2 e 4 de Taruma e segue ate o barranco: nao pode haver limite antes dele nem carro passando dele. fundo_test <trk>
+#include <cstdio>
+#include "race.h"
+int main(int, char **v) { Track t; std::string e; if (!t.load(v[1], e)) return 9; int ruim = 0;
+    for (double s0 = 745; s0 <= 1055; s0 += 15) for (double ang : {25., 55., 85.}) for (double kmh : {60., 130.}) { Car c; c.c = mc40_spec(); c.reset(t, s0, -6, kmh / 3.6); const V3 d = unit(c.vel); const double a = std::atan2(d.y, d.x) - ang * 3.14159265 / 180; const V3 dir{std::cos(a), std::sin(a), 0}; c.vel = dir * (kmh / 3.6); M3 r; r.z = {0, 0, 1}; r.x = dir; r.y = cross(r.z, r.x); c.q = Quat::from(r);
+        Controls u; u.clutch = 0; u.throttle = .35; c.gear = 2; double incl = 1, fora = -99, onde = 0, bs = -1, bl = 0, pico = 0; V3 v0 = c.vel;
+        for (int k = 1; k <= 24000; k++) { c.push = c.twist = {}; c.step(t, u, .0005); incl = std::min(incl, c.q.m().z.z); double h = c.s; const TrackPoint p = t.query(c.pos.x, c.pos.y, h); double wr, wl; t.walls(p.s, wr, wl); fora = std::max(fora, p.outer - wr - p.lat); onde = std::min(onde, p.lat); if (k % 40 == 0) { const double g = len(c.vel - v0) / .02 / 9.81; if (g > 3 && bs < 0 && p.lat < 0) { bs = p.s; bl = p.lat; double q = p.outer - wr; pico = p.lat - q; } v0 = c.vel; } }
+        const bool cedo = bs >= 0 && pico > 6, ok = std::isfinite(c.pos.x) && incl > .5 && fora < 1.2 && !cedo; ruim += !ok; if (!ok || (ang == 55. && kmh == 130.)) std::printf("%s s %4.0f %2.0f graus %3.0f km/h: primeira pancada em s %4.0f a %5.1f m do eixo, a %4.1f m da face; foi ate %5.1f; passou %.2f; inclinou %.0f\n", ok ? "ok   " : "FALHA", s0, ang, kmh, bs, bl, pico, onde, fora, std::acos(std::min(1., incl)) * 57.3); }
+    std::printf("%d falhas\n", ruim); return ruim; }

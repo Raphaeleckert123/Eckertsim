@@ -7,7 +7,7 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 ### Agora
 Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Taruma: barranco externo entre as curvas 2, 3 e o Laco, que faltava, com as arvores atras dele (usuario)
-- [ ] Taruma: entre as curvas 2 e 4 a fisica acaba a 44 m do eixo, antes do barranco (limite invisivel no gramado)
+- [x] Taruma: entre as curvas 2 e 4 a fisica acaba a 44 m do eixo, antes do barranco (limite invisivel no gramado)
 - [x] St. Pete: pitlane sem saida: a barreira de pneus da curva 2 fechava a boca do box, e havia tenda e gente dentro da faixa (usuario)
 - [x] Indianapolis: pitlane com as vagas (pit stalls) pintadas e montadas (usuario, "precisamos")
 - [x] Taruma: placas de frenagem penduradas + as da borda da pista, que caem quando atropeladas e voltam depois de 30 s (usuario); junto, conferir as placas 100 e 50 espelhadas

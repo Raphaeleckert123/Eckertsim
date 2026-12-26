@@ -87,7 +87,7 @@ void Track::walls(double s, double &r, double &l) const {
 }
 void Track::marca_quinas() {
     quina_.clear(); if (!kit || line_.empty()) return; const long m = std::lround(6 / ds_); std::vector<uint8_t> v(n_, 0); bool ha = false;
-    for (long i = 0; i < n_; i++) { double r0, l0, r1, l1; walls(i * ds_, r0, l0); walls((i + 1) * ds_, r1, l1); if (std::fabs(r1 - r0) > 1.2 || std::fabs(l1 - l0) > 1.2) { ha = true; for (long k = i - m; k <= i + 1 + m; k++) v[(k % n_ + n_) % n_] = 1; } }
+    for (long i = 0; i < n_; i++) { double r0, l0, r1, l1; walls(i * ds_, r0, l0); walls((i + 1) * ds_, r1, l1); if (std::fabs(r1 - r0) > 1.2 || std::fabs(l1 - l0) > 1.2 || (barranco() && r0 > 34)) { ha = true; for (long k = i - m; k <= i + 1 + m; k++) v[(k % n_ + n_) % n_] = 1; } }
     if (ha) quina_ = v;
 }
 bool Track::quina(double s) const { return !quina_.empty() && quina_[(std::lround(s / ds_) % n_ + n_) % n_]; }

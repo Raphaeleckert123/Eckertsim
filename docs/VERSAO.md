@@ -4,7 +4,7 @@ O Windows pode avisar que o programa não é conhecido, porque ele não tem assi
 
 Novidades da 0.5.1:
 - **Gráficos no menu:** qualidade baixa, média, alta ou máxima, e ajuste separado de resolução, sombras, grama, retrovisor e quadros por segundo a manter. Troca na hora
-- **Tarumã:** barranco externo da curva 2 ao Laço, com as árvores atrás, e placas de frenagem penduradas e na borda da pista. As da borda caem quando atropeladas e voltam depois de 30 s
+- **Tarumã:** barranco externo da curva 2 ao Laço, com as árvores atrás, e placas de frenagem penduradas e na borda da pista. As da borda caem quando atropeladas e voltam depois de 30 s. O gramado entre as curvas 2 e 4 agora vai até o barranco, sem limite invisível
 - **St. Pete:** a saída do box estava fechada por pneus e foi aberta
 - **Indianápolis:** vagas do box pintadas e montadas
 
