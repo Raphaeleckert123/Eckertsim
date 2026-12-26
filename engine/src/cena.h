@@ -7,9 +7,9 @@ struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // fai
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
-    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3];      // leves: tres niveis de detalhe; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
+    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3], sombras[4];      // leves: tres niveis de detalhe; sombras: por nivel (0 e a malha inteira), os opacos de cada peca num desenho so; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
    
-    std::vector<M4> mundo() const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
+    std::vector<M4> mundo() const { std::vector<M4> r; mundo(r); return r; } void mundo(std::vector<M4> &r) const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };
 struct Planta { float troca[2] = {70, 260}, raio = 0, alto = 0, longe = 1e9f; std::vector<Malha> nivel[3]; std::vector<M4> lugar; };      // arvores: mesma malha em muitos lugares
 class Cena {
@@ -24,5 +24,5 @@ public:
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
     Malha poe(const Parte &p, int mat); void fatia(const Parte &p, int mat, float lado, std::vector<Malha> &saida);      // fatia: a mesma malha em pedacos de terreno, para so desenhar os que aparecem
 private:
-    std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
+    std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_; void sombras();
 };
