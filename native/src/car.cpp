@@ -117,7 +117,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])) - (plat[i] > 1e-5 ? plat[i] * std::exp(-std::pow(std::remainder(wh[i].spin - platg[i], 2 * PI) / .24, 2)) : 0), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
-        TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
+        TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); w.s = tp.s; w.lat = tp.lat; w.outer = tp.outer; w.inner = tp.inner; w.visto = !via; tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
         const V3 n = R.t(tp.n), vh = v + cross(omg, hub) + V3{0, 0, w.vu};
         w.fz = comp > 0 ? std::max(0., c.kt * (.35 + .65 * pr[i]) * comp - c.ct * dot(vh, n)) : 0;           // a pressao faz a maior parte da rigidez

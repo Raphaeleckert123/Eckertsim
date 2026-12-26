@@ -50,7 +50,7 @@ private:
     double col(double s, int k) const; int volta_(long i) const { return i >= 0 && i < n_ ? (int)i : (int)((i % n_ + n_) % n_); }      // fatia dentro da volta; a divisao so quando passa da emenda
     std::vector<uint8_t> quina_; void marca_quinas();
     bool groove_ = false; int n_ = 0, m_ = 0; double ds_ = 2, o0_ = 0, do_ = 1;
-    std::vector<char> mask_; std::vector<float> c_, z_, line_;     // c_: x, y, ext, int
+    std::vector<char> mask_; std::vector<float> c_, z_, line_; std::vector<double> pl_, pz_; void prepara();     // c_: x, y, ext, int; pl_, pz_: polinomios prontos da linha e da altura
     void line(double s, double out[4], double d1[2], double d2[2]) const;
     double height(double s, double lat, double &dzs, double &dzl) const;
 };

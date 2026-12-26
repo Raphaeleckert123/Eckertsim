@@ -5,12 +5,6 @@
 #include <cstdint>
 #include <fstream>
 #include <iterator>
-static void bs(double t, double b[4], double d[4], double e[4]) {
-    double u = 1 - t;
-    b[0] = u * u * u / 6; b[1] = (3 * t * t * t - 6 * t * t + 4) / 6; b[2] = (3 * u * u * u - 6 * u * u + 4) / 6; b[3] = t * t * t / 6;
-    d[0] = -u * u / 2; d[1] = (3 * t * t - 4 * t) / 2; d[2] = (-3 * u * u + 4 * u) / 2; d[3] = t * t / 2;
-    e[0] = u; e[1] = 3 * t - 2; e[2] = 3 * u - 2; e[3] = t;
-}
 bool Track::load(const std::string &p, std::string &err) {
     std::ifstream f(std::filesystem::u8path(p), std::ios::binary);           // u8path: pasta de usuario com acento
     std::vector<char> b((std::istreambuf_iterator<char>(f)), {});
@@ -33,7 +27,7 @@ bool Track::load(const std::string &p, std::string &err) {
         const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x; rug = box["rug"] * .001;
         if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
     }
-    marca_quinas(); return true;
+    prepara(); marca_quinas(); return true;
 }
 // Perfil do asfalto como na norma ISO 8608 (energia cai com o quadrado da frequencia). Sorteio fixo: igual em todo PC, para o online bater.
 static const std::vector<float> &perfil_() {
@@ -122,29 +116,24 @@ bool Track::grass(double s, double lat, double outer, double inner) const {
 double Track::mid(double s) const { if (line_.empty()) return 0; const long i = (((long)std::lround(s / ds_)) % n_ + n_) % n_; return line_[COL * i + 10]; }
 double Track::soft(double s) const { return line_.empty() || kit ? 0 : col(s, 11); }
 int Track::pneus(double s) const { if (line_.empty() || !kit) return 0; const long i = ((std::lround(s / ds_) % n_) + n_) % n_; return (int)std::lround(line_[i * COL + 11]); }
+// Superficie pronta: a mesma B-spline escrita como polinomio, um por fatia (linha e bordas) e um por celula (altura). Gasta memoria para o carro nao refazer a conta em cada roda, 2 mil vezes por segundo
+static void cubico(const double p[4], double c[4]) { c[0] = (p[0] + 4 * p[1] + p[2]) / 6; c[1] = (p[2] - p[0]) / 2; c[2] = (p[0] - 2 * p[1] + p[2]) / 2; c[3] = (p[3] - p[0] + 3 * (p[1] - p[2])) / 6; }
+void Track::prepara() {
+    pl_.resize(16ull * n_); pz_.resize(16ull * n_ * (m_ - 1)); auto viz = [&](int i, int k) { return (size_t)((i + k - 1 + n_) % n_); };
+    for (int i = 0; i < n_; i++) for (int j = 0; j < 4; j++) { double p[4], c[4]; for (int k = 0; k < 4; k++) p[k] = c_[4 * viz(i, k) + j]; cubico(p, c); for (int k = 0; k < 4; k++) pl_[16ull * i + 4 * k + j] = c[k]; }
+    std::vector<double> w(4ull * n_ * (m_ - 1));      // primeiro atravessado, depois ao longo da pista
+    for (int i = 0; i < n_; i++) { const float *z = &z_[(size_t)i * m_]; auto v = [&](int c) { return c < 0 ? 2. * z[0] - z[1] : c >= m_ ? 2. * z[m_ - 1] - z[m_ - 2] : (double)z[c]; }; for (int j = 0; j < m_ - 1; j++) { const double p[4] = {v(j - 1), v(j), v(j + 1), v(j + 2)}; cubico(p, &w[4 * ((size_t)i * (m_ - 1) + j)]); } }
+    for (int i = 0; i < n_; i++) { const double *r[4]; for (int k = 0; k < 4; k++) r[k] = &w[4 * viz(i, k) * (m_ - 1)]; double *o = &pz_[16ull * i * (m_ - 1)]; for (int j = 0; j < m_ - 1; j++, o += 16) for (int l = 0; l < 4; l++) { const double p[4] = {r[0][4 * j + l], r[1][4 * j + l], r[2][4 * j + l], r[3][4 * j + l]}; double c[4]; cubico(p, c); for (int k = 0; k < 4; k++) o[4 * k + l] = c[k]; } }
+}
 void Track::line(double s, double o[4], double d1[2], double d2[2]) const {
-    double f = s / ds_, i0 = std::floor(f), b[4], d[4], e[4]; bs(f - i0, b, d, e);
-    const int i = volta_((long)i0);
-    for (int k = 0; k < 4; k++) o[k] = 0;
-    d1[0] = d1[1] = d2[0] = d2[1] = 0; const double q = ds_ * ds_;
-    for (int k = 0; k < 4; k++) {
-        int r = i + k - 1; if (r < 0) r += n_; else if (r >= n_) r -= n_; const float *c = &c_[4ull * r];
-        for (int j = 0; j < 4; j++) o[j] += b[k] * c[j];
-        for (int j = 0; j < 2; j++) { d1[j] += d[k] * c[j] / ds_; d2[j] += e[k] * c[j] / q; }
-    }
+    const double f = s / ds_, i0 = std::floor(f), t = f - i0, *c = &pl_[16ull * volta_((long)i0)];
+    for (int j = 0; j < 4; j++) o[j] = c[j] + t * (c[4 + j] + t * (c[8 + j] + t * c[12 + j]));
+    for (int j = 0; j < 2; j++) { d1[j] = (c[4 + j] + t * (2 * c[8 + j] + t * 3 * c[12 + j])) / ds_; d2[j] = (2 * c[8 + j] + 6 * t * c[12 + j]) / (ds_ * ds_); }
 }
 double Track::height(double s, double lat, double &zs, double &zl) const {
-    double f = s / ds_, i0 = std::floor(f), g = std::clamp((lat - o0_) / do_, 0., m_ - 1.0001), j0 = std::floor(g);
-    double a[4], ad[4], b[4], bd[4], e[4]; bs(f - i0, a, ad, e); bs(g - j0, b, bd, e);
-    const int i = volta_((long)i0), j = (int)j0; double z = 0; zs = zl = 0;
-    for (int k = 0; k < 4; k++) {
-        int r = i + k - 1; if (r < 0) r += n_; else if (r >= n_) r -= n_; const float *p = &z_[(size_t)r * m_];
-        for (int l = 0; l < 4; l++) {
-            const int c = j + l - 1; const double v = c < 0 ? 2. * p[0] - p[1] : c >= m_ ? 2. * p[m_ - 1] - p[m_ - 2] : p[c];
-            z += a[k] * b[l] * v; zs += ad[k] * b[l] * v / ds_; zl += a[k] * bd[l] * v / do_;
-        }
-    }
-    return z;
+    const double f = s / ds_, i0 = std::floor(f), t = f - i0, g = std::clamp((lat - o0_) / do_, 0., m_ - 1.0001), j0 = std::floor(g), u = g - j0, *c = &pz_[16ull * ((size_t)volta_((long)i0) * (m_ - 1) + (int)j0)]; double a[4], b[4];
+    for (int l = 0; l < 4; l++) { a[l] = c[l] + t * (c[4 + l] + t * (c[8 + l] + t * c[12 + l])); b[l] = c[4 + l] + t * (2 * c[8 + l] + t * 3 * c[12 + l]); }
+    zs = (b[0] + u * (b[1] + u * (b[2] + u * b[3]))) / ds_; zl = (a[1] + u * (2 * a[2] + u * 3 * a[3])) / do_; return a[0] + u * (a[1] + u * (a[2] + u * a[3]));
 }
 TrackPoint Track::query(double x, double y, double &hint) const {
     double s = hint;

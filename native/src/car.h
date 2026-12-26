@@ -76,7 +76,7 @@ inline CarSpec mc40_spec() {
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
 struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up = false, down = false, boost = false; };
-struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false, brita = false, terra = false; };
+struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false, brita = false, terra = false, visto = false; double s = 0, lat = 0, outer = 0, inner = 0; };      // visto: s, lat e bordas sao do ultimo passo, na pista principal
 
 // Ar que o carro encontra (E). def: fracao da velocidade do ar tirada pelo vacuo dos carros a frente; turb: intensidade das rajadas (fracao da velocidade). Quem preenche e a corrida.
 struct Air { double def = 0, turb = 0, df[3] = {1, 1, 1}; };       // df: vacuo em cada asa (dianteira esquerda, direita, traseira) dividido pelo do meio do carro
@@ -130,7 +130,7 @@ public:
         const Box &b = t.box; if (b["garagens"] <= 0) { na_vaga(t, k % std::max(1, (int)b["vagas"])); return; } k %= (int)b["garagens"]; reset(t, std::fmod(b["gar_s0"] + b.vaga_gar(k), t.length()), b["gar_lat"], 0); q = q * Quat{std::sqrt(.5), 0, 0, -std::sqrt(.5)};
     }
     void leva(const Track &t, double s0, double l0, double rumo, double v, double dt, bool na_via = false) {      // levado por um caminho (saida da garagem, empurrado pela equipe); rumo: angulo com a pista
-        double h = s0; const V3 p = t.at(s0, l0); const TrackPoint k = t.query(p.x, p.y, h); M3 r; r.z = k.n; r.y = unit(cross(r.z, k.dir)); r.x = cross(r.y, r.z); q = Quat::from(r) * Quat{std::cos(rumo / 2), 0, 0, std::sin(rumo / 2)}; pos = p + r.z * c.cg; vel = q.m() * V3{v, 0, 0}; omg = {}; hint_ = k.s; if (na_via) sp = k.s; else { dir = k.dir; lat = l0; prev_s_ = s = k.s; } gear = 1; for (int i = 0; i < 4; i++) { wh[i].hint = k.s; wh[i].w = v / (i < 2 ? c.rf : c.rr); wh[i].spin += wh[i].w * dt; }
+        double h = s0; const V3 p = t.at(s0, l0); const TrackPoint k = t.query(p.x, p.y, h); M3 r; r.z = k.n; r.y = unit(cross(r.z, k.dir)); r.x = cross(r.y, r.z); q = Quat::from(r) * Quat{std::cos(rumo / 2), 0, 0, std::sin(rumo / 2)}; pos = p + r.z * c.cg; vel = q.m() * V3{v, 0, 0}; omg = {}; hint_ = k.s; if (na_via) sp = k.s; else { dir = k.dir; lat = l0; prev_s_ = s = k.s; } gear = 1; for (int i = 0; i < 4; i++) { wh[i].visto = false; wh[i].hint = k.s; wh[i].w = v / (i < 2 ? c.rf : c.rr); wh[i].spin += wh[i].w * dt; }
     }
     int no_box(const Track &t) const {         // 0: na pista; 1: na via dos boxes; 2: no trecho com limite de velocidade
         const Box &b = t.box; if (!b.ok()) return 0; if (t.via) return !via ? 0 : sp > b["lim0"] && sp < b["lim1"] ? 2 : 1; const double Lp = t.length(); auto d = [&](double x) { return std::fmod(x + 2 * Lp, Lp); }; const double a = b["lim0"], w = d(b["lim1"] - a), x = d(s - a), md = t.mid(s), y = md > 0 ? md : b["lat_via"] - 3.2;
@@ -140,7 +140,7 @@ public:
     double speed() const { return len(vel); }
     bool engata(int g) { if (std::fabs(dot(vel, q.m() * V3{1, 0, 0})) > (g < 0 ? 1.5 : g ? 5. : 90.) || g == gear || g < -1 || g > 1) return false; gear = g; shift_t_ = .12; toque_ = false; return true; }      // re (-1) so parado; neutro (0) a qualquer hora
     void encaixa(const Track &t) {       // posicao posta por fora (rede): acha a pista outra vez, sem depender de onde o carro estava
-        double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; } push = twist = {};
+        double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; w.visto = false; } push = twist = {};
     }
 private:
     double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false;
