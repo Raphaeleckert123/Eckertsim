@@ -1,6 +1,6 @@
 # Eckert Sim
 Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, St. Petersburg e Long Beach, e o MC Tubarão MC40 em Tarumã.
-Motor próprio em C++ e Direct3D 12, física a 2 kHz e FFB (DirectInput) próprios; modelos gerados por script no Blender 5.3. A versão anterior, em Godot 4.7.1, continua disponível porque ainda tem partes que o motor novo não tem (multiplayer, safety car na tela, spotter).
+Motor próprio em C++ e Direct3D 12, física a 2 kHz e FFB (DirectInput) próprios; modelos gerados por script no Blender 5.3. A versão anterior, em Godot, foi descontinuada; o código fica no repositório como histórico.
 
 ## Clima
 Pancadas de chuva passam pela pista levadas pelo vento, com radar na tela: pode chover em uma curva e em outra não. A água escorre pelo relevo, forma poças e seca primeiro no trilho dos pneus. Temperatura do ar e do asfalto mexem no pneu, no motor e na asa. Zebra e tinta molhadas escorregam, e o pneu de chuva cozinha na pista seca.

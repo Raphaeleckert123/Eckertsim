@@ -11,7 +11,7 @@ O programa não tem assinatura digital: se o Windows avisar, clique em **Mais in
 
 Precisa de placa de vídeo com Direct3D 12. Foi testado só em uma RTX 4060 de 8 GB.
 
-O `IndySim-Godot-...-windows.zip` é a versão anterior. Ela só faz falta para o spotter, que o motor novo ainda não tem.
+A versão em Godot foi descontinuada e não vem mais nos lançamentos.
 
 ### No motor novo
 No menu escolha pista, carro, sessão, **Tempo**, **Temperatura do ar**, **Vento** e pneu. Com tempo de chuva o jogo já escolhe o pneu de chuva; em **chuva passageira** a escolha é sua. O radar aparece no canto direito da tela, com a previsão embaixo.
@@ -31,7 +31,9 @@ No menu escolha pista, carro, sessão, **Tempo**, **Temperatura do ar**, **Vento
 
 No controle valem os botões da parte 6, menos o painel de ajustes a bordo. Volante: ligue antes de abrir, mapeie em **Volante e FFB** e faça o teste de sentido com as mãos firmes.
 
-## Jeito antigo: projeto no Godot
+## Descontinuado: projeto no Godot
+Fica só como histórico: não recebe mais correções nem testes.
+
 As partes 1 a 3 são para quem quer abrir o projeto no Godot, e as partes 4 a 7 descrevem os comandos dele. A física já vem pronta em `game/bin/indysim.dll`.
 
 ## 1. Baixe o Godot

@@ -14,22 +14,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Godot 4.7.1 oficial
-        run: |
-          curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_win64.exe.zip
-          mkdir -p motor && 7z x -y -omotor godot.zip > /dev/null && ls -la motor
-      - name: Importar modelos e texturas
-        run: |
-          G=motor/Godot_v4.7.1-stable_win64_console.exe
-          $G --headless --path game --import || true
-          $G --headless --path game --import
       - name: Testar
         run: |
-          G=motor/Godot_v4.7.1-stable_win64_console.exe
-          $G --headless --audio-driver Dummy --path game -s res://tests/switch.gd
-          $G --headless --audio-driver Dummy --path game -s res://tests/inicio.gd
+          # sem placa de video aqui: o servidor dedicado abre a pista, a fisica e a rede
+          for p in taruma ims stpete longbeach; do r=0; timeout 12 game/bin/EckertServidor.exe --pista=$p --carros=20 > s.txt 2>&1 || r=$?; [ $r -eq 124 ] || { tail -3 s.txt; echo "servidor em $p saiu com $r"; exit 1; }; echo "ok $p"; done
       - name: Montar
-        run: python tools/pacote.py "${GITHUB_REF_NAME#v}" motor/Godot_v4.7.1-stable_win64.exe
+        run: python tools/pacote.py "${GITHUB_REF_NAME#v}"
       - name: Instalador
         run: |
           V="${GITHUB_REF_NAME#v}"

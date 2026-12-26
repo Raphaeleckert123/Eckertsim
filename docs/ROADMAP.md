@@ -9,7 +9,9 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Spray: conferir com pesquisas e medicoes publicadas e corrigir o exagero (usuario)
 - [x] Pista enche demais de agua; pocas e veios de agua corrente sorteados nas pistas sem laser (Taruma) (usuario)
 - [x] Otimizar a chuva: farois por pedaco da tela, ruido em textura, calculo separado por material. Temporal em Taruma, 20 carros, detalhe maximo: de 42 para 64 q/s (usuario)
-- [~] Pesquisar e otimizar o projeto inteiro: carros, pista, texturas, LOD (usuario). Feito: vidro e materiais por familia, rivais IR-18 com malha de 6 mm, sombra com malha leve, solidos do perto para o longe. Falta: nuvens de spray em meia resolucao, juntar as pecas do nosso carro (~1000 chamadas por quadro), cercas e pecas de Indianapolis (14 mil chamadas), menos triangulos no IR-18 de quem joga
+- [~] Pesquisar e otimizar o projeto inteiro: carros, pista, texturas, LOD (usuario). Feito: vidro e materiais por familia, rivais IR-18 com malha de 6 mm, sombras com malha leve (nosso carro tambem), solidos do perto para o longe, paisagem distante de Indianapolis em pedacos maiores (14 mil para ~8 mil desenhos por quadro). Medido e descartado: aliviar a malha visivel do nosso carro (menos de 0,4 ms de 5,8 e o desenho perto da camera piora). Falta: nuvens de spray em meia resolucao (~1 ms no temporal)
+- [x] Godot descontinuado: fora do pacote e dos testes de lancamento (usuario)
+- [ ] Fisica a 720 Hz no lugar de 2000 Hz (usuario): refazer passo do carro, pneus, colisao, FFB e IA, e comparar volta, relargada e batida antes e depois. Muda o online
 - [ ] Volta de classificacao: o piloto aprende o limite por trecho (native/tests/aprende_volta, 1:03,3 no ensaio), mas dentro do jogo ainda roda; falta margem para vento e temperatura diferentes
 - [x] Taruma: barranco externo entre as curvas 2, 3 e o Laco, que faltava, com as arvores atras dele (usuario)
 - [x] Taruma: entre as curvas 2 e 4 a fisica acaba a 44 m do eixo, antes do barranco (limite invisivel no gramado)
