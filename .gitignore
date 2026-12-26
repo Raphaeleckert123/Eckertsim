@@ -18,4 +18,5 @@ __pycache__/
 data/*/laser_grade.npz
 *.bc1
 *.bc5
+*.malha
 config/
