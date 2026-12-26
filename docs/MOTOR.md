@@ -11,6 +11,8 @@ build/motor.exe game --telas build/shots              # fotos dos menus
 build/motor.exe game --mede 8 --carros 20             # tempo de quadro
 ```
 
+O `--mede` mostra quadros por segundo, tempo de placa e de processador, espera pela placa, RAM, memória de vídeo e uma linha por passe. Para comparar versões, use sempre `--fixo 1`; `--sem-pre` desliga o passe de profundidade.
+
 Outras opções: `--pista taruma|stpete|longbeach|ims`, `--carro <id>`, `--vista 0-4`, `--tam largura altura`, `--4k`, `--depura`.
 
 | Classe | Faz |
@@ -18,6 +20,7 @@ Outras opções: `--pista taruma|stpete|longbeach|ims`, `--carro <id>`, `--vista
 | `Janela` | janela, tela cheia, teclado e mouse |
 | `Gpu` | dispositivo, memória e tabela única de texturas |
 | `Glb`, `Json` | leem modelos e dados |
+| `Medidor` | no `--mede`: tempo, pontos, vértices e chamadas de cada passe |
 | `Cena`, `Modelo`, `Planta` | o que existe e onde está |
 | `Desenho` | sombras, cena em HDR, vidro, passagem final e interface |
 | `Tela2D` | texto e formas em 2D |
