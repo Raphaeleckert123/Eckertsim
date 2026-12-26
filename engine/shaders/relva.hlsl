@@ -5,6 +5,9 @@ M vs_mapa(Ent e) { M s; float4x4 m = mundos[inst + e.i].m; s.w = mul(float4(e.p,
 float2 ps_mapa(M s) : SV_Target { float t, d; float3 n = normalize(s.n); if (n.y < 0) n = -n; return float2(s.w.y, grama_quanto(mats[mat], s.w, n, s.uv, t, d)); }
 struct L { float4 pos : SV_Position; float3 w : W; float3 c : C; float3 n : N; float h : H; };
 float2 chao_em(float2 p) { float2 u = (p - mapa.xy) / mapa.z * .5 + .5; if (any(u < .001) || any(u > .999)) return float2(-999, 0); return T[tx3.z].Load(int3(u * 2048, 0)).rg; }
+// Mapa do chao resumido: um ponto por ladrilho de 4 m com a maior quantidade de grama dali. O processador le e nao manda ladrilho sem grama
+float4 vs_ladrilho(uint i : SV_VertexID) : SV_Position { float2 t = float2((i << 1) & 2, i & 2); return float4(t * float2(2, -2) + float2(-1, 1), 0, 1); }
+float ps_ladrilho(float4 q : SV_Position) : SV_Target { const float L = 2048 / 46.; int2 p = int2(q.xy), a = max(int2(floor(p * L)) - 1, 0), b = min(int2(ceil((p + 1) * L)) + 1, 2047); float m = 0; [loop] for (int y = a.y; y <= b.y; y++) [loop] for (int x = a.x; x <= b.x; x++) m = max(m, T[tx3.z].Load(int3(x, y, 0)).g); return m; }
 uint mistura(uint h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; return h ^ (h >> 16); }
 L vs_relva(uint v : SV_VertexID, uint i : SV_InstanceID) {      // cinco pontos por lamina; a lista de indices (Desenho) monta os tres triangulos
 	L s; s.pos = float4(0, 0, -1, 1); s.w = s.c = s.n = 0; s.h = 0; float4x4 m = mundos[inst + i].m; const float T_ = m[0].z, r0 = m[0].w, r1 = m[1].x; const uint N = recorte, k = v / 5, c = v % 5;
