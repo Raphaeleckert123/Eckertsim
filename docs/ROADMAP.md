@@ -6,6 +6,8 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 
 ### Agora
 Prioridade do usuario em 25/12/2026, nesta ordem:
+- [x] Spray: conferir com pesquisas e medicoes publicadas e corrigir o exagero (usuario)
+- [x] Pista enche demais de agua; pocas e veios de agua corrente sorteados nas pistas sem laser (Taruma) (usuario)
 - [x] Taruma: barranco externo entre as curvas 2, 3 e o Laco, que faltava, com as arvores atras dele (usuario)
 - [x] Taruma: entre as curvas 2 e 4 a fisica acaba a 44 m do eixo, antes do barranco (limite invisivel no gramado)
 - [ ] Taruma: do lado esquerdo a fisica ainda acaba a 44 m do eixo em tres trechos (s 395 a 866, 1100 a 1406, 2022 a 2085)

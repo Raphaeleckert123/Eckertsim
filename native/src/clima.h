@@ -34,6 +34,7 @@ struct Clima {
     }
     double nuvem_em(double x, double y, double dt = 0) const { static const double N[8] = {.04, .42, .93, .97, 1, 1, 1, .38}; double n = N[tipo] + (tipo == PARCIAL || tipo == PANCADAS ? .9 : .1) * (campo(x * 1.7 + 9e3, y * 1.7, dt) - .5); for (const Pancada &q : p) if (q.r > 0) n = std::max(n, forca(q, dt) * teto(q, x, y, dt)); return std::clamp(n, 0., 1.); }
     double ux() const { return -std::cos(vdir) * (5 + 1.6 * vbase); } double uy() const { return -std::sin(vdir) * (5 + 1.6 * vbase); }      // vento la em cima, que leva a chuva (m/s)
+    uint32_t semente() const { return (uint32_t)(sx_ * 7919) ^ (uint32_t)(sy_ * 104729) ^ 0x9e3779b9u; }      // nao muda durante a sessao e viaja com o clima: todos sorteiam as mesmas pocas
     double altura() const { const double G = .017453293, H = (hora - 12) * 15 * G, de = (lat < 0 ? -10 : 10) * G, f = lat * G; return std::max(0., std::sin(f) * std::sin(de) + std::cos(f) * std::cos(de) * std::cos(H)); }      // seno da altura do sol
     double calor(double n) const { const double e = altura(); return e <= 0 ? 0 : 1000 * e * std::exp(-.12 / std::max(e, .06)) * (1 - .78 * n * n); } double calor() const { return calor(nuvem); }      // W/m2 no chao
     double densidade() const { const double es = 6.11 * std::exp(17.3 * ar / (ar + 237)) * umid; return (press - .378 * es) / (287.05 * (ar + 273.15)) * 100 / 1.189; }      // em relacao ao ar de 22 C em que os carros foram acertados

@@ -7,9 +7,11 @@
 #include <vector>
 #include "clima.h"
 struct Piso {
-    static constexpr int N = 1024, M = 64; static constexpr double DL = .5;      // fatias na volta; faixas de meio metro, de -16 a +16 m
+    static constexpr int N = 1024, M = 64; static constexpr double DL = .5, GRAO = .08;      /* GRAO: mm que o asfalto segura sem escorrer; com ele a lamina fica perto da formula de Flintsch e outros (FHWA) */      // fatias na volta; faixas de meio metro, de -16 a +16 m
     double L, ds, ritmo = 1; std::vector<float> b, m;                            // b: borracha 0..1; m: bolinhas 0..1; ritmo: quantas vezes mais depressa a pista evolui
     std::vector<float> a, T, z, fl; std::vector<char> fora; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa
+    struct Nasce { int i, j; float area; }; std::vector<Nasce> nasc;      // onde a enxurrada do gramado entra na pista: fatia, faixa e quantas vezes a chuva que cai na celula
+    static double enxurra(double ch) { return std::max(0., ch - 3); }      // chuva fraca a terra bebe
     int vez_ = 0; double media = 0, tmed = 37;      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
     explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0) {}
     static double faixa(double lat) { return std::clamp((lat + 16) / DL - .5, 0., M - 1.001); }
@@ -30,16 +32,16 @@ struct Piso {
     double equilibrio(const Clima &c) const { return c.ar + (.92 * c.calor() - c.perde()) / (17 + 4 * c.vento) * (c.chuva > 0 ? .3 : 1); }      // sol e ceu contra o vento
     void comeca(const Clima &c) {
         const float t = (float)equilibrio(c); std::fill(T.begin(), T.end(), t); tmed = t; double s = 0; std::fill(fl.begin(), fl.end(), 0.f);
-        for (int i = 0; i < N * M; i++) a[i] = c.chuva_em(px[i / M], py[i / M]) > 0 ? .25f : (float)(.16 * std::clamp((c.orvalho() + 2.5 - t) / 3., 0., 1.) * std::max(0., 1 - 1.6 * b[i]));      // sereno: onde os carros passam o piso ja esta seco
-        if (c.chuva > 0) for (int k = 0; k < 160; k++) for (int i = 0; i < N; i++) { const float ch = (float)(c.chuva_em(px[i], py[i], (k - 160) * 4.) / 3600 * 4); for (int j = 0; j < M; j++) a[i * M + j] += ch; corre(i, 4); }      // ja vinha chovendo ha uns dez minutos
+        for (int i = 0; i < N * M; i++) a[i] = c.chuva_em(px[i / M], py[i / M]) > 0 ? (float)GRAO : (float)(.16 * std::clamp((c.orvalho() + 2.5 - t) / 3., 0., 1.) * std::max(0., 1 - 1.6 * b[i]));      // sereno: onde os carros passam o piso ja esta seco
+        if (c.chuva > 0) for (int k = 0; k < 160; k++) for (int i = 0; i < N; i++) { const float ch = (float)(c.chuva_em(px[i], py[i], (k - 160) * 4.) / 3600 * 4); for (int j = 0; j < M; j++) a[i * M + j] += ch; for (const Nasce &q : nasc) if (q.i == i) a[i * M + q.j] += (float)(enxurra(ch * 900) / 900 * q.area); corre(i, 4); }      // ja vinha chovendo ha uns dez minutos
         for (float x : a) s += x; media = s / (N * M);
     }
     // Agua escorrendo: cada lugar passa para o vizinho mais baixo (altura do piso + lamina). Onde e fundo vira poca, onde inclina vira veio. Velocidade pela formula de Manning.
     void corre(int i, double dt) {
         const int n = ((i + 1) % N) * M, o = i * M; auto passa = [&](int x, int y, double dist) {
-            double H = (z[x] + a[x]) - (z[y] + a[y]); if (H < 0) { std::swap(x, y); H = -H; } const double h = a[x] - .30; if (h <= 0 || H < .02) return; const double S = H / (dist * 1000), v = std::pow(h * .001, .6667) * std::sqrt(S) / .016, q = std::min({h * std::min(.45, v * dt / dist), .25 * H});
+            double H = (z[x] + a[x]) - (z[y] + a[y]); if (H < 0) { std::swap(x, y); H = -H; } const double h = a[x] - GRAO; if (h <= 0 || H < .02) return; const double S = H / (dist * 1000), v = std::pow(h * .001, .6667) * std::sqrt(S) / .016, q = std::min({h * std::min(.45, v * dt / dist), .25 * H});
             a[x] -= (float)q; a[y] += (float)q; fl[x] += (float)((h * v - fl[x]) * .15); };
-        for (int j = 0; j < M; j++) { if (j + 1 < M) passa(o + j, o + j + 1, DL); passa(o + j, n + j, ds); } for (int j = 0; j < M; j++) { if (fora[o + j] || a[o + j] < 0) a[o + j] *= .5f; if (a[o + j] <= .31f) fl[o + j] *= .9f; }      // fora do asfalto a terra bebe
+        for (int j = 0; j < M; j++) { if (j + 1 < M) passa(o + j, o + j + 1, DL); passa(o + j, n + j, ds); } for (int j = 0; j < M; j++) { if (fora[o + j] || a[o + j] < 0) a[o + j] *= .5f; if (a[o + j] <= GRAO + .01f) fl[o + j] *= .9f; }      // fora do asfalto a terra bebe
     }
     // Chamar a cada 1 ms: atualiza uma fatia por vez, a volta inteira em ~1 s.
     void tempo(const Clima &c) {
@@ -50,6 +52,7 @@ struct Piso {
             t[j] += (float)std::clamp((q - c.perde() - h * (t[j] - c.ar) - 5 * (t[j] - c.ar) - (w > .02 ? 60 * (t[j] - c.ar) : 0) - evap * 2.4e6 / dt * .5) * dt / 1.1e5, -3., 3.);
             if (ch > 0) { m[i * M + j] *= (float)std::exp(-dt * ch * 4e-4); b[i * M + j] *= (float)std::exp(-dt * ch * 2.2e-5); } s += A[j]; g += t[j];
         }
+        if (ch > 3) for (const Nasce &q : nasc) if (q.i == i) A[q.j] = (float)std::min(12., A[q.j] + enxurra(ch) / 3600 * dt * q.area);
         for (int k = 0; k < std::clamp((int)(dt / 2), 1, 8); k++) corre(i, std::min(dt, 8.)); media += (s / M - media) * 1.5 / N; tmed += (g / M - tmed) * 1.5 / N;
     }
     // Pneu na agua: empurra a lamina para os lados e aquece o piso. E assim que nasce o trilho seco.

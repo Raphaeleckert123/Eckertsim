@@ -2,13 +2,18 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.5.1:
+Novidades da 0.5.2:
+- **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
+- **Menos água na pista:** a chuva comum molha sem encharcar
+- **Poças e veios de água sorteados em Tarumã**, que não tem medição a laser. Mudam a cada sessão e são iguais para todos no online
+
+**Online: todos precisam da 0.5.2**, porque a água da pista mudou.
+
+Já estava na 0.5.1:
 - **Gráficos no menu:** qualidade baixa, média, alta ou máxima, e ajuste separado de resolução, sombras, grama, retrovisor e quadros por segundo a manter. Troca na hora
 - **Tarumã:** barranco externo da curva 2 ao Laço, com as árvores atrás, e placas de frenagem penduradas e na borda da pista. As da borda caem quando atropeladas e voltam depois de 30 s. O gramado entre as curvas 2 e 4 agora vai até o barranco, sem limite invisível
 - **St. Pete:** a saída do box estava fechada por pneus e foi aberta
 - **Indianápolis:** vagas do box pintadas e montadas
-
-**Online: todos precisam da 0.5.1**, porque a pista mudou.
 
 Já estava na 0.5:
 - **Fim de semana de corrida:** treino, classificação e corrida. Em Correr, troque "Formato" para fim de semana; os minutos de cada sessão são ajustáveis (15 e 10 de fábrica). O grid sai da classificação

@@ -65,10 +65,20 @@ void Track::racing(double s, double &lat, double &v) const {
 // Relevo para a agua: altura medida da superficie, mais depressoes sorteadas de ate 7 mm e o trilho gasto pelos pneus (E)
 void Track::faz_tempo(const Clima &c) {
     clima = std::make_shared<Clima>(c); if (!piso) emborracha(.5, 1); Piso &p = *piso; auto h = [](int i, int j) { uint32_t x = (uint32_t)(i * 73856093) ^ (uint32_t)(j * 19349663); x ^= x >> 13; x *= 0x5bd1e995; x ^= x >> 15; return (x & 0xffff) / 65535.; };
-    for (int i = 0; i < Piso::N; i++) { const double s = (i + .5) * p.ds; const V3 o = at(s, 0); double hi = s; const TrackPoint q = query(o.x, o.y, hi); for (int j = 0; j < Piso::M; j++) { const double l0 = (j + .5) * Piso::DL - 16, l = std::clamp(l0, q.outer - 1, q.inner + 1), x = i / 5., y = j / 7.; const int a = (int)x, b = (int)y; const double u = x - a, v = y - b, n = (h(a, b) * (1 - v) + h(a, b + 1) * v) * (1 - u) + (h(a + 1, b) * (1 - v) + h(a + 1, b + 1) * v) * u;
+    const bool sorteio = box["sorteio"] > 0;      // pista sem laser: o relevo fino nao foi medido, entao pocas e veios sao sorteados a cada sessao
+    for (int i = 0; i < Piso::N; i++) { const double s = (i + .5) * p.ds; const V3 o = at(s, 0); double hi = s; const TrackPoint q = query(o.x, o.y, hi); for (int j = 0; j < Piso::M; j++) { const double l0 = (j + .5) * Piso::DL - 16, l = std::clamp(l0, q.outer - 1, q.inner + 1), x = i / 5., y = j / 7.; const int a = (int)x, b = (int)y; const double u = x - a, v = y - b, n = sorteio ? 0 : (h(a, b) * (1 - v) + h(a, b + 1) * v) * (1 - u) + (h(a + 1, b) * (1 - v) + h(a + 1, b + 1) * v) * u;
         p.z[i * Piso::M + j] = (float)(at(s, l).z * 1000 - 7 * std::max(0., n - .55) / .45 - 1.8 * p.b[i * Piso::M + j]); p.fora[i * Piso::M + j] = l0 < q.outer - .2 || l0 > q.inner + .2; } }
+    p.nasc.clear(); if (sorteio) sorteia_agua(c.semente());
     double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int i = 0; i < Piso::N; i++) { const V3 o = at((i + .5) * p.ds, 0); p.px[i] = o.x; p.py[i] = o.y; x0 = std::min(x0, o.x); x1 = std::max(x1, o.x); y0 = std::min(y0, o.y); y1 = std::max(y1, o.y); }
     clima->onde((x0 + x1) / 2, (y0 + y1) / 2, std::hypot(x1 - x0, y1 - y0) / 2); p.comeca(*clima); agua = std::min(1., p.media / 1.2);
+}
+// Poca: o piso fica plano e rebaixado ali, por isso segura agua mesmo com a pista inclinada. Veio: a enxurrada entra pela borda alta e atravessa num sulco raso. Quantidade e tamanho (E)
+void Track::sorteia_agua(uint32_t x) {
+    Piso &p = *piso; auto u = [&] { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (x & 0xffffff) / 16777216.; }; const int M = Piso::M; for (int k = 0; k < 8; k++) u();
+    const int np = (int)(length() / 95), nv = (int)(length() / 230); auto borda = [&](double s, double &e, double &d) { const long i = ((long)(s / ds_) % n_ + n_) % n_; e = c_[4 * i + 2]; d = c_[4 * i + 3]; };
+    for (int k = 0; k < np; k++) { const double s = length() * u(), cs = 3 + 6 * u(), cl = .7 + 1.0 * u(), f = 2 + 4 * u() * u(); double e, d; borda(s, e, d); const double l = e + .6 + (d - e - 1.2) * u(); const int i0 = (int)(s / p.ds), j0 = std::clamp((int)Piso::faixa(l), 0, M - 1), r = (int)(cs * 1.4 / p.ds) + 1; const double z0 = p.z[i0 % Piso::N * M + j0];
+        for (int a = -r; a <= r; a++) for (int j = 0; j < M; j++) { const int c = ((i0 + a + Piso::N) % Piso::N) * M + j; const double q = std::hypot(a * p.ds / cs, ((j + .5) * Piso::DL - 16 - l) / cl), w = 1 - std::clamp((q - .6) / .7, 0., 1.); if (w > 0 && !p.fora[c]) p.z[c] = (float)(p.z[c] * (1 - w) + (z0 - f) * w); } }
+    for (int k = 0; k < nv; k++) { const double s = length() * u(), area = 30 + 70 * u(), f = 2 + 2 * u(); double e, d; borda(s, e, d); const int i = (int)(s / p.ds) % Piso::N, a = (int)Piso::faixa(e + .4), b = (int)Piso::faixa(d - .4); const bool dir = p.z[i * M + a] > p.z[i * M + b]; p.nasc.push_back({i, dir ? a : b, (float)area}); for (int j = a; j <= b; j++) p.z[i * M + j] -= (float)f; }
 }
 int Track::liso(const TrackPoint &p) const {
     for (int e = 0; e < 2; e++) { const double x = (e ? 1 : -1) * p.lat - (e ? p.inner : -p.outer); if (x > -.16 && x < .02) return 1; if (x >= .02 && x < 3 && !line_.empty() && col(p.s, 6 + e) > .004 && x < kerb0 + col(p.s, 8 + e)) return 2; } return 0;
