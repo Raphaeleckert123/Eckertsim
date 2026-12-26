@@ -136,7 +136,7 @@ public:
 public:
     double progress(int i) const { return drv[i].turns * L_ + car[i]->s; }        // metros desde a linha de chegada
     double rel(double s) const { return s > L_ / 2 ? s - L_ : s; }
-    double dist(double a, double b) const { double d = std::fmod(b - a, L_); return d > L_ / 2 ? d - L_ : d < -L_ / 2 ? d + L_ : d; }   // de a ate b, pelo lado mais curto
+    double dist(double a, double b) const { double d = b - a; if (std::fabs(d) >= L_) d = std::fmod(d, L_); return d > L_ / 2 ? d - L_ : d < -L_ / 2 ? d + L_ : d; }   // de a ate b, pelo lado mais curto
     double to_turn(double s) const { return turn_[cell(s)]; }
 
 private:
@@ -145,7 +145,7 @@ private:
     int cells_ = 1, tick_ = 0; double ds_ = 2, L_ = 1; unsigned rng_ = 1;
     double rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return rng_ * 4.656612873e-10 - 1; }
     int cell(double s) const { return (int)(Autopilot::wrap(s, L_) / ds_) % cells_; }
-    double at(const std::vector<float> &a, double s) const { double f = Autopilot::wrap(s, L_) / ds_; int i = (int)f; f -= i; i %= cells_; return a[i] * (1 - f) + a[(i + 1) % cells_] * f; }
+    double at(const std::vector<float> &a, double s) const { double f = Autopilot::wrap(s, L_) / ds_; int i = (int)f; f -= i; if (i >= cells_) i %= cells_; return a[i] * (1 - f) + a[i + 1 < cells_ ? i + 1 : 0] * f; }
     static double smooth(double u) { u = std::clamp(u, 0., 1.); return u * u * (3 - 2 * u); }
     // Afastamento do carro j no ponto s: o que ele ja fez (rastro) ou o que pretende fazer.
     double path(int j, double s) const {

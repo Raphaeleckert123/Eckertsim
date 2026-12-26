@@ -6,23 +6,29 @@
 struct Preview {
     static constexpr int N = 20; double h = 8, soft = 22, kus = .00004, ahead = .18, y[N + 1], c[N];      // y: afastamento previsto; c: curvatura em relacao a pista
     // y0, d0: afastamento e inclinacao atuais; g: alvos em h, 2h, ...
-    void plan(double y0, double d0, const double *g) {
-        const double q = soft / h, L = q * q * q * q; double a[N], b[N], e[N], r[N];          // matriz pentadiagonal simetrica
-        for (int i = 0; i < N; i++) { a[i] = 1; b[i] = e[i] = 0; r[i] = g[i]; }
+    // A matriz so depende de soft e h: e fatorada uma vez; a cada passo sobra a conta do lado direito
+    void fatora() {
+        const double q = soft / h, L = q * q * q * q; double b[N]; for (int i = 0; i < N; i++) { a[i] = 1; b[i] = e[i] = 0; }          // matriz pentadiagonal simetrica
         for (int k = 0; k < N; k++) {                                                         // curvatura no no k: y[k+1] - 2 y[k] + y[k-1]
-            const double co[3] = {1, -2, 1}; const int id[3] = {k - 2, k - 1, k}; double f = 0;  // indices das incognitas; -1 = y0, -2 = ponto anterior
-            for (int m = 0; m < 3; m++) if (id[m] < 0) f += co[m] * (id[m] == -1 ? y0 : y0 - d0 * h);
-            for (int m = 0; m < 3; m++) if (id[m] >= 0) { r[id[m]] -= L * co[m] * f; a[id[m]] += L * co[m] * co[m];
+            const double co[3] = {1, -2, 1}; const int id[3] = {k - 2, k - 1, k};  // indices das incognitas; -1 = y0, -2 = ponto anterior
+            for (int m = 0; m < 3; m++) if (id[m] >= 0) { a[id[m]] += L * co[m] * co[m];
                 for (int n = m + 1; n < 3; n++) (n - m == 1 ? b : e)[id[m]] += L * co[m] * co[n]; }
         }
         for (int i = 0; i < N; i++) {                                                         // eliminacao com meia banda 2
-            if (i + 1 < N) { double m = b[i] / a[i]; a[i + 1] -= m * b[i]; if (i + 2 < N) b[i + 1] -= m * e[i]; r[i + 1] -= m * r[i]; }
-            if (i + 2 < N) { double m = e[i] / a[i]; a[i + 2] -= m * e[i]; r[i + 2] -= m * r[i]; }
+            m1[i] = m2[i] = 0; if (i + 1 < N) { const double m = m1[i] = b[i] / a[i]; a[i + 1] -= m * b[i]; if (i + 2 < N) b[i + 1] -= m * e[i]; }
+            if (i + 2 < N) { const double m = m2[i] = e[i] / a[i]; a[i + 2] -= m * e[i]; }
         }
+        std::copy(b, b + N, b_); soft_ = soft; h_ = h; L_ = L;
+    }
+    void plan(double y0, double d0, const double *g) {
+        if (soft_ != soft || h_ != h) fatora(); double r[N]; const double *b = b_, ya = y0 - d0 * h; for (int i = 0; i < N; i++) r[i] = g[i];
+        r[0] -= L_ * (1 * ya + -2 * y0); r[0] -= L_ * -2 * (1 * y0); r[1] -= L_ * (1 * y0);      // curvatura nos nos 0 e 1: os pontos que ja passaram vao para o lado direito
+        for (int i = 0; i + 1 < N; i++) { r[i + 1] -= m1[i] * r[i]; if (i + 2 < N) r[i + 2] -= m2[i] * r[i]; }
         for (int i = N - 1; i >= 0; i--) r[i] = (r[i] - (i + 1 < N ? b[i] * r[i + 1] : 0) - (i + 2 < N ? e[i] * r[i + 2] : 0)) / a[i];
         y[0] = y0; for (int i = 0; i < N; i++) y[i + 1] = r[i];
-        for (int k = 0; k < N; k++) c[k] = (y[k + 1] - 2 * y[k] + (k ? y[k - 1] : y0 - d0 * h)) / (h * h);
+        for (int k = 0; k < N; k++) c[k] = (y[k + 1] - 2 * y[k] + (k ? y[k - 1] : ya)) / (h * h);
     }
+    double a[N], b_[N], e[N], m1[N], m2[N], soft_ = -1, h_ = -1, L_ = 0;
     double at(double d) const { double f = std::clamp(d / h, 0., N - 1.001); int i = (int)f; return c[i] * (1 - f + i) + c[i + 1] * (f - i); }
 };
 
@@ -53,7 +59,7 @@ struct Autopilot {
         }
         plan = v;
     }
-    double planned(double s) const { const int n = (int)plan.size(); double f = s / step, i = std::floor(f); int j = ((int)i % n + n) % n; return plan[j] * (1 - f + i) + plan[(j + 1) % n] * (f - i); }
+    double planned(double s) const { const int n = (int)plan.size(); double f = s / step, i = std::floor(f); int j = (int)i; if (j < 0 || j >= n) j = (j % n + n) % n; return plan[j] * (1 - f + i) + plan[j + 1 < n ? j + 1 : 0] * (f - i); }
     // Volante para a curvatura pedida. kus: saida de frente medida em curva estabilizada (carro quase neutro ate perto do limite).
     // obs: o que falta para a curvatura real bater com a pedida (pneu direito maior e eixo travado puxam para a esquerda; vacuo tira frente).
     double desvio = 0, lag = 0, obs = 0, taulag = .05, tobs = .8;
@@ -62,7 +68,7 @@ struct Autopilot {
         if (v > 25 && (sl < .95 || (lag - w) * k < 0)) obs = std::clamp(obs + (lag - w) * dt / tobs, -.0015, .0015);
         return (k + obs) * (c.c.wheelbase + pv.kus * v * v) * c.c.steer_ratio;
     }
-    static double wrap(double s, double L) { s = std::fmod(s, L); return s < 0 ? s + L : s; }
+    static double wrap(double s, double L) { if (!(std::fabs(s) < L)) s = std::fmod(s, L); return s < 0 ? s + L : s; }
     Controls drive(const Track &t, const Car &c, double dt = .0005) {
         const double v = std::max(5., c.speed()); const double sa = c.s + 6 + v * .32; V3 l = c.q.m().t(t.at(sa, race ? line(t, sa) : lane) - c.pos);
         Controls u; u.steer = 2 * l.y / (l.x * l.x + l.y * l.y) * (c.c.wheelbase + .0009 * v * v) * c.c.steer_ratio;

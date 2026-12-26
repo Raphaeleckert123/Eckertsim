@@ -56,7 +56,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         (void)Lp;
     }
     const Track &t = via ? *pista.via : pista;
-    const double rho_ar = c.rho * (t.clima ? t.clima->densidade() : 1), folego = t.clima ? .45 + .55 * t.clima->densidade() : 1;      // ar quente ou de baixa pressao: menos asa, menos arrasto e motor mais fraco (turbo compensa em parte)
+    const double dens = t.clima ? t.clima->densidade() : 1, rho_ar = c.rho * dens, folego = t.clima ? .45 + .55 * dens : 1;      // ar quente ou de baixa pressao: menos asa, menos arrasto e motor mais fraco (turbo compensa em parte)
     M3 R = q.m(); V3 v = R.t(vel);
     const double a = c.wheelbase * (1 - c.front), b = c.wheelbase * c.front;
     const double mt = massa(), ms = mt - 2 * (c.mu_f + c.mu_r), g_n = R.z.z * G;
@@ -110,13 +110,14 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     const double taxle = tce * ratio * c.eff;
 
     double fs[4], trq = 0, tqp = 0; V3 hubF[4]; double fn[4];
+    const Piso *const chao = t.piso && !via ? t.piso.get() : nullptr; const double L2 = c.t_bom - (composto == 2 ? 32 : 0), J2 = composto == 2 ? c.janela + 14 : c.janela, Q2 = c.queda * (composto == 2 ? 1.7 : 1);
     for (int i = 0; i < 4; i++) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])) - (plat[i] > 1e-5 ? plat[i] * std::exp(-std::pow(std::remainder(wh[i].spin - platg[i], 2 * PI) / .24, 2)) : 0), dl = (f ? delta : 0) + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
-        TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
+        TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); w.s = tp.s; w.lat = tp.lat; w.outer = tp.outer; w.inner = tp.inner; w.visto = !via; tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
         const double gap = (hw.z - tp.z) * tp.n.z, comp = std::min(r0 - gap, .12);
         const V3 n = R.t(tp.n), vh = v + cross(omg, hub) + V3{0, 0, w.vu};
         w.fz = comp > 0 ? std::max(0., c.kt * (.35 + .65 * pr[i]) * comp - c.ct * dot(vh, n)) : 0;           // a pressao faz a maior parte da rigidez
@@ -125,15 +126,15 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         V3 fwd = unit(V3{cs, sn, 0} - n * dot(V3{cs, sn, 0}, n)), side = cross(n, fwd);
         const V3 vc = v + cross(omg, {hub.x, hub.y, hub.z - gap}) + V3{0, 0, w.vu};
         const double vx = dot(vc, fwd), vy = dot(vc, side), av = std::max(std::fabs(vx), 2.);
-        const bool vivo = t.piso && !via && !w.grass; const double filme = vivo && t.clima ? t.piso->le(t.piso->a, tp.s, tp.lat) : 0, ag = vivo && t.clima ? std::min(1., filme / 1.2) : t.agua, tpis = vivo && t.clima ? t.piso->le(t.piso->T, tp.s, tp.lat) : t.clima ? (t.piso ? t.piso->tmed : t.clima->ar + 10) : 37, tar = t.clima ? t.clima->ar : 22;
+        const bool vivo = chao && !w.grass; const Piso::Lugar aqui = vivo ? chao->lugar(tp.s, tp.lat) : Piso::Lugar(); const double filme = vivo && t.clima ? Piso::le(chao->a, aqui) : 0, ag = vivo && t.clima ? std::min(1., filme / 1.2) : t.agua, tpis = vivo && t.clima ? Piso::le(chao->T, aqui) : t.clima ? (t.piso ? t.piso->tmed : t.clima->ar + 10) : 37, tar = t.clima ? t.clima->ar : 22;
         // Relaxacao: o escorregamento leva uma distancia para se formar
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
-        const double fora_t = std::max(0., std::fabs(tb[i] - (composto == 2 ? c.t_bom - 32 : c.t_bom)) - (composto == 2 ? c.janela + 14 : c.janela)) / (c.queda * (composto == 2 ? 1.7 : 1)), gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
+        const double fora_t = std::max(0., std::fabs(tb[i] - L2) - J2) / Q2, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = f ? c.cam_f : c.cam_r;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
         const double lamina = filme > .25 ? std::clamp((filme - .25) / 2.2, 0., 1.) * std::clamp((std::fabs(vx) - 20) / 32, 0., 1.) * (composto == 2 ? .38 : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
         if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt);
         double liso_ = 1; if (t.clima && !via && !w.terra && (t.agua > .003 || filme > .01)) if (const int k = t.liso(tp)) liso_ = 1 - (k == 1 ? .36 : .42) * std::min(1., std::max(filme / .15, t.agua * 6));      // tinta e zebra nao tem grao: com qualquer umidade a agua lubrifica
-        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * ag) : w.grass ? .45 * (1 - (t.clima ? .66 : .3) * (t.clima ? std::min(1., 6 * t.agua) : ag)) : chuva_) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? t.piso->adere(tp.s, tp.lat, ag) : 1) * gpis * (1 - .82 * std::min(1., lamina)) * liso_;
+        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * ag) : w.grass ? .45 * (1 - (t.clima ? .66 : .3) * (t.clima ? std::min(1., 6 * t.agua) : ag)) : chuva_) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? chao->adere(aqui, ag) : 1) * gpis * (1 - .82 * std::min(1., lamina)) * liso_;
         const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
         w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
         w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / c.relax_x);
@@ -155,7 +156,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : std::max(0., tb[i] - c.t_bom - 25) / 30))); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
-            rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * t.piso->le(t.piso->m, tp.s, tp.lat)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); if (t.clima) t.piso->corta(tp.s, tp.lat, va * dt, Ps * dt * .5); }
+            rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * Piso::le(chao->m, aqui)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); if (t.clima) t.piso->corta(tp.s, tp.lat, va * dt, Ps * dt * .5); }
         // Roda travada: o atrito come sempre o mesmo ponto da borracha. Marcada, ela tende a travar outra vez no mesmo lugar.
         if (desgaste > 0 && !w.grass && va > 4 && std::fabs(w.w * r0) < .12 * va && w.fz > 200) { if (plat[i] < 2e-4) platg[i] = w.spin; plat[i] = std::min(.0040, plat[i] + dt * std::fabs(w.fx) * va * 6e-9 * desgaste * (1 - .5 * ag)); } else if (plat[i] > 0) plat[i] = std::max(0., plat[i] - dt * Ps * 1.2e-11);
         const V3 Fh = fwd * w.fx + side * w.fy; hubF[i] = Fh + n * w.fz;
@@ -170,10 +171,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2;
-        double tw = -w.fx * r0 - (.012 + .05 * (1 - pneu[i])) * w.fz * r0 * std::tanh(w.w * 2) + (f ? 0 : taxle * .5);
+        double tw = -w.fx * r0 - (.012 + .05 * (1 - pneu[i])) * w.fz * r0 * (std::fabs(w.w) > 11 ? std::copysign(1., w.w) : std::tanh(w.w * 2)) + (f ? 0 : taxle * .5);
         double nw = w.w + tw / iw * dt; const double db = bt / iw * dt;
         w.w = std::fabs(nw) <= db ? 0 : nw - std::copysign(db, nw);
-        w.spin = std::fmod(w.spin + w.w * dt, 2 * PI);
+        w.spin += w.w * dt; if (std::fabs(w.spin) >= 2 * PI) w.spin = std::fmod(w.spin, 2 * PI);
     }
     const double mean = .5 * (wh[RL].w + wh[RR].w), dif = .5 * (wh[RL].w - wh[RR].w);
     const double lock = c.spool ? 1e9 : (c.lsd_pre + c.lsd_k * std::fabs(taxle)) / c.iw_r * dt, left = std::copysign(std::max(0., std::fabs(dif) - lock), dif);

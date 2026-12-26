@@ -8,8 +8,8 @@ struct Peca { V3 pos, vel; double ang[3] = {}, w[3] = {}, livre = .6, hint = -1,
 
 class Destrocos {
 public:
-    static constexpr int MAX = 90; std::vector<Peca> p; int batidas = 0;      // batidas: carros atingidos por pedacos
-    void limpa() { p.clear(); }
+    static constexpr int MAX = 90; std::vector<Peca> p; int batidas = 0; long versao = 0;      // versao: sobe quando alguma peca anda, nasce ou some; batidas: carros atingidos por pedacos
+    void limpa() { p.clear(); versao++; }
     // Pedaco grande parado no asfalto (o que chama a amarela); -1 = nenhum
     int perigo(const Track &t) const { for (size_t i = 0; i < p.size(); i++) if (p[i].tipo != LASCA && p[i].parada) { double h = p[i].s; const TrackPoint q = t.query(p[i].pos.x, p[i].pos.y, h); if (q.lat > q.outer && q.lat < q.inner) return (int)i; } return -1; }
     void passo(const Track &t, const std::vector<Car *> &car, double dt) {
@@ -17,7 +17,7 @@ public:
         std::vector<Peca> novas;
         for (auto &a : p) {
             a.idade += dt; a.livre -= dt;
-            if (!a.parada) {
+            if (!a.parada) { versao++;
                 a.vel.z -= 9.81 * dt; const double v = len(a.vel), k = a.tipo == LASCA ? .020 : .008; a.vel = a.vel * std::max(0., 1 - k * v * dt); a.pos += a.vel * dt; for (int i = 0; i < 3; i++) a.ang[i] += a.w[i] * dt;
                 const TrackPoint q = t.query(a.pos.x, a.pos.y, a.hint); a.s = q.s; a.lat = q.lat; const V3 fora{q.dir.y, -q.dir.x, 0};
                 if (q.lat < q.outer - .3 && a.pos.z < q.z + 1.0) { const double u = dot(a.vel, fora); if (u > 0) a.vel += fora * (-1.35 * u); }     // muro de fora
