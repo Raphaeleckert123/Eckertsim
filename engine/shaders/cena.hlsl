@@ -1,7 +1,7 @@
 // Cena: chao, carro, arvores. Luz do sol com sombra em 4 faixas, ceu como luz ambiente, GGX e verniz.
 #pragma pack_matrix(row_major)
 cbuffer Peca : register(b0) { uint inst, mat, faixa, recorte; };
-cbuffer Quadro : register(b1) { float4x4 vp, luz[4]; float4 olho, sol, corsol, solo, faixas, tela; uint4 tx, tx2, tx3; float4 mapa, relva, ceu_z, ceu_h, amb_c, amb_b, nf; struct { float4 p, d, c; } farois[20]; float4x4 vp0; uint4 refl; float4 frente, vidro, bafo, rastro[6]; };      // vidro: agua, quanto ja correu (m), velocidade, forca do vento. bafo: embacado por dentro, vento x e z (m/s). rastro: carros perto (posicao x e z, velocidade x e z)      // frente: para que lado esta a pancada mais forte, quanto escurece e de que largura      // nf: quantas lampadas, forca das luzes acesas, telas, noite
+cbuffer Quadro : register(b1) { float4x4 vp, luz[4]; float4 olho, sol, corsol, solo, faixas, tela; uint4 tx, tx2, tx3; float4 mapa, relva, ceu_z, ceu_h, amb_c, amb_b, nf; struct { float4 p, d, c; } farois[20]; float4x4 vp0; uint4 refl; float4 frente, vidro, bafo, rastro[6]; uint4 telha[36]; };      // telha: que lampadas alcancam cada um dos 16 x 9 pedacos da tela      // vidro: agua, quanto ja correu (m), velocidade, forca do vento. bafo: embacado por dentro, vento x e z (m/s). rastro: carros perto (posicao x e z, velocidade x e z)      // frente: para que lado esta a pancada mais forte, quanto escurece e de que largura      // nf: quantas lampadas, forca das luzes acesas, telas, noite
 struct Mat { float4 cor; float metal, aspero, verniz, corte; float3 brilho; int tex; int tipo; int normal; float2 sobra; };
 struct Lugar { row_major float4x4 m; }; StructuredBuffer<Lugar> mundos : register(t0, space1); StructuredBuffer<Mat> mats : register(t1, space1);
 Texture2D T[] : register(t0, space0); Texture2DArray<float> sombras : register(t0, space2);
@@ -22,7 +22,9 @@ float h21(float2 p) { uint2 q = asuint(int2(floor(p))); uint h = q.x * 159733467
 float ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
 // Inclinacao de um relevo de ruido, exata e com uma leitura so (a diferenca de duas somas custava o dobro)
 float2 rampa(float2 p) { float2 i = floor(p), f = frac(p), u = f * f * (3 - 2 * f), du = 6 * f * (1 - f); float a = h21(i), b = h21(i + float2(1, 0)), c = h21(i + float2(0, 1)), d = h21(i + 1); return du * (float2(b - a, c - a) + (a - b - c + d) * u.yx); }
-float fbm(float2 p) { float s = 0, a = .5; for (int k = 0; k < 5; k++) { s += a * ruido(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+static float g_lod = 0;      // longe, le o ruido ja reduzido: a leitura inteira dali custava caro e so dava chuvisco
+float fbm(float2 p) { return T[refl.w].SampleLevel(liso, p / 64, g_lod).r; }      // soma de cinco ruidos, pronta numa textura que se repete a cada 64: calcular aqui custava 20 sorteios por ponto
+static float2 g_px = 0;      // lugar na tela (0 a 1), para achar as lampadas
 // Formacao de chuva vindo: base escura e rasgada em cima, veu de chuva caindo embaixo, mais claro e com riscos inclinados. a: quanto cobre
 float4 cortina(float3 d, bool fino) {
 	float2 e = normalize(d.xz + 1e-5); float lado = e.x * frente.y - e.y * frente.x, n = fino ? fbm(float2(lado * 5 + 3, d.y * 7)) : .5, k = smoothstep(frente.w, frente.w + .45, dot(e, frente.xy) + (n - .5) * .22);
@@ -63,7 +65,7 @@ float grama_quanto(Mat m, float3 w, float3 n, float2 uv, out float t, out float 
 float3 grama_chao(float2 p) { float3 a = T[tx2.x].Sample(liso, p * .37).rgb, b = T[tx2.x].Sample(liso, float2(p.x * .809 - p.y * .588, p.x * .588 + p.y * .809) * .113 + .3).rgb, md = T[tx2.x].SampleLevel(liso, .5, 12).rgb; return grama_cor(p) * lerp(1, clamp(lerp(a, b, smoothstep(.35, .65, ruido(p * .21))) / md, .25, 2.4), .7); }
 // Farois e lampadas: sem sombra propria. O piso recebe a luz rasante um pouco reforcada, senao o asfalto some.
 float3 lampadas(float3 w, float3 n, float3 v, float3 dif, float3 f0, float r, float volta) {
-	float3 s = 0; for (int i = 0; i < (int)nf.x; i++) {
+	float3 s = 0; const uint2 te = min(uint2(g_px * float2(16, 9)), uint2(15, 8)); const uint it = te.y * 16 + te.x; uint fila = telha[it >> 2][it & 3]; [loop] while (fila) { const uint i = firstbitlow(fila); fila &= fila - 1;
 		float3 l = farois[i].p.xyz - w; float d2 = dot(l, l), R = farois[i].p.w; if (d2 > R * R) continue; float d = sqrt(d2); l /= d; float k = 1; if (farois[i].d.w > -1) k = smoothstep(farois[i].d.w, 1, -dot(l, farois[i].d.xyz)); if (k <= 0) continue; float q = 1 - d2 / (R * R);
 		float nl = saturate((dot(n, l) + volta) / (1 + volta)); s += farois[i].c.rgb * (k * k * q * q / (1 + d2 / 49)) * (dif * sqrt(nl) * .7 + f0 * min(ggx(n, v, l, max(r, .12)), 40) * nl * 3); }
 	return s;
@@ -74,11 +76,11 @@ float3 gente(float k, float3 z, float eq) { if (eq > 1.5 && k >= .12) return k <
 	if (eq > 0 && k >= .12) return k < .62 ? lerp(float3(.75, .75, .72), float3(.80, .22, .03), step(.5, z.x)) : k < .87 ? float3(.78, .22, .03) : .03; z.z = frac(z.z); float3 pele = lerp(float3(.62, .38, .26), float3(.16, .08, .05), hs(z.x * 7) * hs(z.y * 3)); if (k < .12) return pele; if (k < .37) return ROUPA[(int)(z.z * 7.99)]; if (k < .62) return hs(z.z * 5) > .6 ? float3(.32, .27, .20) : float3(.03, .05, .12); if (k < .87) return hs(z.x * 13) > .55 ? ROUPA[(int)(hs(z.y * 17) * 7.99)] : lerp(float3(.015, .01, .008), float3(.20, .12, .05), hs(z.z * 19)); return .45; }
 float3 ar(float3 c, float dist, float3 d) { c = lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * max(amb_b.w, .0001))); if (frente.z > .01 && dist > 700) { float4 q = cortina(float3(d.x, 0, d.z) / dist, false); c = lerp(c, q.rgb, q.a * smoothstep(700, 4200, dist)); } return c; }      // o morro la longe some dentro da chuva que vem
 float3 ar(float3 c, float dist) { return lerp(c, ceu_h.rgb * float3(.93, .865, .82), 1 - exp(-dist * max(amb_b.w, .0001))); }
-float4 cor(Sai s, bool frente, bool mistura) {
-	Mat m = mats[mat]; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
+float4 cor(Sai s, bool frente, bool mistura, int fam) {
+	Mat m = mats[mat]; if (fam >= 0) m.tipo = fam; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
 	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x * nf.z, 1); }      // telas e leds do carro
 	if (m.tipo == 7) { bool e = s.uv.x < 0; float u = saturate((e ? s.uv.x + m.cor.y : s.uv.x - m.cor.x) / (m.cor.y - m.cor.x)), x = e ? lerp(0, .62, u) : lerp(.38, 1, u); return float4(T[tx3.y].SampleLevel(borda, float2(1 - x, 1 - saturate((s.uv.y - m.cor.z) / (m.cor.w - m.cor.z))), 0).rgb * .85, 1); }      // retrovisor
-	float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || (m.tipo >= 8 && m.tipo < 12) || m.tipo == 15)) n = -n;
+	g_px = s.pos.xy / tela.xy; float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); g_lod = max(0, log2(max(dist, 1) * .014)); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || (m.tipo >= 8 && m.tipo < 12) || m.tipo == 15)) n = -n;
 	float4 a = m.cor; float r = m.aspero, spec = .04, folha = 0, fosco = 1, poca = 0; float2 onda = 0; if (m.tex >= 0) { float4 t = T[m.tex].Sample(liso, s.uv); a *= t; } const float perto = 1 - smoothstep(20, 70, dist);
 	if (m.tipo == 1 || m.tipo == 9 || m.tipo == 10) {                      // asfalto: metros ao longo e para o lado; 9 e 10: Indianapolis, medido no laser
 		float2 q = m.tipo == 1 ? float2(s.uv.x, 1 - s.uv.y) * 12 : s.uv * float2(4023.36, m.tipo == 9 ? 26 : 16), w = q / 2.6; float3 x = T[tx.x].Sample(liso, w).rgb, y = T[tx.x].SampleBias(liso, w.yx * .31 + .27, 3.5).rgb; float g = T[tx.x].SampleBias(liso, q * float2(.008, .021), 3).g;
@@ -162,5 +164,9 @@ float4 cor(Sai s, bool frente, bool mistura) {
 		float2 e = float2(abs(s.loc.x) / .62, saturate((s.loc.y - .72) / .42)); float b = saturate(e.x * e.x * .75 + e.y * .45 + (fbm(s.loc.xy * 9) - .5) * .5), m2 = smoothstep(1.05 - bafo.x * 1.25, 1.45 - bafo.x * .9, b + .25) * .72; float3 bc = amb_c.rgb * .62; float af = m2 + a.a * (1 - m2); return float4((bc * m2 + ar(c, dist, s.w - olho.xyz) * a.a * (1 - m2)) / max(af, .001), af); }
 	return float4(ar(c, dist, s.w - olho.xyz), a.a);
 }
-float4 ps(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false); }
-float4 ps_vidro(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, true); }
+float4 ps(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false, -1); }
+float4 ps_vidro(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, true, -1); }
+// Uma versao por familia de material: o compilador corta tudo que nao e dela. Na versao geral, o vidro pagava a conta do asfalto, da grama e da agua
+#define FAMILIA(n) float4 ps##n(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false, n); }
+FAMILIA(0) FAMILIA(1) FAMILIA(2) FAMILIA(4) FAMILIA(9) FAMILIA(12) FAMILIA(15)
+float4 ps_vidro0(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, true, 0); }

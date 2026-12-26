@@ -37,7 +37,7 @@ struct Autopilot {
         return (q.outer + 2.7) * (1 - u) + (q.inner - 2.7) * u;
     }
     // Perfil de velocidade do carro sobre a linha ideal: aderencia com carga aerodinamica, freada e potencia.
-    std::vector<double> plan; double step = 2;
+    std::vector<double> plan, quanto; double step = 2;      // quanto: volta de classificacao aprendida; quanto da aderencia usar em cada pedaco igual da pista (vazio: o do carro na volta inteira)
     static bool de_rua(const Track &t) { int perto = 0, m = 0; for (double s = 0; s < t.length(); s += 10, m++) { double r, l; t.walls(s, r, l); perto += std::min(r, l) < 4; } return perto > m / 2; }      // muro a menos de 4 m em mais da metade da volta
     void prepare(const Track &t, const CarSpec &carro) {
         plan.clear(); if (!t.has_line()) return; CarSpec c = carro; if (c.rua < 1 && de_rua(t)) { c.uso *= c.rua; c.freia *= c.rua; c.traciona *= c.rua; } t.margem = c.margem;
@@ -45,11 +45,11 @@ struct Autopilot {
         for (int i = 0; i < n; i++) { t.racing(i * ds, a, b); p[i] = t.at(i * ds, a); }
         for (int i = 0; i < n; i++) { V3 A = p[(i - 6 + n) % n], B = p[i], C = p[(i + 6) % n], u = B - A, w = C - B, z = C - A; k[i] = 2 * std::fabs(u.x * w.y - u.y * w.x) / std::max(1e-9, std::hypot(u.x, u.y) * std::hypot(w.x, w.y) * std::hypot(z.x, z.y)); sl[i] = z.z / std::hypot(z.x, z.y); }
         for (int r = 0; r < 3; r++) { for (int i = 0; i < n; i++) q[i] = (k[(i - 2 + n) % n] + k[(i - 1 + n) % n] + k[i] + k[(i + 1) % n] + k[(i + 2) % n]) / 5; k = q; }
-        auto grip = [&](double x) { return c.uso * c.mu * (g + .5 * c.rho * c.cla * x * x / c.mass); };
-        for (int it = 0; it < 60; it++) for (int i = 0; i < n; i++) v[i] = std::min(95., std::sqrt(grip(v[i]) / std::max(k[i], 1e-5)));
+        auto grip = [&](double x, int i) { double q = c.uso; if (const int m = (int)quanto.size()) { const double f = ((i + n) % n) * (double)m / n; const int j = (int)f; q = quanto[j % m] * (1 - f + j) + quanto[(j + 1) % m] * (f - j); } return q * c.mu * (g + .5 * c.rho * c.cla * x * x / c.mass); };
+        for (int it = 0; it < 60; it++) for (int i = 0; i < n; i++) v[i] = std::min(95., std::sqrt(grip(v[i], i) / std::max(k[i], 1e-5)));
         for (int r = 0; r < 2; r++) {
-            for (int i = n - 1; i >= 0; i--) { double u = v[(i + 1) % n], ay = u * u * k[(i + 1) % n], ax = c.freia * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; v[i] = std::min(v[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
-            for (int i = 0; i < n; i++) { double u = v[i], ay = u * u * k[i], ax = std::min(c.traciona * std::sqrt(std::max(0., grip(u) * grip(u) - ay * ay)), .9 * c.power / std::max(u, 20.) / c.mass) - .5 * c.rho * c.cda * u * u / c.mass - g * sl[i]; v[(i + 1) % n] = std::min(v[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
+            for (int i = n - 1; i >= 0; i--) { double u = v[(i + 1) % n], ay = u * u * k[(i + 1) % n], gr = grip(u, i + 1), ax = c.freia * std::sqrt(std::max(0., gr * gr - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; v[i] = std::min(v[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
+            for (int i = 0; i < n; i++) { double u = v[i], ay = u * u * k[i], gr = grip(u, i), ax = std::min(c.traciona * std::sqrt(std::max(0., gr * gr - ay * ay)), .9 * c.power / std::max(u, 20.) / c.mass) - .5 * c.rho * c.cda * u * u / c.mass - g * sl[i]; v[(i + 1) % n] = std::min(v[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
         }
         plan = v;
     }

@@ -6,6 +6,7 @@ Novidades da 0.5.2:
 - **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
 - **Menos água na pista:** a chuva comum molha sem encharcar
 - **Poças e veios de água sorteados em Tarumã**, que não tem medição a laser. Mudam a cada sessão e são iguais para todos no online
+- **Jogo mais leve, sem mudar a imagem.** Na RTX 4060 em Full HD, detalhe fixo no máximo: temporal em Tarumã com 20 carros de 42 para 64 quadros por segundo; Long Beach com 24 carros de 61 para 85; St. Pete de 58 para 75; Indianápolis com 33 carros de 68 para 86
 
 **Online: todos precisam da 0.5.2**, porque a água da pista mudou.
 

@@ -1,4 +1,5 @@
 #include "sim.h"
+#include <fstream>
 #include <algorithm>
 #include <chrono>
 #include <windows.h>
@@ -56,6 +57,7 @@ void Sim::volta_pista() { { Trava l(mx_); if (prova_.on() && prova_.papel == 2) 
 void Sim::tanque(double li, int p, double c, double d) { Trava l(mx_); uso_[0] = li; uso_[1] = p; uso_[2] = c; uso_[3] = d; }
 void Sim::danos(double x) { Trava l(mx_); danos_ = carro_.danos = lim(x, 0, 1.5); for (Car *c : prova_.car) c->danos = danos_; }
 void Sim::piso(double n, double r) { Trava l(mx_); if (pronto_) pista_.emborracha(lim(pista_.has_groove() ? std::max(n, .85) : n, 0, 1), lim(r, 0, 100)); }      // oval: sempre bem emborrachado, com duas faixas
+bool Sim::limite(const std::string &arq) { std::ifstream f(arq); CarSpec s = base_; std::vector<double> q; if (!(f >> s.freia >> s.traciona)) return false; for (double x; f >> x;) q.push_back(x); if (q.size() < 8) return false; Trava l(mx_); ap_.quanto = q; ap_.prepare(pista_, s); ap_.pace = 1; return true; }
 void Sim::tempo(const Clima &c) { Trava l(mx_); if (pronto_) pista_.faz_tempo(c); }
 Clima Sim::clima() { Trava l(mx_); return pista_.clima ? *pista_.clima : Clima(); }
 // Para filmar: uma formacao so, com a borda a "dist" metros do centro da pista (negativo = ja em cima); encharca: segundos de chuva que a pista ja levou

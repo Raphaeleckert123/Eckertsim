@@ -13,6 +13,7 @@ public:
     Com<ID3D12Device> dev; Com<ID3D12CommandQueue> fila; Com<IDXGIFactory6> fabrica; Com<ID3D12DescriptorHeap> tabela, rtv, dsv; std::string nome;
     explicit Gpu(bool depura); ~Gpu();
     Buffer estatico(const void *d, size_t n); Buffer dinamico(size_t n);
+    struct Nivel { int w, h, passo, linhas; std::vector<uint8_t> d; }; int sobe(const std::vector<Nivel> &n, DXGI_FORMAT f);
     int textura(const Imagem &i, bool cor);             // devolve o indice na tabela; gera os niveis menores
     int textura_grande(const std::string &arquivo, int tipo);      // 0 relevo, 1 cor, 2 folha com recorte, 3 dado em cores
     uint64_t memoria() const;      // memoria de video em uso (bytes)
@@ -24,7 +25,7 @@ public:
     void ja(const std::function<void(ID3D12GraphicsCommandList *)> &f);      // executa e espera
     uint64_t marca(); void espera(uint64_t v); void espera_tudo() { espera(marca()); }
 private:
-    struct Nivel { int w, h, passo, linhas; std::vector<uint8_t> d; }; int sobe(const std::vector<Nivel> &n, DXGI_FORMAT f);
+    
     Com<ID3D12Resource> recurso(D3D12_HEAP_TYPE t, const D3D12_RESOURCE_DESC &d, D3D12_RESOURCE_STATES e, const D3D12_CLEAR_VALUE *c = nullptr);
     Com<ID3D12CommandAllocator> aloc_; Com<ID3D12GraphicsCommandList> lista_; Com<ID3D12Fence> cerca_; HANDLE evento_ = nullptr; uint64_t valor_ = 0; int usadas_ = 0; std::vector<Com<ID3D12Resource>> vivas_; UINT ps_ = 0, pr_ = 0, pd_ = 0;
 };
