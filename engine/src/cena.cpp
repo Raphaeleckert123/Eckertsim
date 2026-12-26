@@ -4,10 +4,10 @@
 #include <cstring>
 #include <set>
 #include <unordered_map>
-std::vector<M4> Modelo::mundo() const {
-    std::vector<M4> r(nos.size()); std::vector<char> ok(nos.size(), 0);
+void Modelo::mundo(std::vector<M4> &r) const {
+    static thread_local std::vector<char> ok; r.resize(nos.size()); ok.assign(nos.size(), 0);
     auto f = [&](auto &&eu, int i, int fundo) -> void { if (ok[i]) return; if (fundo > 64) throw std::runtime_error("hierarquia em ciclo"); const int p = nos[i].pai; if (p >= 0) eu(eu, p, fundo + 1); r[i] = nos[i].local * (p >= 0 ? r[p] : raiz); ok[i] = 1; };
-    for (size_t i = 0; i < nos.size(); i++) f(f, (int)i, 0); return r;
+    for (size_t i = 0; i < nos.size(); i++) f(f, (int)i, 0);
 }
 Malha Cena::poe(const Parte &p, int m) {
     Malha r{(uint32_t)i_.size(), (uint32_t)p.i.size(), (int32_t)v_.size(), m, {1e9f, 1e9f, 1e9f}, {-1e9f, -1e9f, -1e9f}};
@@ -79,4 +79,15 @@ void Cena::leve(Modelo &m, std::initializer_list<float> casas) {      // cada ni
             for (uint32_t i = 0; i < p.n; i++) { const Vertice &x = v_[p.base + i_[p.ini + i]]; const float ax = std::fabs(x.n.x), ay = std::fabs(x.n.y), az = std::fabs(x.n.z); const int nd = ax > ay && ax > az ? x.n.x > 0 : ay > az ? 4 + (x.n.y > 0) : 2 + (x.n.z > 0); const Casa k{{(int)std::floor(x.p.x / casa), (int)std::floor(x.p.y / casa), (int)std::floor(x.p.z / casa), nd, pintura ? (int)std::floor(x.u * 4) * 64 + (int)std::floor(x.v * 4) : 0}}; auto it = c.find(k); if (it == c.end()) { it = c.emplace(k, (uint32_t)s.v.size()).first; s.v.push_back(x); } id.push_back(it->second); }
             for (size_t i = 0; i + 2 < id.size(); i += 3) { const uint32_t a = id[i], b = id[i + 1], e = id[i + 2]; if (a == b || b == e || a == e) continue; const F3 n = cross(s.v[b].p - s.v[a].p, s.v[e].p - s.v[a].p); if (dot(n, n) < 1e-16f) continue; std::array<uint32_t, 3> o{a, b, e}; std::sort(o.begin(), o.end()); if (!ja.insert(o).second) continue; s.i.insert(s.i.end(), {a, b, e}); } if (!s.i.empty()) q.push_back(poe(s, p.mat)); } saida.push_back(q); } m.leves[nv++] = saida; if (nv == 3) break; }
 }
-void Cena::fecha() { nomes.resize(mats.size());  nv = (uint32_t)v_.size(); ni = (uint32_t)i_.size(); vert = gpu.estatico(v_.data(), v_.size() * sizeof(Vertice)); ind = gpu.estatico(i_.data(), i_.size() * 4); mat = gpu.estatico(mats.data(), mats.size() * sizeof(Material)); v_ = {}; i_ = {}; }
+// Sombra de coisa opaca nao usa material: as partes de cada peca viram uma lista de indices so, com os mesmos pontos. Vale para peca de ate 12 m; a pista segue em pedacos
+void Cena::sombras() {
+    std::map<std::vector<uint32_t>, Malha> feitas; for (auto &m : modelos) { if (!m->sombra || m->chao) continue;
+        for (int k = 0; k < 4; k++) { const auto &de = k ? m->leves[k - 1] : m->malhas; if (de.empty() || (!k && !m->leves[0].empty()) || (k == 1 && !m->leves[1].empty())) continue;      // niveis que a sombra nunca usa
+            auto &s = m->sombras[k]; s = de; for (auto &l : s) {
+                std::vector<Malha> fica; std::vector<uint32_t> chave; std::vector<Malha> une; F3 mi{1e9f, 1e9f, 1e9f}, ma{-1e9f, -1e9f, -1e9f};
+                for (const Malha &p : l) { const int t = mats[p.mat].tipo; if (passe[p.mat] != Passe::OPACO || t == 4 || t == 13 || t == 14) { fica.push_back(p); continue; } une.push_back(p); chave.insert(chave.end(), {p.ini, p.n, (uint32_t)p.base}); mi = {std::min(mi.x, p.mi.x), std::min(mi.y, p.mi.y), std::min(mi.z, p.mi.z)}; ma = {std::max(ma.x, p.ma.x), std::max(ma.y, p.ma.y), std::max(ma.z, p.ma.z)}; }
+                if (une.size() < 2 || std::max({ma.x - mi.x, ma.y - mi.y, ma.z - mi.z}) > 12) continue; auto it = feitas.find(chave);
+                if (it == feitas.end()) { int32_t b = une[0].base; for (const Malha &p : une) b = std::min(b, p.base); Malha r{(uint32_t)i_.size(), 0, b, une[0].mat, mi, ma}; for (const Malha &p : une) for (uint32_t i = 0; i < p.n; i++) i_.push_back(i_[p.ini + i] + (uint32_t)(p.base - b)); r.n = (uint32_t)i_.size() - r.ini; it = feitas.emplace(chave, r).first; }
+                fica.push_back(it->second); l = std::move(fica); } } }
+}
+void Cena::fecha() { nomes.resize(mats.size()); sombras(); nv = (uint32_t)v_.size(); ni = (uint32_t)i_.size(); vert = gpu.estatico(v_.data(), v_.size() * sizeof(Vertice)); ind = gpu.estatico(i_.data(), i_.size() * 4); mat = gpu.estatico(mats.data(), mats.size() * sizeof(Material)); v_ = {}; i_ = {}; }
