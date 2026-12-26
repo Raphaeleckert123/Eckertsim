@@ -5,7 +5,7 @@
 #include <algorithm>
 #include "../src/autopilot.h"
 int main(int n, char **a) {
-    Track t; std::string e; if (!t.load(a[1], e)) return 1; const bool mc = !std::strcmp(a[2], "mc40"); CarSpec s = mc ? mc40_spec() : road_spec(); if (n > 3) s.mu = atof(a[3]); if (n > 4) s.cla = atof(a[4]); if (n > 5) s.cda = atof(a[5]);
+    Track t; std::string e; if (!t.load(a[1], e)) return 1; const bool mc = !std::strcmp(a[2], "mc40"); CarSpec s = mc ? mc40_spec() : !std::strcmp(a[2], "mrx") ? mrx_spec() : road_spec(); if (n > 3) s.mu = atof(a[3]); if (n > 4) s.cla = atof(a[4]); if (n > 5) s.cda = atof(a[5]);
     printf("mu %.3f cla %.2f\n", s.mu, s.cla); double melhor = 999;
     for (double u : {.775, .82, .86, .90, .94, .98, 1.02}) {
         CarSpec p = s; p.uso = u; p.freia = std::min(1., u * .97); p.traciona = std::min(1., u * .92); Autopilot ap; ap.prepare(t, p); ap.race = true; ap.pace = 1; ap.target = 110;

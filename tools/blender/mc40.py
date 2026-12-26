@@ -131,13 +131,13 @@ def par(nome, Q, eixo, a, b, r=0.):
     return [prisma(nome+"E", Q, eixo, a, b, r), prisma(nome+"D", esp(Q) if eixo == "z" else [(-x, y) for x, y in Q[::-1]], eixo, a, b, r)]
 
 
-def materiais(ano):
+def materiais(ano, tex=None):
     mat("paint", (.012, .012, .014) if ano == 2022 else (.76, .765, .76), .22, 0, 1.); mat("sombra", (.30, .305, .31), .4); mat("sombra2", (.56, .565, .56), .35); mat("accent", (.62, .012, .014), .3, 0, 1.); mat("white", (.85, .86, .88), .4, 0, .5); mat("carbon", (.0045, .0045, .005), .78, .0, .0); mat("rubber", (.016, .016, .017), .82); mat("rim", (.02, .02, .022), .35, .7); mat("tampao", (.012, .013, .016), .30, .1, .4)
     mat("metal", (.55, .56, .58), .28, 1.); mat("disc", (.07, .065, .06), .55, .5); mat("glass", (.30, .36, .40), .03, 0, 0, .16); mat("dark", (.008, .008, .009), .9); mat("cromo", (.42, .43, .45), .22, 1.); mat("lampada", (1, .97, .88), .2, 0, 0, 1, .5); mat("linha", (.004, .004, .005), .95); mat("mesh", (.035, .035, .037), .6, .5); mat("screen", (.05, .55, .75), .4, 0, 0, 1, 1.2); mat("red_light", (.75, .02, .015), .25, 0, .6, 1, .5); mat("caliper", (.80, .50, .02), .4)
     mat("suit", (.35, .02, .02), .85); mat("visor", (.02, .02, .03), .06, .6, 1.); mat("cage", (.03, .03, .033), .5); mat("ouro", (.70, .52, .10), .28, .7, .6); mat("fume", (.55, .58, .62), .08, 0, 0, .45)
     im = bpy.data.images.load(os.path.join(R_, "build/tex/colmeia.png")); im.pack(); t = I.MAT["mesh"].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
     m = I.mat("tela", (.03, .03, .032), .6, .4); m = I.MAT["tela"]; t = m.node_tree; x = t.nodes.new("ShaderNodeTexImage"); im = bpy.data.images.load(os.path.join(R_, "build/tex/tela.png")); im.pack(); x.image = im; g = t.nodes.new("ShaderNodeMath"); g.operation = "GREATER_THAN"; g.inputs[1].default_value = .45; bs = t.nodes["Principled BSDF"]; t.links.new(x.outputs[0], bs.inputs["Base Color"]); t.links.new(x.outputs[1], g.inputs[0]); t.links.new(g.outputs[0], bs.inputs["Alpha"])
-    im = bpy.data.images.load(os.path.join(R_, f"build/tex/mc40_{ano}.png")); im.pack(); mat("livery", (1, 1, 1), .22, .0, 1.); t = I.MAT["livery"].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
+    im = bpy.data.images.load(os.path.join(R_, f"build/tex/{tex or f'mc40_{ano}'}.png")); im.pack(); mat("livery", (1, 1, 1), .22, .0, 1.); t = I.MAT["livery"].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def carenagem(ano):
