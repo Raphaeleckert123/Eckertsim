@@ -56,6 +56,10 @@ A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor nov
 
 `python tools/geo/baixa_arvores.py` baixa quatro árvores escaneadas do Poly Haven (CC0). `python tools/geo/arvores_reais.py euc_a euc_b euc_c euc_d pinus pinus_b copa_a copa_b arbusto` transforma cada copa, folha por folha, em raminhos fotografados e faz as vistas de longe. O eucalipto é gerado por esse programa. Sem elas o motor usa as antigas.
 
+## Malhas reduzidas
+
+O IR-18 tem 1,8 milhão de triângulos no arquivo. Ao carregar, `reduz` (`engine/src/reduz.cpp`) tira os pontos que não mudam forma, brilho nem pintura: 0,2 mm no nosso carro, 0,8 mm no rival de perto e mais nos níveis de longe. O resultado fica guardado ao lado do modelo (`.malha`, fora do repositório) e é refeito sozinho se o modelo ou a tolerância mudar. A primeira carga de cada carro demora mais; as outras, menos do que antes. `Cena::fatia` junta pedaços vizinhos da pista que têm poucos triângulos.
+
 ## Texturas 8K
 
 `python tools/geo/texturas_8k.py` cria asfalto, grama e terra em 8K em `build/tex8k`. O motor comprime na primeira vez e guarda. Sem elas usa as de 4K; `--4k` força isso.

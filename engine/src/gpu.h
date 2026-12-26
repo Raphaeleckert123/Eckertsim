@@ -1,5 +1,6 @@
 // Placa de video: dispositivo Direct3D 12, fila, memoria e tabela unica de texturas (bindless).
 #pragma once
+#include <algorithm>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <functional>
@@ -16,6 +17,7 @@ public:
     struct Nivel { int w, h, passo, linhas; std::vector<uint8_t> d; }; int sobe(const std::vector<Nivel> &n, DXGI_FORMAT f);
     int textura(const Imagem &i, bool cor);             // devolve o indice na tabela; gera os niveis menores
     int textura_grande(const std::string &arquivo, int tipo);      // 0 relevo, 1 cor, 2 folha com recorte, 3 dado em cores
+    int lado(int t) const { return t >= 0 && t < (int)vivas_.size() && vivas_[t] ? (int)std::max<UINT64>(vivas_[t]->GetDesc().Width, vivas_[t]->GetDesc().Height) : 1; }      // maior lado da textura, em pontos
     uint64_t memoria() const;      // memoria de video em uso (bytes)
     Com<ID3D12Resource> alvo(int w, int h, DXGI_FORMAT f, int amostras, int camadas, D3D12_RESOURCE_FLAGS fl, D3D12_RESOURCE_STATES e, const float *limpa);
     int marco() const { return usadas_; } void solta(int m) { espera_tudo(); if ((int)vivas_.size() > m) vivas_.resize(m); usadas_ = m; }      // texturas criadas depois do marco

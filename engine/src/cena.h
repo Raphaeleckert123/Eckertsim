@@ -7,11 +7,12 @@ struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // fai
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
-    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3];      // leves: tres niveis de detalhe; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
+    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3]; std::string arq; int passo = 0;      // leves: tres niveis de detalhe; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro; passo: quantas reducoes ja fez, para o nome da copia guardada
    
     std::vector<M4> mundo() const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };
 struct Planta { float troca[2] = {70, 260}, raio = 0, alto = 0, longe = 1e9f; std::vector<Malha> nivel[3]; std::vector<M4> lugar; };      // arvores: mesma malha em muitos lugares
+struct Reducao { float erro, giro, pontos; };      // erro (m), desvio da normal (rad) e da pintura (pontos da imagem)
 class Cena {
 public:
     explicit Cena(Gpu &g) : gpu(g) {}
@@ -19,10 +20,12 @@ public:
     bool arvores_reais(const std::string &pasta, const std::string &lugares);      // falso se a pasta nao tem todas
     Modelo *copia(const Modelo &m, const std::map<std::string, std::function<void(Material &)>> &muda);      // mesma malha, pintura propria
     void junta(Modelo &m, const std::vector<std::string> &moveis);      // tudo que nao se mexe vira uma peca por material
-    void leve(Modelo &m, std::initializer_list<float> casas);      // junta pontos vizinhos, uma casa (m) por nivel
+    void leve(Modelo &m, std::initializer_list<float> casas, int nv = 0);      // junta pontos vizinhos, uma casa (m) por nivel; nv: primeiro nivel a fazer
+    void enxuga(Modelo &m, const Reducao &r);      // tira pontos que nao mudam forma, brilho nem pintura; logo depois de modelo() ou junta(), antes de copiar
+    void niveis(Modelo &m, std::initializer_list<Reducao> rs);      // niveis de longe pelo erro da superficie, cada um a partir do anterior
     void fecha();                                       // manda tudo para a placa
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
     Malha poe(const Parte &p, int mat); void fatia(const Parte &p, int mat, float lado, std::vector<Malha> &saida);      // fatia: a mesma malha em pedacos de terreno, para so desenhar os que aparecem
 private:
-    std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
+    std::vector<std::vector<Malha>> menor(Modelo &m, const std::vector<std::vector<Malha>> &de, const Reducao &r, bool troca); std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_;
 };
