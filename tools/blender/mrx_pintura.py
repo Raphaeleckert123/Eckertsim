@@ -2,7 +2,7 @@
 As divisas de cor sao as proprias curvas medidas do carro. Uso: python mrx_pintura.py -> build/tex/mrx.png"""
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import surf, mc40_pintura as P
 from mc40_pintura import X, T, lado, R, K
@@ -34,7 +34,7 @@ def pinta(ombro, ombrot, interno, faixa):
     W = [(388, 0, 0), (384, 46, 0), (362, 84, 0), (300, 112, 0), (139, 166, 0), (-50, 205, 0), (-276, 218, 0), (-440, 285, 0), (-597, 378, 0), (-954, 545, 0), (-1428, 592, 0), (-1890, 616, 0), (-2309, 648, 0)]; V = [(f, l) for f, l, _ in fino(W)]; poli([(X(f), T(l)) for f, l in V]+[(X(f), T(-l)) for f, l in V[::-1]], VERM)
     numero(im, "28", 170, 60, T(0), PRATA, gira=-90)
     for u, cor in ((.985, VERM), (.955, PRATA), (.925, BRANCO)): x = int(u*4096); g.rectangle((x-50, 4096-61-50, x+50, 4096), cor)
-    d = os.path.join(R, "build/tex"); os.makedirs(d, exist_ok=True); im.save(os.path.join(d, "mrx.png"))
+    d = os.path.join(R, "build/tex"); os.makedirs(d, exist_ok=True); im.filter(ImageFilter.GaussianBlur(.9)).save(os.path.join(d, "mrx.png"))
 
 
 if __name__ == "__main__":
