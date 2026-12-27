@@ -2,13 +2,18 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.5.3:
+Novidades da 0.6:
+- **Carro novo: Metalmoro MRX (2009)**, aberto, modelado por fotos do carro 28. Corre em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online. O tamanho e a física são estimados: falta a medida real entre os eixos
+- **Menos trabalho para a placa de vídeo e o processador:** cerca de metade dos triângulos em Indianápolis e St. Pete e 35% menos desenhos em Tarumã. O ganho em quadros por segundo ainda não foi medido
+- **Carros distantes mais leves:** muda só o contorno e os brilhos finos dos carros
+
+**Online: todos precisam da 0.6**, inclusive o servidor dedicado, porque entrou um carro novo. Ela não entra em salas da 0.5.3.
+
+Já estava na 0.5.3:
 - **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
 - **Menos água na pista:** a chuva comum molha sem encharcar
 - **Poças e veios de água sorteados em Tarumã**, que não tem medição a laser. Mudam a cada sessão e são iguais para todos no online
 - **Jogo mais leve, sem mudar a imagem.** Na RTX 4060 em Full HD, detalhe fixo no máximo: temporal em Tarumã com 20 carros de 42 para 64 quadros por segundo; Long Beach com 24 carros de 61 para 85; St. Pete de 58 para 75; Indianápolis com 33 carros de 68 para 86. A paisagem distante de Indianápolis também pede menos do processador
-
-**Online: todos precisam da 0.5.3**, porque a água da pista mudou.
 
 Já estava na 0.5.1:
 - **Gráficos no menu:** qualidade baixa, média, alta ou máxima, e ajuste separado de resolução, sombras, grama, retrovisor e quadros por segundo a manter. Troca na hora
@@ -55,6 +60,9 @@ Já estava na 0.4:
 A versão antiga, em Godot, foi descontinuada e não vem mais neste lançamento.
 
 Falta saber:
+- **O MRX é para correr de dia:** ele não tem farol, e à noite a pista fica muito escura
+- As mudanças de desempenho da 0.6 foram conferidas só por contagem e por imagem, sem placa de vídeo real
+- Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
 - Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
 - A largada Le Mans vai até 31 carros
 - O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Falta testar entre casas diferentes
