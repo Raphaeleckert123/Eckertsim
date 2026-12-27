@@ -8,7 +8,7 @@ static double lim(double x, double a, double b) { return std::min(b, std::max(a,
 void Sim::fecha() { vivo_ = false; if (fio_.joinable()) fio_.join(); vol_.close(); }
 void Sim::carrega(const std::string &trk, int m) {
     Trava s(mxs_); Trava l(mx_); std::string e; prova_.stop(); prova_.dest.limpa(); prova_.barr.p.clear(); esquece(); pronto_ = false; pista_ = Track(); if (!pista_.load(trk, e)) throw std::runtime_error(e); som_.reset();
-    carro_ = Car(); carro_.c = m == 1 ? mc40_spec() : m == 2 ? short_spec() : m == 3 ? road_spec() : CarSpec(); base_ = carro_.c; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; aj_.cabs = base_.abs; aj_.ctc = base_.tc; aj_.propria = base_.abs > 0 || base_.tc > 0; prova_.barr.monta(pista_); carro_.reset(pista_, 0, 0, 0); for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = ACERTOS[i].fabrica; pronto_ = true;
+    carro_ = Car(); carro_.c = m == 1 ? mc40_spec() : m == 2 ? short_spec() : m == 3 ? road_spec() : m == 4 ? mrx_spec() : CarSpec(); base_ = carro_.c; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; aj_.cabs = base_.abs; aj_.ctc = base_.tc; aj_.propria = base_.abs > 0 || base_.tc > 0; prova_.barr.monta(pista_); carro_.reset(pista_, 0, 0, 0); for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = ACERTOS[i].fabrica; pronto_ = true;
     if (!vivo_) { vivo_ = true; fio_ = std::thread(&Sim::linha, this); }
 }
 void Sim::volante_abre(void *h) { std::string e; if (!vol_.open(h, e)) std::fprintf(stderr, "volante: %s\n", e.c_str()); }
