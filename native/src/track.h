@@ -13,7 +13,7 @@ struct TrackPoint {
 };
 // Box: numeros lidos de <pista>.box. Com via, o box e outra superficie (rua); sem via, corre ao lado da pista (oval), e as posicoes sao medidas a partir de s0.
 struct Box {
-    std::map<std::string, double> v; double operator[](const char *k) const { auto i = v.find(k); return i == v.end() ? 0 : i->second; }
+    std::map<std::string, double, std::less<>> v; double operator[](const char *k) const { auto i = v.find(k); return i == v.end() ? 0 : i->second; }
     bool ok() const { return !v.empty(); } double vaga(int k) const { return (*this)["vaga0"] + (*this)["passo"] * k; }
     static int garagem(int k, int n) { return n <= 20 ? 2 * k : k; }      // ate 20 carros, um por garagem; mais que isso, dois lado a lado
     double vaga_gar(int k) const { const double v = (*this)["gar_vao"]; return v * (k / 2) + v * (k % 2 ? .75 : .25); }      // metros desde o comeco do predio
@@ -47,10 +47,10 @@ public:
 private:
     bool zebra_ = false;
     enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
-    double col(double s, int k) const;
+    double col(double s, int k) const; int volta_(long i) const { return i >= 0 && i < n_ ? (int)i : (int)((i % n_ + n_) % n_); }      // fatia dentro da volta; a divisao so quando passa da emenda
     std::vector<uint8_t> quina_; void marca_quinas();
     bool groove_ = false; int n_ = 0, m_ = 0; double ds_ = 2, o0_ = 0, do_ = 1;
-    std::vector<char> mask_; std::vector<float> c_, z_, line_;     // c_: x, y, ext, int
+    std::vector<char> mask_; std::vector<float> c_, z_, line_; std::vector<double> pl_, pz_; void prepara();     // c_: x, y, ext, int; pl_, pz_: polinomios prontos da linha e da altura
     void line(double s, double out[4], double d1[2], double d2[2]) const;
     double height(double s, double lat, double &dzs, double &dzl) const;
 };

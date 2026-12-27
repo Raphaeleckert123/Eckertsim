@@ -11,6 +11,8 @@ build/motor.exe game --telas build/shots              # fotos dos menus
 build/motor.exe game --mede 8 --carros 20             # tempo de quadro
 ```
 
+O `--mede` mostra quadros por segundo, tempo de placa e de processador, espera pela placa, RAM, memória de vídeo e uma linha por passe. Para comparar versões, use sempre `--fixo 1`; `--sem-pre` desliga o passe de profundidade.
+
 Outras opções: `--pista taruma|stpete|longbeach|ims`, `--carro <id>`, `--vista 0-4`, `--tam largura altura`, `--4k`, `--depura`.
 
 | Classe | Faz |
@@ -18,6 +20,7 @@ Outras opções: `--pista taruma|stpete|longbeach|ims`, `--carro <id>`, `--vista
 | `Janela` | janela, tela cheia, teclado e mouse |
 | `Gpu` | dispositivo, memória e tabela única de texturas |
 | `Glb`, `Json` | leem modelos e dados |
+| `Medidor` | no `--mede`: tempo, pontos, vértices e chamadas de cada passe |
 | `Cena`, `Modelo`, `Planta` | o que existe e onde está |
 | `Desenho` | sombras, cena em HDR, vidro, passagem final e interface |
 | `Tela2D` | texto e formas em 2D |
@@ -55,6 +58,10 @@ A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor nov
 ## Árvores
 
 `python tools/geo/baixa_arvores.py` baixa quatro árvores escaneadas do Poly Haven (CC0). `python tools/geo/arvores_reais.py euc_a euc_b euc_c euc_d pinus pinus_b copa_a copa_b arbusto` transforma cada copa, folha por folha, em raminhos fotografados e faz as vistas de longe. O eucalipto é gerado por esse programa. Sem elas o motor usa as antigas.
+
+## Malhas reduzidas
+
+O IR-18 tem 1,8 milhão de triângulos no arquivo. Ao carregar, `reduz` (`engine/src/reduz.cpp`) tira os pontos que não mudam forma, brilho nem pintura: 0,2 mm no nosso carro, 0,8 mm no rival de perto e mais nos níveis de longe. O resultado fica guardado ao lado do modelo (`.malha`, fora do repositório) e é refeito sozinho se o modelo ou a tolerância mudar. A primeira carga de cada carro demora mais; as outras, menos do que antes. `Cena::fatia` junta pedaços vizinhos da pista que têm poucos triângulos.
 
 ## Texturas 8K
 

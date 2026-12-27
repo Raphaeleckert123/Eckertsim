@@ -19,5 +19,5 @@ with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
     for base in ("engine/shaders", "game/models", "game/textures", "game/data", "game/sons", "game/audio", "game/arvores"):
         for d, _, fs in os.walk(os.path.join(R, base)):
             for f in fs:
-                if not f.endswith((".import", ".uid", ".bc1", ".bc3", ".bc5", ".gdignore")): p = os.path.join(d, f); z.write(p, N + "/" + os.path.relpath(p, R).replace("\\", "/")); n += 1
+                if not f.endswith((".import", ".uid", ".bc1", ".bc3", ".bc5", ".malha", ".gdignore")): p = os.path.join(d, f); z.write(p, N + "/" + os.path.relpath(p, R).replace("\\", "/")); n += 1
 print(Z, n, "arquivos", round(os.path.getsize(Z)/1e6), "MB")

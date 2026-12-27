@@ -8,7 +8,7 @@
 class Obras {
 public:
     void monta(Cena &c, Sim &s, Modelo *pista, const std::string &postos) {
-        base_ = c.plantas.size(); postos_.clear(); gente.clear(); borda_.clear(); suja_ = true; fixas_ = false; for (size_t i = 0; i < pista->nos.size(); i++) if (pista->nos[i].nome.rfind("tyres", 0) == 0) pista->some[i] = 1;      // a parede pintada da lugar aos pneus de verdade
+        base_ = c.plantas.size(); postos_.clear(); gente.clear(); borda_.clear(); suja_ = true; vp_ = vs_ = -1; for (size_t i = 0; i < pista->nos.size(); i++) if (pista->nos[i].nome.rfind("tyres", 0) == 0) pista->some[i] = 1;      // a parede pintada da lugar aos pneus de verdade
         const int ver = mat(c, "pneu_v", {.46f, .05f, .035f}, .82f), bra = mat(c, "pneu_b", {.66f, .65f, .61f}, .82f), fita = mat(c, "fita", {.045f, .045f, .05f}, .55f), carb = mat(c, "caco", {.02f, .02f, .022f}, .35f);
         for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 4)); for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 1));
         { Planta p; Parte q; for (float y : {.30f, .62f}) for (float z : {-.318f, .318f}) caixa(q, {.5f, y, z}, {.5f, .032f, .004f}); const Malha m = c.poe(q, fita); for (auto &n : p.nivel) n = {m}; p.longe = 260; c.plantas.push_back(p); }
@@ -17,10 +17,11 @@ public:
         if (!postos.empty()) fiscais(c, s, postos);
     }
     void anda(Cena &c, Sim &s) {
-        const bool mexeu = s.obras(pi_, so_, pe_, !fixas_ || antes_); if (!mexeu && fixas_ && !antes_) return; Planta *p = &c.plantas[base_]; for (int k = 0; k < 10; k++) p[k].lugar.clear(); fixas_ = true; antes_ = mexeu; const F3 up{0, 1, 0};
-        for (size_t i = 0; i < pi_.size(); i++) { const PilhaTela &a = pi_[i]; if (!a.inteira) continue; const float g = (float)i * 1.7f, cs = std::cos(g), sn = std::sin(g); p[(i / 3) % 2].lugar.push_back(M4::de({cs, 0, sn}, up, {-sn, 0, cs}, a.p));
+        const int m = s.obras(pi_, so_, pe_, vp_, vs_); if (!m) return; Planta *p = &c.plantas[base_]; const F3 up{0, 1, 0};      // refaz so o grupo que mexeu; pneu parado no chao fica como esta
+        if (m & 1) for (int k : {0, 1, 4, 5}) p[k].lugar.clear(); if (m & 2) for (int k : {2, 3, 6, 7, 8, 9}) p[k].lugar.clear();
+        if (m & 1) for (size_t i = 0; i < pi_.size(); i++) { const PilhaTela &a = pi_[i]; if (!a.inteira) continue; const float g = (float)i * 1.7f, cs = std::cos(g), sn = std::sin(g); p[(i / 3) % 2].lugar.push_back(M4::de({cs, 0, sn}, up, {-sn, 0, cs}, a.p));
             const bool dep = a.cinta && i + 1 < pi_.size() && pi_[i + 1].inteira, ant = i && pi_[i - 1].cinta && pi_[i - 1].inteira; if (dep || ant) p[5].lugar.push_back(M4::de({1, 0, 0}, up, {0, 0, 1}, a.p)); if (dep) { const F3 d = pi_[i + 1].p - a.p; const F3 h{d.x, 0, d.z}; const float m = std::sqrt(dot(h, h)); if (m > .05f) { const F3 z = cross(h * (1 / m), up); p[4].lugar.push_back(M4::de(d, up, z, a.p)); } } }
-        for (size_t i = 0; i < so_.size(); i++) { const F3 e = unit(so_[i].eixo), x = unit(cross(e, std::fabs(e.x) < .8f ? F3{1, 0, 0} : F3{0, 0, 1})), z = cross(x, e); const float cs = std::cos(so_[i].giro), sn = std::sin(so_[i].giro); p[2 + (i / 4) % 2].lugar.push_back(M4::de(x * cs + z * sn, e, z * cs - x * sn, so_[i].p)); }
+        if (!(m & 2)) return; for (size_t i = 0; i < so_.size(); i++) { const F3 e = unit(so_[i].eixo), x = unit(cross(e, std::fabs(e.x) < .8f ? F3{1, 0, 0} : F3{0, 0, 1})), z = cross(x, e); const float cs = std::cos(so_[i].giro), sn = std::sin(so_[i].giro); p[2 + (i / 4) % 2].lugar.push_back(M4::de(x * cs + z * sn, e, z * cs - x * sn, so_[i].p)); }
         for (const PecaTela &q : pe_) p[6 + std::clamp(q.tipo, 0, 3)].lugar.push_back(M4::gira({1, 0, 0}, q.ang[0]) * M4::gira({0, 0, 1}, q.ang[1]) * M4::gira({0, 1, 0}, q.ang[2]) * M4::move(q.p));
     }
     // Amarelo piscando nos postos enquanto durar a bandeira amarela
@@ -70,5 +71,5 @@ private:
             c.plantas.push_back(b); c.plantas.push_back(g); }
     }
     struct Borda { M4 pe, m; F3 vel, eixo; float w; double t; size_t planta; }; std::vector<Borda> borda_; bool suja_ = true;      // t: segundos desde a pancada, -1 em pe
-    size_t base_ = 0; bool fixas_ = false, antes_ = false; std::vector<M4> postos_; std::vector<PilhaTela> pi_; std::vector<SoltoTela> so_; std::vector<PecaTela> pe_;
+    size_t base_ = 0; long vp_ = -1, vs_ = -1; std::vector<M4> postos_; std::vector<PilhaTela> pi_; std::vector<SoltoTela> so_; std::vector<PecaTela> pe_;
 };

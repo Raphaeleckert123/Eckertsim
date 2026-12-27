@@ -15,13 +15,13 @@ struct Piso {
     int vez_ = 0; double media = 0, tmed = 37;      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
     explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0) {}
     static double faixa(double lat) { return std::clamp((lat + 16) / DL - .5, 0., M - 1.001); }
-    double le(const std::vector<float> &v, double s, double lat) const {
-        double x = s / ds - .5; x -= std::floor(x / N) * N; const int i = (int)x % N, k = (i + 1) % N; const double y = faixa(lat); const int j = (int)y; const double f = x - std::floor(x), g = y - j;
-        return (v[i * M + j] * (1 - g) + v[i * M + j + 1] * g) * (1 - f) + (v[k * M + j] * (1 - g) + v[k * M + j + 1] * g) * f;
-    }
+    struct Lugar { int a, b; double f, g; };      // a, b: celulas das duas fatias; f, g: quanto entre elas. O pneu le varias camadas no mesmo ponto
+    Lugar lugar(double s, double lat) const { double x = s / ds - .5; x -= std::floor(x / N) * N; const int i = (int)x % N, k = (i + 1) % N; const double y = faixa(lat); const int j = (int)y; return {i * M + j, k * M + j, x - std::floor(x), y - j}; }
+    static double le(const std::vector<float> &v, const Lugar &q) { return (v[q.a] * (1 - q.g) + v[q.a + 1] * q.g) * (1 - q.f) + (v[q.b] * (1 - q.g) + v[q.b + 1] * q.g) * q.f; }
+    double le(const std::vector<float> &v, double s, double lat) const { return le(v, lugar(s, lat)); }
     int celula(double s) const { int i = (int)std::floor(s / ds) % N; return i < 0 ? i + N : i; }
     // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1). No molhado a borracha vira sabao.
-    double adere(double s, double lat, double agua) const { const double x = le(b, s, lat), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, s, lat)) - (1 - seco) * .16 * x; }
+    double adere(const Lugar &q, double agua) const { const double x = le(b, q), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, q)) - (1 - seco) * .16 * x; } double adere(double s, double lat, double agua) const { return adere(lugar(s, lat), agua); }
     // Um pneu passando: a energia do escorregamento gruda borracha e solta bolinhas, que saem para fora da curva; a passagem varre o que esta embaixo.
     void rola(double s, double lat, double energia, double anda, double fora, double sorte) {
         const int i = celula(s); const double y = faixa(lat); const int j = (int)y; const double g = y - j, e = energia * ritmo;
