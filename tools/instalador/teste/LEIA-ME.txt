@@ -1,7 +1,7 @@
-ECKERT SIM TESTE (0.6-teste2)
+ECKERT SIM TESTE (0.6-teste3)
 
 Esta versao fica separada do seu Eckert Sim. Use um de cada vez.
-Os dois jogadores precisam deste mesmo instalador: ela nao entra em salas da 0.5.3.
+Os dois jogadores precisam deste mesmo instalador: ela nao entra em salas da 0.5.3 nem do teste1.
 
 CARRO NOVO
 No menu, escolha Taruma, St. Petersburg ou Long Beach e o carro Metalmoro MRX (2009).

@@ -10,7 +10,7 @@ novo, velho = lista("HEAD"), lista(BASE); shutil.rmtree(T, ignore_errors=True); 
 for p, h in sorted(novo.items()):
     if velho.get(p) != h: d = os.path.join(T, p); os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copyfile(os.path.join(R, p), d); dentro += 1
 for o, d in ((EXE, "EckertSim.exe"), (SRV, "EckertServidor.exe"), (os.path.join(R, "LICENSE"), "LICENSE"), (os.path.join(R, "TERCEIROS.md"), "TERCEIROS.md")): shutil.copyfile(o, os.path.join(T, d))
-t = open(os.path.join(A, "LEIA-ME.txt"), encoding="utf-8").read().replace("0.6-teste2", V); open(os.path.join(T, "LEIA-ME.txt"), "w", encoding="utf-8", newline="\r\n").write(t)
+t = open(os.path.join(A, "LEIA-ME.txt"), encoding="utf-8").read().replace("0.6-teste3", V); open(os.path.join(T, "LEIA-ME.txt"), "w", encoding="utf-8", newline="\r\n").write(t)
 # soma FNV pelo proprio C: em Python puro levaria minutos
 c = os.path.join(OUT, "soma"); s = "#include <cstdio>\n#include <cstdint>\n#include <cstring>\nint main(){char l[4096];static unsigned char b[1<<20];while(fgets(l,4096,stdin)){l[strcspn(l,\"\\n\")]=0;FILE*f=fopen(l,\"rb\");uint64_t h=14695981039346656037ull,n=0;size_t k;while((k=fread(b,1,sizeof b,f))>0){for(size_t i=0;i<k;i++)h=(h^b[i])*1099511628211ull;n+=k;}fclose(f);printf(\"%llu\\t%llx\\t%s\\n\",(unsigned long long)n,(unsigned long long)h,l);}}"
 open(c + ".cpp", "w").write(s); subprocess.run(["g++", "-O2", "-o", c, c + ".cpp"], check=True); L = os.path.join(OUT, "lista.txt"); open(L, "w", encoding="utf-8", newline="\n").write(subprocess.run([c], cwd=R, input="\n".join(sorted(novo)) + "\n", capture_output=True, text=True, check=True).stdout)
