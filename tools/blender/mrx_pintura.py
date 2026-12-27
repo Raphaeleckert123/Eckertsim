@@ -11,8 +11,8 @@ def fino(C, n=200): C = np.asarray(C, float); t = surf.chord(C[:, None], .6); re
 def fonte(alt):
     for f in ("C:/Windows/Fonts/ariali.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBoldOblique.ttf"):
         if os.path.exists(f): return ImageFont.truetype(f, int(alt*K*1.4))
-def numero(im, txt, alt, f, y, cor, gira=0, esp=False):
-    ft = fonte(alt); b = ft.getbbox(txt); t = Image.new("L", (b[2]-b[0]+8, b[3]-b[1]+8), 0); ImageDraw.Draw(t).text((4-b[0], 4-b[1]), txt, 255, font=ft); t = t.transpose(Image.FLIP_LEFT_RIGHT) if esp else t; t = t.rotate(gira, expand=True, resample=Image.BICUBIC) if gira else t; im.paste(Image.new("RGB", t.size, cor), (int(X(f)-t.size[0]/2), int(y-t.size[1]/2)), t)
+def numero(im, txt, alt, f, y, cor, gira=0, esp=False, larg=0):
+    ft = fonte(alt); b = ft.getbbox(txt); t = Image.new("L", (b[2]-b[0]+8, b[3]-b[1]+8), 0); ImageDraw.Draw(t).text((4-b[0], 4-b[1]), txt, 255, font=ft); t = t.resize((int(larg*abs(T(1)-T(0))), int(alt*abs(X(1)-X(0)))), Image.LANCZOS) if larg else t; t = t.transpose(Image.FLIP_LEFT_RIGHT) if esp else t; t = t.rotate(gira, expand=True, resample=Image.BICUBIC) if gira else t; im.paste(Image.new("RGB", t.size, cor), (int(X(f)-t.size[0]/2), int(y-t.size[1]/2)), t)
 
 
 def pinta(ombro, ombrot, interno, faixa):
@@ -31,13 +31,13 @@ def pinta(ombro, ombrot, interno, faixa):
         g.line(b(O), FIO, 6); numero(im, "28", 150, -1150, z(250), BRANCO, esp=s < 0)
     # faixa em U do bico, que continua pelos lados da cabine
     U = [(f, l) for f, l, z in FX]; poli([(X(f), T(l)) for f, l in U]+[(X(f), T(-l)) for f, l in U[::-1]], PRATA)
-    W = [(388, 0, 0), (384, 46, 0), (362, 84, 0), (300, 112, 0), (139, 166, 0), (-50, 205, 0), (-276, 218, 0), (-440, 285, 0), (-597, 378, 0), (-954, 545, 0), (-1428, 592, 0), (-1890, 616, 0), (-2309, 648, 0)]; V = [(f, l) for f, l, _ in fino(W)]; poli([(X(f), T(l)) for f, l in V]+[(X(f), T(-l)) for f, l in V[::-1]], VERM)
-    numero(im, "28", 170, 60, T(0), PRATA, gira=-90)
+    W = [(432, 0, 0), (427, 22, 0), (415, 42, 0), (396, 66, 0), (374, 86, 0), (340, 108, 0), (290, 133, 0), (232, 154, 0), (160, 178, 0), (110, 191, 0), (0, 219, 0), (-124, 250, 0), (-206, 268, 0), (-320, 292, 0), (-450, 330, 0), (-597, 398, 0), (-954, 545, 0), (-1428, 592, 0), (-1890, 616, 0), (-2309, 648, 0)]; V = [(f, l) for f, l, _ in fino(W)]; poli([(X(f), T(l)) for f, l in V]+[(X(f), T(-l)) for f, l in V[::-1]], VERM)
+    numero(im, "28", 170, 165, T(12), PRATA, gira=-90, larg=335)
     for u, cor in ((.985, VERM), (.955, PRATA), (.925, BRANCO)): x = int(u*4096); g.rectangle((x-50, 4096-61-50, x+50, 4096), cor)
     d = os.path.join(R, "build/tex"); os.makedirs(d, exist_ok=True); im.filter(ImageFilter.GaussianBlur(.9)).save(os.path.join(d, "mrx.png"))
 
 
 if __name__ == "__main__":
     P.colmeia()
-    FAIXA = [(478, 0, 360), (475, 60, 356), (455, 108, 350), (400, 140, 370), (139, 227, 457), (-283, 299, 524), (-595, 484, 536), (-940, 645, 529), (-1419, 687, 526), (-1885, 707, 519), (-2305, 739, 506)]
+    FAIXA = [(581, 0, 0), (577, 30, 0), (566, 56, 0), (540, 84, 0), (513, 103, 0), (481, 124, 0), (430, 143, 0), (384, 160, 0), (325, 179, 0), (250, 203, 0), (127, 237, 0), (-20, 273, 0), (-98, 285, 0), (-283, 322, 0), (-595, 484, 0), (-940, 645, 0), (-1419, 687, 0), (-1885, 707, 0), (-2305, 739, 0)]     # contorno do U lido em duas fotos (frente e tres quartos 1), que concordam em 15 mm
     import ast; src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mrx.py"), encoding="utf8").read(); g = {n: ast.literal_eval(src.split("\n"+n+" = ")[1].split("\n")[0]) for n in ("OMBRO", "OMBROT", "INTERNO")}; pinta(g["OMBRO"], g["OMBROT"], g["INTERNO"], FAIXA)

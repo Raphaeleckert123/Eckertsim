@@ -3,7 +3,7 @@
 Carro modelado: **MRX aberto nº 28, 2009**, vermelho e prata. Eixos: `f` à frente do eixo dianteiro, `l` para a esquerda, `z` do chão para cima, em mm.
 Origem: **M** medido nas fotos com a câmera calculada, **M65** medido em duas fotos de trás do carro nº 65, **P** publicado, **E** estimado.
 
-**Situação em 27/12/2026:** traseira e volante refeitos. Tampa do passageiro, retrovisores, capacete, pintura e farol continuam em aberto; veja "Em aberto".
+**Situação em 27/12/2026:** traseira, volante e bico refeitos. Tampa do passageiro, retrovisores, capacete, pintura e farol continuam em aberto; veja "Em aberto".
 
 Nenhuma fonte achada publica entre-eixos, comprimento, largura ou altura do MRX. As medidas externas abaixo são todas de foto.
 
@@ -29,7 +29,9 @@ As versões de 2015 em diante são outra carroceria e não têm fotos que bastem
 | Comprimento, largura, altura do modelo | 4590 x 1883 x 1013 | M, menos a ponta do difusor (E) |
 | Bitola dianteira, traseira | 1530, 1470 | M na face do aro, E na largura do pneu |
 | Pneu dianteiro, traseiro | raio 250 e 253, aro 13 | M; medida 500 mm de catálogo |
-| Ponta do bico | f 804, z 191 | M |
+| Ponta do bico | f 799, z 191 a 207, bordo arredondado | M |
+| Bico | topo quase plano, quina viva a 12 a 15 mm para fora da linha antiga, lateral reta até a aba | M (frente, lado e duas de três quartos) |
+| Faixa em U e número do bico | contorno de fora de f 581 no centro a l ± 285 em f -98; número 335 x 170 em f 165 | M (duas fotos, diferença de até 40 mm entre os lados) |
 | Lâmina | f 829 no centro, 656 em l ± 874 | M |
 | Topo do para-lama dianteiro | f -30, l ± 695 a 730, z 592 a 601 | M |
 | Vinco do ombro | curva 3D, até l ± 945 em f -1334 | M |
@@ -95,13 +97,13 @@ Contorno de cima do modelo contra o do carro nas fotos (`mrx_compara.py`), 8 mil
 
 | Foto | Mediana | 90% abaixo de |
 |---|---|---|
-| Lado | 6,2 mm | 29,6 mm |
-| Frente | 2,5 | 16,2 |
+| Lado | 6,2 mm | 30,8 mm |
+| Frente | 1,8 | 16,2 |
 | Três quartos 1 | 2,5 | 12,4 |
 | Três quartos 2 | 7,6 | 43,1 |
-| Três quartos 3 | 11,4 | 30,7 |
-| Detalhe | 8,2 | 32,0 |
-| **Todas** | **6,5** | **29,4** |
+| Três quartos 3 | 11,4 | 32,2 |
+| Detalhe | 8,2 | 30,8 |
+| **Todas** | **6,5** | **29,9** |
 
 Esse contorno quase não vê a traseira (antes da reforma dava 6,2 mm no total). Por isso a traseira tem uma conta própria: distância de 30 pontos lidos nas fotos até a superfície do modelo (`mrx_traseira.py`).
 
@@ -136,7 +138,7 @@ Não verificado: quadros por segundo, placa de vídeo de verdade, volante e FFB,
 
 ```
 python tools/blender/mrx_pintura.py              # textura em build/tex
-python tools/blender/mrx.py                      # game/models/mrx.glb (174.254 triângulos)
+python tools/blender/mrx.py                      # game/models/mrx.glb (175.672 triângulos)
 python tools/blender/mrx_fotos.py rabo canto olho vol   # imagens em build/shots
 python tools/blender/mrx_fotos.py --mascara
 python tools/blender/mrx_compara.py <pasta das fotos>
@@ -155,6 +157,7 @@ Nada disto foi começado, a não ser onde está dito:
 - **Tampa do lado do passageiro:** é a parte com maior erro que sobra. A foto da cabine mostra uma tomada pequena na tampa, que o modelo não tem.
 - **Retrovisores:** no modelo ficam mais altos que na foto três quartos 3.
 - **Capacete:** é um elipsoide branco. Na foto lateral ele é mais comprido para a frente.
+- **Piso ao lado do bico:** no modelo ele forma um morrinho junto do para-lama; na foto é mais plano.
 - **Pintura:** o vermelho clareia nos ângulos rasantes por causa do reflexo do céu no verniz. Não testei se é o material ou a luz.
 - **Asa:** o perfil é estimado, e falta a cor escura de baixo dele.
 
