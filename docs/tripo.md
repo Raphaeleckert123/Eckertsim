@@ -20,10 +20,12 @@ Tirado da documentação deles em 27/12/2026; os nomes na tela podem mudar.
 | Entrada | Multi-view, de 2 a 4 fotos: frente, esquerda, traseira e direita | mais vistas, menos invenção na traseira |
 | Modelo | HD Model (Best Quality, série H), geometria no nível mais alto | Smart Mesh para em 50 mil faces; a redução é nossa e mede o erro |
 | Limite de faces, se a tela oferecer | 400 mil | o arquivo cabe em 30 MB, o máximo que o app do Claude recebe; o script reduz o resto |
-| Quads, Retopo, Low poly | desligado | o motor só usa triângulo |
+| Quads, Retopo, Low poly | desligado | o motor só usa triângulo, e o Retopo joga a textura fora |
 | Segmentation | antes da textura, modo Custom por parte: `car body, front left wheel, front right wheel, rear left wheel, rear right wheel, windows, steering wheel, rear wing` | vidro e volante só separam assim; as rodas o script corta sozinho |
 | Textura | PBR, 4K | o jogo usa só a cor, e 4096 é o teto daqui |
 | Exportar | GLB, com texturas | FBX só quando houver quads; nunca com compressão da malha |
+| Texture Resolution, na tela de Export | 2K se o arquivo passar de 30 MB | é o único ajuste documentado que alivia o arquivo sem gerar nada de novo |
+| Retopology, só se ainda passar de 30 MB | triângulos, 50 mil faces (o máximo) | custa 5 créditos no modo comum e **perde a textura**, que precisa ser gerada de novo e gasta mais créditos |
 
 Pelo plano grátis só dá para exportar o modelo H2.5.
 
