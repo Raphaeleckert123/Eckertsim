@@ -1,4 +1,4 @@
-ECKERT SIM TESTE (0.6-teste1)
+ECKERT SIM TESTE (0.6-teste2)
 
 Esta versao fica separada do seu Eckert Sim. Use um de cada vez.
 Os dois jogadores precisam deste mesmo instalador: ela nao entra em salas da 0.5.3.
