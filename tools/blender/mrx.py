@@ -50,13 +50,13 @@ def flanco():
 
 esp_l = lambda R: [[(a, -b, c) for a, b, c in r] for r in R]
 # miolo: beirada de baixo, lado, faixa, meio e centro (espelhado); a corcova do motor e separada e fica atras do piloto, 210 mm a esquerda
-MIOLO = [[(766, 92, 147), (774, 84, 151), (778, 72, 153), (783, 38, 154), (784, 0, 154)],
-         [(772, 96, 152), (786, 92, 176), (791, 80, 197), (797, 42, 205), (799, 0, 207)],
-         [(690, 110, 166), (692, 110, 205), (694, 97, 240), (696, 54, 253), (696, 0, 256)],
-         [(560, 134, 204), (560, 137, 258), (560, 116, 304), (560, 60, 321), (560, 0, 325)],
-         [(467, 154, 234), (467, 158, 300), (467, 130, 346), (467, 66, 370), (467, 0, 376)],
-         [(300, 195, 296), (300, 202, 366), (300, 178, 409), (300, 94, 432), (300, 0, 438)],
-         [(139, 238, 350), (139, 246, 418), (139, 225, 457), (139, 118, 482), (139, 0, 490)],
+MIOLO = [[(766, 92, 147), (780, 90, 151), (786, 82, 154), (790, 42, 156), (791, 0, 156)],
+         [(772, 96, 152), (786, 97, 173), (791, 92, 194), (797, 42, 205), (799, 0, 207)],
+         [(690, 110, 166), (692, 113, 202), (694, 110, 237), (696, 54, 253), (696, 0, 256)],
+         [(560, 134, 204), (560, 135, 252), (560, 131, 301), (560, 60, 321), (560, 0, 325)],
+         [(467, 154, 234), (467, 152, 288), (467, 144, 343), (467, 66, 370), (467, 0, 376)],
+         [(300, 195, 296), (300, 195, 351), (300, 190, 406), (300, 94, 432), (300, 0, 438)],
+         [(139, 238, 350), (139, 239, 402), (139, 233, 454), (139, 118, 482), (139, 0, 490)],
          [(-50, 290, 428), (-50, 292, 472), (-50, 258, 500), (-50, 135, 524), (-50, 0, 532)],
          [(-300, 420, 478), (-300, 362, 508), (-300, 300, 529), (-300, 155, 558), (-300, 0, 566)],
          [(-600, 545, 492), (-600, 520, 520), (-600, 470, 540), (-600, 250, 583), (-600, 0, 596)],
@@ -82,16 +82,16 @@ ABA = [[(340, 172, 322), (328, 235, 356), (300, 310, 378), (262, 365, 386), (228
 # piso do duto: rampa branca que sobe da lamina para dentro, colada na parede do para-lama
 PISO = [[(800, 90, 26), (795, 200, 26), (780, 320, 26), (745, 450, 26), (700, 560, 26), (640, 650, 26)],
         [(700, 105, 56), (695, 215, 58), (680, 330, 62), (650, 460, 66), (610, 555, 70), (570, 640, 76)],
-        [(520, 142, 138), (515, 240, 142), (505, 350, 146), (485, 450, 152), (465, 530, 164), (440, 605, 190)],
-        [(250, 208, 274), (250, 290, 279), (250, 387, 283), (250, 440, 288), (250, 510, 300), (250, 575, 330)],
+        [(520, 142, 138), (515, 240, 142), (505, 350, 146), (485, 450, 152), (465, 530, 164), (440, 605, 176)],
+        [(250, 208, 274), (250, 290, 279), (250, 387, 283), (250, 440, 288), (250, 510, 300), (250, 575, 314)],
         [(60, 240, 330), (60, 300, 334), (60, 360, 337), (60, 420, 340), (60, 480, 350), (60, 540, 372)],
         [(-90, 260, 352), (-90, 310, 355), (-90, 365, 358), (-90, 420, 360), (-90, 480, 366), (-90, 540, 384)]]
 
 
 class Chapa(Pele):
     """Pele aberta com o lado de fora para cima. cor(coluna, f): 'v' vermelho, 'p' prata ou None (desenho visto de cima); assim a divisa de cor cai na propria linha medida."""
-    def __init__(s, nome, linhas, nu, nv, esp=4., cc={}, cor=None):
-        s.G = G = surf.patch(linhas, nu, nv, cc=cc); N = surf.normals(G); g = N[..., 2].sum(); s.N = N*(1 if g > 0 else -1); s.n, s.m = G.shape[:2]; s.cor = cor; s.casca(nome, esp)
+    def __init__(s, nome, linhas, nu, nv, esp=4., cc={}, cr={}, cor=None):
+        s.G = G = surf.patch(linhas, nu, nv, cc=cc, cr=cr); N = surf.normals(G); g = N[..., 2].sum(); s.N = N*(1 if g > 0 else -1); s.n, s.m = G.shape[:2]; s.cor = cor; s.casca(nome, esp)
 
     def fecha(s, mat=None, forro=True):
         o = Pele.fecha(s, mat, forro)
@@ -132,7 +132,7 @@ def materiais():
 
 
 def carenagem():
-    F = flanco(); fl = {}; CO, CN, CF = 13.2/28, 23.2/28, 10.2/36      # colunas do vinco do ombro, da linha interna e da beirada do miolo
+    F = flanco(); fl = {}; CO, CN, CF = 13.2/28, 23.2/28, 4.6/36      # colunas do vinco do ombro, da linha interna e da beirada do miolo
     cor_f = lambda c, f, p: "lado" if c < CO else "p" if f < -3190 else ("v" if c > CN else "p") if f > -300 else ("v" if c > CN else "cima") if f < -2130 else "cima"
     for s, t in ((1, "E"), (-1, "D")):
         p = fl[t] = Chapa("flanco_"+t, F if s > 0 else esp_l(F), 190, 12, cc={2: 26}, cor=cor_f)
@@ -142,7 +142,7 @@ def carenagem():
         p.corta([prisma("c_af"+t, arco, "l", *((560, 1100) if s > 0 else (-1100, -560))), prisma("c_at"+t, arct, "l", *((625, 1100) if s > 0 else (-1100, -625))), prisma("c_ab"+t, ab, "l", *lim, [6, 30, 60, 60, 20, 10, 6]), prisma("c_tri"+t, tri, "l", *lim, [10, 14, 60, 60, 6, 6, 50, 60, 50])])
         for i in range(7):                               # venezianas do para-lama, sete por canto
             for f0, dz in ((95-i*40, 0), (-2665-i*40, 0)): q = [(f0, 672), (f0-17, 672), (f0-17, 792), (f0, 792)]; p.corta(prisma(f"c_v{t}{i}{f0}", q if s > 0 else [(a, -b) for a, b in q[::-1]], "z", 480, 800, 7))
-    LM = miolo(); a = lambda x, y: [x if q[0][0] > -2300 else y for q in LM]; mi = Chapa("miolo", LM, 132, 8, cc={2: a(22, 70), 6: a(22, 70), 3: a(160, 26), 5: a(160, 26)}, cor=lambda c, f, p: "v" if (c < CF or c > 1-CF) and f > -40 else "cima")
+    LM = miolo(); a = lambda x, y: [x if q[0][0] > -2300 else y for q in LM]; mi = Chapa("miolo", LM, 132, 8, cr={1: 17}, cc={2: a(12, 70), 6: a(12, 70), 3: a(40, 26), 5: a(40, 26)}, cor=lambda c, f, p: "v" if (c < CF or c > 1-CF) and f > -40 else "cima")
     # cabine: vao do piloto a esquerda e vao do passageiro a direita, com a longarina vermelha no meio
     mi.corta([prisma("c_pil", [(-697, 210), (-722, 316), (-761, 368), (-822, 404), (-880, 416), (-1250, 422), (-1590, 418), (-1640, 380), (-1640, 60), (-1560, 30), (-930, 22), (-835, 24), (-761, 52), (-722, 104)], "z", 300, 900, [60, 60, 60, 60, 60, 60, 20, 20, 20, 30, 60, 60, 60, 60]),
               prisma("c_pas", [(-770, -60), (-800, -250), (-880, -370), (-1000, -410), (-1480, -410), (-1510, -380), (-1510, -30), (-1480, -16), (-850, -16)], "z", 300, 900, [40, 60, 70, 60, 24, 24, 24, 24, 50])])
