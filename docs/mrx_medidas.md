@@ -1,7 +1,9 @@
 # Metalmoro MRX: medidas do modelo
 
 Carro modelado: **MRX aberto nº 28, 2009**, vermelho e prata. Eixos: `f` à frente do eixo dianteiro, `l` para a esquerda, `z` do chão para cima, em mm.
-Origem: **M** medido nas fotos com a câmera calculada, **P** publicado, **E** estimado.
+Origem: **M** medido nas fotos com a câmera calculada, **M65** medido em duas fotos de trás do carro nº 65, **P** publicado, **E** estimado.
+
+**Situação em 27/12/2026:** traseira e volante refeitos. Tampa do passageiro, retrovisores, capacete, pintura e farol continuam em aberto; veja "Em aberto".
 
 Nenhuma fonte achada publica entre-eixos, comprimento, largura ou altura do MRX. As medidas externas abaixo são todas de foto.
 
@@ -24,7 +26,7 @@ As versões de 2015 em diante são outra carroceria e não têm fotos que bastem
 | Item | Valor | Origem |
 |---|---|---|
 | Entre-eixos | 2760, com incerteza de 35 a 60 | M (escala por réguas, abaixo) |
-| Comprimento, largura, altura do modelo | 4590 x 1885 x 1013 | M, menos a ponta do difusor (E) |
+| Comprimento, largura, altura do modelo | 4590 x 1883 x 1013 | M, menos a ponta do difusor (E) |
 | Bitola dianteira, traseira | 1530, 1470 | M na face do aro, E na largura do pneu |
 | Pneu dianteiro, traseiro | raio 250 e 253, aro 13 | M; medida 500 mm de catálogo |
 | Ponta do bico | f 804, z 191 | M |
@@ -34,15 +36,28 @@ As versões de 2015 em diante são outra carroceria e não têm fotos que bastem
 | Topo do para-lama traseiro | f -2761, l ± 730, z 640 | M |
 | Santo-antônio | f -1621 a -1761, z 1000 a 1011, l +210 | M |
 | Piloto | 210 à **esquerda** do centro | M |
-| Corcova do motor | z 826 em f -1800, até 652 em f -2600 | M |
+| Corcova do motor | z 826 em f -1800 (M), descendo até 606 em f -2610 | M, ponta M65 |
 | Tampa do lado do passageiro | mais estreita, l -340 a -374, z até 690 | M (duas fotos) |
 | Asa | envergadura 1690, bordo de ataque f -3425, z 850 | M na posição, E no perfil |
 | Placa da asa | f -3214 a -3763, z 421 a 937, l ± 845 | M |
 | Fim da cauda | f -3393 | M |
 | Vão do passageiro | contorno lido na foto de cima, com lente olho de peixe | M aproximado |
-| Lanternas e fechamento traseiro | duas redondas por lado | M no carro nº 65, de mesma família |
-| Anteparo traseiro, câmbio, escape, difusor, fundo, interior abaixo da borda | | E |
-| Volante e painel | os mesmos do MC40, não os do carro real | E |
+| Casulo das lanternas | sai reto para trás, z 580, l 588 a 851, face em f -3200 | M no lado de fora, M65 no de dentro |
+| Prateleira atrás das lanternas | f -3205 a -3390, z 437 | M na beirada, M65 na largura |
+| Lanternas | duas por lado, raio 57 a 64, l 654 e 786, z 497 | M65 |
+| Convés e lábio traseiro | z 402 a 397, lábio em f -3390 e z 372 | M65 |
+| Corte da corcova e vão do câmbio | f -3062, z 501, barbatanas até f -3205 | M65 |
+| Tomada de ar do convés | boca triangular em f -2133: ápice l 711 z 660, pés l 668 e 752, z 540 | M (duas fotos) |
+| Duto lateral | rampa de f -1861 até a boca, que vai de -2070 a -2345 | M, fundo E |
+| Suportes da asa | descem para a frente, de f -3500 z 830 até f -3200 z 476, l ± 106 | M |
+| Barra, escoras, escape, aletas de fora | barra em f -3290, z 150 a 195; escape em l -262, z 202 | M65; comprimento das aletas M |
+| Cor do convés e da prateleira no nº 28 | prata | E, nenhuma foto mostra |
+| Câmbio, difusor interno, fundo | | E |
+| Volante | redondo, três raios, couro preto em cima e vermelho embaixo, faixa vermelha no topo; diâmetro 310 | forma M na foto de cima, diâmetro E (± 15) |
+| Botões do volante | seis parafusos do cubo e um botão verde vistos na foto; os outros botões | M e E |
+| Mostrador | pequeno, retangular, solto sob a beirada do capuz, 160 x 100 | forma M, tamanho E; a tela é a do jogo |
+| Comandos à direita do piloto, extintor, caixa eletrônica, fios | lugar e cor da foto de cima | M aproximado |
+| Braços, mãos e pernas | peças do IR-18 com as cores do macacão da foto | E |
 
 ## Escala
 
@@ -80,13 +95,20 @@ Contorno de cima do modelo contra o do carro nas fotos (`mrx_compara.py`), 8 mil
 
 | Foto | Mediana | 90% abaixo de |
 |---|---|---|
-| Lado | 6,2 mm | 30,7 mm |
-| Frente | 1,8 | 14,0 |
-| Três quartos 1 | 2,5 | 11,1 |
-| Três quartos 2 | 7,6 | 42,4 |
-| Três quartos 3 | 9,1 | 21,5 |
-| Detalhe | 8,2 | 31,9 |
-| **Todas** | **6,2** | **26,5** |
+| Lado | 6,2 mm | 29,6 mm |
+| Frente | 2,5 | 16,2 |
+| Três quartos 1 | 2,5 | 12,4 |
+| Três quartos 2 | 7,6 | 43,1 |
+| Três quartos 3 | 11,4 | 30,7 |
+| Detalhe | 8,2 | 32,0 |
+| **Todas** | **6,5** | **29,4** |
+
+Esse contorno quase não vê a traseira (antes da reforma dava 6,2 mm no total). Por isso a traseira tem uma conta própria: distância de 30 pontos lidos nas fotos até a superfície do modelo (`mrx_traseira.py`).
+
+| Pontos da traseira | Antes: mediana, pior | Agora: mediana, pior |
+|---|---|---|
+| 14 pontos nas fotos do nº 28 | 8 mm, 162 mm | **1 mm, 20 mm** |
+| 16 pontos nas fotos do nº 65 | 29 mm, 138 mm | **2 mm, 15 mm** |
 
 Limites desse número: são as mesmas fotos que deram as medidas; o recorte procura o carro só numa margem de cerca de 30 px em volta do modelo, então não acusa erro maior que isso;
 e não enxerga erro de escala. As piores partes são a tampa do lado do passageiro, os retrovisores e o capacete.
@@ -106,7 +128,7 @@ Acima de 82% da aderência o piloto do `limite_test` sai da pista; o MC40 faz o 
 ## No jogo
 
 O motor foi compilado com este carro junto com `otim/tudo`, e rodado em Direct3D 12 por software: corrida em Tarumã com três MRX, câmeras de fora, cabine e retrovisor, e as páginas do menu.
-Rodas, volante, piloto à esquerda, pintura, sombra e retrovisor aparecem no lugar. A redução de malha de `otim/tudo` muda a forma em até 0,29 mm no carro do jogador e 1,3 mm no rival de perto.
+Rodas, volante redondo com as mãos, mostrador, piloto à esquerda, pintura, sombra e retrovisor aparecem no lugar (refeito em 27/12 com a traseira nova). O cotovelo do piloto passou a ser contado a partir do volante, e não do meio do carro (`jogo.cpp`), porque aqui o piloto senta à esquerda; no IR-18 a conta dá o mesmo. Na versão anterior do modelo, a redução de malha de `otim/tudo` mudava a forma em até 0,29 mm no carro do jogador e 1,3 mm no rival de perto.
 
 Não verificado: quadros por segundo, placa de vídeo de verdade, volante e FFB, som ouvido e jogo na chuva ou à noite com este carro.
 
@@ -114,16 +136,27 @@ Não verificado: quadros por segundo, placa de vídeo de verdade, volante e FFB,
 
 ```
 python tools/blender/mrx_pintura.py              # textura em build/tex
-python tools/blender/mrx.py                      # game/models/mrx.glb (136.948 triângulos)
-python tools/blender/mrx_fotos.py q34 tras cab   # imagens em build/shots
+python tools/blender/mrx.py                      # game/models/mrx.glb (174.254 triângulos)
+python tools/blender/mrx_fotos.py rabo canto olho vol   # imagens em build/shots
 python tools/blender/mrx_fotos.py --mascara
 python tools/blender/mrx_compara.py <pasta das fotos>
 ```
 
-`mrx_cam.py` refaz as câmeras e `mrx_curvas.py` as curvas. Precisa de `bpy`, `numpy`, `scipy`, `opencv` e `pillow`. As fotos são de terceiros e ficam fora do repositório; os nomes esperados estão em `mrx_cam.FOTO`.
+`mrx_cam.py` refaz as câmeras, `mrx_cam65.py` as duas da traseira do nº 65 e `mrx_curvas.py` as curvas. Precisa de `bpy`, `numpy`, `scipy`, `opencv` e `pillow`. As fotos são de terceiros e ficam fora do repositório; os nomes esperados estão em `mrx_cam.FOTO`.
 
 Fotos medidas: [lado](https://www.flickr.com/photos/metalmoro/29209158536), [frente](https://www.flickr.com/photos/metalmoro/28619985044), [três quartos 1](https://www.metalmoro.com.br/mrx/) (a mesma do [álbum](https://www.flickr.com/photos/metalmoro/29242934735)),
-[três quartos 2](https://www.flickr.com/photos/metalmoro/28622306673), [três quartos 3](https://www.flickr.com/photos/metalmoro/29242935335), [detalhe](https://www.flickr.com/photos/metalmoro/29209158616). Apoio: [cima](https://www.flickr.com/photos/metalmoro/29209158666), [cabine](https://www.flickr.com/photos/metalmoro/28619985604), [ao lado da Ferrari](https://www.flickr.com/photos/metalmoro/28619985674), [painel de Tarumã](https://www.flickr.com/photos/metalmoro/29134960062), traseira do nº 65 em [6].
+[três quartos 2](https://www.flickr.com/photos/metalmoro/28622306673), [três quartos 3](https://www.flickr.com/photos/metalmoro/29242935335), [detalhe](https://www.flickr.com/photos/metalmoro/29209158616). Apoio: [cima](https://www.flickr.com/photos/metalmoro/29209158666), [cabine](https://www.flickr.com/photos/metalmoro/28619985604), [ao lado da Ferrari](https://www.flickr.com/photos/metalmoro/28619985674), [painel de Tarumã](https://www.flickr.com/photos/metalmoro/29134960062), traseira do nº 65 em [6] (a de trás e a de três quartos traseiro). A foto da cabine é a que deu o volante.
+
+## Em aberto
+
+Nada disto foi começado, a não ser onde está dito:
+
+- **Farol:** o MRX não tem luz no jogo, então a corrida à noite fica escura. O MC40 tem; falta copiar o jeito dele. As fotos do nº 28 não mostram farol. Outros MRX da mesma carroceria têm um bloco na ponta de cada para-lama dianteiro ([foto de 2018](https://nivelandoaengenharia.com.br/wp-content/uploads/75619090_2685780391514133_1022130606458273792_o.jpg)).
+- **Tampa do lado do passageiro:** é a parte com maior erro que sobra. A foto da cabine mostra uma tomada pequena na tampa, que o modelo não tem.
+- **Retrovisores:** no modelo ficam mais altos que na foto três quartos 3.
+- **Capacete:** é um elipsoide branco. Na foto lateral ele é mais comprido para a frente.
+- **Pintura:** o vermelho clareia nos ângulos rasantes por causa do reflexo do céu no verniz. Não testei se é o material ou a luz.
+- **Asa:** o perfil é estimado, e falta a cor escura de baixo dele.
 
 ## O que melhoraria com fotos da equipe
 
