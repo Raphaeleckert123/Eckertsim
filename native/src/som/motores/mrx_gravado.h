@@ -23,6 +23,7 @@
 class SomGravadoMRX {
     struct Loop { double rpm; bool on; std::vector<float> s; double fase = 0; };
     std::vector<Loop> loops_;
+    double lp_[2][2] = {};   // passa-baixa anti-apito (2 polos ~6,5 kHz): loop de onboard traz pico tonal ~8,6 kHz (camera/vento) que o pitch varre; a sujeira boa fica abaixo disso (E)
     static unsigned u32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
     static unsigned u16(const unsigned char *p) { return p[0] | p[1] << 8; }
     static bool le_wav(const std::string &caminho, std::vector<float> &out) {
@@ -99,6 +100,9 @@ public:
             l += peso * amostra(lp.fase);
             r += peso * amostra(lp.fase - 31);   // ~0,65 ms: largura sem cancelar agudo
         }
+        const double a = .573;   // 1-exp(-2pi*6500/48000)
+        lp_[0][0] += (l - lp_[0][0]) * a; lp_[0][1] += (lp_[0][0] - lp_[0][1]) * a; l = lp_[0][1];
+        lp_[1][0] += (r - lp_[1][0]) * a; lp_[1][1] += (lp_[1][0] - lp_[1][1]) * a; r = lp_[1][1];
         l *= ganho; r *= ganho;
     }
 };

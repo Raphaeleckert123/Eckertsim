@@ -281,3 +281,32 @@ pode denunciar repeticao em giro constante longo.
   (punta-tacco), por cima do crossfade on/off que ja existia. Valores (E).
 - Eco reduzido da entrega anterior mantido; outros carros e fallback
   sintetizado intocados. Previa regenerada pelo RaceSound headless.
+
+## MRX gravado: sem morrida, sem apito + loops do dinamometro (2026-12-28)
+
+- Raphael ouviu a previa: "tem uma morrida de giro antes da troca e um som
+  meio de apito ou vento que nao combina". Causas medidas:
+  (1) morrida: glide de .19 s do v.rpm (heranca K20) + mergulho de carga
+      (.30) e volume (.84) por .10 s na troca — sequencial nao morre assim;
+  (2) apito: pico tonal ~8,6 kHz (+6 a 8 dB) nos loops do onboard MRX #65
+      (camera/vento do cockpit aberto), varrido pelo pitch; mais vento e
+      cama sintetizados por cima da gravacao.
+- sound.h (so caminho gravado): giro segurado no topo durante o corte
+  (~40 ms) e queda curta (~45 ms) pra marcha nova; corte de subida
+  .074 -> .045 s; flat shift com carga >= .55 e volume so a .88 durante o
+  corte; vento sintetizado a 25% e cama de ar a 15% (era 30%); vel_
+  atualizado no branch gravado (cama lia valor de outro carro).
+- mrx_gravado.h: passa-baixa 2 polos ~6,5 kHz na saida do loop (mata o
+  apito varrido, sujeira boa fica). Valores (E), validar no ouvido.
+- Fonte limpa mandada pelo Raphael: "Fiesta + Duratec 2.0 no Dinamometro"
+  (youtube.com/shorts/1rF3X7iPIkM, noname raceteam) — outro Duratec
+  aspirado, NAO e o MRX, sem vento de pista. Puxada 2.700 -> ~7.800 rpm em
+  10,5 s + desaceleracao. Dissecado local: 7 loops on (3000..7500) e 2 off
+  (4500/5500, da desaceleracao), giro achatado por warp de tempo
+  (dtau/dt = centro/rpm), crossfade de emenda .2 s, -12 dB RMS. Loops do
+  onboard guardados em backup local. Audio de terceiro fora do repo.
+- Previa regenerada pelo RaceSound headless com os loops do dino: giro sobe
+  a ~7.730 e cai direto a ~5.610 na troca (sem morrida); centroide
+  309 -> 1.097 Hz e energia >2 kHz 1,3% -> 12,2% (dino e limpo/brilhante,
+  onboard era abafado). mrx_gravado_test ok local; CI segue bloqueado pela
+  permissao de workflows.
