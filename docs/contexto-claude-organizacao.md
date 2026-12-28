@@ -97,3 +97,6 @@ Falta, por prioridade (custo = tamanho da mexida):
 5. **Direcao assistida por carro** (Sigma/P4 com assistencia, Indy sem): hoje tudo sem assistencia. Custo: pequeno (fator por ficha), mas so com dado do carro real.
 6. **Curva de ganho por base / anti-saturacao por carro**: hoje ganho+teto+soft-clip globais e `ffb_ref` por carro; falta perfil por base (direct drive x correia) e telemetria de saturacao por volta. Custo: pequeno-medio.
 Nada disso muda a fisica do carro; itens 2-4 mudam a sensacao e pedem o Raphael no volante para aprovar.
+
+## MRX, Aldee e Spyder sem ABS/TC (2026-12-28)
+- Raphael: "Mrx, aldee, spyder ninguém tem ABS e tc". Conferido na branch: os três já estavam `abs=0, tc=0` nas fichas (`carros/mrx.h`, `carros/aldee.h`, `carros/spyder.h`); comentário explícito adicionado nas três para não voltar por engano. Vettore Duratec também `abs=0, tc=0` e o Vettore Hayabusa herda da ficha base (`vettore_spec()`), então também sem. Quem tem eletrônica é só o Sigma (`abs=.8, tc=.7` (E)); MC40 segue sem, como mandado antes.
