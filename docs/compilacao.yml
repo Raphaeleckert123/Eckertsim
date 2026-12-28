@@ -24,3 +24,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/som_danos_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/som_danos_test
           /tmp/som_danos_test
+      - name: Teste do cambio manual, pneu de rua P4 e ABS/TC do Sigma
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/cambio_rua_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/cambio_rua_test
+          /tmp/cambio_rua_test

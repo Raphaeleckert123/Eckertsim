@@ -1,0 +1,39 @@
+// Testes do que mudou: cambio manual/embreagem (Vettore Duratec, Spyder),
+// composto de rua dos P4 e ABS/TC do Sigma. So o necessario (Raphael).
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include "car.h"
+static bool perto(double a, double b, double tol = 1e-9) { return std::fabs(a - b) < tol; }
+int main() {
+    // Embreagem: aberta no fundo, fechada solta, ponto de acoplamento no meio
+    assert(perto(embreagem_acoplamento(1, .45, .18), 0));
+    assert(perto(embreagem_acoplamento(0, .45, .18), 1));
+    assert(perto(embreagem_acoplamento(.45, .45, .18), .5, 1e-9));
+    assert(embreagem_acoplamento(.3, .45, .18) > embreagem_acoplamento(.6, .45, .18));
+    // Engate: com embreagem sempre; sem, so tirando carga (subida) ou casando giro
+    assert(cambio_pode_engatar(1, 1, true, .5));
+    assert(cambio_pode_engatar(0, .05, true, .1));
+    assert(!cambio_pode_engatar(0, .9, true, .1));
+    assert(cambio_pode_engatar(0, 0, false, .03));
+    assert(!cambio_pode_engatar(0, 0, false, .2));
+    assert(cambio_tempo_troca(true) > .15 && cambio_tempo_troca(false) > cambio_tempo_troca(true));
+    assert(cambio_dano_erro(1) > cambio_dano_erro(0));
+    // Fichas: Vettore Duratec e Spyder manuais; Hayabusa sequencial de moto
+    assert(vettore_spec().cambio == 1 && vettore_spec().marchas == 6);
+    assert(spyder_spec().cambio == 1 && spyder_spec().marchas == 5);
+    assert(vettore_hayabusa_spec().cambio == 0 && vettore_hayabusa_spec().marchas == 6);
+    // Pneu de rua dos P4: menos aderencia que slick, pico mais largo, janela baixa
+    const PneuRua r = pneu_rua_fatores();
+    assert(r.mu < 1 && r.pico_lat > 1 && r.pico_lon > 1 && r.relax > 1);
+    assert(r.t_bom < vettore_spec().t_bom && r.gasta < 1 && r.molhado < .5);
+    assert(vettore_spec().pneu_rua && spyder_spec().pneu_rua && aldee_spec().pneu_rua && mrx_spec().pneu_rua);
+    assert(!sigma_spec().pneu_rua);
+    // Sigma tem ABS e TC; desligado nao muda nada, ligado atua so no limite
+    assert(sigma_spec().abs > 0 && sigma_spec().tc > 0);
+    assert(perto(abs_fator(-9, 30, 0), 1) && perto(tc_corte(9, 30, 0), 0));
+    assert(abs_fator(-9, 30, .8) < .5 && perto(abs_fator(0, 30, .8), 1));
+    assert(tc_corte(9, 30, .7) > .4 && perto(tc_corte(0, 30, .7), 0));
+    std::puts("CAMBIO_RUA_OK");
+    return 0;
+}
