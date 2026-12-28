@@ -30,7 +30,7 @@ public:
     void eixo(int papel, int ap, int eixo, double solto, double fundo); void botao(int papel, int ap, int b);
     std::string ffb_liga(int ap); void ffb_desliga() { vol_.stop_ffb(); } bool ffb_ligado() const { return vol_.ffb_active(); } void ffb(double ganho, double teto, double amort, bool inverte, double detalhe); void ffb_testa(double t); void curso(double graus);
     void teclado(double ester, double ace, double fre, bool hib); void controle(bool on, double x, double ace, double fre, bool hib); void marcha(int d); bool engata(int m);
-    void ajudas(double abs, double tc, double est, double freio, bool re, bool cambio); void eletronica(double abs, double tc); void acerto(double asa_f, double asa_t, double mola_f, double mola_t, double amort, double marchas, double freio);
+    void ajudas(double abs, double tc, double est, double freio, bool re, bool cambio); void eletronica(double abs, double tc); void acerto(double asa_f, double asa_t, double mola_f, double mola_t, double amort, double marchas, double freio); void acerto_valores(const double *v, int n);   // ordem de ACERTOS (fiscal.h)
     void robo(bool on, double ritmo = 1); bool limite(const std::string &arq);      // limite: volta de classificacao aprendida por native/tests/aprende_volta
     void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
     void solo(double s, double lat, double v); void solo_box(); void sessao(int tipo, double prazo, std::vector<int> grid) { std::lock_guard<std::mutex> t(mx_); s_tipo_ = tipo; s_prazo_ = prazo; s_grid_ = std::move(grid); } std::vector<int> encerra_sessao(); bool volta_garagem();      /* sessao(): vale para a proxima corrida() */

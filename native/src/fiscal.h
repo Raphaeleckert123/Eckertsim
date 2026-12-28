@@ -9,12 +9,12 @@
 #include "car.h"
 // Acerto permitido: nome, valor de fabrica, minimo e maximo (os mesmos das reguas do menu e do painel a bordo)
 struct LimiteAcerto { const char *nome; double fabrica, min, max; };
-static constexpr LimiteAcerto ACERTOS[] = {{"asa_f", 1, .85, 1.2}, {"asa_t", 1, .85, 1.2}, {"mola_f", 1, .7, 1.4}, {"mola_t", 1, .7, 1.4}, {"amort", 1, .6, 1.6}, {"stagger", 0, -.003, .003}, {"marchas", 1, .92, 1.08}, {"jack", 0, -.0127, .0127}, {"barra_f", 1, .5, 1.5}, {"barra_t", 1, .5, 1.5}, {"freio", 0, -.05, .05}, {"mapa", 1, .84, 1}};
+static constexpr LimiteAcerto ACERTOS[] = {{"asa_f", 1, .85, 1.2}, {"asa_t", 1, .85, 1.2}, {"mola_f", 1, .7, 1.4}, {"mola_t", 1, .7, 1.4}, {"amort", 1, .6, 1.6}, {"stagger", 0, -.003, .003}, {"marchas", 1, .92, 1.08}, {"jack", 0, -.0127, .0127}, {"barra_f", 1, .5, 1.5}, {"barra_t", 1, .5, 1.5}, {"freio", 0, -.05, .05}, {"mapa", 1, .84, 1}, {"camb_f", 0, -.05, .02}, {"camb_t", 0, -.05, .02}, {"conv_f", 0, -.012, .012}, {"conv_t", 0, -.012, .012}, {"alt_f", 0, -.025, .025}, {"alt_t", 0, -.025, .025}, {"psi_f", 1, .88, 1.12}, {"psi_t", 1, .88, 1.12}, {"dif", 1, .4, 1.8}};
 // Unica conta que transforma acerto em carro: o jogo usa para montar, o servidor para conferir. g(nome, padrao) le o valor
 template <class G> void acerta(CarSpec &c, const CarSpec &b, G g) {
     const double af = g("asa_f", 1.), ar = g("asa_t", 1.), lf = b.cla * b.aero_front * af, lr = b.cla * (1 - b.aero_front) * ar; c.cla = lf + lr; c.aero_front = lf / c.cla; c.cda = b.cda * (1 + .10 * (af - 1) + .22 * (ar - 1));
     c.kf = b.kf * g("mola_f", 1.); c.kr = b.kr * g("mola_t", 1.); c.cf = b.cf * g("amort", 1.); c.cr = b.cr * g("amort", 1.); c.arb_f = b.arb_f * g("barra_f", 1.); c.arb_r = b.arb_r * g("barra_t", 1.);
-    c.brake_front = std::clamp(b.brake_front + g("freio", 0.), .40, .75); c.stagger = b.stagger + g("stagger", 0.); c.jack = std::clamp(g("jack", 0.), -.0127, .0127); c.power = b.power * g("mapa", 1.); const double k = g("marchas", 1.); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * k;
+    c.brake_front = std::clamp(b.brake_front + g("freio", 0.), .40, .75); c.stagger = b.stagger + g("stagger", 0.); c.jack = std::clamp(g("jack", 0.), -.0127, .0127); c.power = b.power * g("mapa", 1.); c.cam_f = b.cam_f + g("camb_f", 0.); c.cam_r = b.cam_r + g("camb_t", 0.); c.conv_f = b.conv_f + g("conv_f", 0.); c.conv_r = b.conv_r + g("conv_t", 0.); c.alt_f = b.alt_f + g("alt_f", 0.); c.alt_r = b.alt_r + g("alt_t", 0.); c.psi_f = b.psi_f * g("psi_f", 1.); c.psi_r = b.psi_r * g("psi_t", 1.); c.lsd_pre = b.lsd_pre * g("dif", 1.); c.lsd_k = b.lsd_k * g("dif", 1.); const double k = g("marchas", 1.); for (int i = 0; i < 6; i++) c.gear[i] = b.gear[i] * k;
 }
 // Todos os numeros do carro em fila (aderencia, massa, potencia, asa, suspensao, pneu...): nada fica de fora se um campo novo entrar em CarSpec
 inline std::vector<double> ficha(const CarSpec &c) {
@@ -47,3 +47,15 @@ private:
     void marca(double x, const char *m) { nota_ += x; pior = std::max(pior, nota_); motivo_ = m; } bool pego() const { return nota_ >= 4; }
     CarSpec c_; int n_ = 0; double incl_ = 0, t0_ = 0, tu_ = 0, giro_ = 0, menor_ = 0, nota_ = 0; V3 v0_, va_; std::string motivo_;
 };
+
+// Presets de acerto (ponto de partida, nao verdade): 0 fabrica, 1 chuva, 2 classificacao, 3 endurance.
+inline double valor_preset(int preset, const char *nome) {
+    double fab = 1; for (const auto &a : ACERTOS) if (!std::strcmp(nome, a.nome)) fab = a.fabrica;
+    struct P { const char *n; double chuva, qualy, endu; };
+    static const P T[] = {{"asa_f",1.12,1.05,1.02},{"asa_t",1.15,1.0,1.05},{"mola_f",.85,1.15,1.0},{"mola_t",.85,1.1,1.0},
+        {"amort",.8,1.1,1.0},{"barra_f",.7,1.15,1.0},{"barra_t",.65,1.1,.95},{"freio",-.02,.01,0},{"marchas",.98,1.03,1.0},
+        {"psi_f",.94,1.02,1.0},{"psi_t",.94,1.02,1.0},{"camb_f",-.01,-.03,-.02},{"camb_t",-.01,-.025,-.015},
+        {"alt_f",.01,-.012,0},{"alt_t",.01,-.01,.002},{"dif",.7,1.2,1.0},{"mapa",.92,1, .97}};
+    for (const auto &p : T) if (!std::strcmp(nome, p.n)) return preset == 1 ? p.chuva : preset == 2 ? p.qualy : preset == 3 ? p.endu : fab;
+    return fab;
+}

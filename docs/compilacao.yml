@@ -36,3 +36,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/ffb_test.cpp -o /tmp/ffb_test
           /tmp/ffb_test
+      - name: Teste do setup (limites, acerta, presets)
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/setup_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/setup_test
+          /tmp/setup_test

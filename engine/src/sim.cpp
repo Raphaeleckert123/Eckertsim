@@ -145,6 +145,7 @@ void Sim::som(int mic, F3 pos, F3 dir, F3 vel, int n, float *out) {
 }
 
 // --- Online ---
+void Sim::acerto_valores(const double *v, int n) { Trava l(mx_); for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = i < (size_t)n ? lim(v[i], ACERTOS[i].min, ACERTOS[i].max) : ACERTOS[i].fabrica; monta_acerto(); }
 void Sim::monta_acerto() { acerta(carro_.c, base_, [&](const char *n, double p) { for (size_t i = 0; i < std::size(ACERTOS); i++) if (!std::strcmp(n, ACERTOS[i].nome)) return acerto_[i]; return p; }); }
 void Sim::corrida_online(const rede::Largada &g) {
     danos(g.r.danos); piso(g.r.borracha, g.r.evolui); Clima c; if (rede::abre_clima(g.clima.data(), g.clima.size(), c)) tempo(c); tanque(std::max(3., g.r.litros * .01 * base_.tanque), 0, g.r.consumo, g.r.desgaste); { std::vector<int> gr; for (int i = 0; i < (int)g.grid.size(); i++) gr.push_back(g.grid[i == 0 ? g.lugar : i - 1 < g.lugar ? i - 1 : i]); sessao(g.tipo, g.prazo, gr); } corrida(g.n, g.lugar, g.semente, g.r.voltas, g.r.regra, 0, g.r.nivel, g.r.mans ? g.sinal : 0);
