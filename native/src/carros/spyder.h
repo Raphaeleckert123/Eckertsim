@@ -3,7 +3,8 @@
 // 225/540 R13 e 265/540 R13, tanque 100 L (regulamento). Regulamento da Super
 // Turismo (Nivelando a Engenharia, temporada 2022): Aldee Spyder 4 cil. 8V ate
 // 2.150 cm3 com cambio H de 5 marchas (min. 650 kg) ou sequencial de 5 (685 kg).
-// Esta ficha e a manual em H de 5 marchas com embreagem de pedal (Raphael,
+// Categoria confere com a P4 do Gaucho Endurance 2025 (Nivelando): prototipo 2 valvulas/
+// cilindro. Esta ficha e a manual em H de 5 marchas com embreagem de pedal (Raphael,
 // 2026-12-28). (E): massa com piloto, dimensoes, aero, relacoes. Rua liberado.
 inline CarSpec spyder_spec() {
     CarSpec c; c.mass = 760; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.40; c.track_r = 1.42; c.cg = .30;

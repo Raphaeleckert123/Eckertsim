@@ -1,6 +1,8 @@
 #pragma once
-// Aldee GT (#118). Publicado: Honda K20 aspirado (conflito K24 numa fonte), sequencial Hewland,
-// massa min. 800 kg multiválvulas (regulamento ST 2019), entre-eixos historico do cupê 2,35 m.
+// Aldee GT (#118), Super Turismo RS classe GT. Publicado: Honda K20 aspirado (conflito K24
+// numa fonte), sequencial Hewland, massa min. 800 kg multiválvulas ate 2.100 cm3 e pneu
+// aro 13 livre (regulamento ST 2019, FGA) — ficha 860 kg com piloto esta acima do minimo.
+// Entre-eixos historico do cupê 2,35 m.
 // (E): potencia/torque do K20, aero, dimensoes do #118.
 inline CarSpec aldee_spec() {
     CarSpec c; c.mass = 860; c.front = .46; c.wheelbase = 2.35; c.track_f = 1.42; c.track_r = 1.44; c.cg = .36;

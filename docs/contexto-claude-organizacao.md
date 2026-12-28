@@ -100,3 +100,45 @@ Nada disso muda a fisica do carro; itens 2-4 mudam a sensacao e pedem o Raphael 
 
 ## MRX, Aldee e Spyder sem ABS/TC (2026-12-28)
 - Raphael: "Mrx, aldee, spyder ninguém tem ABS e tc". Conferido na branch: os três já estavam `abs=0, tc=0` nas fichas (`carros/mrx.h`, `carros/aldee.h`, `carros/spyder.h`); comentário explícito adicionado nas três para não voltar por engano. Vettore Duratec também `abs=0, tc=0` e o Vettore Hayabusa herda da ficha base (`vettore_spec()`), então também sem. Quem tem eletrônica é só o Sigma (`abs=.8, tc=.7` (E)); MC40 segue sem, como mandado antes.
+
+## Som dos outros carros no padrao do MC40 + conferencia de regulamentos (2026-12-28)
+Raphael: "Capture os sons mantendo o padrão do mc40 para os outros carros procurando onboard
+deles com motor similar" + "Confere os regulamentos das categorias de todos os carros e vê se
+tem algo fora" + MRX "na p3 mesmo, motor aspirado". Audio de terceiros nao entra no repo:
+referencia so calibra o sintetizador (`native/src/som/motores/perfis.h`), valores (E) ate
+haver onboard proprio medido como o do MC40 (sujeira e parte, carro na frente dos efeitos,
+troca audivel). Fontes por carro nos comentarios do `perfis.h`: Sigma sem onboard limpo
+(similar Audi 20v turbo de prototipo), Vettore Duratec sem onboard (similar Caterham Duratec
+onboard), Hayabusa similar Radical SR3 onboard, Spyder onboard/shakedown do proprio carro em
+Taruma, Aldee sem onboard (similar K20 aspirado 9.000 rpm onboard), MRX onboard do proprio
+carro no Velopark. Sequencial (Sigma Ricardo, Aldee/MRX Hewland, Hayabusa) com pancada de
+cambio maior que H manual (Vettore, Spyder); aspirado nao assobia turbo; so Sigma e turbo
+alem dos medidos IR18/MC40 (identidade, intocados).
+
+Regulamentos conferidos contra as fichas (fonte por item; resto (E)):
+- **IR18 (IndyCar)**: V6 2.2 biturbo, 12.000 rpm, tanque 18,5 gal = 70 L, hibrido ~60 cv
+  (Honda Racing), sem ABS/TC, sequencial 6 paddle — ficha confere (900 kg com piloto do
+  manual; potencia por pressao de turbo (E)).
+- **MC40 (Super Turismo GT)**: K20 turbo, Sadev 6, sem ABS/TC (Raphael); massa 820 kg e
+  calibrada contra volta real — nao mexer por tabela generica de GT (BoP/restritor (E)).
+- **Sigma**: P1 do Gaucho Endurance 2025 na especificacao P2 do Endurance Brasil (Nivelando,
+  regulamento 2025); Audi 1.9 turbo na familia 4 cil. 20V turbo ate 2.0 da P1 EB 2024;
+  Ricardo 6; ABS/TC por ordem do Raphael (intensidade (E)); massa/tanque/potencia (E).
+- **MRX P3 aspirado** (decisao do Raphael): P3 do Gaucho 2025 = multiválvulas aspirado,
+  motor de moto e Stock Car (Nivelando) — Duratec 2.1 aspirado confere; **corrigido**:
+  `pneu_rua` 1 -> 0 (P3 anda de slick; composto de rua era justificativa de P4). Sem ABS/TC.
+- **Vettore Duratec**: **corrigido o enquadramento** — P4 so aceita 2 valvulas/cilindro
+  (Nivelando 2025) e o Duratec e multiválvulas; o carro correu de P4 ate 2024 e foi pra GT2
+  em 2025. Ficha/comentario ajustados; H manual (E, ordem do Raphael), sem ABS/TC.
+- **Vettore Hayabusa**: **corrigido o enquadramento** — motor de moto e P3 no Gaucho 2025
+  (Nivelando), nao P4. Sequencial integrado da moto, sem ABS/TC.
+- **Spyder P4**: AP 8V ate 2.150 cm3 confere com P4 (2 valvulas/cilindro); H de 5 marchas
+  min. 650 kg ou sequencial 5 min. 685 kg (Super Turismo 2022, Nivelando) — ficha manual
+  760 kg com piloto e tanque 100 L conferem. Sem ABS/TC.
+- **Aldee GT (Super Turismo RS)**: multiválvulas ate 2.100 cm3, min. 800 kg, pneu aro 13
+  livre (regulamento ST 2019, FGA) — ficha 860 kg com piloto confere; K20 aspirado, Hewland
+  sequencial, sem ABS/TC (Raphael). Tanque 90 L (E).
+- Combustivel: Endurance Brasil admite gasolina podium, etanol ou mistura 50/50 (Nivelando
+  2024); consumo (`queima`) dos carros novos segue (E) no padrao da ficha ate medir stint.
+Teste so do que mudou: asserts novos em `native/tests/som_danos_test.cpp` (MRX sem rua,
+Spyder H5 com rua, relacoes de cambio/grito dos perfis). CI segue bloqueado (workflows).

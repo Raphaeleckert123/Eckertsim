@@ -1,5 +1,7 @@
 #pragma once
-// Vettore P4 (MetalMoro). Publicado: motor Ford Duratec 2.0 desde 2024; 600 kg no lancamento (sem piloto). Massa da ficha inclui piloto/combustivel (E). Todo o resto (E):
+// Vettore (MetalMoro). Categoria: correu de P4 ate 2024 e foi pra GT2 do Gaucho Endurance
+// em 2025 (Nivelando, regulamento 2025) — P4 so aceita 2 valvulas/cilindro e o Duratec e
+// multiválvulas. Publicado: motor Ford Duratec 2.0 desde 2024; 600 kg no lancamento (sem piloto). Massa da ficha inclui piloto/combustivel (E). Todo o resto (E):
 // nao ha ficha publica de massa/potencia/dimensoes; calibrar contra volta real quando houver.
 // Cambio manual em H com embreagem de pedal (Raphael, 2026-12-28; tipo nao publicado, (E)).
 // Nao confundir com a variante Hayabusa, sequencial de moto. Composto de rua liberado (P4).

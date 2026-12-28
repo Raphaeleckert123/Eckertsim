@@ -1,5 +1,7 @@
 #pragma once
-// Vettore Hayabusa (copia do Vettore P4 com motor de moto, versao que anda no Gaucho — Raphael, 2026-12-28).
+// Vettore Hayabusa (copia do Vettore com motor de moto, versao que anda no Gaucho — Raphael,
+// 2026-12-28). Categoria pelo regulamento Gaucho Endurance 2025 (Nivelando): motor de moto
+// e P3, nao P4 (P4 e 2 valvulas/cilindro).
 // Publicado (Suzuki): Hayabusa 1.340 cm3, 4 cilindros, 190 cv a 9.700 rpm, 150 Nm a 7.000 rpm, cambio sequencial de 6 marchas integrado.
 // Publicado (lancamento do Vettore): 600 kg, biposto fechado, motor central-traseiro, P4.
 // Geracao do motor do carro real nao confirmada em fonte publica; massa com piloto/combustivel, giro de corte, relacoes e o resto sao (E).

@@ -2,7 +2,9 @@
 // Sigma do Gaucho (Kraucher #12): Audi 1.9 turbo 4 cilindros (Raphael, 2026-12-28; nao e V8 —
 // o V8 e o Sigma P1 do Endurance Brasil/G5 Evo). Publicado: Audi 1.9 turbo Overboost, transeixo
 // Ricardo 6 marchas, especificacao P2 (Motor On Line; Nivelando a Engenharia, Sigma P2 G5);
-// pole 1:00.854 em Taruma na estreia. Potencia/torque/giro nao publicados: ~400 cv, 520 Nm e
+// pole 1:00.854 em Taruma na estreia. Categoria: P1 do Gaucho Endurance 2025 na
+// especificacao P2 do Endurance Brasil (Nivelando, regulamento 2025); motor da familia
+// 4 cilindros 20V turbo ate 2.0 admitida na P1 do Endurance Brasil 2024 (Nivelando). Potencia/torque/giro nao publicados: ~400 cv, 520 Nm e
 // corte 7.200 sao (E) pelo ritmo P2. Massa/aero (E) a partir do G5 (asa P2 mais baixa, sem DRS).
 inline CarSpec sigma_spec() {
     CarSpec c; c.mass = 980; c.front = .44; c.wheelbase = 2.98; c.track_f = 1.71; c.track_r = 1.69; c.cg = .30;

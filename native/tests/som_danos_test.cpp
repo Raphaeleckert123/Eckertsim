@@ -13,6 +13,10 @@ int main() {
     for (int i = SOM_VETTORE; i < SOM_N; i++) assert(!som_motor(i).turbo);
     assert(som_motor(SOM_VETTORE_HAYABUSA).grito > som_motor(SOM_SIGMA).grito);
     assert(som_motor(SOM_SIGMA).grave > som_motor(SOM_VETTORE_HAYABUSA).grave);
+    // Regulamento/categoria: MRX P3 aspirado de slick (sem composto de rua), Spyder P4 8V com rua
+    assert(mrx_spec().pneu_rua == 0 && spyder_spec().pneu_rua == 1 && spyder_spec().marchas == 5);
+    assert(som_motor(SOM_MRX).cambio > som_motor(SOM_VETTORE).cambio);   // Hewland sequencial x H manual
+    assert(som_motor(SOM_ALDEE).grito > som_motor(SOM_MRX).grito);       // K20 grita mais que Duratec
     // Danos: 0 nao quebra nada, 50% quebra menos que 100%, 100% como antes
     Car a; a.danos = 0; a.bate(2, 0, 10); assert(a.asa[1] == 0 && a.amassado[0] == 0 && !a.furo[0]);
     Car b; b.danos = .5; b.bate(2, 0, 10);
