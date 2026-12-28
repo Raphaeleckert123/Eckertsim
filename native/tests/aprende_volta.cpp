@@ -5,7 +5,7 @@
 #include <chrono>
 #include <fstream>
 #include <algorithm>
-#include "../src/autopilot.h"
+#include "autopilot.h"
 struct Ep { double fr = .75, tr = .78; std::vector<double> q = std::vector<double>(60, .82); };
 int main(int n, char **a) {
     Track t; std::string e; if (n < 5 || !t.load(a[1], e)) return 1; uint32_t x = atoi(a[3]) * 2654435761u + 7; auto u = [&] { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (x >> 8) / 16777216.; };

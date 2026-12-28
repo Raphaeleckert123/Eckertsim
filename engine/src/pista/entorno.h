@@ -1,5 +1,6 @@
 // Entorno: o que vive em volta da pista (publico, carros, barracas, barcos, bandeiras) e o som de gente e de mato.
 #pragma once
+#include "pastas.h"
 #include <atomic>
 #include <mutex>
 #include "cena.h"

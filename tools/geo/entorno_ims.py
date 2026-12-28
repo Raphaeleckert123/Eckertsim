@@ -58,7 +58,7 @@ def faz():
     liso = nd.uniform_filter(rug, 15) < 60                             # agua e asfalto liso
     mato = (v < 101) & (g > r-1) & ~liso; mato = nd.binary_opening(nd.binary_closing(mato, iterations=1), iterations=1)
     c8 = np.add.reduceat(np.add.reduceat(mato.astype("f4"), np.arange(0, 4000, 4), 0), np.arange(0, 4000, 4), 1)/16    # 7,2 m por celula
-    import struct; tb = open(os.path.join(F.ROOT, "game/data/ims.trk"), "rb").read(); n_ = struct.unpack("<i", tb[4:8])[0]; TR = np.frombuffer(tb, "<f4", n_*4, 80).reshape(n_, 4)[::8, :2]+np.array(struct.unpack("<2d", tb[24:40]))
+    import struct; tb = open(os.path.join(F.ROOT, "game/pistas/ims/ims.trk"), "rb").read(); n_ = struct.unpack("<i", tb[4:8])[0]; TR = np.frombuffer(tb, "<f4", n_*4, 80).reshape(n_, 4)[::8, :2]+np.array(struct.unpack("<2d", tb[24:40]))
     casas, V, NP, H = [], [], [], []; bb = json.load(open(os.path.join(F.RAW, "extent.json")))["bbox"]
     for nm in ("predios", "centro"):
         for e in json.load(open(os.path.join(Q, nm+".json"), encoding="utf-8"))["elements"]:

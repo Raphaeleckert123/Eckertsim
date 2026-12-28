@@ -2,7 +2,7 @@
 import re, sys
 from pathlib import Path
 R = Path(__file__).resolve().parent.parent; n = 0
-for f in sorted([*R.glob("native/src/*"), *R.glob("native/tests/*.cpp")]):
+for f in sorted([*R.glob("native/src/*/*"), *R.glob("native/tests/*.cpp")]):
     if f.suffix not in (".h", ".cpp", ".inc"): continue
     for i, l in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
         p = re.sub(r'"(\\.|[^"\\])*"', '""', l); k = p.find("//")

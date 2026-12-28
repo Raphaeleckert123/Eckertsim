@@ -19,7 +19,7 @@ jobs:
       - name: Versao
         run: |
           # a versao do jogo online tem de ser a da etiqueta
-          V=$(sed -n 's/.*VERSAO_JOGO = "\([^"]*\)".*/\1/p' native/src/sala.h); [ -n "$V" ]
+          V=$(sed -n 's/.*VERSAO_JOGO = "\([^"]*\)".*/\1/p' native/src/rede/sala.h); [ -n "$V" ]
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "etiqueta $GITHUB_REF_NAME, jogo $V"; exit 1; fi
           echo "V=$V" >> "$GITHUB_ENV"; case "$V" in *-*) echo "BETA=/DBeta=1" >> "$GITHUB_ENV";; *) echo "BETA=" >> "$GITHUB_ENV";; esac
       - name: Testar
@@ -53,6 +53,22 @@ jobs:
           }
           $u = Start-Process "$alvo\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "desinstalador saiu com $($u.ExitCode)" }
+      - name: Testar a atualizacao por cima da 0.5.3
+        if: github.ref_type != 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # quem ja tem o jogo: os arquivos das pastas antigas saem, os ajustes e o que nao e nosso ficam
+          $V = $env:V; $alvo = "$env:RUNNER_TEMP\atualiza"; $arg = '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$alvo"
+          gh release download v0.5.3 -p '*-instalador.exe' -D velho; if ($LASTEXITCODE) { throw 'nao baixou a 0.5.3' }
+          $p = Start-Process 'velho\EckertSim-0.5.3-instalador.exe' -ArgumentList $arg -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "0.5.3 saiu com $($p.ExitCode)" }
+          New-Item -ItemType Directory -Force "$alvo\config" | Out-Null; '{"volume":0.5}' | Set-Content "$alvo\config\motor.json"; 'x' | Set-Content "$alvo\game\textures\real_asf.jpg.bc1"; 'x' | Set-Content "$alvo\game\models\mrx.eu.0.malha"; 'x' | Set-Content "$alvo\game\models\do_jogador.txt"
+          $p = Start-Process "build\pacote\EckertSim-$V-instalador.exe" -ArgumentList $arg -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "a nova saiu com $($p.ExitCode)" }
+          $a = (Get-ChildItem "inst\EckertSim-$V" -Recurse -File).Count; $f = Get-ChildItem $alvo -Recurse -File | Where-Object Name -notlike 'unins*'
+          "pacote $a, na pasta $($f.Count)"; if ($f.Count -ne $a + 2) { Compare-Object ($f | ForEach-Object { $_.FullName.Substring($alvo.Length) }) (Get-ChildItem "inst\EckertSim-$V" -Recurse -File | ForEach-Object { $_.FullName.Substring("$PWD\inst\EckertSim-$V".Length) }) | Select-Object -First 30; throw 'sobrou ou faltou arquivo' }
+          if (-not (Test-Path "$alvo\game\models\do_jogador.txt") -or (Get-Content "$alvo\config\motor.json") -notmatch '0.5') { throw 'perdeu arquivo do jogador' }
+          foreach ($x in 'textures', 'data', 'arvores', 'audio') { if (Test-Path "$alvo\game\$x") { throw "sobrou a pasta $x" } }
       - name: Camada de depuracao do Direct3D
         if: github.ref_type != 'tag'
         continue-on-error: true

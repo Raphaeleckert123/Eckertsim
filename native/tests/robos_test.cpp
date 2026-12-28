@@ -1,5 +1,5 @@
 // Bots na corrida: saltos de posicao, tremida de guinada, cantos dentro do muro e custo do passo. Uso: robos_test <trk> <ir18|road|mc40> [carros] [segundos] [semente] [regra]
-#include "../src/race.h"
+#include "race.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>

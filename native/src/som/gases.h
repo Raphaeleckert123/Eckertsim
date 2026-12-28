@@ -20,7 +20,7 @@
 #include <xmmintrin.h>
 #define FIRING_ORDER_NO_APP
 namespace gases {
-#include "../../third_party/firing-order/firing-order.cpp"
+#include "../../../third_party/firing-order/firing-order.cpp"
 
 // Honda K20 turbo do MC40. Cilindrada, diametro x curso (86 x 86 mm) e ordem 1-3-4-2 sao do motor. Coletor, escape, pressao e queima foram achados por native/tests/ajusta_k20.cpp:
 // os que mais aproximam as ordens medidas em onboards do MC50 e do MC40 #5 (6 giros; nos 2 escondidos do ajuste o erro foi de 15,2 para 6,8 dB). Nao sao medidas tiradas do carro

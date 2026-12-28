@@ -6,15 +6,15 @@
 #undef near
 #undef far
 #undef small
-#include "../../native/src/ajudas.h"
-#include "../../native/src/autopilot.h"
-#include "../../native/src/race.h"
-#include "../../native/src/assoalho.h"
-#include "../../native/src/rodagem.h"
-#include "../../native/src/spray.h"
-#include "../../native/src/sound.h"
-#include "../../native/src/wheel_input.h"
-#include "../../native/src/cliente.h"
+#include "ajudas.h"
+#include "autopilot.h"
+#include "race.h"
+#include "assoalho.h"
+#include "rodagem.h"
+#include "spray.h"
+#include "sound.h"
+#include "wheel_input.h"
+#include "cliente.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
 struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou, melhor = 0; int lugar; bool dentro = false; float agua = 0, fumaca = 0, terra = 0, motor = 0, jato[4] = {}, leque[4] = {}, sobe = 0, arrasta = .3f, eixo[2] = {1.4f, -1.4f}; bool aberta = false; };

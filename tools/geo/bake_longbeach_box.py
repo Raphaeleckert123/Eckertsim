@@ -1,4 +1,4 @@
-"""Box de Long Beach -> game/data/longbeach_box.trk e longbeach.box. O box e a pista norte da Shoreline Drive, separada pelo canteiro.
+"""Box de Long Beach -> game/pistas/longbeach/longbeach_box.trk e longbeach.box. O box e a pista norte da Shoreline Drive, separada pelo canteiro.
 Medido na foto aerea: faixa livre ate a calcada, vao do canteiro usado na entrada. Da ficha oficial de boxes: vagas de 12,2 m, do lado direito. Estimado: ponto exato de entrada, saida e linhas de velocidade."""
 import os, struct, json, numpy as np
 import bake_longbeach as B
@@ -39,11 +39,11 @@ def main():
     assert (hl+np.where(wl < 90, wl, 0) < 28).all()
     for x in (g0, g1): assert ml[int(x)] < -5
     KB = np.zeros((M, 4)); KB[:, 2:] = .3
-    with open(os.path.join(R, "game/data/longbeach_box.trk"), "wb") as f:
+    with open(os.path.join(R, "game/pistas/longbeach/longbeach_box.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", M, len(off), 1., off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0)); f.write(np.c_[P, -hr, hl].astype("<f4").tobytes()); f.write(Zp.astype("<f4").tobytes()); f.write(np.c_[np.zeros(M), v, wr, wl, np.full(M, 1.), np.full(M, 1.), KB, np.zeros((M, 2))].astype("<f4").tobytes())
     sT = json.load(open(os.path.join(D, "curvas.json")))["curvas"]; ma = lambda x: (lambda i: (i+near(P[int(x)])[2]/ds)*ds % L)(near(P[int(x)])[0]); s0, s1 = ma(e0), ma(e1)
     info = dict(via=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(s0, 1), p_sai=e0, s_volta=round(s1, 1), p_volta=e1, p_bico0=g0, p_bico1=g1, lim0=lim0, lim1=lim1, vlim=20.1, vagas=nb, vaga0=v0, passo=PASSO, lat_vaga=-6.9, lat_via=0, lat_muro=-10.6, eco0=round(L-260), eco1=round(sT["T1"]-30), eco2=round(sT["T8"]), eco3=round(sT["T9"]))      # eco: trechos com arquibancada (s), para o som
-    open(os.path.join(R, "game/data/longbeach.box"), "w", newline="\n").write("rug 2.0\n"+"".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
+    open(os.path.join(R, "game/pistas/longbeach/longbeach.box"), "w", newline="\n").write("rug 2.0\n"+"".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
     # muro direito da pista aberto onde o box sai e volta
     dt = np.load(os.path.join(D, "pista.npz")); ab = np.zeros(N, bool); i_ = lambda x: near(P[int(x)])[0]
     for a_, b_ in ((max(0, e0-14), g0), (g1, min(M-1, e1+14))):
@@ -52,7 +52,7 @@ def main():
     lat = np.full(N, np.nan)                                          # afastamento do eixo do box visto da pista: o canteiro vai do muro da pista ate a mureta
     for x in range(int(g0), int(g1)+1): j, la, _ = near(P[x]); lat[j] = -la
     o = dict(dt); o["aberto"] = ab; o["boxlat"] = lat; np.savez(os.path.join(D, "pista.npz"), **o)
-    f = os.path.join(R, "game/data/longbeach.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
+    f = os.path.join(R, "game/pistas/longbeach/longbeach.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
 
 
 if __name__ == "__main__": main()

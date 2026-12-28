@@ -117,7 +117,7 @@ e não enxerga erro de escala. As piores partes são a tampa do lado do passagei
 
 ## Física: o que é estimado
 
-O carro está no menu (`mrx`) para Tarumã, St. Petersburg e Long Beach, com `mrx_spec()` em `native/src/car.h`.
+O carro está no menu (`mrx`) para Tarumã, St. Petersburg e Long Beach, com `mrx_spec()` em `native/src/carro/car.h`.
 
 - **Publicado:** 550 kg sem piloto e 380 a 400 cv, ambos do carro de 2007 com VW 2.0 turbo; tanque de 92 l e 6 marchas, do nº 65. O nº 28 usava Audi 1.8 turbo, sem potência publicada.
 - **Medido em foto:** entre-eixos, bitolas, raio dos pneus.
@@ -138,7 +138,7 @@ Não verificado: quadros por segundo, placa de vídeo de verdade, volante e FFB,
 
 ```
 python tools/blender/mrx_pintura.py              # textura em build/tex
-python tools/blender/mrx.py                      # game/models/mrx.glb (175.672 triângulos)
+python tools/blender/mrx.py                      # game/carros/mrx/mrx.glb (175.672 triângulos)
 python tools/blender/mrx_fotos.py rabo canto olho vol   # imagens em build/shots
 python tools/blender/mrx_fotos.py --mascara
 python tools/blender/mrx_compara.py <pasta das fotos>

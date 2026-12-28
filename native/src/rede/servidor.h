@@ -8,13 +8,13 @@
 #include <thread>
 #include "sala.h"
 namespace rede {
-struct OpServidor { std::string dados = "game/data", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, hora = 10, passa = 1; bool so_aqui = false; double perda = 0, atraso = 0; };
+struct OpServidor { std::string dados = "game/pistas", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, hora = 10, passa = 1; bool so_aqui = false; double perda = 0, atraso = 0; };
 class Servidor {
 public:
     ~Servidor() { fecha(); }
     // Vazio se abriu; senao, o motivo
     std::string abre(const OpServidor &o) {
-        op_ = o; pi_ = pista(o.pista); if (!pi_) return "Pista desconhecida."; if (op_.carro.empty()) op_.carro = pi_->carro; const ModeloRede *m = modelo(op_.carro); if (!m) return "Carro desconhecido."; if (op_.pista != "taruma" || m->faz != mc40_spec) op_.r.mans = false; n_ = std::clamp(o.carros, 2, std::min((int)Race::MAX, op_.r.mans ? Race::MANS_N : pi_->max)); op_.r.treino = std::clamp(op_.r.treino, 0., 120.); op_.r.classifica = std::clamp(op_.r.classifica, 0., 60.); spec_ = m->faz(); std::string e; const std::string base = o.dados + "/" + o.pista;
+        op_ = o; pi_ = pista(o.pista); if (!pi_) return "Pista desconhecida."; if (op_.carro.empty()) op_.carro = pi_->carro; const ModeloRede *m = modelo(op_.carro); if (!m) return "Carro desconhecido."; if (op_.pista != "taruma" || m->faz != mc40_spec) op_.r.mans = false; n_ = std::clamp(o.carros, 2, std::min((int)Race::MAX, op_.r.mans ? Race::MANS_N : pi_->max)); op_.r.treino = std::clamp(op_.r.treino, 0., 120.); op_.r.classifica = std::clamp(op_.r.classifica, 0., 60.); spec_ = m->faz(); std::string e; const std::string base = o.dados + "/" + o.pista + "/" + o.pista;
         if (!t_.load(base + ".trk", e)) return "Não consegui ler a pista: " + e; dados_ = soma_arquivos(base); if (!to_.abre(o.porta, o.so_aqui)) return "Não consegui abrir a porta UDP " + std::to_string(o.porta) + ". Já existe um servidor aberto?"; to_.perda = o.perda; to_.atraso = o.atraso; segredo_[0] = sorteia(); segredo_[1] = sorteia(); eu_.c = spec_; conta_ = o.espera; convida(); vivo_ = true; fio_ = std::thread([this] { roda(); }); return "";
     }
     void fecha() { if (fio_.joinable()) { vivo_ = false; fio_.join(); } to_.fecha(); }

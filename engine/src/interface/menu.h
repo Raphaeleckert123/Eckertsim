@@ -3,7 +3,7 @@
 #include "config.h"
 #include "entrada.h"
 #include "hud.h"
-#include "../../native/src/servidor.h"
+#include "servidor.h"
 struct PistaInfo { const char *id, *nome, *onde, *glb; int max; std::vector<const char *> carros; }; // Luzes do carro, em metros: x para o lado, y do chao, z atras do eixo dianteiro. farol e lanterna valem para os dois lados; cabine: por onde a claridade do vidro entra.
 struct LuzCarro { bool noite = false; F3 farol{.52f, .52f, -1.02f}, lanterna{.6f, .55f, 2.75f}, chuva{0, .388f, 3.84f}, cabine{.42f, 1.02f, .75f}; };
 struct CarroInfo { const char *id, *nome, *glb; int spec; F3 olho, alto; float inclina; bool kmh; double ritmo; LuzCarro luz; };
@@ -12,7 +12,7 @@ enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA, P
 class Menu {
 public:
     enum Pagina { PRINCIPAL, INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, SETUPS, CONFIG, RESULTADO, ONLINE, SALA }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cli(s), cfg_(c), sim_(s), jan_(j), ent_(e) {}
-    rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/data", setups = "config/setups"; bool so_aqui = false; std::string minha_chave(); void deixa_sala(); std::string cria_sala();
+    rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/pistas", setups = "config/setups"; bool so_aqui = false; std::string minha_chave(); void deixa_sala(); std::string cria_sala();
     Ordem quadro(Tela2D &t, double dt, bool em_pista); Pagina pagina = PRINCIPAL; void abre(Pagina p) { pagina = p; sel_ = 0; rola_ = 0; } void aplica(); void vigia(double dt, Hud &h); void liga_ffb(); void reset_ffb(); int toque = 0; bool tem8k = false; void qualidade(int q); void abre_setups(bool som, bool salvando); bool salva_setup(const std::string &n); bool carrega_setup(const std::string &n); std::string chave(bool som, const char *k); bool usa_pad = false, ffb_pode = true; std::vector<Chegada> chegada; int etapa = 0; std::string depois;      /* etapa: 1 treino, 2 classificacao; depois: nome da proxima */
     std::vector<Inscrito> gente; std::string estado;
 private:

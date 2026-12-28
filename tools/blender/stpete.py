@@ -1,4 +1,4 @@
-"""Cenario de St. Petersburg -> game/models/stpete.glb. Medido: tracado e chao (foto aerea NAIP 30 cm, dominio publico), relevo 3DEP, predios (OSM, ODbL).
+"""Cenario de St. Petersburg -> game/pistas/stpete/stpete.glb. Medido: tracado e chao (foto aerea NAIP 30 cm, dominio publico), relevo 3DEP, predios (OSM, ODbL).
 Estimado: altura dos predios sem etiqueta, arquibancadas, portico. Uso: blender -b --factory-startup -P tools/blender/stpete.py"""
 import json, os, sys
 os.environ["CENARIO"] = "stpete"; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +12,7 @@ def foto():
     for i in range(4):
         for j in range(4):
             a = bpy.data.images.load(os.path.join(RAW, f"v_{i}_{j}.png")); b = np.empty(len(a.pixels), "f4"); a.pixels.foreach_get(b); px[j*1000:j*1000+1000, i*1000:i*1000+1000, :3] = b.reshape(1000, 1000, -1)[..., :3]
-    c = px[..., :3]; c[:] = np.clip(c, 0, 1)**1.45*.80; im.pixels.foreach_set(px.ravel()); im.filepath_raw = os.path.join(R, "game/textures/stp_foto.jpg"); im.file_format = "JPEG"; im.save(); return im, c
+    c = px[..., :3]; c[:] = np.clip(c, 0, 1)**1.45*.80; im.pixels.foreach_set(px.ravel()); im.filepath_raw = os.path.join(R, "game/pistas/stpete/texturas/stp_foto.jpg"); im.file_format = "JPEG"; im.save(); return im, c
 
 
 def osm():
@@ -30,7 +30,7 @@ def verge(name, lado, a, b, m, dz=0., mask=None, foto_=False, n=4):
 
 
 # boxes: outra superficie (tools/geo/bake_stpete_box.py)
-BX = np.load(os.path.join(R, "data/stpete/box.npz")); AB = d["aberto"]; SM = AB | d["so_box"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/data/stpete.box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
+BX = np.load(os.path.join(R, "data/stpete/box.npz")); AB = d["aberto"]; SM = AB | d["so_box"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/pistas/stpete/stpete.box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
 def zb(i, l): f = np.clip(np.asarray(l, float)-OB[0], 0, len(OB)-1.001); j = f.astype(int); f = f-j; return ZB[i, j]*(1-f)+ZB[i, j+1]*f
 def tb(l): l = np.broadcast_to(l, MB); return PB+NB*l[:, None]
 def fita_box(nome, lats, dz, m, mask=None, uv=12):
@@ -49,7 +49,7 @@ def boxes(M):
     for k in range(int(INF["vagas"])):                               # vaga pintada, pit wall com carrinho, pneus e aparelho de reabastecimento
         a = int(round(INF["vaga0"]+INF["passo"]*k)); ax, nn = BX["T"][a], NB[a]; z = float(zb(a, -8.)); P0 = lambda u, l: PB[a]+ax*u+nn*l
         for u0, u1, a0, a1 in ((-3.3, 3.3, -8.35, -8.25), (-3.3, 3.3, -5.4, -5.3), (3.2, 3.32, -8.35, -5.3), (-6.8, -6.7, -9.8, -4.0)): o = len(V); V += [(*P0(u, l), z+.047) for u, l in ((u0, a0), (u1, a0), (u1, a1), (u0, a1))]; F.append((o, o+1, o+2, o+3))
-    mesh("vagas", V, F, M["line"]); return area      # gente e equipamento: game/vida_box.gd
+    mesh("vagas", V, F, M["line"]); return area      # gente e equipamento: legado/godot/vida_box.gd
 
 
 def vida(M, C3, GP, rp):
@@ -91,7 +91,7 @@ def vida(M, C3, GP, rp):
             for _ in range(int(rp.integers(1, 6))):                  # gente em volta das tendas e encostada na cerca
                 c = p+rp.normal(0, 3.2, 2) if rp.random() < .5 else P[i]+NN[i]*sg*(wm[i]+rp.uniform(1.6, 2.6))+T[i]*rp.normal(0, 3); d_ = P[i]-c+rp.normal(0, 4, 2); k, l, r = near(c[None])
                 if r[0] > (WL if l[0] > 0 else WR)[k[0]]+1.3 and do_box(c) > 7: GP.append((c[0], float(surf(c[None])[0]), -c[1], np.arctan2(-d_[0], d_[1]), int(rp.choice((0, 1, 2), p=(.65, .2, .15))), rp.random()))
-    np.array(AM, "<f4").tofile(os.path.join(R, "game/data/ambiente_stp.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_stp.bin")); print("barcos", nb, "carros", nc, "tendas", nt, "publico", len(GP))
+    np.array(AM, "<f4").tofile(os.path.join(R, "game/pistas/stpete/ambiente_stp.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/pistas/stpete/publico_stp.bin")); print("barcos", nb, "carros", nc, "tendas", nt, "publico", len(GP))
     x = np.arange(X0+1.5, X0+LADO-1, 4.)-ORG[0]; y = np.arange(Y0+1.5, Y0+LADO-1, 4.)-ORG[1]; Xg, Yg = np.meshgrid(x, y); q = np.c_[Xg.ravel(), Yg.ravel()]; k, l, r = near(q); ag = ((ground(*q.T) < nivel+.12) & (r > np.where(l > 0, WL[k], WR[k])+1.5)).reshape(len(y), len(x))
     f = faces(len(y), len(x))[:, ::-1]; cel = (ag[:-1, :-1] | ag[1:, :-1] | ag[:-1, 1:] | ag[1:, 1:]).ravel()      # passa por baixo da margem: quem desenha a beira e o relevo
     mesh("agua_marina", np.c_[q, np.full(len(q), nivel+.10)], f[cel], M["agua"], uvf(q)); print("agua: celulas", int(cel.sum()))
@@ -108,7 +108,7 @@ def main():
     lf = np.zeros((256, 256, 4)); lf[..., :3] = (.13, .20, .07); yy, xx = np.mgrid[:256, :256]
     for _ in range(1100): q_ = 108*np.sqrt(rng.random()); b = rng.uniform(0, 6.28); cx, cy = 128+q_*np.cos(b), 128+q_*np.sin(b); m = ((xx-cx)/rng.uniform(3, 6))**2+((yy-cy)/rng.uniform(2, 4))**2 < 1; lf[m] = (*(np.array((.15, .24, .08))*rng.uniform(.6, 1.5)), 1)
     pm = np.zeros((128, 128, 4)); yy, xx = np.mgrid[:128, :128]; pm[..., :3] = (.17, .25, .08); pm[..., 3] = ((np.abs(xx-63.5) < 3) | (((yy*1.0+np.abs(xx-63.5)*.8) % 11) < 6.5)); pm[..., :3] *= (.8+.4*rng.random((128, 1, 1)))
-    im, C3 = foto(); cr = bpy.data.images.load(os.path.join(R, "game/models/ims_crowd.png"))
+    im, C3 = foto(); cr = bpy.data.images.load(os.path.join(R, "legado/godot/models/ims_crowd.png"))
     M = {"asphalt": mat("asphalt", rough=.88, tex=asp), "apron": mat("apron", (.9, .9, .9), .9, tex=asp), "foto": mat("foto", rough=.95, tex=im), "kerb": mat("kerb", rough=.6, tex=image("stp_kerb", rw)), "muro": mat("muro", rough=.85, tex=image("stp_muro", mu)), "faixa_muro": mat("faixa_muro", rough=.6, tex=image("stp_faixa", fx)),
          "fachada": mat("fachada", rough=.6, tex=image("stp_fachada", fa)), "teto": mat("teto", (.24, .235, .225), .9), "fence": mat("fence", rough=.6, tex=image("stp_fence", fe), alpha=True), "steel": mat("steel", (.45, .46, .48), .45, .6), "line": mat("line", (.86, .86, .84), .6), "amarela": mat("line_amarela", (.50, .31, .035), .7),
          "leaf": mat("leaf", rough=.9, tex=image("stp_folha", lf), alpha=True), "trunk": mat("trunk", (.22, .16, .11), .95), "crowd": mat("crowd", rough=.9, tex=cr), "azul": mat("azul", (.13, .34, .55), .5), "palma": mat("leaf", rough=.8, tex=image("stp_palma", pm), alpha=True), "vidro": mat("vidro", (.10, .20, .26), .08, .3), "cru": mat("cru", (.55, .54, .51), .85), "grass": mat("grass", (.2, .3, .1), .95), "agua": mat("agua", (.015, .06, .07), .08), "alum": mat("alum", (.27, .275, .28), .55, .3), "dark": mat("dark", (.03, .03, .035), .5)}
@@ -174,7 +174,7 @@ def main():
     for (x, y), h0 in ():
         H = rng.uniform(6, 11); m = 9; a = rng.uniform(0, 6.28, m); rr = H*.28*np.sqrt(rng.random(m)); cen = np.c_[x+rr*np.cos(a), y+rr*np.sin(a), h0+H*rng.uniform(.5, .9, m)]; sz = H*.26; yaw = rng.uniform(0, 3.14, m); e1 = np.c_[np.cos(yaw), np.sin(yaw), rng.uniform(-.3, .3, m)]*sz; e2 = np.c_[rng.uniform(-.5, .5, (m, 2)), np.ones(m)]*sz*.8
         v = np.stack([cen-e1-e2, cen+e1-e2, cen+e1+e2, cen-e1+e2], 1).reshape(-1, 3); o_ = v-[x, y, h0+H*.45]; O.append(o_/np.linalg.norm(o_, axis=1)[:, None]); V.append(v); U.append(np.tile([(0, 0), (1, 0), (1, 1), (0, 1)], (m, 1))); t = len(TV); TV += [(x+w*np.cos(b), y+w*np.sin(b), h0+zz) for zz, w in ((-.4, .2), (H*.7, .1)) for b in (0, 1.57, 3.14, 4.71)]; TF += [(t+i, t+(i+1) % 4, t+4+(i+1) % 4, t+4+i) for i in range(4)]
-    np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/data/mato_stp.bin"))      # copas: mesmas plantas modeladas de Taruma
+    np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/pistas/stpete/mato_stp.bin"))      # copas: mesmas plantas modeladas de Taruma
     vida(M, C3, GP, rp)
     # pinturas: linhas da pista do aeroporto, amarela dupla das ruas, chegada; portico
     ye = np.zeros(N, bool)
@@ -199,7 +199,7 @@ def main():
     mesh("paint", V, F, M["line"]); V, F, D, E_ = [], [], [], []; z0 = float(h_at(np.array([0]), np.array([0.]))[0]); wl, wr = float(WL[0])+.9, float(WR[0])+.9
     for l in (-wr, wl): box(V, F, P[0]+NN[0]*l, T[0], .5, .5, z0-1, z0+7.4)
     box(V, F, P[0]+NN[0]*(wl-wr)/2, T[0], .6, wl+wr, z0+7., z0+7.5); box(D, E_, P[0]-T[0]*.4, T[0], .2, 16, z0+5.7, z0+7.9); mesh("gantry", V, F, M["steel"]); mesh("gantry_sign", D, E_, M["dark"])
-    out = os.path.join(R, "game/models/stpete.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_image_format="AUTO"); print("STPETE predios", nb, "arvores", len(q), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
+    out = os.path.join(R, "game/pistas/stpete/stpete.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_image_format="AUTO"); print("STPETE predios", nb, "arvores", len(q), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 
 
 main()

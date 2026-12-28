@@ -1,4 +1,4 @@
-"""Ramos de folha modelados (cada folha e uma malha curva) e fotografados de cima -> game/textures/tar_folhas.png (cor) e tar_folhas_n.png (relevo).
+"""Ramos de folha modelados (cada folha e uma malha curva) e fotografados de cima -> game/pistas/taruma/texturas/tar_folhas.png (cor) e tar_folhas_n.png (relevo).
 Colunas: eucalipto, pinus, copa larga, arbusto. Linhas: duas variantes. O galho nasce embaixo, no meio."""
 import os, sys, bpy, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); Q = 1024; lin = lambda c: np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4)
@@ -59,5 +59,5 @@ for passo in (0, 1):
             else: B[s] = enche(a[..., :3], al, np.array((.5, .5, 1.)))
 A[:, [0, 1, -1, -2], 3] = 0
 def grava(n, a):
-    a = np.dstack([a, np.ones(a.shape[:2], "f4")]) if a.shape[2] == 3 else a; im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=True); im.colorspace_settings.name = "Non-Color"; im.alpha_mode = "CHANNEL_PACKED"; im.pixels.foreach_set(np.clip(a, 0, 1).astype("f4").ravel()); im.filepath_raw = os.path.join(R, "game/textures", n+".png"); im.file_format = "PNG"; im.save()
+    a = np.dstack([a, np.ones(a.shape[:2], "f4")]) if a.shape[2] == 3 else a; im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=True); im.colorspace_settings.name = "Non-Color"; im.alpha_mode = "CHANNEL_PACKED"; im.pixels.foreach_set(np.clip(a, 0, 1).astype("f4").ravel()); im.filepath_raw = os.path.join(R, "game/pistas/taruma/texturas", n+".png"); im.file_format = "PNG"; im.save()
 grava("tar_folhas", A); grava("tar_folhas_n", B)

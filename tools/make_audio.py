@@ -1,6 +1,6 @@
 """Sintetiza os sons (sem amostras de terceiros). Loops exatos a 44,1 kHz."""
 import math, os, random, struct, wave
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "audio"); os.makedirs(D, exist_ok=True); SR = 44100; random.seed(4)
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legado/godot/audio"); os.makedirs(D, exist_ok=True); SR = 44100; random.seed(4)
 def save(n, x):
     m = max(map(abs, x)); w = wave.open(os.path.join(D, n), "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(b"".join(struct.pack("<h", int(v/m*29000)) for v in x)); w.close()
 # V6 a 9000 rpm: 150 voltas/s; um ciclo de 4 tempos = 588 amostras; 40 ciclos com pequena variacao

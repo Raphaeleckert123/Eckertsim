@@ -7,9 +7,9 @@ description: Como ajustar e testar os pilotos da IA, largada, amarela, safety ca
 
 ## 1. Onde mexer
 
-- Pista mista e de rua: `native/src/misto.inc`
-- Oval, bandeiras, safety car e resgate: `native/src/race.h`
-- Avisos do spotter: `game/spotter.gd`
+- Pista mista e de rua: `native/src/corrida/misto.inc`
+- Oval, bandeiras, safety car e resgate: `native/src/corrida/race.h`
+- Avisos do spotter: `legado/godot/spotter.gd`
 
 ## 2. Alvos
 

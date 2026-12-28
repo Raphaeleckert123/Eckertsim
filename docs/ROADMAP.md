@@ -285,7 +285,7 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [ ] Menu separado da pista: escolher carro, pista e prova primeiro, so depois carregar
 - [ ] Combustivel e desgaste realistas, conferidos com dados de prova, ligados ao carro do jogador e a parada
 - [ ] Multiplayer para 33: servidor dedicado sem tela, IPv6 e IPv4, endereco temporario para quem esta atras de CGNAT
-- [x] Menu inicial separado (`game/inicio.tscn`): a pista so carrega depois da escolha
+- [x] Menu inicial separado (`legado/godot/inicio.tscn`): a pista so carrega depois da escolha
 - [x] Combustivel e pneus: tanque inicial, consumo e desgaste ajustaveis, painel com litros, voltas restantes, borracha e temperatura; box enche o tanque e troca pneus (falta conferir contra dados reais)
 - [x] Largada humana em Indianapolis: filas de 31 m desalinhadas, reacao por visao ou spotter, pe no fundo aos poucos, formacao desfeita na curva 1 (tempos estimados)
 - [x] St. Pete: barreiras de pneu e ondulacoes no modelo (posicoes parcialmente estimadas)
@@ -307,7 +307,7 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Aba Imagem: filtro (Natural, Transmissao de TV, Cinema, Cores vivas) e hora do dia (Manha, Dia, Fim de tarde)
 - [x] Taruma: muro do box termina na zebra da curva 1, sem linha branca por dentro
 - [x] Controle de PS5, PS4 e Xbox: direcao propria, vibracao e menus navegaveis (falta confirmar com um controle de verdade)
-- [x] Ajudas: ABS, tracao, estabilidade, freada assistida e linha ideal, em tres niveis (`native/src/ajudas.h`)
+- [x] Ajudas: ABS, tracao, estabilidade, freada assistida e linha ideal, em tres niveis (`native/src/carro/ajudas.h`)
 - [x] Neutro e re em todos os carros, no controle, teclado e volante
 - [x] St. Pete: engavetamento apos a largada (s 350) e MC40 batendo na volta 3 (s 1045 a 1250). Resta cerca de 1 largada em 8 com batida
 - [x] St. Pete, ambientacao: marina com 566 barcos e avioes nas posicoes da foto aerea, agua, patios com carros, tendas, bandeiras, publico nas arquibancadas, arvores modeladas, asfalto fotografado, fachadas (alturas, tendas e lotacao estimadas)

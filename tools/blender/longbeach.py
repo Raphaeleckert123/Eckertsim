@@ -1,4 +1,4 @@
-"""Cenario de Long Beach -> game/models/longbeach.glb. Medido: tracado e chao (foto NAIP 30 cm, dominio publico), relevo e nivel da agua (3DEP), predios, pontes e passarelas (OSM, ODbL).
+"""Cenario de Long Beach -> game/pistas/longbeach/longbeach.glb. Medido: tracado e chao (foto NAIP 30 cm, dominio publico), relevo e nivel da agua (3DEP), predios, pontes e passarelas (OSM, ODbL).
 Estimado: altura dos predios sem etiqueta, das pontes e das arquibancadas, barreiras de pneu, tendas e lotacao. Uso: blender -b --factory-startup -P tools/blender/longbeach.py"""
 import json, os, sys
 os.environ["CENARIO"] = "longbeach"; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ uvf = lambda p: np.c_[(p[:, 0]+ORG[0])/LX, (p[:, 1]+ORG[1])/LY]; loc = lambda x,
 
 def foto():
     a = bpy.data.images.load(os.path.join(RAW, "foto.png")); w, h = a.size; b = np.empty(w*h*a.channels, "f4"); a.pixels.foreach_get(b); c = b.reshape(h, w, -1)[..., :3]; assert (w, h) == (FW, FH), (w, h)
-    c = np.clip(c, 0, 1)**1.45*.80; im = bpy.data.images.new("foto", w, h); im.pixels.foreach_set(np.dstack([c, np.ones((h, w), "f4")]).ravel()); im.filepath_raw = os.path.join(R, "game/textures/lbc_foto.jpg"); im.file_format = "JPEG"; im.save(); return im, c
+    c = np.clip(c, 0, 1)**1.45*.80; im = bpy.data.images.new("foto", w, h); im.pixels.foreach_set(np.dstack([c, np.ones((h, w), "f4")]).ravel()); im.filepath_raw = os.path.join(R, "game/pistas/longbeach/texturas/lbc_foto.jpg"); im.file_format = "JPEG"; im.save(); return im, c
 
 
 def verge(name, lado, a, b, m, dz=0., mask=None, foto_=False, n=4):
@@ -106,7 +106,7 @@ def main():
     FAC = (fachada((.80, .77, .71), (.10, .16, .20), 18, 110, 36, 104, False, 2), fachada((.66, .52, .40), (.08, .11, .14), 34, 94, 34, 98, False, 2), fachada((.62, .68, .72), (.16, .27, .34), 4, 124, 14, 122, False, 3), fachada((.88, .84, .76), (.12, .20, .25), 10, 118, 16, 110, True, 3)); im, C3 = foto()
     M = {"asphalt": mat("asphalt", rough=.88, tex=image("lbc_asphalt", np.dstack([a*1.03, a, a*.97]))), "foto": mat("foto", rough=.95, tex=im), "kerb": mat("kerb", rough=.6, tex=image("lbc_kerb", rw)), "muro": mat("muro", rough=.85, tex=image("lbc_muro", mu)), "teto": mat("teto", (.40, .39, .37), .9), "fence": mat("fence", rough=.6, tex=image("lbc_fence", fe), alpha=True), "steel": mat("steel", (.45, .46, .48), .45, .6), "line": mat("line", (.86, .86, .84), .6), "amarela": mat("line_amarela", (.50, .31, .035), .7), "trunk": mat("trunk", (.22, .16, .11), .95),
          "palma": mat("leaf", rough=.8, tex=image("lbc_palma", pm), alpha=True), "cru": mat("cru", (.55, .54, .51), .85), "agua": mat("agua", (.015, .06, .07), .08), "alum": mat("alum", (.27, .275, .28), .55, .3), "dark": mat("dark", (.03, .03, .035), .5), "pneus": mat("pneus", rough=.9, tex=image("lbc_pneus", ty)), "apron": mat("apron", (.9, .9, .9), .9), "azul": mat("azul", (.05, .11, .30), .5), "verm": mat("verm", (.55, .03, .03), .6), "laranja": mat("line_laranja", (.75, .16, .02), .6), "pedra": mat("pedra", (.46, .38, .30), .9), "cerca": mat("cerca_viva", rough=.95, tex=image("lbc_cerca", np.array((.050, .105, .030))*(.35+1.5*rng.random((128, 128, 1))**1.6)*(.8+.4*rng.random((128, 128, 3))))), "flor_b": mat("flor_b", (.80, .80, .74), .9), "flor_r": mat("flor_r", (.22, .06, .42), .9), "piscina": mat("piscina", (.02, .30, .55), .08), "bronze": mat("bronze", (.10, .17, .19), .35, .6), "jato": mat("jato", (.85, .92, .96), .3)}
-    M.update({"fx_"+c: mat("fx_"+c, rough=.55, tex=bpy.data.images.load(os.path.join(R, "game/textures", f"faixa_{c}.png"))) for c in ("preta", "vermelha", "azul", "roxa", "laranja", "verde", "clara", "amarela")})
+    M.update({"fx_"+c: mat("fx_"+c, rough=.55, tex=bpy.data.images.load(os.path.join(R, "game/pistas/comum/texturas", f"faixa_{c}.png"))) for c in ("preta", "vermelha", "azul", "roxa", "laranja", "verde", "clara", "amarela")})
     JD = (S > CT["T3"]-56) & (S < CT["T3"]+24)                         # por dentro do chafariz nao ha muro: pedra, cerca viva e flores (onboard de 2026)
     M["apron"] = mat("apron", rough=.9, tex=bpy.data.images["lbc_asphalt"]); vz = rng.random((256, 256, 1)); vz = .55+.45*np.clip((vz+np.roll(vz, 1, 0)+np.roll(vz, 1, 1)+np.roll(vz, 2, 1))/4*2.2-.35, 0, 1)      # tinta gasta
     M["asf_escuro"] = mat("asf_escuro", rough=.9, tex=bpy.data.images["lbc_asphalt"]); M["concreto_rua"] = mat("concreto_rua", rough=.9, tex=bpy.data.images["lbc_asphalt"]); M["tinta_branca"] = mat("tinta_branca", rough=.7, tex=image("lbc_tinta_b", vz*(.60, .60, .57))); M["tinta_amarela"] = mat("tinta_amarela", rough=.7, tex=image("lbc_tinta_a", vz*(.55, .31, .03)))
@@ -151,7 +151,7 @@ def main():
         if any(np.hypot(*(p-o_)) < 7 for dx in (-1, 0, 1) for dy in (-1, 0, 1) for o_ in cell.get((c[0]+dx, c[1]+dy), [])): continue
         cell.setdefault(c, []).append(p); keep.append(p)
         if len(keep) >= 900: break
-    q = np.array(keep); q = q[~np.any([dentro(q, g) for g in PRED], 0)]; pal = rng.random(len(q)) < np.where(near(q)[2] < 70, .8, .4); cm = np.array([P[i]-NN[i]*(WR[i]+BL[i]-4.8)/2 for i in range(0, N, int(11/DS)) if BL[i] < 60 and BL[i]-4.8-WR[i] > 2.4]); palmeiras(np.vstack([q[pal], cm]), M)      # palmeiras do canteiro entre a pista e o box; np_ = int(pal.sum()); q = q[~pal]; z = surf(q); np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/data/mato_lbc.bin"))
+    q = np.array(keep); q = q[~np.any([dentro(q, g) for g in PRED], 0)]; pal = rng.random(len(q)) < np.where(near(q)[2] < 70, .8, .4); cm = np.array([P[i]-NN[i]*(WR[i]+BL[i]-4.8)/2 for i in range(0, N, int(11/DS)) if BL[i] < 60 and BL[i]-4.8-WR[i] > 2.4]); palmeiras(np.vstack([q[pal], cm]), M)      # palmeiras do canteiro entre a pista e o box; np_ = int(pal.sum()); q = q[~pal]; z = surf(q); np.c_[q[:, 0], z, -q[:, 1], rng.uniform(0, 6.28, len(q)), rng.uniform(.62, 1.05, len(q)), rng.choice((3, 4), len(q))].astype("<f4").tofile(os.path.join(R, "game/pistas/longbeach/mato_lbc.bin"))
     # barcos onde a foto mostra casco claro na agua; giro pelo comprimento da mancha
     cl = C3.mean(2); nbr = 0; ocup = []
     for yy_ in np.arange(8, LY-8, 6.):
@@ -175,9 +175,9 @@ def main():
             for _ in range(int(rp.integers(1, 6))):
                 c = P[i]+NN[i]*sg*(wm[i]+rp.uniform(1.6, 2.8))+T[i]*rp.normal(0, 3); d_ = P[i]-c+rp.normal(0, 4, 2)
                 if livre(c, 1.3): GP.append((c[0], float(surf(c[None])[0]), -c[1], np.arctan2(-d_[0], d_[1]), int(rp.choice((0, 1, 2), p=(.65, .2, .15))), rp.random()))
-    np.array(AM, "<f4").tofile(os.path.join(R, "game/data/ambiente_lbc.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_lbc.bin"))
+    np.array(AM, "<f4").tofile(os.path.join(R, "game/pistas/longbeach/ambiente_lbc.bin")); np.array(GP, "<f4").tofile(os.path.join(R, "game/pistas/longbeach/publico_lbc.bin"))
     V, F, D, E_ = [], [], [], []; z0 = float(h_at(np.array([0]), np.array([0.]))[0]); ribbon("chegada", [np.full(N, f*(HW[0]-.3)) for f in np.linspace(-1, 1, 7)], .012, M["line"], mask=S < 2.1); wl, wr = float(WL[0])+.9, float(WR[0])+.9; [box(V, F, P[0]+NN[0]*l, T[0], .5, .5, z0-1, z0+7.4) for l in (-wr, wl)]; box(V, F, P[0]+NN[0]*(wl-wr)/2, T[0], .6, wl+wr, z0+7., z0+7.5); box(D, E_, P[0]-T[0]*.4, T[0], .2, 13, z0+5.7, z0+7.9); mesh("gantry", V, F, M["steel"]); mesh("gantry_sign", D, E_, M["dark"])
-    out = os.path.join(R, "game/models/longbeach.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_image_format="AUTO"); print("LONGBEACH predios", nb, "fora", pul, "palmeiras", int(pal.sum()), "arvores", len(q), "barcos", nbr, "tendas", nt, "publico", len(GP), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
+    out = os.path.join(R, "game/pistas/longbeach/longbeach.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_image_format="AUTO"); print("LONGBEACH predios", nb, "fora", pul, "palmeiras", int(pal.sum()), "arvores", len(q), "barcos", nbr, "tendas", nt, "publico", len(GP), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 
 
 main()

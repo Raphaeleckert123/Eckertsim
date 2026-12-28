@@ -1,4 +1,4 @@
-"""Gera game/data/longbeach.trk e .box. Tracado medido na foto NAIP (longbeach_tracado.py), relevo USGS 3DEP de 1 m.
+"""Gera game/pistas/longbeach/longbeach.trk e .box. Tracado medido na foto NAIP (longbeach_tracado.py), relevo USGS 3DEP de 1 m.
 ESTIMADOS (primeira versao): altura e largura das zebras, recuo dos muros, ondulacoes e linha de chegada. A pista de box sai de bake_longbeach_box.py, que roda depois deste."""
 import json, os, struct
 import numpy as np
@@ -55,9 +55,9 @@ def main():
     a = B.T.racing(q, n, hw-1.5); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 12, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Zr]); gr = np.maximum(wr-hw+1, 1.); gl = np.maximum(wl-hw+1, 1.); fr, fl = wr.copy(), wl.copy()
     PN = np.zeros(N)
     for c, e, a_, b_ in pneus: x = dd(ss, sT[c]); m_ = (x > a_) & (x < b_); f_ = fl if e else fr; m_ &= f_-hw > 1.; f_[m_] -= .95; PN = np.maximum(PN, m_*(2. if e else 1.))
-    with open(os.path.join(R, "game/data/longbeach.trk"), "wb") as f:
+    with open(os.path.join(R, "game/pistas/longbeach/longbeach.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0)); f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, fr-hw, fl-hw, gr, gl, KB, np.zeros(N), PN].astype("<f4").tobytes())
-    open(os.path.join(R, "game/data/longbeach.box"), "w", newline="\n").write(f"rug 2.0\neco0 {round(L-260)}\neco1 {round(sT['T1']-30)}\neco2 {round(sT['T8'])}\neco3 {round(sT['T9'])}\n")
+    open(os.path.join(R, "game/pistas/longbeach/longbeach.box"), "w", newline="\n").write(f"rug 2.0\neco0 {round(L-260)}\neco1 {round(sT['T1']-30)}\neco2 {round(sT['T8'])}\neco3 {round(sT['T9'])}\n")
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, ds=ds, org=org, hw=hw); json.dump({"L": L, "curvas": sT, "pneus": pneus}, open(os.path.join(D, "curvas.json"), "w"), indent=1); tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T)
     print(f"L {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa max {abs(slope).max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, resto {res.std()*100:.1f} cm, raio min eixo {1/abs(k).max():.1f} linha {1/abs(lk).max():.1f} m; volta prevista {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h"); print({c: (round(s), round(v[np.arange(int(s/ds)-12, int(s/ds)+13) % N].min()*3.6)) for c, s in sT.items()}); print("cota a cada 200 m", (z[::200]-Zr).round(1))
 

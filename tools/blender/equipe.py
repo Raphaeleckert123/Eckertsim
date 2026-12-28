@@ -1,9 +1,9 @@
-"""Pace car, caminhonete de resgate, ambulancia e pessoas -> game/models/{pace,resgate,ambulancia,pessoa}.glb. Uso: blender -b --factory-startup -P equipe.py
+"""Pace car, caminhonete de resgate, ambulancia e pessoas -> game/carros/apoio/{pace,resgate,ambulancia}.glb e game/pessoas/pessoa.glb. Uso: blender -b --factory-startup -P equipe.py
 Veiculos genericos, sem marca. Medidas estimadas por classe: cupe esportivo 4,63 x 1,93 x 1,23 m; picape cabine dupla 5,89 x 2,03 x 1,95 m; ambulancia de bau 6,60 x 2,35 x 2,75 m. +Y = frente, rodas soltas: wheel_FL..RR."""
 import math, os
 import bpy, numpy as np
 from mathutils import Matrix, Vector
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "game", "models"); MAT = {}
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "game"); MAT = {}
 
 
 def mat(n, c, r=.5, m=0., coat=0., emit=0., alpha=1.):
@@ -92,7 +92,7 @@ def giroflex(y, z, w=1.15, d=.26):
 
 def salva(n):
     for o in bpy.data.objects: o.select_set(True)
-    tri = sum(len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons) for o in bpy.data.objects if o.type == "MESH"); p = os.path.abspath(os.path.join(OUT, n+".glb")); bpy.ops.export_scene.gltf(filepath=p, export_apply=True, export_yup=True); D = [o.matrix_world @ Vector(c) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box]; print(n, "faces", tri, "tamanho", [round(max(d[i] for d in D)-min(d[i] for d in D), 2) for i in range(3)])
+    tri = sum(len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons) for o in bpy.data.objects if o.type == "MESH"); p = os.path.abspath(os.path.join(OUT, "pessoas" if n.startswith("pessoa") else "carros/apoio", n+".glb")); bpy.ops.export_scene.gltf(filepath=p, export_apply=True, export_yup=True); D = [o.matrix_world @ Vector(c) for o in bpy.data.objects if o.type == "MESH" for c in o.bound_box]; print(n, "faces", tri, "tamanho", [round(max(d[i] for d in D)-min(d[i] for d in D), 2) for i in range(3)])
 
 
 def pace():

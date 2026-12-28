@@ -22,7 +22,7 @@ for i, s in enumerate(nd.find_objects(lb), 1):
 C = np.array(C); viz = np.array([(np.hypot(*(C[:, :2]-c[:2]).T) < 90).sum() for c in C]); C = C[(viz > 5) | (C[:, 2]*C[:, 3] > 500)]                                # casa isolada de um so ponto claro e quase sempre solo
 b8 = lambda a: a.reshape(550, 8, 550, 8).mean((1, 3)); seco = np.clip((r-g-2)/14, 0, 1)*np.clip((r-b-22)/16, 0, 1)*~mato
 np.savez(os.path.join(F.R, "data/taruma/entorno.npz"), mato=b8(mato.astype("f4")), seco=b8(seco), casas=C.astype("f4")); print("mato %.0f%%, casas %d" % (mato.mean()*100, len(C)))
-lg = np.dstack([nd.gaussian_filter(b8(((r-g > -4) & ~mato).astype("f4")), .7), nd.gaussian_filter(b8(seco), .7), b8(mato.astype("f4"))])[::-1]; Image.fromarray((np.clip(lg, 0, 1)*255).astype("u1")).save(os.path.join(F.R, "game/textures/solo_longe.png"))      # R campo seco, G terra, B mata
+lg = np.dstack([nd.gaussian_filter(b8(((r-g > -4) & ~mato).astype("f4")), .7), nd.gaussian_filter(b8(seco), .7), b8(mato.astype("f4"))])[::-1]; Image.fromarray((np.clip(lg, 0, 1)*255).astype("u1")).save(os.path.join(F.R, "game/pistas/ims/texturas/solo_longe.png"))      # R campo seco, G terra, B mata
 o = I*.6; o[mato] = o[mato]*.4+[0, 90, 0]; o = Image.fromarray(o.astype("u1")); from PIL import ImageDraw; D = ImageDraw.Draw(o)
 for x, y, l, w, t, vm in C: c, s = np.cos(t), np.sin(t); D.polygon([(x+L+c*a*l/2-s*e*w/2, y+L+s*a*l/2+c*e*w/2) for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=(255, 60, 40) if vm else (255, 255, 255))
 o.transpose(Image.FLIP_TOP_BOTTOM).resize((1400, 1400)).save(os.path.join(F.R, "build/tmp/entorno.png"))

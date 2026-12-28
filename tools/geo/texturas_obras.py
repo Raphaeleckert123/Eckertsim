@@ -1,4 +1,4 @@
-"""Faixas de muro, placas de frenagem e telao das pistas de rua -> game/textures/obras_faixas.png. Marcas inventadas do proprio jogo."""
+"""Faixas de muro, placas de frenagem e telao das pistas de rua -> game/pistas/stpete/texturas/obras_faixas.png. Marcas inventadas do proprio jogo."""
 import os
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); F = lambda n: ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", n)
@@ -14,4 +14,4 @@ d.rectangle((768, 768, 1023, 1023), "#f2c500")                        # painel d
 x = 1024; d.rectangle((x, 768, 2047, 1023), "#0a1022"); d.polygon([(x+30, 800), (x+470, 800), (x+440, 850), (x, 850)], "#e8671b"); d.text((x+40, 825), "CLASSIFICAÇÃO", "#ffffff", F(40), "lm")      # telao
 for k in range(5): d.text((x+40, 872+30*k), f"{k+1}   CARRO {(7, 26, 10, 5, 60)[k]}", "#dfe6f5", F(26), "lm"); d.text((x+470, 872+30*k), f"+{(0, .4, 1.1, 1.9, 2.6)[k]:.1f}", "#f3b61f", F(26), "rm")
 d.rectangle((x+520, 790, 2030, 1003), "#24466e"); d.polygon([(x+520, 1003), (x+700, 880), (x+850, 880), (2030, 1003)], "#5b5d63"); d.text((x+765, 835), "INDYSIM", "#ffffff", F(56), "mm")
-im.save(os.path.join(R, "game/textures/obras_faixas.png"))
+im.save(os.path.join(R, "game/pistas/stpete/texturas/obras_faixas.png"))

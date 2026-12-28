@@ -1,6 +1,6 @@
 // Ritmo dos pilotos em pista mista: volta de cada um, prova limpa. Uso: ritmo_test <trk> <mc40|road> [carros] [voltas] [nivel] [semente]
 #include <cstdlib>
-#include "../src/race.h"
+#include "race.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

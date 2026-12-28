@@ -1,4 +1,4 @@
-"""Vida em volta da pista -> game/models/ambiente.glb: carros comuns (sem marca), barraca, churrasqueira de tambor, mesa e mastro. Uso: blender -b --factory-startup -P tools/blender/ambiente.py"""
+"""Vida em volta da pista -> game/pistas/comum/ambiente.glb: carros comuns (sem marca), barraca, churrasqueira de tambor, mesa e mastro. Uso: blender -b --factory-startup -P tools/blender/ambiente.py"""
 import math, os
 import bpy, bmesh
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -50,4 +50,4 @@ junta("veleiro", [casco("c", 10.5, 3.2, 1.1, "tinta"), perfil("k", [(-1.8, 1.1),
 def asa_(n, x1, y0, y1, z, e, mt): return caixa(n, -x1, x1, y0, y1, z, z+e, mt, .03)
 junta("aviao", [perfil("f", [(3.1, .95), (3.15, 1.35), (1.7, 1.55), (1.0, 2.05), (-.6, 2.1), (-1.6, 1.6), (-4.6, 1.45), (-4.6, 1.2), (-1.4, .85), (2.6, .75)], 1.1, "tinta", .08, .10), perfil("v", [(1.62, 1.58), (1.02, 2.0), (-.55, 2.04), (-1.2, 1.62)], 1.12, "vidro", .02, .10), asa_("a", 5.5, -.65, .95, 2.08, .14, "tinta"), asa_("h", 1.75, -4.6, -3.8, 1.38, .06, "tinta"), perfil("d", [(-3.5, 1.4), (-4.75, 2.65), (-4.95, 2.65), (-4.65, 1.4)], .08, "tinta", 0.), caixa("e", -.07, .07, 3.16, 3.24, .35, 1.95, "preto")]+[cil("r", (x, y, .22), .22, .14, "x", "pneu", 12) for x, y in ((-1.2, -.2), (1.2, -.2), (0, 2.1))]+[caixa("p", x-.03, x+.03, y-.05, y+.05, .2, 1., "metal") for x, y in ((-1.1, -.2), (1.1, -.2), (0, 2.1))])
 q = 3.; junta("tenda", [cil("p", (x, y, 1.3), .05, 2.6, "z", "metal", 8) for x in (-2.9, 2.9) for y in (-2.9, 2.9)]+[novo("t", [(-q, -q, 2.6), (q, -q, 2.6), (q, q, 2.6), (-q, q, 2.6), (-.7, -.7, 3.5), (.7, -.7, 3.5), (.7, .7, 3.5), (-.7, .7, 3.5), (0, 0, 4.6), (-q, -q, 2.25), (q, -q, 2.25), (q, q, 2.25), (-q, q, 2.25)], [(i, (i+1) % 4, 4+(i+1) % 4, 4+i) for i in range(4)]+[(4+i, 4+(i+1) % 4, 8) for i in range(4)]+[(i, 9+i, 9+(i+1) % 4, (i+1) % 4) for i in range(4)], "lona")])
-out = os.path.join(R, "game/models/ambiente.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB"); print("KB", os.path.getsize(out)//1024)
+out = os.path.join(R, "game/pistas/comum/ambiente.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB"); print("KB", os.path.getsize(out)//1024)

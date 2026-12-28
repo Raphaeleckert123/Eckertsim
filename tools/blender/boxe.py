@@ -2,7 +2,7 @@
 from rua import *
 
 
-BX = np.load(os.path.join(R, "data", PISTA, "box.npz")); AB = d["aberto"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/data", PISTA+".box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
+BX = np.load(os.path.join(R, "data", PISTA, "box.npz")); AB = d["aberto"]; PB, NB, ZB, OB = (BX[k] for k in ("P", "NN", "Z", "off")); INF = dict((a, float(b)) for a, b in (l.split() for l in open(os.path.join(R, "game/pistas", PISTA, PISTA+".box")))); MB = len(PB); SB = np.arange(MB, dtype=float)
 def zb(i, l): f = np.clip(np.asarray(l, float)-OB[0], 0, len(OB)-1.001); j = f.astype(int); f = f-j; return ZB[i, j]*(1-f)+ZB[i, j+1]*f
 def tb(l): l = np.broadcast_to(l, MB); return PB+NB*l[:, None]
 def fita_box(nome, lats, dz, m, mask=None, uv=12):
@@ -22,4 +22,4 @@ def boxes(M):
     for k in range(int(INF["vagas"])):                               # vaga pintada
         a = int(round(INF["vaga0"]+INF["passo"]*k)); ax, nn = BX["T"][a], NB[a]; z = float(zb(a, -8.)); P0 = lambda u, l: PB[a]+ax*u+nn*l
         for u0, u1, a0, a1 in ((-3.3, 3.3, -8.35, -8.25), (-3.3, 3.3, -5.4, -5.3), (3.2, 3.32, -8.35, -5.3), (-6.8, -6.7, -9.8, -4.0)): o = len(V); V += [(*P0(u, l), z+.047) for u, l in ((u0, a0), (u1, a0), (u1, a1), (u0, a1))]; F.append((o, o+1, o+2, o+3))
-    mesh("vagas", V, F, M["line"]); return area      # gente e equipamento: game/vida_box.gd
+    mesh("vagas", V, F, M["line"]); return area      # gente e equipamento: legado/godot/vida_box.gd

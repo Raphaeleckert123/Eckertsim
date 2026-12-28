@@ -1,5 +1,5 @@
 """Pintura do MC40 em projecao: faixa de cima (f, l) e um lado para cada flanco (f, z). 4600 mm em 4096 pontos. Sem logotipo de marca.
-Uso: python mc40_pintura.py  -> game/models/fonte/mc40_<2026|2022>.png"""
+Uso: python mc40_pintura.py  -> game/carros/mc40/fonte/mc40_<2026|2022>.png"""
 import os
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); K = 4096/4600; F0 = 1250; FT = "C:/Windows/Fonts/"

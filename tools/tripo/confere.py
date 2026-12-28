@@ -1,5 +1,5 @@
 """Diz passa ou falha, item por item, de um carro .glb contra o que o motor do jogo exige e contra as medidas reais da ficha. Nao precisa do Blender.
-Uso: python tools/tripo/confere.py game/models/aldee118.glb tools/tripo/carros/aldee118.json   (sai com codigo 1 se algo falhar)"""
+Uso: python tools/tripo/confere.py game/carros/aldee118/aldee118.glb tools/tripo/carros/aldee118.json   (sai com codigo 1 se algo falhar)"""
 import os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -4,8 +4,8 @@ O Tripo faz a forma; `tools/tripo/` limpa, mede e aprova. Nada entra no jogo sem
 
 ```
 python tools/tripo/limpa.py carro.glb tools/tripo/carros/aldee118.json --partes    # lista as partes e desenha build/shots/tripo_partes.png
-python tools/tripo/limpa.py carro.glb tools/tripo/carros/aldee118.json             # grava game/models/aldee118.glb
-python tools/tripo/confere.py game/models/aldee118.glb tools/tripo/carros/aldee118.json
+python tools/tripo/limpa.py carro.glb tools/tripo/carros/aldee118.json             # grava game/carros/aldee118/aldee118.glb
+python tools/tripo/confere.py game/carros/aldee118/aldee118.glb tools/tripo/carros/aldee118.json
 python tools/tripo/teste.py                                                        # prova os dois num carro de mentira, sem gastar credito
 ```
 

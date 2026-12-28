@@ -1,4 +1,4 @@
-"""Cenario do IMS -> game/models/ims.glb. Coordenadas Blender = pista (x leste, y norte, z cima);
+"""Cenario do IMS -> game/pistas/ims/ims.glb. Coordenadas Blender = pista (x leste, y norte, z cima);
 o exportador glTF converte para Y-cima, igual ao modulo nativo."""
 import json, math, os, struct, sys
 import bpy, numpy as np
@@ -9,7 +9,7 @@ from fetch import RAW, utm16
 from measure import read_dem
 from ims_layout import AUX, BOX_E, KERB0, KERB_H, KERB_RIB, KERB_W, KERBS, MAINWALL, PIT_E, PIT_T, PITLANE, PITWALL, SAFER, SAFER_T, SEM_TINTA, WALL_T, Layout, span
 
-b = open(os.path.join(R, "game/data/ims.trk"), "rb").read()
+b = open(os.path.join(R, "game/pistas/ims/ims.trk"), "rb").read()
 N, M = struct.unpack("<ii", b[4:12]); DS, O0, DO = struct.unpack("<3f", b[12:24]); ORG = np.array(struct.unpack("<3d", b[24:48]))
 C = np.frombuffer(b, "<f4", N*4, 80).reshape(N, 4).astype(float); Z = np.frombuffer(b, "<f4", N*M, 80+N*16).reshape(N, M).astype(float)
 OFF = O0+DO*np.arange(M)
@@ -89,7 +89,7 @@ def profile(name, prof, mask, material, uvw=(8, 1.), smooth=False, cap=True):
 def image(name, a, ext="png"):
     a = np.asarray(a, "f4"); a = np.dstack([a, np.ones(a.shape[:2], "f4")]) if a.shape[2] == 3 else a
     im = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=True); im.pixels.foreach_set(a.ravel())
-    im.filepath_raw = os.path.join(R, "game/textures", f"{name}.{ext}"); im.file_format = "PNG" if ext == "png" else "JPEG"; im.save(); return im
+    im.filepath_raw = os.path.join(R, "game/pistas/ims/texturas", f"{name}.{ext}"); im.file_format = "PNG" if ext == "png" else "JPEG"; im.save(); return im
 
 
 def textures():
@@ -382,7 +382,7 @@ def main():
     for d_ in (-1.4, 1.4): box(V, F, xy(np.array([i]), EXT[i]-1.5)[0]+T[i]*d_, T[i], .15, .15, float(h_at([i], EXT[i])[0])-.5, float(h_at([i], EXT[i])[0])+6.5)
     mesh("palanque", V, F, M_["steel"])
     c = xy(np.array([N-40]), 33.)[0]; V, F = [], []; gz = float(ground(*c)); box(V, F, c, T[N-40], 3.2, 3.2, gz, gz+28); mesh("pylon", V, F, M_["glass"])
-    out = os.path.join(R, "game/models/ims.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="AUTO", export_apply=True)
+    out = os.path.join(R, "game/pistas/ims/ims.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="AUTO", export_apply=True)
     print("objetos", len(bpy.data.objects), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons), "MB", os.path.getsize(out)/1e6)
 
 

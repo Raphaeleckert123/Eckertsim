@@ -4,7 +4,7 @@ import json, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch import RAW, utm16
-R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); TRK = os.path.join(R, "game/data/ims.trk")
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); TRK = os.path.join(R, "game/pistas/ims/ims.trk")
 JA = {152842133, 152842135, 152842145, 589357972, 589357973}        # muro das equipes e muro principal: ja medidos no laser
 b = bytearray(open(TRK, "rb").read()); N, M = struct.unpack("<ii", b[4:12]); DS = struct.unpack("<f", b[12:16])[0]; ORG = np.array(struct.unpack("<3d", b[24:48]))
 P = np.frombuffer(bytes(b), "<f4", N*4, 80).reshape(N, 4).astype(float); T = np.roll(P[:, :2], -1, 0)-np.roll(P[:, :2], 1, 0); T /= np.hypot(*T.T)[:, None]; NN = np.c_[-T[:, 1], T[:, 0]]

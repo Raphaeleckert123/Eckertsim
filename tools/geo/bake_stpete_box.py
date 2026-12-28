@@ -1,4 +1,4 @@
-"""Box de St. Petersburg -> game/data/stpete_box.trk (superficie) e stpete.box (vagas, limites, ligacao com a pista).
+"""Box de St. Petersburg -> game/pistas/stpete/stpete_box.trk (superficie) e stpete.box (vagas, limites, ligacao com a pista).
 Medido na foto aerea: eixo da faixa de rolagem, linha das vagas, passo de 13,5 m entre vagas, bordas pintadas da entrada e da saida. Estimado: ponto exato das linhas de velocidade."""
 import os, struct, json, numpy as np
 import bake_stpete as B
@@ -41,11 +41,11 @@ def main():
     assert (hl+np.where(wl < 90, wl, 0) < 28).all()
     for x in (g0, g1): assert ml[int(x)] < -5
     KB = np.zeros((M, 4)); KB[:, 2:] = .3
-    with open(os.path.join(R, "game/data/stpete_box.trk"), "wb") as f:
+    with open(os.path.join(R, "game/pistas/stpete/stpete_box.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", M, len(off), 1., off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0)); f.write(np.c_[P, -hr, hl].astype("<f4").tobytes()); f.write(Zp.astype("<f4").tobytes()); f.write(np.c_[np.zeros(M), v, wr, wl, np.full(M, 1.), np.full(M, 1.), KB, np.zeros((M, 2))].astype("<f4").tobytes())
     ma = lambda x: (lambda i: (i+near(P[int(x)])[2]/ds)*ds % L)(near(P[int(x)])[0]); s0, s1 = ma(e0), ma(e1)
     info = dict(via=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(s0, 1), p_sai=e0, s_volta=round(s1, 1), p_volta=e1, p_bico0=g0, p_bico1=g1, lim0=lim0, lim1=lim1, vlim=20.1, vagas=nb, vaga0=v0, passo=13.5, lat_vaga=-6.9, lat_via=0, lat_muro=-10.6, eco0=round(L-420), eco1=60, eco2=1883, eco3=2008)      # eco: trechos com arquibancada (s), para o som
-    open(os.path.join(R, "game/data/stpete.box"), "w", newline="\n").write("rug 2.0\n"+"".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
+    open(os.path.join(R, "game/pistas/stpete/stpete.box"), "w", newline="\n").write("rug 2.0\n"+"".join(f"{a} {b}\n" for a, b in info.items())); np.savez(os.path.join(D, "box.npz"), P=P, NN=NN, T=T, Z=Zp, off=off, hr=hr, hl=hl, wr=wr, wl=wl, ml=ml, v=v); print("box: %d m, %d vagas," % (M, nb), info, "raio min %.0f" % (1/abs(k).max()))
     k_t = d["k"]
     # muro direito da pista aberto onde o box sai e volta
     dt = np.load(os.path.join(D, "pista.npz")); ab = np.zeros(N, bool); i_ = lambda x: near(P[int(x)])[0]
@@ -66,7 +66,7 @@ def main():
     livre = zona & ~ab & ~so_box; wr_[livre] = np.minimum(wr_, periodic(wr_, 10, ds, 2))[livre]
     print("por dentro: mureta do box em %d m, muro proprio em %d m; afastamento na reta %.1f a %.1f m" % (so_box.sum()*ds, livre.sum()*ds, wr_[so_box].min(), wr_[so_box].max()))
     o = dict(dt); o["aberto"] = ab; o["so_box"] = so_box; o["wr"], o["gr"] = wr_, gr_; np.savez(os.path.join(D, "pista.npz"), **o)
-    f = os.path.join(R, "game/data/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); sem = np.convolve(ab, np.ones(9), "same") > 0; L_[sem & (L_[:, 11] == 1), 11] = 0; L_[:, 2] = wr_-hw-.95*(L_[:, 11] == 1);      # nada de pneu na boca do box: a barreira da T2 fechava a saida
+    f = os.path.join(R, "game/pistas/stpete/stpete.trk"); raw = bytearray(open(f, "rb").read()); nn, mm = struct.unpack("<ii", raw[4:12]); o_ = 80+4*nn*(4+mm); L_ = np.frombuffer(raw, "<f4", nn*12, o_).reshape(nn, 12).copy(); sem = np.convolve(ab, np.ones(9), "same") > 0; L_[sem & (L_[:, 11] == 1), 11] = 0; L_[:, 2] = wr_-hw-.95*(L_[:, 11] == 1);      # nada de pneu na boca do box: a barreira da T2 fechava a saida
     L_[:, 4] = gr_; L_[ab, 2] = 12; L_[ab, 4] = 12; raw[o_:o_+L_.nbytes] = L_.astype("<f4").tobytes(); open(f, "wb").write(raw); print("abertura no muro: %d m" % (ab.sum()*ds))
 
 

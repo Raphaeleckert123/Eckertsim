@@ -9,7 +9,7 @@ CXX = R/"toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe"
 AR = R/"toolchain/llvm/bin/llvm-ar.exe"
 GC, OUT, SRC = R/"third_party/godot-cpp", R/"build", R/"native/src"
 JOBS = max(2, (os.cpu_count() or 4) - 4)      # deixa folga para o PC continuar usavel
-CORE = ["-std=c++17", "-O2", "-g0", "-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", f"-I{SRC}"]
+CORE = ["-std=c++17", "-O2", "-g0", "-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", *[x for r in (SRC, R/"engine/src") for d in sorted(r.iterdir()) if d.is_dir() for x in ("-iquote", d)]]
 GD = CORE + ["-fno-exceptions", "-DGDEXTENSION", "-DWINDOWS_ENABLED", "-DTHREADS_ENABLED", "-DNDEBUG",
              f"-I{GC/'include'}", f"-I{OUT/'gen/include'}"]
 LIBS = ["-lws2_32", "-liphlpapi", "-ldinput8", "-ldxguid", "-lole32", "-loleaut32", "-luser32", "-lwinmm"]
@@ -54,7 +54,7 @@ def rsp(name, items):
 
 
 def godot_cpp():
-    api, prof = OUT/"api/extension_api.json", R/"native/build_profile.json"
+    api, prof = OUT/"api/extension_api.json", R/"legado/godot/nativo/build_profile.json"
     key = hashlib.md5(api.read_bytes() + prof.read_bytes()).hexdigest(); mark = OUT/"gen.key"
     if not mark.exists() or mark.read_text() != key:
         sys.path.insert(0, str(GC)); cwd = os.getcwd(); os.chdir(GC)
@@ -71,7 +71,7 @@ def godot_cpp():
 
 
 def core():
-    return compile_all([p for p in SRC.glob("*.cpp") if not p.name.startswith("gd_")], CORE, "core")[0]
+    return compile_all([p for p in SRC.rglob("*.cpp") if not p.name.startswith("gd_")], CORE, "core")[0]
 
 
 def exe(name):
@@ -82,7 +82,7 @@ def exe(name):
 def assina():
     """Assinatura da fisica: qualquer linha mudada nela separa quem corre junto online."""
     nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "fiscal.h", "sala.h"]
-    h = hashlib.sha256(b"".join((SRC/n).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
+    h = hashlib.sha256(b"".join(next(SRC.rglob(n)).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
     if not d.exists() or d.read_text() != s: d.write_text(s)
 
 
@@ -94,13 +94,13 @@ def servidor():
 
 def motor():
     """Motor grafico proprio (Direct3D 12) com a mesma fisica do jogo."""
-    assina(); o = compile_all((R/"engine/src").glob("*.cpp"), CORE + [f"-I{OUT/'gen'}"], "motor")[0]
+    assina(); o = compile_all((R/"engine/src").rglob("*.cpp"), CORE + [f"-I{OUT/'gen'}"], "motor")[0]
     run([CXX, "-static", "-o", OUT/"motor.exe", *o, *core(), *LIBS, "-ld3d12", "-ldxgi", "-ld3dcompiler_47", "-lwindowscodecs", "-lmfplat", "-lmfreadwrite", "-lmfuuid", "-lgdi32"]); print("->", OUT/"motor.exe")
 
 
 def godot():
-    lib = godot_cpp(); mine = compile_all(SRC.glob("gd_*.cpp"), GD, "ext")[0]
-    dll = R/"game/bin/indysim.dll"; dll.parent.mkdir(parents=True, exist_ok=True)
+    lib = godot_cpp(); mine = compile_all((R/"legado/godot/nativo").glob("gd_*.cpp"), GD, "ext")[0]
+    dll = R/"legado/godot/bin/indysim.dll"; dll.parent.mkdir(parents=True, exist_ok=True)
     run([CXX, "-shared", "-static", "-Wl,--gc-sections", "-o", dll, *mine, *core(), lib, *LIBS]); print("->", dll)
 
 

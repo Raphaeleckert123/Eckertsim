@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include "../src/race.h"
+#include "race.h"
 int main(int a, char **v) {
     Track t; std::string e; if (!t.load(v[1], e)) { puts(e.c_str()); return 1; } Car me; me.c = !std::strcmp(v[2], "mc40") ? mc40_spec() : !std::strcmp(v[2], "road") ? road_spec() : CarSpec(); const int n = atoi(v[3]); Race R; R.tipo = atoi(v[5]); R.prazo = atof(v[4]) * 60; R.setup(t, &me, n, 0, a > 6 ? atoi(v[6]) : 1);
     std::vector<int> hist(8), saiu(n), voltou(n); double diz = 0; int maxb = 0; for (long k = 0; !R.over && R.clock < R.prazo + 400; k++) { R.step(t, nullptr); if (k % 10) continue; for (int i = 0; i < n; i++) { if (R.drv[i].box == 4 || !R.drv[i].box) saiu[i] = 1; if (R.drv[i].box == 5 && saiu[i] == 1) voltou[i]++, saiu[i] = 2; if (saiu[i] == 2 && R.drv[i].box == 4) saiu[i] = 1; }

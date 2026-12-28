@@ -1,4 +1,4 @@
-// Servidor dedicado do Eckert Sim. Uso: servidor [--dados=game/data] [--pista=taruma] [--carro=mc40] [--carros=20] [--voltas=20] [--treino=minutos] [--classifica=minutos] [--mans] [--porta=24680] [--espera=60] [--horas=30]
+// Servidor dedicado do Eckert Sim. Uso: servidor [--dados=game/pistas] [--pista=taruma] [--carro=mc40] [--carros=20] [--voltas=20] [--treino=minutos] [--classifica=minutos] [--mans] [--porta=24680] [--espera=60] [--horas=30]
 //   [--endereco=host:porta] [--tempo=0-7] [--temp=24] [--vento=2] [--hora=10] [--passa=1] [--nivel=1] [--litros=100] [--consumo=1] [--desgaste=1] [--danos=1] [--sem-amarela] [--diz]
 #include <csignal>
 #include "servidor.h"

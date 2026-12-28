@@ -1,4 +1,4 @@
-"""MC Tubarao MC40 #5 -> game/models/mc40.glb (2026, branco) e mc40_2022.glb (preto). Medidas e origem de cada uma: docs/mc40_medidas.md.
+"""MC Tubarao MC40 #5 -> game/carros/mc40/mc40.glb (2026, branco) e mc40_2022.glb (preto). Medidas e origem de cada uma: docs/mc40_medidas.md.
 Tres superficies por secoes medidas (frente e flancos, cabine, traseira) recortadas com solidos: vidros, boca, dutos, caixas de roda, venezianas.
 Eixos: f a frente do eixo dianteiro, l para a esquerda, z para cima. Tabelas em mm."""
 import math, os, sys

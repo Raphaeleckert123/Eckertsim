@@ -1,5 +1,5 @@
 """MC40 do jogo -> carro do Assetto Corsa. Uso: python tools/assetto/mc40_ac.py [pasta de saida]
-Le game/models/mc40*.glb e os numeros de mc40_spec() (native/src/car.h). Eixos do AC: x esquerda, y cima, z frente; origem dos nos no chao, embaixo do CG.
+Le game/carros/mc40/mc40*.glb e os numeros de mc40_spec() (native/src/carro/car.h). Eixos do AC: x esquerda, y cima, z frente; origem dos nos no chao, embaixo do CG.
 O que nao vem do nosso carro esta marcado com (E), estimado."""
 import io, json, math, os, re, struct, sys
 import numpy as np
@@ -9,7 +9,7 @@ import kn5
 SAI = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, "build/assetto")
 G = np.diag([-1., 1., -1.])                                 # glTF (x direita, z tras) -> AC
 def spec():                                                 # um numero so: o do C++
-    t = open(os.path.join(R, "native/src/car.h"), encoding="utf8").read(); t = t[t.index("inline CarSpec mc40_spec()"):]; t = t[:t.index("return c;")]
+    t = open(os.path.join(R, "native/src/carro/car.h"), encoding="utf8").read(); t = t[t.index("inline CarSpec mc40_spec()"):]; t = t[:t.index("return c;")]
     s = {k: float(v) for k, v in re.findall(r"c\.(\w+) = (-?[\d.]+(?:e-?\d+)?);", t)}; s["kmh"] = [float(x) for x in re.search(r"kmh\[6\] = \{([^}]*)\}", t)[1].split(",")]; return s
 def glb(f):
     d = open(f, "rb").read(); n = struct.unpack("<I", d[12:16])[0]; j = json.loads(d[20:20+n]); b = d[28+n:]; T = {5123: "<u2", 5125: "<u4", 5126: "<f4"}; C = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
@@ -39,7 +39,7 @@ def no(nome, filhos, pos=(0, 0, 0), rot=np.eye(3)):
 def png(im): f = io.BytesIO(); im.save(f, "PNG"); return f.getvalue()
 srgb = lambda x: 12.92*x if x < .0031308 else 1.055*x**(1/2.4)-.055
 def carro(ano):
-    s = spec(); id_ = "eckert_mc40_%d" % ano; D = os.path.join(SAI, "content/cars", id_); arq = "mc40" if ano == 2026 else "mc40_2022"; j, img, P = glb(os.path.join(R, "game/models/%s.glb" % arq))
+    s = spec(); id_ = "eckert_mc40_%d" % ano; D = os.path.join(SAI, "content/cars", id_); arq = "mc40" if ano == 2026 else "mc40_2022"; j, img, P = glb(os.path.join(R, "game/carros/mc40/%s.glb" % arq))
     for d in ("data", "ui", "skins/mc_tubarao"): os.makedirs(os.path.join(D, d), exist_ok=True)
     L, cg, front = s["wheelbase"], s["cg"], s["front"]; tex, mats = [], []
     for m in j["materials"]:

@@ -18,7 +18,7 @@ def med(b):
     return r
 bpy.ops.wm.read_factory_settings(use_empty=True)
 R=[]
-for g in [os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/models/mrx.glb')]:
+for g in [os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/carros/mrx/mrx.glb')]:
     a=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=g); bpy.context.view_layer.update(); R.append(med(bvh([o for o in bpy.data.objects if o not in a and o.type=='MESH'])))
 for k in R[0]: print('%-32s %6.0f mm'%(k,R[0][k]))
 for S,n in ((P28,'28'),(P65,'65')): print(n,[ (round(float(np.median([r[k] for k in S])),1),round(max(r[k] for k in S))) for r in R])

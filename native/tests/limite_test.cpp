@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
-#include "../src/autopilot.h"
+#include "autopilot.h"
 int main(int n, char **a) {
     Track t; std::string e; if (!t.load(a[1], e)) return 1; const bool mc = !std::strcmp(a[2], "mc40"); CarSpec s = mc ? mc40_spec() : !std::strcmp(a[2], "mrx") ? mrx_spec() : !std::strcmp(a[2], "sigma") ? sigma_spec() : road_spec(); if (n > 3) s.mu = atof(a[3]); if (n > 4) s.cla = atof(a[4]); if (n > 5) s.cda = atof(a[5]);
     printf("mu %.3f cla %.2f\n", s.mu, s.cla); double melhor = 999;

@@ -65,7 +65,7 @@ A matéria de 2022 cita motor Ford Duratec 2.3 de 280 cv; o Honda K20 turbo veio
 
 **Correção de 24/12/2026.** O modelo virava 1:02 na mão do jogador, mais rápido que o P2. O ritmo tinha sido acertado só pelo piloto
 da IA, que usava 77% da aderência, e o que sobrava ficava para quem dirige. Agora: aderência 1,43 (era 1,555), arrasto 1,48 (era 1,20) e
-IA a 86%. O limite se mede com `limite_test game/data/taruma.trk mc40`; rode sempre que mexer no carro, não só o `ritmo_test`.
+IA a 86%. O limite se mede com `limite_test game/pistas/taruma/taruma.trk mc40`; rode sempre que mexer no carro, não só o `ritmo_test`.
 
 **Som.** As ordens do motor vêm da [onboard do MC50 #50](https://www.instagram.com/reel/DgbIhpwROu9/) em Tarumã (1:05,659), que usa o mesmo motor e preparo,
 segundo o usuário. O ruído de fundo vem da onboard `YxAD-SgC548`, do próprio MC40. O som de fora segue a [passagem na curva 1](https://www.instagram.com/reel/DgSifjDRxQa/).

@@ -1,10 +1,10 @@
-"""Linhas pintadas da faixa de rolagem das curvas, tiradas do brilho do laser (game/textures/faixa.png: linha 0 = afastamento 4 m, ultima = 30 m).
+"""Linhas pintadas da faixa de rolagem das curvas, tiradas do brilho do laser (game/pistas/ims/texturas/faixa.png: linha 0 = afastamento 4 m, ultima = 30 m).
 Os guias (s, linha da imagem 0-312) foram lidos uma vez; a posicao final e a borda asfalto/grama medida em cada estacao. Grava data/ims_linhas.json. Uso: python tools/geo/linhas_internas.py"""
 import json, os, struct
 import numpy as np
 from PIL import Image
-R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); I = np.asarray(Image.open(os.path.join(R, "game/textures/faixa.png")).convert("L")).astype(float)
-b = open(os.path.join(R, "game/data/ims.trk"), "rb").read(); N = struct.unpack("<i", b[4:8])[0]; DS = struct.unpack("<f", b[12:16])[0]
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); I = np.asarray(Image.open(os.path.join(R, "game/pistas/ims/texturas/faixa.png")).convert("L")).astype(float)
+b = open(os.path.join(R, "game/pistas/ims/ims.trk"), "rb").read(); N = struct.unpack("<i", b[4:8])[0]; DS = struct.unpack("<f", b[12:16])[0]
 # nome: (sentido da borda andando para dentro: -1 grama->asfalto, +1 asfalto->grama), guias
 G = {"c1c2_fora": (-1, [(352, 85), (372, 110), (400, 122), (450, 135), (540, 142), (600, 138), (660, 122), (700, 107), (718, 104)]), "c1_dentro": (1, [(404, 207), (450, 213), (500, 216), (600, 208), (650, 198), (702, 186)]),
      "c2_fora": (-1, [(1132, 138), (1200, 133), (1300, 105), (1345, 97)]), "c2_dentro": (1, [(1148, 214), (1200, 210), (1300, 195), (1345, 170)]),

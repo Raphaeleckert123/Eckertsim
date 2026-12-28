@@ -1,4 +1,4 @@
-"""Pessoa com esqueleto -> game/models/pessoa_osso.glb: corpo real (Human Base Meshes, Blender Studio, CC0) vestido com macacao, luvas, botas e capacete.
+"""Pessoa com esqueleto -> game/pessoas/pessoa_osso.glb: corpo real (Human Base Meshes, Blender Studio, CC0) vestido com macacao, luvas, botas e capacete.
 Uso: blender -b --factory-startup --disable-autoexec -P tools/blender/pessoa.py [-- --foto]
 Os ossos ficam todos alinhados aos eixos do carro (frente +Y no Blender), entao no jogo cada junta gira a partir de zero com os bracos para baixo."""
 import math, os, sys
@@ -108,7 +108,7 @@ for s in "ED":
     q1 = (b_-a).rotation_difference(d1); q2 = (c_-b_).rotation_difference(d2); p2 = a+d1*(b_-a).length; p3 = p2+d2*(c_-b_).length; J2["ante_"+s] = tuple(p2); J2["mao_"+s] = tuple(p3)
     for n, q_, org, dst in (("braco", q1, a, a), ("ante", q2, b_, p2), ("mao", q2, c_, p3)): pb = A.pose.bones[n+"_"+s]; pb.matrix = Matrix.Translation(dst) @ q_.to_matrix().to_4x4() @ Matrix.Translation(-org) @ pb.bone.matrix_local; bpy.context.view_layer.update()
 aplica(o); bpy.data.objects.remove(A); E = esqueleto("pessoa", J2); o.parent = E; m = o.modifiers.new("a", "ARMATURE"); m.object = E
-out = os.path.join(R, "game/models/pessoa_osso.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=False)
+out = os.path.join(R, "game/pessoas/pessoa_osso.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=False)
 print("PESSOA tris", sum(len(p.vertices)-2 for p in o.data.polygons), "KB", os.path.getsize(out)//1024, {k_: tuple(round(x, 3) for x in v) for k_, v in J2.items() if k_.endswith("_D") or "_" not in k_})
 if "--foto" in sys.argv:
     sc = bpy.context.scene; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[1].default_value = .7; l = bpy.data.lights.new("s", "SUN"); l.energy = 3.5; lo = bpy.data.objects.new("s", l); lo.rotation_euler = (.8, .2, 2.6); sc.collection.objects.link(lo)

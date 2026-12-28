@@ -1,4 +1,4 @@
-"""Gera game/data/stpete.trk. Tracado medido na foto aerea NAIP (stpete_tracado.py), relevo USGS 3DEP de 1 m.
+"""Gera game/pistas/stpete/stpete.trk. Tracado medido na foto aerea NAIP (stpete_tracado.py), relevo USGS 3DEP de 1 m.
 Muros: onboard da volta mais rapida de 2025 (colados no asfalto; escapes so em T1, T2, T4, T10, T12, T13 e T14). ESTIMADOS: altura das zebras e posicao exata da chegada."""
 import json, os, struct, sys, types
 try: import bpy
@@ -129,7 +129,7 @@ def main():
     fr, fl = wr.copy(), wl.copy()                                     # para a fisica a parede comeca no pneu
     PN = np.zeros(N)
     for c, e, a_, b_ in PNEUS: x = dd(ss, sT[c]); m_ = (x > a_) & (x < b_); f_ = fl if e else fr; f_[m_] -= .95; PN = np.maximum(PN, m_*(2. if e else 1.))
-    with open(os.path.join(R, "game/data/stpete.trk"), "wb") as f:
+    with open(os.path.join(R, "game/pistas/stpete/stpete.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 0, 0, 0))
         f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, fr-hw, fl-hw, gr, gl, KB, np.zeros(N), PN].astype("<f4").tobytes())
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, ds=ds, org=org, hw=hw); json.dump({"L": L, "curvas": sT}, open(os.path.join(D, "curvas.json"), "w"), indent=1)

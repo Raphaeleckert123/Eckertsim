@@ -37,8 +37,8 @@ Antes da correção: 72 quadros, 1% pior de 26,1 ms.
 
 ## 4. O que já foi aprendido
 
-- Peça solta custa processador em todo quadro. Modelo repetido passa por `game/junta.gd`, que mantém separadas só as partes móveis.
+- Peça solta custa processador em todo quadro. Modelo repetido passa por `legado/godot/junta.gd`, que mantém separadas só as partes móveis.
 - Árvore, público e pneu usam MultiMesh em talhões grandes, com folha e casca na mesma malha.
 - Desenhar o retrovisor quadro sim, quadro não economiza na média e dá engasgo. Desenhe sempre, mais leve.
 - O som é gerado em fio próprio. Só na gravação de vídeo ele acompanha o quadro.
-- Opção pesada nova entra nos níveis de `game/graficos.gd`.
+- Opção pesada nova entra nos níveis de `legado/godot/graficos.gd`.

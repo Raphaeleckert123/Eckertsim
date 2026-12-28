@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 #define private public      // o teste olha a decisao por dentro
-#include "../src/race.h"
+#include "race.h"
 #include <cstdio>
 #include <cstdlib>
 int main(int a, char **v) { Track t; std::string e; if (a < 4 || !t.load(v[1], e)) return 1; Car me; Race R; auto E = [](const char *q, double x) { return getenv(q) ? atof(getenv(q)) : x; }; me.c.sujo_f = E("SF", me.c.sujo_f); me.c.sujo_r = E("SR", me.c.sujo_r); R.perda = E("PERDA", R.perda); R.vacuo = E("VAC", R.vacuo); R.cola = E("COLA", R.cola); R.garra = E("GARRA", R.garra); R.dupla = E("DUPLA", R.dupla); R.sep_oval = E("SEP", R.sep_oval); R.calma = E("CALMA", R.calma); R.poupa = E("POUPA", R.poupa); R.caca = E("CACA", R.caca); R.varia = E("VARIA", R.varia); R.ousa = E("OUSA", R.ousa); R.bote = E("BOTE", R.bote); R.seed_mao = atoi(v[3]); R.frio = E("FRIO", R.frio); R.agita = .378 * .145 * 1.1 / R.vacuo; R.onda = E("ONDA", R.onda); R.vcurva = E("VC", R.vcurva); R.setup(t, &me, 33, 10, atoi(v[3])); R.laps = 0; R.rule = 0; const double T = atof(v[2]); std::vector<int> ant; int trocas = 0, tl = 0; double lado = 0, n = 0, g1 = 0, ng = 0, perto = 0, muro = 99; int mu = 0; double mn = 1e9, mx = -1e9, inn = 0, vm = 0; int nv = 0; std::vector<double> gl; std::vector<char> tq(33, 0);

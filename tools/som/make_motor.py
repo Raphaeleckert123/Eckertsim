@@ -1,4 +1,4 @@
-"""Gera native/src/motor_k20.h: nivel de cada ordem e de cada faixa de ruido, por giro e carga, a partir das medidas de data/som (tools/som/mede_onboard.js).
+"""Gera native/src/som/motor_k20.h: nivel de cada ordem e de cada faixa de ruido, por giro e carga, a partir das medidas de data/som (tools/som/mede_onboard.js).
 Medido: marcha lenta (MC50CA) e 5.200 a 8.000 rpm (MC40 em Santa Cruz e Taruma, MC50 em Taruma). Entre 1.730 e 5.200 rpm nao ha gravacao: estimado pela
 forca de cada ordem + a ressonancia do carro (fixa em Hz), separadas pelas medidas. O volume por giro tambem e estimado: celular nivela sozinho."""
 import json, os, numpy as np
@@ -42,6 +42,6 @@ for k in range(2):
         for _ in range(400): v *= (M.T@(a/np.maximum(M@v, 1e-15)))/M.sum(0)
         ga[k, g] = db(v*72000)        # ruido uniforme de -1 a 1: densidade 1/72000 por Hz
 f = lambda a: "{"+",".join("%.4g" % x if np.ndim(x) == 0 else f(x) for x in a)+"}"
-open(f"{R}/native/src/motor_k20.h", "w", newline="\n").write("// Gerado por tools/som/make_motor.py (nao editar). K20 turbo por giro e carga: 1.700 e de 5.200 a 8.000 rpm medidos; o meio e estimado. Em dB sobre o som inteiro daquele giro.\n#pragma once\nnamespace k20 {\n"
+open(f"{R}/native/src/som/motor_k20.h", "w", newline="\n").write("// Gerado por tools/som/make_motor.py (nao editar). K20 turbo por giro e carga: 1.700 e de 5.200 a 8.000 rpm medidos; o meio e estimado. Em dB sobre o som inteiro daquele giro.\n#pragma once\nnamespace k20 {\n"
     f"static const int R = {len(GR)}, NO = 40, NB = 16;\nstatic const float RPM[R] = {f(GR)}, FB[NB] = {f(FB)};\nstatic const float NIV[2][R] = {f(niv)};\nstatic const float ORD[2][R][NO] = {f(od)};\nstatic const float RUI[2][R][NB] = {f(ga)};\n}}\n")
 for g in range(0, len(GR), 2): print(GR[g], "ordens 2 4 6 8 10 | 1,5:", np.round(od[0, g][[3, 7, 11, 15, 19, 2]], 1), "ruido total %.1f" % db((lin(no[0, g])*FB*.35).sum()))
