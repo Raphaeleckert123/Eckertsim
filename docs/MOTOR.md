@@ -66,3 +66,5 @@ O IR-18 tem 1,8 milhão de triângulos no arquivo. Ao carregar, `reduz` (`engine
 ## Texturas 8K
 
 `python tools/geo/texturas_8k.py` cria asfalto, grama e terra em 8K em `build/tex8k`. O motor comprime na primeira vez e guarda. Sem elas usa as de 4K; `--4k` força isso.
+
+Peças iguais com o mesmo material (os rivais, sobretudo) saem num desenho só, com uma matriz para cada (`Desenho::agrupa`). O vidro fica de fora, porque nele a ordem muda a cor. Conferido por imagem idêntica: Tarumã com 20 carros de 3.686 para 2.868 desenhos, Indianápolis com 33 de 4.088 para 2.254, St. Pete na chuva de 3.433 para 2.369.
