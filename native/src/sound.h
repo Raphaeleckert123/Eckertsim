@@ -10,7 +10,7 @@
 #include "car.h"
 #include "timbre.h"
 #include "gases.h"
-#include "fonte_motor.h"
+#include "som/fonte_motor.h"
 
 struct SoundCar { V3 pos, vel, fwd; double rpm = 0, thr = 0, gap = 9, def = 0, turb = 0, slip = 0, rmax = 12000, amb = 0, arq = 0, lado = -1; int gear = 1, cyl = 6; };
 enum Mic { MIC_COCKPIT, MIC_TCAM, MIC_REAR, MIC_TRACK };     // de onde se ve: cockpit, santantonio, atras do carro, beira da pista
