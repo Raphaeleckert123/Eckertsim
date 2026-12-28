@@ -91,7 +91,9 @@ void Sim::passo() {                                      // 1 ms
     if (derrapa > 0 && robo_ && !prova_.on()) { const double d = carro_.s - derrapa; if (d > 0 && d < 45) { u.throttle = 1; u.brake = 0; u.steer = lim(u.steer * 2.2 + (u.steer > 0 ? .35 : -.35), -1, 1); } }      // para gravar: forca o carro a escorregar neste ponto
     if (prova_.on()) { prova_.step(pista_, ia ? nullptr : &u); if (ia) u = prova_.drv[0].u; } else { eu_.assign(1, &carro_); carro_.push = carro_.twist = {}; prova_.barr.passo(pista_, eu_, .001); carro_.step(pista_, u, .0005); carro_.step(pista_, u, .0005); prova_.dest.passo(pista_, eu_, .001); }
     pista_.tempo(.001); if (pista_.clima) prova_.molha(pista_.agua); usado_ = u; vel_ += ((u.steer - ue_) * 1000 - vel_) * .06; ue_ = u.steer;
-    const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049; fx_ = (br + (br - liso_) * det_) * ganho_ - amort_ * vel_ / 6; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .8 ? a : .8 + .2 * std::tanh((a - .8) / .2));
+    const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049;
+    const double textura = det_ * ganho_ * (std::clamp(carro_.zebra, -2., 2.) * .012 + ((carro_.wh[FL].grass ? 1 : 0) - (carro_.wh[FR].grass ? 1 : 0)) * .008 * lim(carro_.speed() / 30, 0, 1));   // canal de textura: zebra/grama na dianteira (E), no slider de detalhe
+    fx_ = (br + (br - liso_) * det_) * ganho_ - amort_ * vel_ / 6 + textura; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .8 ? a : .8 + .2 * std::tanh((a - .8) / .2));
     vol_.set_torque(teste_ != 0 ? (float)teste_ : robo_ || pad_ ? 0.f : (float)((inv_ ? 1 : -1) * std::copysign(f, fx_)));
 }
 Sim::Pose Sim::de(const Car &c) { Pose a; a.p = c.pos; a.q = c.q; for (int k = 0; k < 4; k++) { a.u[k] = c.wh[k].u; a.giro[k] = c.wh[k].spin; } return a; }
