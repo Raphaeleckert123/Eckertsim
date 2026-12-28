@@ -8,7 +8,8 @@ inline CarSpec sigma_spec() {
     CarSpec c; c.mass = 980; c.front = .44; c.wheelbase = 2.98; c.track_f = 1.71; c.track_r = 1.69; c.cg = .30;
     c.mu = 1.55; c.fz0 = 4200; c.peak_a = .085; c.peak_k = .075; c.cla = 4.20; c.cda = 1.10; c.aero_front = .44;
     c.cyl = 4; c.som = SOM_SIGMA; c.power = 295e3; c.hybrid = 0; c.torque_max = 520; c.rpm_max = 7200; c.rpm_idle = 1400; c.tanque = 100;
-    c.t_bom = 95; c.janela = 16; c.queda = 40; c.esquenta = .9; c.gasta = .8; c.abs = 0; c.tc = 0;
+    c.t_bom = 95; c.janela = 16; c.queda = 40; c.esquenta = .9; c.gasta = .8;
+    c.abs = .8; c.tc = .7;   // Sigma tem ABS e TC (Raphael, 2026-12-28); intensidade (E), sem dado publicado
     const double kmh[6] = {90, 128, 168, 208, 248, 285};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     return c;
