@@ -142,3 +142,54 @@ Regulamentos conferidos contra as fichas (fonte por item; resto (E)):
   2024); consumo (`queima`) dos carros novos segue (E) no padrao da ficha ate medir stint.
 Teste so do que mudou: asserts novos em `native/tests/som_danos_test.cpp` (MRX sem rua,
 Spyder H5 com rua, relacoes de cambio/grito dos perfis). CI segue bloqueado (workflows).
+
+## Cockpit por carro, reorganizacao, grafico, FFB, setup e skills (2026-12-28)
+
+Raphael: "Cockpit de cada carro nao pode ser na engine, tem que ser em cada carro, o
+projeto como um todo demanda uma reorganizacao" + "Avalie coisas que faltam no grafico"
++ "O que foi analisado e falta corrija e implemente" + "Ffb" + "Elabore melhor a parte
+de setup" + converter as skills pra pasta do Claude.
+
+**Cockpit/conteudo**: `conteudo/cockpit.h` (interface) + `conteudo/carros/<id>/cockpit.h`
+(8 carros) + `conteudo/carros/registro.h` e `conteudo/pistas/registro.h` +
+`conteudo/README.md`. Engine (`painel.cpp`) so desenha: layouts Indy/FT preservados,
+digital/analogico generico pros demais com cor/leds/ABS-TC do descritor (nao herdam
+mais o FT do MC40). Jogo resolve pelo id do carro. Pendente de migracao (motivo:
+quebra build/instalador ou servidor): fichas e perfis de som seguem em `native/src`
+(nucleo compartilhado com servidor), .glb/pinturas em `game/models|textures`,
+`CARROS`/`PISTAS` do menu ainda nao leem dos registros, carros novos sem .glb/menu.
+
+**Grafico auditado** (ja tinha: HDR MSAA4, CSM 4 faixas, oclusao de contato meia
+resolucao, bloom 6 niveis, exposicao automatica, filme ACES, vinheta, dither, espelho,
+farol/lampadas, grama, spray/fumo, vidro/bafo, piso vivo, detalhe adaptativo).
+Implementado: nitidez adaptativa leve (CAS) na passagem final. Falta, por impacto/custo
+e grande demais pra esta passada: TAA/upscaling temporal (mata cintilacao, libera
+orcamento; exige vetor de movimento + historico), spray/particulas em meia resolucao,
+reflexo de ambiente/IBL de verdade (hoje so poca com quadro anterior), sombra de
+contato/PCSS, nevoa volumetrica, motion blur/DOF de replay, HDR de saida e
+multi-monitor/VR. Ray tracing so depois disso, medido.
+
+**FFB implementado** (`native/src/fisica/ffb.h`, ganhos ajustaveis, sensacao fina o
+Raphael valida no volante): Mz do Pacejka (trail some com rho e kappa), geometria de
+direcao viva (scrub/caster/trail andam com curso e cambagem), canal de textura completo
+(zebra + grama/brita/terra + flat spot), elasticidade da coluna (mola-amortecedor,
+rigidez por carro), assistencia por carro (`ffb_assist` nas fichas, (E)) e perfil por
+base no menu (Logitech/Thrustmaster/Fanatec/Moza-Simagic, preset de partida ajustavel).
+
+**Seletor de composto de rua**: opcao "rua (P4/GT)" no menu de condicoes; a fisica so
+aceita onde a ficha libera (`pneu_rua`), senao cai pra duro.
+
+**Setup elaborado**: alem de asa/mola/amortecedor/marchas/freio, agora barras,
+cambagem, convergencia, altura, pressao, diferencial e mapa do motor — limites e
+conta unica em `native/src/fiscal.h` (`ACERTOS`/`acerta`, servidor confere igual),
+presets Fabrica/Chuva/Classificacao/Endurance, salvar por carro+pista
+(`config/setups/<carro>/<pista>/acerto`, setup antigo so por carro ainda carrega).
+Atencao: `ACERTOS` cresceu, o vetor de acerto da rede muda de tamanho (assinatura separa).
+
+**Skills do Claude** (`.claude/skills/`): `pista-anti-loop` e `assets-fieis-referencia`
+convertidas das skills do projeto, mais `fisica-por-carro`, `som-por-onboard` e
+`testes-so-necessarios`. As existentes (corrida-ia, desempenho, modelagem-3d, pista,
+publicar) ficam como estavam.
+
+Testes so do que mudou: `cockpit_test`, `ffb_test`, `setup_test` + passos em
+`docs/compilacao.yml`. CI segue bloqueado pela permissao de workflows.
