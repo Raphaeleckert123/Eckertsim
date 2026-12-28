@@ -193,3 +193,5 @@ publicar) ficam como estavam.
 
 Testes so do que mudou: `cockpit_test`, `ffb_test`, `setup_test` + passos em
 `docs/compilacao.yml`. CI segue bloqueado pela permissao de workflows.
+
+Som separado por carro (correcao do Raphael): perfil de cada carro em `native/src/som/motores/<carro>.h`, interface em `perfil.h`, `perfis.h` virou so registro. Valores e fontes preservados.

@@ -40,3 +40,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/setup_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/setup_test
           /tmp/setup_test
+      - name: Teste do som separado por carro
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/som_carros_test.cpp -o /tmp/som_carros_test
+          /tmp/som_carros_test
