@@ -20,3 +20,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/clima_test.cpp -o /tmp/clima_test
           /tmp/clima_test
+      - name: Teste do som por carro e danos 0-100
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/som_danos_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/som_danos_test
+          /tmp/som_danos_test
