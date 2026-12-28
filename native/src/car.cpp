@@ -7,9 +7,9 @@ void Car::reset(const Track &t, double s0, double l0, double v) {
     q = Quat::from(r); omg = {}; vel = r.x * v; pos = p + r.z * c.cg;
     for (int i = 0; i < 4; i++) { wh[i] = Wheel{}; wh[i].w = v / (i < 2 ? c.rf : c.rr); }
     double ratio = v / c.rr * 60 / (2 * PI); gear = 1;
-    while (gear < 6 && ratio * c.gear[gear - 1] > c.rpm_max * .93) gear++;
+    while (gear < c.marchas && ratio * c.gear[gear - 1] > c.rpm_max * .93) gear++;
     rpm = std::clamp(ratio * c.gear[gear - 1], c.rpm_idle, c.rpm_max);
-    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
+    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; pendente_ativo_ = false; cambio_dano = 0; cambio_erros = 0; drive = Drivetrain{}; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
 }
 
 void Car::bate(double x, double y, double v) {
@@ -92,21 +92,54 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
 
     // Marchas
     if (shift_t_ > 0) shift_t_ -= dt;
-    if (in.up && !up_ && gear < 6 && shift_t_ <= 0 && (gear >= 0 || v.x > -3)) { gear++; shift_t_ = .045; toque_ = false; }
-    if (in.down && !dn_ && gear <= 1 && gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5) && shift_t_ <= 0) { gear--; shift_t_ = .12; toque_ = false; }       // 1a, neutro, re
-    else if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
+    if (c.cambio == 1) {
+        // Manual em H: a troca passa pelo neutro e leva o tempo da mao na alavanca.
+        // Sem abrir a embreagem (ou tirar a carga/casar o giro no heel-and-toe) a
+        // alavanca recusa, raspa e acumula dano; dano 1 quebra o cambio no neutro.
+        if (pendente_ativo_ && shift_t_ <= 0) {
+            gear = pendente_; pendente_ativo_ = false;
+            const double giro_alvo = .5 * (wh[RL].w + wh[RR].w) * relacao(c, gear) * 60 / (2 * PI);
+            if (gear > 0 && giro_alvo > c.rpm_max * 1.05) { cambio_erros++; cambio_dano = std::min(1., cambio_dano + std::min(.5, (giro_alvo / c.rpm_max - 1.05) * 2) * danos); }   // money shift: reduziu cedo demais (E)
+            if (cambio_dano >= 1) gear = 0;
+        }
+        const bool quer_subir = in.up && !up_, quer_descer = in.down && !dn_;
+        if ((quer_subir || quer_descer) && shift_t_ <= 0 && cambio_dano < 1) {
+            const int alvo = gear + (quer_subir ? 1 : -1);
+            const bool cabe = quer_subir ? (gear >= 0 && gear < c.marchas) : (gear > 1 || (gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5)));
+            if (cabe) {
+                const double giro_alvo = .5 * (wh[RL].w + wh[RR].w) * relacao(c, alvo) * 60 / (2 * PI);
+                const double dif = std::fabs(giro_alvo - rpm) / c.rpm_max;
+                if (alvo == 0 || gear == 0 || cambio_pode_engatar(in.clutch, in.throttle, quer_subir, dif)) {
+                    pendente_ = alvo; pendente_ativo_ = true; gear = 0; shift_t_ = cambio_tempo_troca(quer_subir); toque_ = false;   // heel-and-toe e do piloto: sem toque automatico
+                } else {
+                    cambio_erros++; cambio_dano = std::min(1., cambio_dano + cambio_dano_erro(std::clamp(in.throttle, 0., 1.)) * danos);
+                    shift_t_ = .18;   // raspou e recusou: a marcha fica (E)
+                    if (cambio_dano >= 1) gear = 0;
+                }
+            }
+        }
+    } else {
+        if (in.up && !up_ && gear < c.marchas && shift_t_ <= 0 && (gear >= 0 || v.x > -3)) { gear++; shift_t_ = .045; toque_ = false; }
+        if (in.down && !dn_ && gear <= 1 && gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5) && shift_t_ <= 0) { gear--; shift_t_ = .12; toque_ = false; }       // 1a, neutro, re
+        else if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
+    }
     up_ = in.up; dn_ = in.down;
 
     // Motor <-> embreagem <-> eixo traseiro travado
     const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = relacao(c, gear), we = rpm * 2 * PI / 60;
     double thr = std::clamp(in.throttle, 0., 1.);
-    const bool cutting = shift_t_ > 0;
+    const bool cutting = shift_t_ > 0 && c.cambio != 1;   // manual: quem corta e o pe do piloto
     if (tanque <= 0) thr = 0;
     double te = engine(rpm, cutting ? (toque_ && we < wax * ratio && rpm < c.rpm_max * .97 ? 1 : 0) : thr); if (te > 0) te *= folego; if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
     else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
-    double cap = 900 * drive.capacidade() * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1) * (gear ? 1 : 0);
-    if (wax * ratio < c.rpm_idle * 2 * PI / 60) cap *= std::clamp((rpm - c.rpm_idle) / 3500, 0., 1.);   // saida automatica
+    if (te > 0 && c.tc > 0) te *= 1 - tc_corte(.5 * (wh[RL].kappa + wh[RR].kappa), std::fabs(v.x), c.tc);   // TC corta o torque quando patina
+    double cap;
+    if (c.cambio == 1) cap = c.emb_cap * drive.capacidade() * embreagem_acoplamento(std::clamp(in.clutch, 0., 1.), c.emb_ponto, c.emb_faixa) * (gear ? 1 : 0);   // pedal com ponto de acoplamento, sem saida automatica
+    else {
+        cap = 900 * drive.capacidade() * (1 - std::clamp(in.clutch, 0., 1.)) * (cutting ? .35 : 1) * (gear ? 1 : 0);
+        if (wax * ratio < c.rpm_idle * 2 * PI / 60) cap *= std::clamp((rpm - c.rpm_idle) / 3500, 0., 1.);   // saida automatica
+    }
     double tce = std::clamp((we - wax * ratio) * .4 * c.ie / dt, -cap, cap);
     rpm = std::max(500., (we + (te - tce) / c.ie * dt) * 60 / (2 * PI));
     drive.embreagem(tce, we - wax * ratio, dt);
@@ -132,17 +165,18 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const bool vivo = t.piso && !via && !w.grass; const double filme = vivo && t.clima ? t.piso->le(t.piso->a, tp.s, tp.lat) : 0, ag = vivo && t.clima ? std::min(1., filme / 1.2) : t.agua, tpis = vivo && t.clima ? t.piso->le(t.piso->T, tp.s, tp.lat) : t.clima ? (t.piso ? t.piso->tmed : t.clima->ar + 10) : 37, tar = t.clima ? t.clima->ar : 22;
         // Relaxacao: o escorregamento leva uma distancia para se formar
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
-        const double fora_t = std::max(0., std::fabs(tb[i] - (composto == 2 ? c.t_bom - 32 : c.t_bom)) - (composto == 2 ? c.janela + 14 : c.janela)) / (c.queda * (composto == 2 ? 1.7 : 1)), gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
-        const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
-        const double lamina = filme > .25 ? std::clamp((filme - .25) / 2.2, 0., 1.) * std::clamp((std::fabs(vx) - 20) / 32, 0., 1.) * (composto == 2 ? .38 : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
+        const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua = pneu_rua_fatores(); const double tbom_ = pneu_rua_ ? prua.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua.queda : c.queda * (composto == 2 ? 1.7 : 1);
+        const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
+        const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
+        const double lamina = filme > .25 ? std::clamp((filme - .25) / 2.2, 0., 1.) * std::clamp((std::fabs(vx) - 20) / 32, 0., 1.) * (composto == 2 ? .38 : pneu_rua_ ? prua.lamina : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
         if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt);
         double liso_ = 1; if (t.clima && !via && !w.terra && (t.agua > .003 || filme > .01)) if (const int k = t.liso(tp)) liso_ = 1 - (k == 1 ? .36 : .42) * std::min(1., std::max(filme / .15, t.agua * 6));      // tinta e zebra nao tem grao: com qualquer umidade a agua lubrifica
-        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * ag) : w.grass ? .45 * (1 - (t.clima ? .66 : .3) * (t.clima ? std::min(1., 6 * t.agua) : ag)) : chuva_) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? t.piso->adere(tp.s, tp.lat, ag) : 1) * gpis * (1 - .82 * std::min(1., lamina)) * liso_;
-        const double relax = c.relax_y * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
+        const double mu = c.mu * (w.terra ? .55 * (1 - .62 * ag) : w.grass ? .45 * (1 - (t.clima ? .66 : .3) * (t.clima ? std::min(1., 6 * t.agua) : ag)) : chuva_) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : pneu_rua_ ? prua.mu : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? t.piso->adere(tp.s, tp.lat, ag) : 1) * gpis * (1 - .82 * std::min(1., lamina)) * liso_;
+        const double relax = c.relax_y * (pneu_rua_ ? prua.relax : 1) * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]);          // carcaca mais carregada ou murcha demora mais para responder
         w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
-        w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / c.relax_x);
+        w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / (c.relax_x * (pneu_rua_ ? prua.relax : 1)));
         w.tan_a = std::clamp(w.tan_a, -1.5, 1.5); w.kappa = std::clamp(w.kappa, -1.5, 1.5);
-        const double sx = w.kappa / c.peak_k, sy = w.tan_a / c.peak_a, rho = std::hypot(sx, sy);
+        const double sx = w.kappa / (c.peak_k * (pneu_rua_ ? prua.pico_lon : 1)), sy = w.tan_a / (c.peak_a * (pneu_rua_ ? prua.pico_lat : 1)), rho = std::hypot(sx, sy);   // rua: pico largo, progressivo
         w.slip = rho;
         const double D = std::max(.3, mu) * w.fz, k = D * pacejka_k(f ? c.pacejka_f : c.pacejka_r, sx, sy);
         w.fx = k * sx; w.fy = k * sy * gc + (f ? c.pacejka_f : c.pacejka_r).cambagem * D * cam;
@@ -156,10 +190,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // Pneu quente evapora ate a lamina fina, e isso leva muito calor embora: por isso passar na agua resolve
         { double rep[3]; termo_reparticao(cam, w.fy, w.fz, right ? -1 : 1, rep);
           const double resf = 18 + 1.15 * va + (26 + 1.3 * va) * (t.clima ? std::max(ag, .75 * std::min(1., filme / .25) * std::clamp((tb[i] - 45) / 25, 0., 1.)) : ag);
-          termo[i].passo(dt, c.esquenta * mole * (.42 * Ps + .0062 * w.fz * va), c.esquenta * mole * .0062 * w.fz * va, resf, 12 + .32 * va, amb, rep);
+          termo[i].passo(dt, c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * (.42 * Ps + .0062 * w.fz * va), c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * .0062 * w.fz * va, resf, 12 + .32 * va, amb, rep);
           tb[i] = termo[i].media_b(); tc[i] = termo[i].media_c(); }
-        pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / (c.t_bom - 5 + 273) * pneu[i];
-        gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : std::max(0., tb[i] - c.t_bom - 25) / 30))); if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
+        pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
+        gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30)));   // rua quente demais esfarela (E) if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
             rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * t.piso->le(t.piso->m, tp.s, tp.lat)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); if (t.clima) t.piso->corta(tp.s, tp.lat, va * dt, Ps * dt * .5); }
@@ -176,7 +210,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
             trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
         // Roda
-        const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2;
+        const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, std::fabs(vx), c.abs);   // ABS solta a roda que trava
         double tw = -w.fx * r0 - (.012 + .05 * (1 - pneu[i])) * w.fz * r0 * std::tanh(w.w * 2) + (f ? 0 : taxle * .5);
         double nw = w.w + tw / iw * dt; const double db = bt / iw * dt;
         w.w = std::fabs(nw) <= db ? 0 : nw - std::copysign(db, nw);

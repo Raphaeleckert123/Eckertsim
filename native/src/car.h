@@ -8,6 +8,9 @@
 #include "fisica/suspensao.h"
 #include "fisica/termo_pneu.h"
 #include "fisica/drivetrain.h"
+#include "fisica/cambio_manual.h"
+#include "fisica/pneu_rua.h"
+#include "fisica/eletronica.h"
 #include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
@@ -47,6 +50,9 @@ struct CarSpec {
     int cyl = 6, som = SOM_IR18;      // som: perfil em som/motores/perfis.h; ocupa o preenchimento do cyl, a ficha do fiscal nao muda de tamanho
     double t_bom = 100, janela = 22, queda = 60, esquenta = 1, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu e folga em volta dela (C); quanto menor a queda, mais rapido ele perde aderencia fora da faixa; calor gerado; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
     Pacejka pacejka_f, pacejka_r; AeroMapa aero; Geometria geo;   // camadas novas: padrao = comportamento calibrado antigo
+    int cambio = 0, marchas = 6;    // 0 sequencial/paddle (comportamento antigo), 1 manual em H com embreagem de pedal
+    double emb_ponto = .45, emb_faixa = .18, emb_cap = 900;   // ponto de acoplamento do pedal, faixa e capacidade da embreagem Nm (E)
+    int pneu_rua = 0;               // 1 = composto 3 (rua) disponivel, P4
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 // Fichas por carro (fisica): um arquivo por carro, como nos simuladores de mercado.
@@ -84,11 +90,12 @@ public:
     double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
     TermoPneu termo[4]; Drivetrain drive;   // setores do pneu e eixo elastico
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
-    int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
+    int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
+    double cambio_dano = 0; int cambio_erros = 0;   // dano acumulado do cambio manual (1 = quebrado) e raspadas
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (comp == 3) t = std::min(t, 50.); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };
@@ -130,7 +137,7 @@ public:
         double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; } push = twist = {};
     }
 private:
-    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false;
+    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false; int pendente_ = 0; bool pendente_ativo_ = false;   // marcha a caminho na troca manual (neutro no meio)
     double engine(double rpm, double thr) const;
     double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
 };

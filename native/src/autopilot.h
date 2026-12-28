@@ -28,7 +28,7 @@ struct Preview {
 
 struct Autopilot {
     Preview pv;
-    double target = 90, lane = 0, pace = .95; bool race = false; bool up = false, dn = false;
+    double target = 90, lane = 0, pace = .95; bool race = false; bool up = false, dn = false; double emb_t = 0; bool emb_red = false;   // embreagem do manual
     // Linha de corrida: por fora nas retas, por dentro no meio da curva, conforme a curvatura media a frente.
     static double line(const Track &t, double s) {
         if (t.has_groove()) { double a, b; t.racing(s, a, b); return a; }
@@ -81,8 +81,13 @@ struct Autopilot {
         }
         const double e = goal - v, k = std::max(c.wh[RL].slip, c.wh[RR].slip);
         u.throttle = std::clamp(.5 + e * .5, 0., 1.) * std::clamp(1.9 - k, .12, 1.); u.brake = std::clamp(-e * (t.has_line() ? .22 : .1) - (t.has_line() ? .15 : .3), 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);
-        up = !up && c.rpm > c.c.rpm_max * .98 && c.gear < 6 && k < 1.3; u.up = up;
+        up = !up && c.rpm > c.c.rpm_max * .98 && c.gear < c.c.marchas && k < 1.3; u.up = up;
         dn = !dn && want_down(c.c, c.rpm, c.gear); u.down = dn;
+        if (c.c.cambio == 1) {   // manual em H: embreagem na troca, heel-and-toe na reducao, patinada na saida
+            if (up || dn) { emb_t = .38; emb_red = dn; }
+            if (emb_t > 0) { emb_t -= dt; u.clutch = 1; if (emb_red) u.throttle = std::max(u.throttle, .55); }
+            else if (c.gear == 1 && v < 8) u.clutch = std::clamp(1 - v / 8, 0., .85);
+        }
         return u;
     }
 };
