@@ -45,3 +45,9 @@ Migração de conteúdo só com o Claude validando build Windows + instalador; m
 2. Registrar carros novos no menu/sala quando os .glb entrarem; calibrar cada um contra volta real (ritmo_test).
 3. Som por motor pros carros novos (Duratec, AP, V8) no mesmo padrão do K20.
 4. Migração de conteúdo `game/carros|pistas` com validação Windows.
+
+## Instrução de testes (Raphael, 2026-12-28)
+Testes **só os necessários** para validar a mudança — sem bateria excessiva nem loop de verificação. Compilar/testar no CI do GitHub, **uma passada por entrega**. Se o CI passar, entrega; não re-rodar por precaução.
+
+## CI: bloqueio de permissão
+A integração do Muse não tem permissão de `workflows` no GitHub (403 ao criar `.github/workflows/compilacao.yml`). O workflow pronto está em `docs/compilacao.yml` nesta branch — Raphael ou Claude: mover para `.github/workflows/compilacao.yml` (um commit) e o CI passa a compilar `car.cpp/track.cpp` e rodar `fisica_test` a cada push em `organizacao/**`. Até lá, a compilação desta branch **não** foi validada no CI.

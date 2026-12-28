@@ -1,0 +1,18 @@
+# Compilacao e testes da fisica no GitHub (pedido do Raphael: teste de compilacao so no CI).
+name: Compilacao e fisica
+on:
+  push:
+    branches: ["organizacao/**"]
+  pull_request:
+jobs:
+  fisica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar nucleo da fisica
+        run: g++ -std=c++17 -O2 -I native/src -c native/src/car.cpp native/src/track.cpp -o /dev/null || g++ -std=c++17 -O2 -I native/src -fsyntax-only native/src/car.cpp native/src/track.cpp
+      - name: Testes das camadas novas (Pacejka, aero, suspensao, termo, drivetrain)
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/fisica_test.cpp -o /tmp/fisica_test
+          /tmp/fisica_test
