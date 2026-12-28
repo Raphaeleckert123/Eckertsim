@@ -1,5 +1,5 @@
 #pragma once
-// Vettore P4 (MetalMoro). Publicado: motor Ford Duratec 2.0 desde 2024. Todo o resto (E):
+// Vettore P4 (MetalMoro). Publicado: motor Ford Duratec 2.0 desde 2024; 600 kg no lancamento (sem piloto). Massa da ficha inclui piloto/combustivel (E). Todo o resto (E):
 // nao ha ficha publica de massa/potencia/dimensoes; calibrar contra volta real quando houver.
 inline CarSpec vettore_spec() {
     CarSpec c; c.mass = 720; c.front = .43; c.wheelbase = 2.45; c.track_f = 1.45; c.track_r = 1.45; c.cg = .32;

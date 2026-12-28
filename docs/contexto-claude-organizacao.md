@@ -52,3 +52,14 @@ Testes **só os necessários** para validar a mudança — sem bateria excessiva
 ## CI: bloqueio de permissão
 A integração do Muse não tem permissão de `workflows` no GitHub (403 ao criar `.github/workflows/compilacao.yml`). O workflow pronto está em `docs/compilacao.yml` nesta branch — Raphael ou Claude: mover para `.github/workflows/compilacao.yml` (um commit) e o CI passa a compilar `car.cpp/track.cpp` e rodar `fisica_test` a cada push em `organizacao/**`. Até lá, a compilação desta branch **não** foi validada no CI.
 Não testar IA nem qualquer coisa fora do escopo do que está sendo implementado: teste só do que mudou (Raphael, 2026-12-28).
+
+## Vento e clima aleatório (2026-12-28)
+- Direção do vento escolhível no menu (Condições > Direção do vento: aleatória ou 8 rumos) e mostrada no HUD (`VENTO 3 NE`, de onde vem). Internamente o vento já existia: `Clima::vdir` sorteado, rajada com direção (`vd_`), efeito no carro (`car.cpp` velocidade relativa ao ar) e na deriva da chuva.
+- `Clima::comeca(..., dir)` ganha direção opcional (-1 sorteia); `Clima::rumo(1..8)` converte o menu; `Clima::rosa()` devolve o rumo atual. A direção média roda devagar na sessão (~9°/h (E)).
+- Tempo "aleatório" no menu (`Clima::ALEATORIO`): sorteia tipo (pesos (E): seco 65%, chuva 27%, pancadas 8%), temperatura 14–32 °C e vento até ~13 m/s (E). Oval resolve só seco e `comeca` limita tipo > nublado em oval. Online: servidor sorteia e manda o estado pronto (`faz_clima`), cliente não sorteia. Pneu de chuva automático quando o sorteio cai em chuva/temporal/torrencial.
+- Teste: `native/tests/clima_test.cpp` (rumo/rosa, aleatório nas faixas, oval seco, deriva limitada), passo novo em `docs/compilacao.yml`.
+
+## Vettore Hayabusa (2026-12-28)
+- Cópia/variante do Vettore P4 com motor Suzuki Hayabusa, versão que anda no Gaúcho (Raphael). Ficha em `native/src/carros/vettore_hayabusa.h`, incluída em `car.h` e na assinatura do `build.py`.
+- Publicado: Hayabusa 1.340 cm³, 190 cv a 9.700 rpm, 150 Nm a 7.000 rpm, sequencial de 6 integrado (Suzuki); Vettore 600 kg no lançamento. Geração do motor do carro real não confirmada em fonte pública — massa 690 kg com piloto, corte 10.700, relações curtas até 225 km/h são (E). Calibrar contra volta real quando houver; não registrado no menu (falta .glb/pintura própria).
+- Física dos carros novos segue o carro de referência: dado publicado com fonte no comentário da ficha, resto (E).
