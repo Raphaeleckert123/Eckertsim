@@ -7,7 +7,8 @@ Gpu::Gpu(bool depura) {
     if (depura) { Com<ID3D12Debug> d; if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(d.novo())))) d->EnableDebugLayer(); else std::puts("camada de depuracao do D3D12 ausente"); }
     exige(CreateDXGIFactory2(0, IID_PPV_ARGS(fabrica.novo())), "DXGI"); Com<IDXGIAdapter1> a;
     for (UINT i = 0; SUCCEEDED(fabrica->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(a.novo()))); i++) {
-        DXGI_ADAPTER_DESC1 d; a->GetDesc1(&d); if (d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
+        DXGI_ADAPTER_DESC1 d; a->GetDesc1(&d); if ((d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) && !std::getenv("ECKERT_WARP")) continue;      // ECKERT_WARP: ensaio em Windows sem placa
+       
         if (SUCCEEDED(D3D12CreateDevice(a, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(dev.novo())))) { for (const wchar_t *c = d.Description; *c; c++) nome += (char)*c; break; }
     }
     if (!dev) throw std::runtime_error("nenhuma placa com Direct3D 12");
