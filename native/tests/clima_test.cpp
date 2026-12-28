@@ -21,5 +21,15 @@ int main() {
     c.comeca(Clima::LIMPO, 24, 5, 10, -30, true, 42, Clima::rumo(1)); const double antes = c.vdir;
     for (int i = 0; i < 36000; i++) c.passo(.1);
     assert(std::fabs(c.vdir - antes) < .8);
+    // Dinamico: em 6 h de sessao o tempo muda de tipo varias vezes, sem salto de chuva/nuvem, e oval so muda entre secos
+    for (unsigned s = 1; s <= 20; s++) {
+        Clima a; a.comeca(Clima::ALEATORIO, 24, 2, 10, -30, true, 1000 + s); a.onde(0, 0, 600); assert(a.dinamico);
+        int mudancas = 0, antes = a.tipo; double ch0 = a.chuva, nu0 = a.nuvem;
+        for (int i = 0; i < 21600; i++) { a.passo(1); if (a.tipo != antes) { mudancas++; antes = a.tipo; } assert(std::fabs(a.chuva - ch0) < 50 && std::fabs(a.nuvem - nu0) < .35); ch0 = a.chuva; nu0 = a.nuvem; assert(a.base >= 12 && a.base <= 34 && a.vbase >= 0 && a.vbase <= 13.5); }
+        assert(mudancas >= 2);
+    }
+    { Clima a; a.comeca(Clima::ALEATORIO, 24, 2, 10, 39.8, false, 7); a.onde(0, 0, 600); for (int i = 0; i < 21600; i++) { a.passo(1); assert(a.tipo <= Clima::NUBLADO && a.destino <= Clima::NUBLADO && a.chuva == 0); } }
+    // Tempo fixo nao muda
+    { Clima a; a.comeca(Clima::CHUVA, 24, 2, 10, -30, true, 7); a.onde(0, 0, 600); for (int i = 0; i < 3600; i++) a.passo(1); assert(!a.dinamico && a.tipo == Clima::CHUVA); }
     std::printf("clima ok\n");
 }

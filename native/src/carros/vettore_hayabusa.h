@@ -6,7 +6,7 @@
 inline CarSpec vettore_hayabusa_spec() {
     CarSpec c = vettore_spec();
     c.mass = 690; c.front = .42;                              // (E) conjunto de moto bem mais leve que o Duratec
-    c.cyl = 4; c.power = 140e3; c.hybrid = 0;                 // 190 cv publicados
+    c.cyl = 4; c.som = SOM_VETTORE_HAYABUSA; c.power = 140e3; c.hybrid = 0;                 // 190 cv publicados
     c.torque_max = 150; c.rpm_max = 10700; c.rpm_idle = 1300; // torque publicado; corte (E)
     c.ie = .03; c.eff = .92;                                  // (E) inercia de motor de moto, transmissao por corrente
     c.down_at = .92;                                          // sequencial: reduz mantendo o giro alto (E)
