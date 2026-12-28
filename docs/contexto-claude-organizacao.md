@@ -195,3 +195,28 @@ Testes so do que mudou: `cockpit_test`, `ffb_test`, `setup_test` + passos em
 `docs/compilacao.yml`. CI segue bloqueado pela permissao de workflows.
 
 Som separado por carro (correcao do Raphael): perfil de cada carro em `native/src/som/motores/<carro>.h`, interface em `perfil.h`, `perfis.h` virou so registro. Valores e fontes preservados.
+
+## Som MRX x Sigma — correcao 2026-12-28 (Raphael: "ta igual o Sigma")
+
+Causa: nao era registro (SOM_MRX -> som_mrx() certo, turbo=false). Era referencia
+errada + parametros quase iguais. O onboard citado pro MRX
+(youtube.com/watch?v=EDVELVaOP1w, MRX #12 Velopark) e do MRX Audi 20v TURBO de
+2013 (Blog do Passatao), nao Duratec aspirado — perfil calibrado em cima de carro
+turbo, valores colados nos do Sigma (grave 1.08x1.10, brilho 1.08x1.0). E a base
+de onda de todo 4 cilindros e a tabela K20 medida; o perfil so mexe em EQ/grito/
+ressonancia/estalo/sopro, entao parametro parecido = som parecido.
+
+Referencia certa do MRX: #65 Duratec aspirado onboard Taruma
+(youtube.com/watch?v=UILo3N07AMc; Blog do Passatao 04/2013, "cambeia a 8 mil
+rpm") + ficha NC Racing (Duratec 2.1, +300 hp a 7.500 rpm, Hewland FTR200).
+Medido no onboard a ~6.900 rpm: centroide ~2,6 kHz, ~32% da energia acima de
+2 kHz (inclui vento do cockpit aberto). Previa antiga do jogo: centroide
+1.103 Hz, 11,8% acima de 2 kHz; Sigma 856 Hz, 8,4%.
+
+Reajuste (E): MRX aspirado cru — turbo=false garantido, ressonancia 1.18,
+grave .72, brilho 1.55, grito 1.50, estalo 1.15, cambio 1.15. Sigma turbo
+abafado — ressonancia .90, grave 1.18, brilho .82, grito .70, estalo .95.
+Previa regenerada pelo RaceSound da branch: MRX centroide 1.339 Hz e 16,4%
+acima de 2 kHz contra Sigma 827 Hz e 7,8% — contraste audivel, sem perseguir
+o vento do onboard real. Teto: base K20 compartilhada; salto de verdade e
+tabela de ordens propria por motor, com onboard/gravacao de cada carro.
