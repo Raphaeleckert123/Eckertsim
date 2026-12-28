@@ -268,3 +268,16 @@ pode denunciar repeticao em giro constante longo.
   Valores (E), a validar no ouvido dele; o nivelador compensa o volume, o
   que cai e a cauda.
 - Previa regenerada pelo RaceSound headless com os 9 loops locais.
+
+## MRX gravado: cambio e reducoes (2026-12-28, ordem do Raphael)
+
+- Raphael: "falta cambio, reducoes". No caminho gravado nao havia pancada de
+  engate (clk era 0 pra cyl 4, heranca do MC40) nem punta-tacco audivel.
+- sound.h: troca do MRX gravado arma clk (.55 sobe / .45 desce) e o board()
+  soma o knock() existente x cambio do perfil (1.15) x .30 — engate seco +
+  pancada da caixa quando o torque volta (+50 ms). Sintetizado discreto: nao
+  ha trecho limpo isolado de troca no onboard pra capturar.
+- Reducao: durante o blip (.17 s) o loop toca com giro +4,5% e carga +.25
+  (punta-tacco), por cima do crossfade on/off que ja existia. Valores (E).
+- Eco reduzido da entrega anterior mantido; outros carros e fallback
+  sintetizado intocados. Previa regenerada pelo RaceSound headless.

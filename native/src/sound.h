@@ -156,7 +156,9 @@ private:
             if (mrx_gravado_.pronto()) {
                 v.cg4 += (std::clamp(v.sb4 < .10 ? .30 : v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * (v.sb4 < .10 ? .0012 : v.cut > 0 ? .012 : .0011);
                 envn_ += ((v.sb4 < .10 ? .84 : v.cut > 0 ? .30 : 1.) - envn_) * (v.cut > 0 ? .010 : .0045);
-                mrx_gravado_.quadro(v.rpm, v.cg4, .85 * envn_, l, r);   // loop normalizado -12 dB RMS; .85 casa com o nivel da fonte nova (E)
+                const double bl = v.blip > 0 && v.cut <= 0 ? std::min(1., std::min((.17 - v.blip) / .012, v.blip / .06)) * .85 : 0;   // punta-tacco da reducao: giro sobe e o loop entra com carga (E)
+                mrx_gravado_.quadro(v.rpm * (1 + .045 * bl), std::min(1., v.cg4 + .25 * bl), .85 * envn_, l, r);   // loop normalizado -12 dB RMS; .85 casa com o nivel da fonte nova (E)
+                if (v.clk > 0) { const double k = knock(v, nz) * som_motor(v.som).cambio * .30; l += k; r += k * .92; }   // engate do Hewland: bate seco e a caixa da a pancada quando o torque volta; sintetizado discreto, sem trecho limpo isolado no onboard (E)
                 saida(v, nz, j, cam, l, r, L, R, own); return;
             }
         }
@@ -221,7 +223,7 @@ private:
         double g = on_ ? 1 : std::min(1.6, 9 / (D + 2)) * (.72 + .30 * back) * (inside ? .55 : 1.25) * (mic == MIC_TRACK ? std::pow((std::max(perto_, 1.5) + 2) / (D + 2), 1.6) : 1), pan = on_ ? 0 : std::clamp(dot(u, right), -1., 1.) * .8;
         const double air = on_ ? (mic == MIC_COCKPIT ? 5200 : 8500) : (inside ? 2600 : 15000 / (1 + D / 45)) * (.72 + .28 * back);
         const bool fresh = cut || !v.on; v.on = true; if (fresh) { v.gain = g; v.pan = pan; v.dop = dop; v.rpm = c.rpm; v.thr = c.thr; }
-        if (c.gear != v.gear) { if (v.gear && c.gear > v.gear) { v.cut = c.cyl == 4 ? .074 : .052; v.boom = c.cyl == 4 ? 2 : 4; v.sub4 = 0; if (c.cyl == 4) { v.sb4 = 0; v.r04 = v.rpm; } } else if (v.gear) { if (c.cyl != 4) v.blow = .6; v.cut = c.cyl == 4 ? .038 : .030; v.sb4 = 9; v.boom = 3; v.blip = .17; v.solta = .7; v.sub4 = c.cyl == 4 ? .12 : 0; } if (v.gear) { const bool sobe = c.gear > v.gear, indy = on_ && c.cyl != 4; if (sobe && indy) v.tt = 0; v.clk = c.cyl == 4 ? 0 : sobe ? (indy ? .12 : 1) : .8; v.ct = 0;      /* a pancada e do Xtrac da Indy; o cambio do MC40 nao tem */ if (me && mic != MIC_TRACK && c.cyl != 4) { slot_ = sobe && indy ? .34 : .16; duck_ = mic == MIC_REAR ? 1 : sobe && indy ? 0 : .22; } } v.gear = c.gear; }
+        if (c.gear != v.gear) { if (v.gear && c.gear > v.gear) { v.cut = c.cyl == 4 ? .074 : .052; v.boom = c.cyl == 4 ? 2 : 4; v.sub4 = 0; if (c.cyl == 4) { v.sb4 = 0; v.r04 = v.rpm; } } else if (v.gear) { if (c.cyl != 4) v.blow = .6; v.cut = c.cyl == 4 ? .038 : .030; v.sb4 = 9; v.boom = 3; v.blip = .17; v.solta = .7; v.sub4 = c.cyl == 4 ? .12 : 0; } if (v.gear) { const bool sobe = c.gear > v.gear, indy = on_ && c.cyl != 4; if (sobe && indy) v.tt = 0; v.clk = c.som == SOM_MRX && mrx_gravado_.pronto() ? (sobe ? .55 : .45) : c.cyl == 4 ? 0 : sobe ? (indy ? .12 : 1) : .8; v.ct = 0;      /* a pancada e do Xtrac da Indy; o cambio do MC40 nao tem */ if (me && mic != MIC_TRACK && c.cyl != 4) { slot_ = sobe && indy ? .34 : .16; duck_ = mic == MIC_REAR ? 1 : sobe && indy ? 0 : .22; } } v.gear = c.gear; }
         v.cyl = c.cyl; v.som = c.som; v.rmax = c.rmax; const bool q4 = v.cyl == 4; const SomMotor &pm = som_motor(v.som); for (int e = 0; e < v.cyl && e < 8; e++) v.fr[e] = v.cyl == 6 ? FIRE[e] : e / (double)v.cyl;
         static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = q4 ? F4 : F6;      // F4: ressonancias do som original do MC40
         static const double G[4][6] = {{1.6, 1.45, .85, 1.05, .80, .34}, {1.2, 1.35, 1.05, 1.45, 1.10, .55}, {1.4, 1.6, .88, .82, .66, .34}, {1.1, 1.5, .85, .90, .72, .36}};
