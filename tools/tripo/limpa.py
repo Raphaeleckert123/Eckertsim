@@ -148,10 +148,10 @@ def rodas(ob, raios, ficha):
     return rd
 
 
-def alivia(o, alvo):
+def alivia(o, alvo, grupo=""):
     """Reduz para 'alvo' triangulos e devolve o brilho da malha cheia: o jogo nao le mapa de normais, entao a normal vai no proprio ponto."""
     n = n_tri(o); me = o.data; me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(40)); V0, (F0, _) = pts(o), tri(o); B = BVHTree.FromPolygons(V0.tolist(), F0.tolist()); N0 = np.array([v.normal[:] for v in me.vertices])
-    if n > alvo: m = o.modifiers.new("d", "DECIMATE"); m.ratio = alvo/n; m.use_collapse_triangulate = True; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d")
+    if n > alvo: m = o.modifiers.new("d", "DECIMATE"); m.ratio = alvo/n; m.use_collapse_triangulate = True; m.vertex_group = grupo; m.vertex_group_factor = 100. if grupo else 1.; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d")
     me = o.data; me.set_sharp_from_angle(angle=math.radians(40)); C = np.array([c.vector[:] for c in me.corner_normals]); V = pts(o); D = []; S = {}; L = np.empty(len(me.loops), "i4"); me.loops.foreach_get("vertex_index", L)
     for i, p in enumerate(V):
         q, _, f, d = B.find_nearest(p); D.append(d); a = F0[f]; w = np.array([1/(np.linalg.norm(V0[k]-np.array(q))+1e-3) for k in a]); S[i] = (N0[a]*w[:, None]).sum(0)

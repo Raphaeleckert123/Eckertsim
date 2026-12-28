@@ -1,0 +1,138 @@
+"""Pecas que todo carro do Tripo recebe depois da limpeza: rodas novas, piloto, volante, mostrador, pedais, vidro e espelho.
+Coordenadas em metros (f, l, z) como em tools/blender/ir18.py. O volante, os bracos e o mostrador sao os do MRX (volante_mrx.py, cabine.py)."""
+import math, os, sys
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path[:0] = [os.path.join(R, "tools/blender"), os.path.join(R, "tools/tripo")]
+import bpy, numpy as np
+import ir18 as I, painel as K, volante_mrx as VM, cabine as C, limpa as L
+from ir18 import obj, tube, plate, lathe
+
+
+def comeca(wb, frente):
+    bpy.ops.wm.read_factory_settings(use_empty=True); I.WB = wb; I.A = wb*(1-frente); K.Y0[0] = I.A; I.MAT.clear(); m = I.mat; VM.materiais(); K.MAT = I.MAT
+    m("rubber", (.018, .018, .019), .82); m("rim", (.020, .020, .022), .45, .3); m("rim_prata", (.42, .43, .45), .30, .85); m("metal", (.45, .46, .48), .32, .9); m("disc", (.20, .20, .21), .42, .8); m("dark", (.012, .012, .013), .7); m("carbon", (.016, .016, .018), .38, .1); m("caliper", (.45, .02, .02), .4)
+    m("suit", (.020, .075, .36), .85); m("white", (.80, .80, .80), .25); m("visor", (.012, .014, .018), .08, .2); m("glass", (.30, .36, .40), .03, 0, 0, .16); m("accent", (.60, .02, .02), .4); m("red_light", (.55, .012, .012), .25); m("lampada", (.90, .92, .95), .12); m("cromo", (.75, .76, .78), .12, .95); m("display", (.02, .02, .025), .25); m("cinta", (.45, .012, .016), .8); m("cinza", (.10, .10, .105), .6)
+
+
+def fita(nome, P, larg, mat, esp=.004):
+    """Tira achatada: P = [(f, l, z)], largura no eixo l."""
+    P = np.array(P, float); P = K.suave(P*1000, 8, False)/1000; d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; n = np.cross(d, [0, 1., 0]); n /= np.linalg.norm(n, axis=1)[:, None]; b = np.cross(n, d); V = []
+    for p, q, c in zip(P, n, b): V += [tuple(p+c*larg/2*s+q*esp*u) for s, u in ((-1, 0), (1, 0), (1, 1), (-1, 1))]
+    k = len(P); return obj(nome, V, [(i*4+j, i*4+(j+1) % 4, i*4+4+(j+1) % 4, i*4+4+j) for i in range(k-1) for j in range(4)]+[(0, 1, 2, 3), tuple(range(4*k-4, 4*k))], mat)
+
+
+def aneis(nome, S, mat, k=36):
+    """Tronco: S = [(f, l, z, meia largura, meia espessura)], aneis perpendiculares ao caminho."""
+    S = np.array(S, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S[:, :3], axis=0), axis=1))]; q = np.linspace(0, t[-1], 28); S = I.pchip(t, S, q); d = np.gradient(S[:, :3], axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; V = []
+    for s, u in zip(S, d):
+        n = np.cross(u, [0, 1., 0]); n /= np.linalg.norm(n)
+        for a in np.linspace(0, 2*math.pi, k, endpoint=False): c, e = math.cos(a), math.sin(a); V.append(tuple(s[:3]+np.array([0, 1., 0])*s[3]*math.copysign(abs(c)**.8, c)+n*s[4]*math.copysign(abs(e)**.85, e)))
+    m = len(S); return obj(nome, V, [(i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j) for i in range(m-1) for j in range(k)]+[tuple(range(k)), tuple(range(len(V)-k, len(V)))], mat)
+
+
+def roda(tag, o, r, w, s, aro, estilo):
+    """Pneu liso torneado, aro, disco e cubo. estilo 'furos': roda preta de disco com cinco janelas; 'raios': n raios duplos prateados."""
+    h = w/2; k = 96; b = .024; a = aro; lado = [(a+(r-b-a)*u, h*(.955+.075*math.sin(math.pi*min(1, u*1.1)))) for u in np.linspace(0, 1, 7)]; sh = [(r-b+b*math.sin(x), h-b*.9+b*math.cos(x)) for x in np.linspace(.35, 1.45, 6)]; half = lado+sh; V, F = lathe(half+[(r, 0)]+[(q, -y) for q, y in half[::-1]], k, o, s); M = [0]*len(F)
+    def add(v, f, m): n = len(V); V.extend(v); F.extend(tuple(x+n for x in q) for q in f); M.extend([m]*len(f))
+    pol = lambda rr, x, y: (o[0]+rr*math.cos(x), o[1]+s*y, o[2]+rr*math.sin(x))
+    add(*lathe([(.05, h*.02), (.135, h*.02), (.135, -h*.12), (.05, -h*.12)], 48, o, s), 3)
+    if estilo == "furos":
+        add(*lathe([(a, h*.93), (a+.003, h*.99), (a-.006, h*1.0), (a-.012, h*.95), (a-.013, h*.80)], k, o, s), 5); add(*lathe([(a-.013, h*.80), (a-.020, h*.62), (a-.030, h*.40), (a-.034, -h*.8), (a, -h*.9)], k, o, s), 1)
+        re, ri = a-.026, .046; g = [ri, .062, .078, .083, .118, .123, re]; yy = lambda q: h*float(np.interp(q, [ri, .062, .085, .12, re], [.60, .60, .46, .44, .47])); n = 120; dentro = lambda j: (j % 24) in range(5, 19)
+        for e in (0, -.006):                             # face e fundo
+            v = [pol(q, 2*math.pi*j/n, yy(q)+e) for q in g for j in range(n)]; add(v, [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(len(g)-1) for j in range(n) if not (i in (3,) and dentro(j) or i in (2, 4) and (j % 24) in range(7, 17))], 1)
+        for c in range(5):                               # parede das janelas
+            Q = [(.083, 5), (.083, 7), (.078, 7), (.078, 17), (.083, 17), (.083, 19), (.118, 19), (.118, 17), (.123, 17), (.123, 7), (.118, 7), (.118, 5)]; v = [pol(q, 2*math.pi*(c*24+j)/n, yy(q)+e) for e in (0, -.014) for q, j in Q]; add(v, [(i, (i+1) % 12, 12+(i+1) % 12, 12+i) for i in range(12)], 1)
+        for c in range(4): x = 2*math.pi*c/4+.4; p = (o[0]+.040*math.cos(x), o[1], o[2]+.040*math.sin(x)); add(*lathe([(0, h*.60+.012), (.0085, h*.60+.012), (.0095, h*.60+.002), (.0095, h*.60-.004)], 6, p, s), 2)
+        add(*lathe([(0, h*.60+.022), (.018, h*.60+.022), (.024, h*.60+.016), (.026, h*.60), (ri+.002, h*.60)], 32, o, s), 1)
+    else:
+        P1 = 5 if not isinstance(estilo, tuple) else estilo[1]
+        add(*lathe([(a, h*.93), (a+.003, h*.99), (a-.006, h*1.0), (a-.014, h*.93), (a-.018, h*.55), (a-.030, h*.25), (a-.034, -h*.8), (a, -h*.9)], k, o, s), 5); add(*lathe([(0, h*.62), (.020, h*.62), (.026, h*.56), (.030, h*.50), (.056, h*.48), (.062, h*.42), (.060, h*.22), (0, h*.22)], 40, o, s), 5); add(*lathe([(0, h*.66), (.017, h*.66), (.019, h*.61)], 28, o, s), 1)
+        for j in range(P1):
+            x = 2*math.pi*j/P1+.15; m = 7; v = []
+            for u in np.linspace(0, 1, m):
+                rr = .046+(a-.017-.046)*u; hw = .0125-.0045*u+.006*max(0, u-.8)/.2; y0 = h*(.48+.36*u**1.6); y1 = y0-.026+.008*u; ca, sa = math.cos(x), math.sin(x)
+                for q, y in ((-hw, y1), (-hw*.75, y0), (hw*.75, y0), (hw, y1)): v.append((o[0]+rr*ca-q*sa, o[1]+s*y, o[2]+rr*sa+q*ca))
+            add(v, [(i*4+c, i*4+(c+1) % 4, i*4+4+(c+1) % 4, i*4+4+c) for i in range(m-1) for c in range(4)], 5)
+        for c in range(5): x = 2*math.pi*c/5; p = (o[0]+.044*math.cos(x), o[1], o[2]+.044*math.sin(x)); add(*lathe([(0, h*.52), (.007, h*.52), (.008, h*.47)], 6, p, s), 2)
+    return obj("wheel_"+tag, V, F, ["rubber", "rim", "metal", "disc", "white", "rim_prata"], M, origin=o)
+
+
+def rodas(rf, rr, tf, tr, wf, wr, aro, estilo, li=.50):
+    for t, o, r, w, s in (("FL", (0, tf/2, rf), rf, wf, 1), ("FR", (0, -tf/2, rf), rf, wf, -1), ("RL", (-I.WB, tr/2, rr), rr, wr, 1), ("RR", (-I.WB, -tr/2, rr), rr, wr, -1)):
+        roda(t, o, r, w, s, aro, estilo); tube("cubo_"+t, [(o[0], s*li, r), (o[0], s*(abs(o[1])-w*.05), r)], .045, "dark", 14); plate("pinca_"+t, [(o[0]-.145, r-.05), (o[0]-.145, r+.06), (o[0]-.092, r+.05), (o[0]-.092, r-.04)], "l", *sorted((s*(abs(o[1])-.045), s*(abs(o[1])+.012))), "caliper", .005)
+
+
+def piloto(o, quadril, ombro, cabeca, joelho, pe, dirz=1., cor="suit_az", apoio=None):
+    """o: centro do volante. Os demais: (f, z) no plano do banco. Bracos e maos do MRX, que o jogo move."""
+    l0 = o[1]; rim = VM.volante(o); VM.mostrador((o[0]+.097, l0, o[2]+.052)); C.F0, C.Z0 = o[0]*1000, o[2]*1000
+    C.OMB, C.COT = np.array([ombro[0]*1000+15, 172., ombro[1]*1000-25]), np.array([(ombro[0]*.42+o[0]*.58)*1000-45, 224., (min(o[2], ombro[1])-.115)*1000]); C.PUL = (160., -40., -66.); C.bracos(rim)
+    for n in ("manga_L", "manga_R", "ante_L", "ante_R"): bpy.data.objects[n].location.x -= l0
+    for n, q in (("luva_L", .5), ("luva_R", .5), ("manga_L", .5), ("manga_R", .5), ("ante_L", .5), ("ante_R", .5)): reduz(bpy.data.objects[n], q)
+    T = lambda u: (quadril[0]*(1-u)+ombro[0]*u, l0, quadril[1]*(1-u)+ombro[1]*u); D = []
+    D.append(aneis("p", [(*T(-.10), .150, .090), (*T(.10), .172, .112), (*T(.40), .160, .112), (*T(.72), .188, .122), (*T(.95), .196, .104), (*T(1.08), .120, .074), (*T(1.20), .064, .060), (*T(1.40), .058, .058)], cor))
+    for s in (1, -1):
+        Q = K.suave([(quadril[0]*1000+20, (l0+s*.088)*1000, quadril[1]*1000+10), ((quadril[0]+joelho[0])*500, (l0+s*.106)*1000, (quadril[1]+joelho[1])*500+28), (joelho[0]*1000, (l0+s*.112)*1000, joelho[1]*1000), ((joelho[0]+pe[0])*500, (l0+s*.100)*1000, (joelho[1]+pe[1])*500+18), (pe[0]*1000, (l0+s*.088)*1000, pe[1]*1000)], 14, False)/1000; u = np.linspace(0, 1, len(Q)); D.append(tube("perna", [tuple(q) for q in Q], np.interp(u, (0, .3, .5, .62, .85, 1), (.084, .078, .064, .060, .050, .044)), cor, 20)); D.append(tube("bota", [(pe[0]-.02, l0+s*.088, pe[1]), (pe[0]+.03, l0+s*.088, pe[1]), (pe[0]+.055, l0+s*.088, pe[1]+.05), (pe[0]+.065, l0+s*.088, pe[1]+.13)], [.048, .050, .044, .030], "dark", 16))
+        u_ = np.array([ombro[0]-quadril[0], ombro[1]-quadril[1]]); u_ /= np.linalg.norm(u_); n = np.array([u_[1], -u_[0]]); n *= np.sign(n[0]); X = lambda t, e, l: (T(t)[0]+n[0]*e, l, T(t)[2]+n[1]*e); D.append(fita("cinto", [(ombro[0]-.10, l0+s*.085, ombro[1]+.045), (ombro[0]-.02, l0+s*.085, ombro[1]+.085), X(.90, .118, l0+s*.082), X(.70, .128, l0+s*.072), X(.42, .118, l0+s*.050), X(.16, .118, l0+s*.022)], .050, "cinta")); D.append(fita("cinto2", [X(.13, .118, l0+s*.02), X(.10, .110, l0+s*.10), X(.02, .06, l0+s*.168)], .045, "cinta"))
+    D.append(tube("fivela", [X(.14, .112, l0), X(.14, .132, l0)], .030, "metal", 24)); junta("driver", D)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=44, ring_count=28, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.126, .152, .134); h.location = I.B3((cabeca[0], l0, cabeca[1])); h.data.materials.append(I.MAT["white"]); h.data.materials.append(I.MAT["visor"]); h.data.materials.append(I.MAT["dark"]); h.data.shade_smooth()
+    for p in h.data.polygons: c = p.center; p.material_index = 1 if c.y > .30 and -.22 < c.z < .34 else 2 if c.z < -.80 else 0
+    if apoio: plate("headpad", [(apoio[0], apoio[1]), (apoio[0]+.035, apoio[1]), (apoio[0]+.035, apoio[1]+.17), (apoio[0], apoio[1]+.17)], "l", l0-.11, l0+.11, "dark", .012)
+    return rim
+
+
+def junta(nome, D): return K.junta_obj(nome, D)
+
+
+def reduz(b, q):
+    md = b.modifiers.new("d", "DECIMATE"); md.ratio = q; me = bpy.data.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get())); b.modifiers.clear(); b.data = me; [me.attributes.remove(me.attributes[x]) for x in ("custom_normal",) if x in me.attributes]; me.shade_smooth()
+
+
+def pedais(f, l, z):
+    for k, (x, w) in enumerate(((-.095, .034), (0, .034), (.085, .030))): plate(f"pedal_{k}", [(f, z), (f+.012, z), (f+.048, z+.12), (f+.036, z+.12)], "l", l-x-w, l-x+w, "aluminio", .003); tube(f"pedal_h{k}", [(f+.020, l-x, z+.05), (f+.055, l-x, z-.06)], .008, "metal", 10)
+
+
+def alavanca(f, l, z):
+    tube("cambio_b", [(f, l, z-.02), (f, l, z+.018)], [.045, .034], "borracha", 24); tube("cambio_h", [(f, l, z), (f-.015, l, z+.10), (f-.035, l, z+.19)], .008, "metal", 12); bpy.ops.mesh.primitive_uv_sphere_add(segments=22, ring_count=14, radius=.024); b = bpy.context.object; b.name = "cambio_bola"; b.location = I.B3((f-.038, l, z+.205)); b.data.materials.append(I.MAT["preto"]); b.data.shade_smooth()
+
+
+def chaves(f, l0, l1, z0, z1):
+    """Placa de aluminio na face do painel, virada para tras: chave geral, partida, cinco alavancas e duas luzes. Sem textos."""
+    plate("chaves_placa", [(f, z0), (f+.012, z0), (f+.012, z1), (f, z1)], "l", l0, l1, "aluminio", .002); w = l1-l0; zc = (z0+z1)/2
+    P = lambda x, z, r, a, m, k=20: tube("chv", [(f+.004, l1-x*w, z), (f-a, l1-x*w, z)], r, m, k)
+    P(.12, zc, .021, .006, "metal", 28); P(.12, zc, .0155, .026, "b_red", 24); plate("chv_t", [(f-.040, zc-.016), (f-.024, zc-.016), (f-.024, zc+.016), (f-.040, zc+.016)], "l", l1-.12*w-.0045, l1-.12*w+.0045, "b_red", .002)
+    for j in range(5): x = .33+j*.115; P(x, zc-.006, .0075, .006, "metal", 6); tube("chv_a", [(f-.004, l1-x*w, zc-.006), (f-.022, l1-x*w, zc+.004)], [.0028, .0042], "metal", 10); P(x, zc+.026, .0042, .004, ("b_green", "b_red", "b_yellow", "b_blue", "b_green")[j], 14)
+    P(.93, zc, .014, .010, "b_green", 24)
+
+
+def espelho(lado, c, n, w, h):
+    """Placa do espelho (mirror_glass_L/R): c centro, n para onde aponta."""
+    n = np.array(n, float); n /= np.linalg.norm(n); a = np.cross([0, 0, 1.], n); a /= np.linalg.norm(a); b = np.cross(n, a); c = np.array(c); q = K.rnd([(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], min(w, h)*.18, 5); V = [tuple(c+a*x+b*y+n*e) for e in (.004, 0) for x, y in q]; k = len(q); return obj("mirror_glass_"+lado, V, [tuple(range(k)), tuple(range(k, 2*k))]+[(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)], "metal", smooth=False)
+
+
+def corpo(V, F, cor, mats, alvo, nome="carroceria"):
+    """Malha limpa em mm (f, l, z) ja cortada por cor (tintas.corta). mats: nome do material de cada cor. Reduz sem mexer na linha entre duas cores e devolve a normal da malha cheia."""
+    me = bpy.data.meshes.new(nome); me.from_pydata(V.tolist(), [], F.tolist()); [me.materials.append(I.MAT[m]) for m in mats]; me.polygons.foreach_set("material_index", np.asarray(cor, "i4")); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); L.solda([o])
+    bm = L.bmesh.new(); bm.from_mesh(o.data); g = [v.index for v in bm.verts if len({f.material_index for f in v.link_faces}) > 1]; bm.free(); vg = o.vertex_groups.new(name="linha"); vg.add(range(len(o.data.vertices)), 1., "REPLACE"); vg.add(g, 0., "REPLACE"); print("linha entre cores:", len(g), "pontos"); C_ = L.alivia(o, alvo, "linha"); L.final(o, I.A, C_); o.vertex_groups.clear(); return o
+
+
+def placa(nome, alvo, c, w, h, img, eixo=(0, 0, -1), cima=(-1, 0, 0), alt=.0012, n=24):
+    """Adesivo com desenho (numero): grade projetada na carroceria ao longo de eixo. c centro (f, l, z) m; cima: para onde aponta o topo do desenho."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    B = BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); V, UV, ok = [], [], []; giro = lambda p: Vector((-p[1], p[0], p[2])); M = alvo.matrix_world; off = Vector((0, I.A, 0)); m = max(4, int(n*h/w))
+    for j in range(m+1):
+        for i in range(n+1):
+            x, y = i/n, j/m; p = giro(c+r*w*(x-.5)+u*h*(y-.5))+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6); ok.append(q is not None); V.append(q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt if q else p); UV.append((x, y))
+    F = [(j*(n+1)+i, j*(n+1)+i+1, (j+1)*(n+1)+i+1, (j+1)*(n+1)+i) for j in range(m) for i in range(n)]; F = [f for f in F if all(ok[k] for k in f)]; me = bpy.data.meshes.new(nome); me.from_pydata([tuple(v) for v in V], [], F); uv = me.uv_layers.new(name="UVMap").data
+    for l in me.loops: uv[l.index].uv = UV[l.vertex_index]
+    if nome not in I.MAT: I.mat(nome, (1, 1, 1), .3, 0, 0.); t = I.MAT[nome].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = bpy.data.images.load(img); t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
+    me.materials.append(I.MAT[nome]); me.shade_smooth(); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o)
+    if len(me.polygons) and me.polygons[0].normal.dot(giro(e)) > 0: me.flip_normals()
+    return o
+
+
+def grava(saida):
+    ob = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and not o.name.startswith(I.SOLTOS+("mirror_glass", "wheel_display", "carroceria", "vidro"))]
+    for o in ob:                                         # aplica chanfro e quina antes de juntar
+        if o.modifiers: me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
+    K.junta_obj("cabine", ob); bpy.ops.export_scene.gltf(filepath=saida, export_format="GLB", export_apply=True, export_image_format="AUTO", export_yup=True); print("GRAVADO", saida, round(os.path.getsize(saida)/1e6, 1), "MB", {o.name: L.n_tri(o) for o in bpy.data.objects if o.type == "MESH"})
