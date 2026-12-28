@@ -10,4 +10,5 @@ struct Cockpit {
     bool abs, tc, hibrido;  // campos que o carro tem de verdade (Sigma tem ABS/TC; MRX/Aldee/Spyder/MC40 nao)
     int leds;               // leds de troca de marcha
     float ffb_assist;       // assistencia de direcao do carro 0..1 (E), espelho da ficha
+    int piloto;             // 0 boneco generico fixo (esconder no cockpit; falta modelo), 1 bracos animados (manga/ante/punho/luva), 2 sem boneco
 };

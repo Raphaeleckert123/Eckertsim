@@ -78,7 +78,9 @@ void Jogo::poe(double dt) { t_ = sim_.tela(dt); obras_.anda(*cena_, sim_); if (o
         const double ch = std::max((double)des_.chuva, vidro_ > .10f ? vidro_ * 14. : 0.); const float P = ch > 12 ? .95f : ch > 3 ? 1.5f : 3.f; if (ch > .3 || limpa_ > .02f) { limpa_ += (float)dt / P; if (limpa_ >= 1) limpa_ = ch > .3 ? limpa_ - 1 : 0; } des_.limpa = ch > .3 ? std::floor(P * 100) + std::min(limpa_, .999f) : 0;
         const float an = -1.22f * std::cos(limpa_ * 6.2831853f) - .75f; const F3 pe{-.10f, .765f, -1.027f}; const M4 r = M4::move(pe * -1) * M4::gira({0, .898f, -.441f}, an) * M4::move(pe); auto usa = [&](Corpo &c) { for (const char *q : {"limpador", "limpador2"}) if (const int k = c.m->no(q); k >= 0) c.m->nos[k].local = r; };      // braco e palheta juntos
         usa(eu_); for (auto &x : riv_) if (!x.m->fora) usa(x); } else des_.limpa = 0;
-    for (const char *n : {"helmet", "headpad", "piloto"}) if (const int k = eu_.m->no(n); k >= 0) eu_.m->some[k] = vista_ == 1; }
+    const bool dentro = vista_ == 1 || vista_ == 2;   // cockpit e camera alta: boneco generico fixo nao fica na frente do piloto (MC40)
+    for (const char *n : {"helmet", "headpad", "piloto"}) if (const int k = eu_.m->no(n); k >= 0) eu_.m->some[k] = dentro;
+    if (eu_.bracos.empty()) for (const char *n : {"manga_L", "manga_R", "ante_L", "ante_R", "punho_L", "punho_R", "luva_L", "luva_R"}) if (const int k = eu_.m->no(n); k >= 0) eu_.m->some[k] = dentro; }  // sem bracos animados no modelo, manga/luva fixas somem de dentro e voltam de fora
 Camera Jogo::camera(double dt) {
     if (livre_) { if (filme_) solta_ = filme_(); return solta_; }
     const M4 &c = t_.c[0].m; const F3 p = c.linha(3); const float fr = (float)(t_.eu.c.wheelbase * (1 - t_.eu.c.front)), cg = (float)t_.eu.c.cg; auto w = [&](F3 q) { return c.ponto(q); }; auto dentro = [&](F3 o, float inc) { return M4::gira({1, 0, 0}, inc * .0174533f) * M4::move({o.x, o.y - cg, o.z - fr}) * c; };

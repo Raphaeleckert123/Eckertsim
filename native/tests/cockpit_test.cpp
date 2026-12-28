@@ -10,6 +10,7 @@ int main() {
     assert(cockpit_do_carro("ir18_road")->tipo == 0); assert(cockpit_do_carro("mc40_2022")->tipo == 1);
     assert(cockpit_sigma().abs && cockpit_sigma().tc);
     assert(!cockpit_mrx().abs && !cockpit_aldee().tc && !cockpit_spyder().abs && !cockpit_mc40().tc);
+    assert(cockpit_mc40().piloto == 0);   // boneco generico fixo: esconder de dentro ate o modelo ter bracos animados
     assert(cockpit_do_carro("desconhecido") == nullptr);
     int np; const PistaConteudo *p = pistas_conteudo(np); assert(np == 4 && p[0].max_carros == 40);
     std::printf("cockpit_test OK\n"); return 0;

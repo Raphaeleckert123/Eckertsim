@@ -29,7 +29,7 @@ int main() {
     const PneuRua r = pneu_rua_fatores();
     assert(r.mu < 1 && r.pico_lat > 1 && r.pico_lon > 1 && r.relax > 1);
     assert(r.t_bom < vettore_spec().t_bom && r.gasta < 1 && r.molhado < .5);
-    assert(vettore_spec().pneu_rua && spyder_spec().pneu_rua && aldee_spec().pneu_rua && mrx_spec().pneu_rua);
+    assert(vettore_spec().pneu_rua && spyder_spec().pneu_rua && aldee_spec().pneu_rua && !mrx_spec().pneu_rua);   // MRX e P3 de slick, nao P4 de rua
     assert(!sigma_spec().pneu_rua);
     // Sigma tem ABS e TC; desligado nao muda nada, ligado atua so no limite
     assert(sigma_spec().abs > 0 && sigma_spec().tc > 0);
