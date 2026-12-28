@@ -15,13 +15,14 @@
 #include "../../native/src/sound.h"
 #include "../../native/src/wheel_input.h"
 #include "../../native/src/cliente.h"
+#include "../../native/src/grade.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
-struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou, melhor = 0; int lugar; bool dentro = false; float agua = 0, fumaca = 0, terra = 0, motor = 0, jato[4] = {}, leque[4] = {}, sobe = 0, arrasta = .3f, eixo[2] = {1.4f, -1.4f}; bool aberta = false; };
+struct CarroTela { M4 m; float u[4], giro[4], ester, pneu[4][3]; double s, lat, v, andou, melhor = 0; int lugar; bool dentro = false; float cg = .3f; int classe = -1, lugar_classe = 0; float agua = 0, fumaca = 0, terra = 0, motor = 0, jato[4] = {}, leque[4] = {}, sobe = 0, arrasta = .3f, eixo[2] = {1.4f, -1.4f}; bool aberta = false; };
 struct OficialTela { int tipo; M4 m; float giro; bool luz; };
 struct PilhaTela { F3 p; bool inteira, cinta; }; struct SoltoTela { F3 p, eixo; float giro; }; struct PecaTela { int tipo; F3 p; float ang[3]; };
-struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; bool mans = false; double sinal = 0; int tipo = 0; double falta = 0, ultima = 0, melhor = 0; bool garagem = false; };
-struct Chegada { int carro, voltas; double tempo, pena; bool fora; };
+struct Prova { bool on = false, fim = false, lider = false, zona = false; int fase = 0, passo = 0, voltas = 0, segue = -1; double relogio = 0, verde = -1, ate_mao = 0, assume = 0, chegada = 0, pena = 0; bool mans = false; double sinal = 0; int tipo = 0; double falta = 0, ultima = 0, melhor = 0; bool garagem = false; int camp = 0, janela = 0, desconto = 0; double resta = -1, abre = 0, fecha = 0, parada = -1; };      // camp: campeonato; resta: tempo de prova que falta (-1: por voltas); janela: parada obrigatoria: 0 nenhuma pela frente, 1 vai abrir, 2 aberta e ainda nao cumprida; abre, fecha: segundos ate la; parada: segundos que faltam da parada minima, com o carro no box; desconto: voltas perdidas
+struct Chegada { int carro, voltas; double tempo, pena; bool fora; int camp = 0, classe = -1, lugar_classe = 0, pontos = 0, desconto = 0; std::string modelo; };
 struct Tela { Car eu; Controls u; double ffb = 0, gasto_ms = 0; bool satura = false, abs = false, tc = false; int box = 0, multas = 0; double limite = 0, servico = -1; bool limitador = false; std::vector<CarroTela> c; std::vector<OficialTela> of; Prova p; Clima clima; double agua = 0, asfalto = 37; };      // tudo que um quadro precisa, do mesmo instante
 class Sim : public rede::Ponte {
 public:
@@ -34,6 +35,8 @@ public:
     void robo(bool on, double ritmo = 1); bool limite(const std::string &arq);      // limite: volta de classificacao aprendida por native/tests/aprende_volta
     void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
     void solo(double s, double lat, double v); void solo_box(); void sessao(int tipo, double prazo, std::vector<int> grid) { std::lock_guard<std::mutex> t(mx_); s_tipo_ = tipo; s_prazo_ = prazo; s_grid_ = std::move(grid); } std::vector<int> encerra_sessao(); bool volta_garagem();      /* sessao(): vale para a proxima corrida() */
+    // Campeonato para a proxima corrida(): grade diz o carro de cada lugar; minutos > 0: prova por tempo. O nosso carro passa a correr com o lastro do regulamento ate a proxima solo() ou corrida comum
+    void campeonato(int camp, double minutos, int janelas, std::vector<std::string> grade) { std::lock_guard<std::mutex> t(mx_); s_camp_ = camp; s_min_ = minutos; s_jan_ = janelas; s_grade_ = std::move(grade); } std::vector<std::string> grade(int camp, int n, const std::string &eu, int lugar);
     void limitador(bool on) { limita_ = on; } void aperta_limitador() { liga_ = !liga_; } void solta_limitador() { liga_ = false; } void corrida(int n, int lugar, unsigned semente, int voltas, bool regra, double azar, double nivel, double mans = 0); bool obras(std::vector<PilhaTela> &a, std::vector<SoltoTela> &b, std::vector<PecaTela> &c, bool tudo); void encerra(); void quebra(int i, int como, double onde = 0); void arruma(int eu, double s, double vao); void escapa(int i, double s, double lat, double v, double graus); void ultima_volta(); void volta_pista(); void tanque(double litros, int pneu, double consumo, double desgaste); void danos(double x); void agua(double x); void piso(double nivel, double ritmo); void piso_mapa(std::vector<uint8_t> &rgba); double piso_marca(double s, double lat, int qual); void tempo(const Clima &c); Clima clima(); void relogio(double k); void cena(double dist, double r, double pico, double encharca, bool pneu); void adianta(double chega);      // adianta: corre o tempo ate a chuva estar a "chega" segundos da pista
    
     const Tela &tela(double dt); std::vector<Chegada> resultado(); void som(int mic, F3 pos, F3 dir, F3 vel, int n, float *saida); Rodagem rodas_; double derrapa = 0; void som_novo(bool v) { som_.motor_novo = v; } void eco_novo(bool v) { som_.eco_novo = v; } void amostra(int canal) { amostra_ = canal; } void mesa(const double *v); std::atomic<float> amb_nivel{1}; void microfones(const double *v) { for (int i = 0; i < CM_N; i++) som_.user[i] = v[i]; }
@@ -42,6 +45,7 @@ public:
     void corrida_online(const rede::Largada &l); bool online() { std::lock_guard<std::mutex> t(mx_); return prova_.on() && prova_.papel == 2; } bool entrou() { std::lock_guard<std::mutex> t(mx_); return prova_.papel == 2 && prova_.entrei; } int carro_do_lugar(int k) { std::lock_guard<std::mutex> t(mx_); return prova_.de_lugar(k); } bool box_online();
     rede::Bytes meu_estado() override; void chegou_todos(const uint8_t *, size_t, double) override; void chegou_prova(const uint8_t *, size_t) override; void chegou_clima(const uint8_t *, size_t) override; void chegou_piso(const uint8_t *, size_t) override; void religou(const rede::Bytes &) override; void ficha_rede(std::vector<double> &, std::vector<double> &, double *) override; rede::Bytes mala(bool &) override;
 private:
+    void veste(const CarSpec &c); CarSpec fabrica_; int s_camp_ = 0, s_jan_ = 0; double s_min_ = 0; std::vector<std::string> s_grade_;
     void monta_acerto(); struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4]; };
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
     std::atomic<int> amostra_{-1}; double tam_ = 0;      // menu de som: canal tocado como exemplo com o jogo parado
