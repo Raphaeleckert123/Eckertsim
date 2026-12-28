@@ -3,7 +3,9 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include "car.h"
+#include "piso.h"
 static bool perto(double a, double b, double tol = 1e-9) { return std::fabs(a - b) < tol; }
 int main() {
     // Embreagem: aberta no fundo, fechada solta, ponto de acoplamento no meio
@@ -34,6 +36,14 @@ int main() {
     assert(perto(abs_fator(-9, 30, 0), 1) && perto(tc_corte(9, 30, 0), 0));
     assert(abs_fator(-9, 30, .8) < .5 && perto(abs_fator(0, 30, .8), 1));
     assert(tc_corte(9, 30, .7) > .4 && perto(tc_corte(0, 30, .7), 0));
+    // Tinta/borracha na chuva: emborrachado molhado e sabao, fora dele adere mais
+    Piso piso(3000);
+    std::fill(piso.b.begin(), piso.b.end(), 1.f); std::fill(piso.m.begin(), piso.m.end(), 0.f);
+    assert(piso.adere(100, 0, 0) > 1);                    // seco: emborrachado ajuda
+    assert(perto(piso.adere(100, 0, .15), .70, 1e-6));    // molhado: -30% contra o asfalto ao lado
+    std::fill(piso.b.begin(), piso.b.end(), 0.f); std::fill(piso.m.begin(), piso.m.end(), 1.f);
+    assert(perto(piso.adere(100, 0, .15), .90, 1e-6));    // bolinha molhada tambem escorrega, menos
+    assert(piso.adere(100, 0, .15) > .70);                // fora do emborrachado e a linha da chuva
     std::puts("CAMBIO_RUA_OK");
     return 0;
 }
