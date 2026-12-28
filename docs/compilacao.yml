@@ -44,3 +44,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/som_carros_test.cpp -o /tmp/som_carros_test
           /tmp/som_carros_test
+      - name: Teste do som do MRX por gravacao (loops .wav, fallback)
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/mrx_gravado_test.cpp -o /tmp/mrx_gravado_test
+          /tmp/mrx_gravado_test

@@ -220,3 +220,39 @@ Previa regenerada pelo RaceSound da branch: MRX centroide 1.339 Hz e 16,4%
 acima de 2 kHz contra Sigma 827 Hz e 7,8% — contraste audivel, sem perseguir
 o vento do onboard real. Teto: base K20 compartilhada; salto de verdade e
 tabela de ordens propria por motor, com onboard/gravacao de cada carro.
+
+## MRX por gravacao — teste sample-based (Raphael, 2026-12-28)
+
+Pedido: capturar audio de onboard do MRX, dissecar em .wavs de cada momento
+(loops por giro/carga, como normalmente e), programar o MRX especificamente pra
+usar gravacao em vez de sintetizar, e testar.
+
+Feito como TESTE, so no MRX:
+- Fonte: onboard MRX #65 Duratec aspirado Taruma (youtube.com/watch?v=UILo3N07AMc).
+  Giro medido por pente de harmonicos da frequencia de explosao (rpm/30) a cada
+  0,1 s; trechos estaveis de 1,2 s viraram loops com crossfade de emenda
+  equal-power 200 ms, passa-alta 70 Hz, normalizados -12 dB RMS.
+- Loops dissecados (locais, FORA do repo): on 4200/5000/5800/6500/7100/7800,
+  off 5000/6000/7000 — convencao mrx_<rpm>_on|off.wav em game/som/mrx/
+  (gitignore). Abaixo de 4200 o pitch desce do loop mais baixo (sem trecho limpo
+  de giro baixo com carga no onboard; lenta e pitch, nao gravacao).
+- Codigo: native/src/som/motores/mrx_gravado.h (le WAV PCM16/24/float, mono ou
+  estereo, reamostra pra 48 kHz; pitch = giro/giro do loop; crossfade
+  equal-power entre faixas vizinhas em log(rpm) e entre on/off pela carga).
+  RaceSound: so SOM_MRX usa, no board(); procura game/som/mrx, som/mrx,
+  ../game/som/mrx uma vez, ou carrega_mrx_gravado(pasta). Sem .wav = fallback
+  automatico no sintetizador atual. No caminho gravado nao entram estalo nem
+  grito/descarga sintetizados (a gravacao ja tem). Outros carros intocados.
+- Teste: native/tests/mrx_gravado_test.cpp (loops sinteticos: carga on/off,
+  pitch abaixo da faixa, fallback sem arquivo) + passo em docs/compilacao.yml.
+  Previa pelo RaceSound headless: centroide ~3,0-3,2 kHz e ~42% acima de 2 kHz
+  (contra 1.339 Hz/16,4% do sintetizado) — a sujeira/vento do cockpit aberto
+  vem junto, como no padrao MC40.
+
+TETO / PROBLEMA: audio de terceiro nao entra no repo MIT como asset
+distribuivel — por isso nenhum .wav capturado foi commitado, so o codigo do
+caminho sample-based. O teste prova o metodo; o asset final precisa de
+gravacao propria/autorizada (ideal: dyno ou volta com microfone fixo, varredura
+de giro com e sem carga + lenta). Limites do metodo com onboard de corrida:
+vento e cambio/rodagem presos no loop, giro baixo sem trecho, loop de 1,2 s
+pode denunciar repeticao em giro constante longo.

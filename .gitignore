@@ -19,3 +19,4 @@ data/*/laser_grade.npz
 *.bc1
 *.bc5
 config/
+game/som/mrx/
