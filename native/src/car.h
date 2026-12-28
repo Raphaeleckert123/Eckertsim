@@ -11,6 +11,7 @@
 #include "fisica/cambio_manual.h"
 #include "fisica/pneu_rua.h"
 #include "fisica/eletronica.h"
+#include "fisica/ffb.h"
 #include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
@@ -53,6 +54,7 @@ struct CarSpec {
     int cambio = 0, marchas = 6;    // 0 sequencial/paddle (comportamento antigo), 1 manual em H com embreagem de pedal
     double emb_ponto = .45, emb_faixa = .18, emb_cap = 900;   // ponto de acoplamento do pedal, faixa e capacidade da embreagem Nm (E)
     int pneu_rua = 0;               // 1 = composto 3 (rua) disponivel, P4
+    double ffb_assist = 0, ffb_textura = 1, ffb_coluna = 6000, ffb_mz = 1;   // FFB por carro (E): assistencia 0..1, ganho de textura, rigidez da coluna, escala do Mz
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 // Fichas por carro (fisica): um arquivo por carro, como nos simuladores de mercado.
@@ -93,7 +95,7 @@ public:
     int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
     double cambio_dano = 0; int cambio_erros = 0;   // dano acumulado do cambio manual (1 = quebrado) e raspadas
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
-    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante
+    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0; ColunaElastica coluna_;      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (comp == 3) t = std::min(t, 50.); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }

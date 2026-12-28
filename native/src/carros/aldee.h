@@ -11,5 +11,6 @@ inline CarSpec aldee_spec() {
     c.t_bom = 90; c.janela = 14; c.queda = 35; c.esquenta = .9; c.gasta = .8; c.abs = 0; c.tc = 0; c.pneu_rua = 1;   // sem ABS e sem TC (Raphael, 2026-12-28); P4: composto de rua liberado
     const double kmh[6] = {85, 115, 148, 182, 215, 245};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.1;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }

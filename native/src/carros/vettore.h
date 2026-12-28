@@ -13,5 +13,6 @@ inline CarSpec vettore_spec() {
     c.cambio = 1; c.marchas = 6; c.emb_ponto = .45; c.emb_cap = 340; c.pneu_rua = 1;   // manual H, embreagem (E)
     const double kmh[6] = {80, 110, 140, 170, 200, 228};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.15;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }

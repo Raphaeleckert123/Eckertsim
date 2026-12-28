@@ -32,3 +32,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 native/tests/cockpit_test.cpp -o /tmp/cockpit_test
           /tmp/cockpit_test
+      - name: Teste do FFB (Mz, geometria viva, textura, coluna, assistencia, perfis)
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/ffb_test.cpp -o /tmp/ffb_test
+          /tmp/ffb_test

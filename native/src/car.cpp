@@ -205,9 +205,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
        
         F += Fb; M += cross(arm, Fb); fn[i] = hubF[i].z;
         if (f) {
-            const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
-            trq -= w.fy * (c.trail_mech + tp_); tqp -= w.fy * tp_;
-            trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
+            const double tp_ = ffb_mz_trail(c.trail_pneu, rho, w.kappa) * c.ffb_mz;   // Mz do Pacejka: alivia antes do limite
+            trq -= w.fy * (ffb_trail_mech_vivo(c.trail_mech, w.u) + tp_); tqp -= w.fy * tp_;
+            trq += (right ? 1 : -1) * ffb_scrub_vivo(c.raio_scrub, w.u, cam_ef) * (w.fx + std::sin(ffb_caster_vivo(c.caster, w.u)) * w.fz);   // geometria viva: curso e cambagem mudam scrub/caster
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, std::fabs(vx), c.abs);   // ABS solta a roda que trava
@@ -296,7 +296,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     vel += (R * acc + V3{0, 0, -G}) * dt; omg += al * dt; pos += vel * dt; q.spin(omg, dt);
     if (v.x < 1.5 && in.throttle < .02 && std::fabs(v.y) < .5) { double k = std::exp(-dt * 4); vel = vel * k; }
     tq_pneu = tqp / c.steer_ratio; tq_geo = (trq - tqp) / c.steer_ratio; { const double e = .5 * (wh[FL].vu - wh[FR].vu); zebra += (e - zebra) * std::min(1., dt * 400); }
-    col_torque = trq / c.steer_ratio;                         // Nm no volante, sem direcao assistida
+    { const double sup = (wh[FL].brita || wh[FR].brita) ? 1. : (wh[FL].terra || wh[FR].terra) ? .7 : (wh[FL].grass || wh[FR].grass) ? .45 : 0;
+      tq_textura = ffb_textura(zebra, sup, std::fabs(vel.x), std::max(plat[FL], plat[FR]), wh[FL].spin, c.ffb_textura);
+      const double alvo = trq / c.steer_ratio + tq_textura;
+      col_torque = coluna_.passo(alvo, dt, c.ffb_coluna); }   // Nm no volante, pela coluna elastica
 
     // Cronometro
     const double L = pista.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;

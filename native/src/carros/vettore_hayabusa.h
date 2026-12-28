@@ -15,5 +15,6 @@ inline CarSpec vettore_hayabusa_spec() {
     c.cambio = 0; c.marchas = 6;                              // sequencial integrado da moto, sem pedal de embreagem de carro
     const double kmh[6] = {70, 95, 120, 150, 185, 225};       // (E) marchas curtas e proximas, topo de P4 em Taruma
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.15;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }

@@ -12,5 +12,6 @@ inline CarSpec mrx_spec() {
     c.t_bom = 92; c.janela = 15; c.queda = 38; c.esquenta = .9; c.gasta = .8; c.abs = 0; c.tc = 0; c.pneu_rua = 0;   // sem ABS e sem TC (Raphael, 2026-12-28); P3 anda de slick, composto de rua e da P4/GT
     const double kmh[6] = {88, 120, 155, 190, 225, 258};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.1;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }

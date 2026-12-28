@@ -14,5 +14,6 @@ inline CarSpec sigma_spec() {
     c.abs = .8; c.tc = .7;   // Sigma tem ABS e TC (Raphael, 2026-12-28); intensidade (E), sem dado publicado
     const double kmh[6] = {90, 128, 168, 208, 248, 285};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.35;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }

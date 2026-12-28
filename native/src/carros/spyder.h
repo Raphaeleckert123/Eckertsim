@@ -14,5 +14,6 @@ inline CarSpec spyder_spec() {
     c.cambio = 1; c.marchas = 5; c.emb_ponto = .45; c.emb_cap = 430; c.pneu_rua = 1;   // manual H de 5, embreagem (E)
     const double kmh[5] = {78, 112, 146, 182, 222};   // 5 marchas do regulamento, relacoes (E)
     for (int i = 0; i < 5; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.ffb_assist = 0.15;   // assistencia de direcao (E), ajustavel; sensacao fina no volante do Raphael
     return c;
 }
