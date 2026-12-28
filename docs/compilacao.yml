@@ -28,3 +28,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/cambio_rua_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/cambio_rua_test
           /tmp/cambio_rua_test
+      - name: Teste do cockpit por carro (registro de conteudo)
+        run: |
+          g++ -std=c++17 -O2 native/tests/cockpit_test.cpp -o /tmp/cockpit_test
+          /tmp/cockpit_test
