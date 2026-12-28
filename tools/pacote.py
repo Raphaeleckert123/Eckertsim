@@ -16,6 +16,9 @@ N = "EckertSim-" + V; Z = os.path.join(out, N + "-windows.zip"); n = 0
 with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
     for a in ("LICENSE", "TERCEIROS.md"): z.write(os.path.join(R, a), N + "/" + a)
     z.writestr(N + "/JOGAR.bat", '@echo off\r\ncd /d "%~dp0"\r\nstart "" EckertSim.exe game\r\n'); z.writestr(N + "/LEIA-ME.txt", LEIA); z.write(os.path.join(R, "game/bin/EckertSim.exe"), N + "/EckertSim.exe"); z.write(os.path.join(R, "game/bin/EckertServidor.exe"), N + "/EckertServidor.exe"); z.write(os.path.join(R, "docs/INSTALAR.md"), N + "/LEIA_INSTALAR.md")
+    for dll in ("libc++.dll", "libunwind.dll"):
+        q = os.path.join(R, "game/bin", dll)
+        if os.path.exists(q): z.write(q, N + "/" + dll)
     for base in ("engine/shaders", "game/models", "game/textures", "game/data", "game/sons", "game/audio", "game/arvores"):
         for d, _, fs in os.walk(os.path.join(R, base)):
             for f in fs:

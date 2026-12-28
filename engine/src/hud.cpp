@@ -2,6 +2,7 @@
 #include <algorithm>
 using namespace cores;
 static std::string f(const char *m, double a, double b = 0) { char c[160]; std::snprintf(c, sizeof c, m, a, b); return c; }
+static std::string f(const char *m, double a, const char *b) { char c[160]; std::snprintf(c, sizeof c, m, a, b); return c; }
 std::string tempo(double s) { if (s <= 0) return "--:--.---"; return f("%.0f:%06.3f", std::floor(s / 60), std::fmod(s, 60)); }
 void Hud::zera() { l_.clear(); t_aviso_ = abre_ = 0; litros0_ = -1; por_volta_ = 0; volta_ = -1; }
 void Hud::desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, double L, bool kmh, bool ffb, double dt) {
@@ -46,7 +47,8 @@ void Hud::quadro(Tela2D &t, const Tela &e, bool kmh, bool ffb) {
 }
 // Radar: chuva em volta da pista agora, para onde ela anda e o que chega nos proximos minutos
 void Hud::radar(Tela2D &t, const Tela &e, const std::vector<std::pair<float, float>> &pista) {
-    const Clima &k = e.clima; if (!k.molha || (k.tipo < 3 && k.destino < 3) || pista.empty()) return;      // radar tambem na transicao para chuva do clima dinamico const float R = 186, x = t.larg - 36 - R, y = 122; const double alc = 20000.; static const int G = 31;
+    const Clima &k = e.clima; if (!k.molha || (k.tipo < 3 && k.destino < 3) || pista.empty()) return;      // radar tambem na transicao para chuva do clima dinamico
+    const float R = 186, x = t.larg - 36 - R, y = 122; const double alc = 20000.; static const int G = 31;
     if ((t_radar_ -= 1) < 0) { t_radar_ = 30; mapa_.resize(G * G); for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) mapa_[j * G + i] = (float)k.chuva_em(k.cx + ((i + .5) / G * 2 - 1) * alc, k.cy - ((j + .5) / G * 2 - 1) * alc); prev_ = ""; const bool ja = k.chuva > .3; for (int m = 1; m <= 20; m++) { const double c = k.chuva_em(k.cx, k.cy, m * 60.); if (ja ? c < .1 : c > .5) { prev_ = (ja ? "para em " : c > 25 ? "forte em " : "chuva em ") + std::to_string(m) + " min"; break; } } if (prev_.empty()) prev_ = ja ? "segue chovendo" : "sem chuva em 20 min"; }
     t.placa(x - 10, y - 34, R + 20, R + 74, FUNDO, 8); t.texto(x, y - 11, "RADAR", 15, CLARO, true); t.texto(x + R, y - 11, f("%.0f km", alc / 500), 14, FRACO, false, Lado::DIR); const float q = R / G;
     for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) { const float c = mapa_[j * G + i]; if (c < .15f) continue; const Cor a = c < 2 ? Cor{.25f, .55f, .95f, .55f} : c < 8 ? Cor{.15f, .75f, .35f, .75f} : c < 20 ? Cor{.95f, .85f, .15f, .85f} : c < 45 ? Cor{.98f, .50f, .10f, .9f} : Cor{.90f, .12f, .15f, .95f}; t.ret(x + i * q, y + j * q, q + .5f, q + .5f, a); }

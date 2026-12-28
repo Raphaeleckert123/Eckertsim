@@ -193,7 +193,8 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
           termo[i].passo(dt, c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * (.42 * Ps + .0062 * w.fz * va), c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * .0062 * w.fz * va, resf, 12 + .32 * va, amb, rep);
           tb[i] = termo[i].media_b(); tc[i] = termo[i].media_c(); }
         pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
-        gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30)));   // rua quente demais esfarela (E) if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
+        gasto[i] = std::min(1., gasto[i] + dt * Ps * 2.6e-8 * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30)));   // rua quente demais esfarela (E)
+        if (gasto[i] >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
             rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * t.piso->le(t.piso->m, tp.s, tp.lat)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); if (t.clima) t.piso->corta(tp.s, tp.lat, va * dt, Ps * dt * .5); }
@@ -205,9 +206,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
        
         F += Fb; M += cross(arm, Fb); fn[i] = hubF[i].z;
         if (f) {
-            const double tp_ = ffb_mz_trail(c.trail_pneu, rho, w.kappa) * c.ffb_mz;   // Mz do Pacejka: alivia antes do limite
-            trq -= w.fy * (ffb_trail_mech_vivo(c.trail_mech, w.u) + tp_); tqp -= w.fy * tp_;
-            trq += (right ? 1 : -1) * ffb_scrub_vivo(c.raio_scrub, w.u, cam_ef) * (w.fx + std::sin(ffb_caster_vivo(c.caster, w.u)) * w.fz);   // geometria viva: curso e cambagem mudam scrub/caster
+            const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
+            trq -= w.fy * (c.trail_mech + tp_); tqp -= w.fy * tp_;
+            trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, std::fabs(vx), c.abs);   // ABS solta a roda que trava
@@ -296,10 +297,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     vel += (R * acc + V3{0, 0, -G}) * dt; omg += al * dt; pos += vel * dt; q.spin(omg, dt);
     if (v.x < 1.5 && in.throttle < .02 && std::fabs(v.y) < .5) { double k = std::exp(-dt * 4); vel = vel * k; }
     tq_pneu = tqp / c.steer_ratio; tq_geo = (trq - tqp) / c.steer_ratio; { const double e = .5 * (wh[FL].vu - wh[FR].vu); zebra += (e - zebra) * std::min(1., dt * 400); }
-    { const double sup = (wh[FL].brita || wh[FR].brita) ? 1. : (wh[FL].terra || wh[FR].terra) ? .7 : (wh[FL].grass || wh[FR].grass) ? .45 : 0;
-      tq_textura = ffb_textura(zebra, sup, std::fabs(vel.x), std::max(plat[FL], plat[FR]), wh[FL].spin, c.ffb_textura);
-      const double alvo = trq / c.steer_ratio + tq_textura;
-      col_torque = coluna_.passo(alvo, dt, c.ffb_coluna); }   // Nm no volante, pela coluna elastica
+    col_torque = trq / c.steer_ratio;                         // Nm no volante, sem direcao assistida
 
     // Cronometro
     const double L = pista.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
