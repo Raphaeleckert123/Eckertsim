@@ -104,6 +104,16 @@ inline CarSpec vettore_spec() {
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     return c;
 }
+// Aldee 118, cupe com motor central traseiro e asa grande. Tudo estimado (E); so o entre-eixos de 2.350 mm e o publicado para o cupe da Aldee. docs/carros_tripo.md
+inline CarSpec aldee118_spec() {
+    CarSpec c = mc40_spec(); c.mass = 760; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.476; c.track_r = 1.534; c.cg = .37; c.ixx = 170; c.iyy = 730; c.izz = 830;
+    c.rf = .276; c.rr = .286; c.kf = 80e3; c.kr = 95e3; c.cf = 4700; c.cr = 5400; c.arb_f = 32e3; c.arb_r = 14e3; c.iw_f = .75; c.iw_r = .95;
+    c.mu = 1.40; c.fz0 = 2600; c.cla = 2.3; c.cda = 1.20; c.abs = 0; c.tc = 0; c.brake = 5800; c.brake_front = .57;
+    c.power = 190e3; c.torque_max = 320; c.rpm_max = 7000; c.rpm_idle = 1200; c.tanque = 60;
+    const double kmh[6] = {78, 110, 142, 172, 202, 232};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
