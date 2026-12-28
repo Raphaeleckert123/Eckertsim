@@ -6,13 +6,19 @@
 #include <cmath>
 #include <cstdint>
 struct Clima {
-    enum Tipo { LIMPO, PARCIAL, NUBLADO, GAROA, CHUVA, TEMPORAL, TORRENCIAL, PANCADAS };
+    enum Tipo { LIMPO, PARCIAL, NUBLADO, GAROA, CHUVA, TEMPORAL, TORRENCIAL, PANCADAS, ALEATORIO };      // ALEATORIO so existe no menu: comeca sorteia e o tipo guardado ja e o sorteado
     struct Pancada { double x = 0, y = 0, r = 0, pico = 0, id = 0, vida = 0, larga = 1; };      // r: do centro a borda no sentido do vento (m); larga: quantas vezes maior de lado
     int tipo = LIMPO; bool molha = true;            // molha: a pista corre com chuva (oval nao)
     double base = 22, vbase = 2.5, hora = 10, lat = -30, ritmo = 1;      // temperatura do ar pedida (C, ao meio da tarde), vento medio (m/s), hora do dia, latitude, velocidade do relogio
     double ar = 22, umid = .55, vento = 2.5, vdir = .8, nuvem = .1, chuva = 0, press = 1013, t = 0;      // nuvem e chuva (mm/h): media na area da pista
     double cx = 0, cy = 0, raio = 600; Pancada p[6];
-    void comeca(int k, double temp, double v, double h, double la, bool m, unsigned sem) { *this = Clima(); tipo = k; base = temp; vbase = v; hora = h; lat = la; molha = m; rng_ = sem * 2654435761u + 12345; vdir = 6.2832 * sorte(); sx_ = 4e4 * sorte(); sy_ = 4e4 * sorte(); onde(0, 0, 600); }
+    // dir: direcao de onde o vento vem, em radianos no mapa (x leste, y norte); -1 sorteia. Com k == ALEATORIO sorteia tipo, temperatura e vento (pesos e faixas sao ordem de grandeza (E)); em oval, so tempo seco.
+    void comeca(int k, double temp, double v, double h, double la, bool m, unsigned sem, double dir = -1) { *this = Clima(); tipo = k; base = temp; vbase = v; hora = h; lat = la; molha = m; rng_ = sem * 2654435761u + 12345;
+        if (tipo == ALEATORIO) { static const double P[8] = {.25, .25, .15, .08, .12, .05, .02, .08}; double z = sorte(), soma = 0; tipo = PANCADAS; for (int i = 0; i < 8; i++) if ((soma += P[i]) > z) { tipo = i; break; } if (!molha && tipo > NUBLADO) tipo = sorte() < .45 ? LIMPO : sorte() < .64 ? PARCIAL : NUBLADO; base = 14 + 18 * sorte(); vbase = 9 * sorte() * sorte() + 4 * sorte(); }
+        if (!molha && tipo > NUBLADO) tipo = NUBLADO;      // oval nao corre molhado, nem pedindo
+        vdir = dir >= 0 ? dir : 6.2832 * sorte(); sx_ = 4e4 * sorte(); sy_ = 4e4 * sorte(); onde(0, 0, 600); }
+    static double rumo(int i) { return 1.5708 - (i - 1) * .7854; }      // menu 1..8 (norte, nordeste, ..., noroeste) para o vdir interno
+    const char *rosa() const { static const char *N[8] = {"N", "NE", "L", "SE", "S", "SO", "O", "NO"}; double a = 1.5708 - vd_; while (a < 0) a += 6.2832; return N[(int)std::lround(a / .7854) % 8]; }      // de onde o vento vem agora
     void onde(double x, double y, double r) {       // onde fica a pista no mapa e de que tamanho ela e
         cx = x; cy = y; raio = r; for (Pancada &q : p) q = {}; if (tipo == PANCADAS || tipo == TEMPORAL) { nasce(p[0], 60 + 260 * sorte()); p[0].id = 400; p[0].vida += 400; nasce(p[1], 3000 + 1800 * sorte()); prox_ = 3200 + 2400 * sorte(); }
         media(); vento = vbase; ar = alvo_ar(); umid = umido(); passo(1e-3);
@@ -20,7 +26,7 @@ struct Clima {
     void passo(double dt) {                         // dt em segundos de sessao
         const double d = dt * ritmo; t += d; hora += d / 3600; if (hora >= 24) hora -= 24;
         auto anda = [&](double &x, double a, double tau) { x += (a - x) * (1 - std::exp(-d / tau)); };
-        raj_ += -raj_ / 9 * dt + std::sqrt(2 * dt / 9) * gauss(); gira_ += -gira_ / 60 * dt + std::sqrt(2 * dt / 60) * gauss();
+        raj_ += -raj_ / 9 * dt + std::sqrt(2 * dt / 9) * gauss(); gira_ += -gira_ / 60 * dt + std::sqrt(2 * dt / 60) * gauss(); vdir += .0025 * gauss() * std::sqrt(d);      // a direcao media roda devagar (uns 9 graus por hora (E)), sem sair do rumo escolhido de uma vez
         for (Pancada &q : p) if (q.r > 0) { q.x += ux() * d; q.y += uy() * d; q.id += d; if (q.id > q.vida) q = {}; }
         if ((tipo == PANCADAS || tipo == TEMPORAL) && (prox_ -= d) < 0) { for (Pancada &q : p) if (q.r <= 0) { nasce(q, 2000 + 900 * sorte()); break; } prox_ = 2800 + 3000 * sorte(); }
         if ((conta_ += dt) > .05) { conta_ = 0; media(); }

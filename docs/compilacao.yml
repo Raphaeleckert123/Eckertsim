@@ -16,3 +16,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -I native/src native/tests/fisica_test.cpp -o /tmp/fisica_test
           /tmp/fisica_test
+      - name: Teste do clima (direcao do vento e clima aleatorio)
+        run: |
+          g++ -std=c++17 -O2 -I native/src native/tests/clima_test.cpp -o /tmp/clima_test
+          /tmp/clima_test
