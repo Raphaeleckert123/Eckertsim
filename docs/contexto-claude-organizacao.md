@@ -1,0 +1,47 @@
+# Contexto pro Claude — organização, física nova e carros novos (branch `organizacao/carros-fisica-som`)
+
+Feito pelo Muse a pedido do Raphael em 2026-12-28. Main intocada. Testes de compilação só no CI do GitHub (`.github/workflows/compilacao.yml`).
+
+## Auditoria (estado anterior)
+- Física: `CarSpec` + fichas `short_spec/road_spec/mc40_spec` todas dentro de `native/src/car.h`; tire model era curva simplificada `sin(1.5*atan(1.732*rho))` em `car.cpp`; `pneus.h` é barreira de pneus, não pneu do carro.
+- Som: `sound.h` (V6 Indy), `fonte_motor.h` + `motor_k20.h` (gerado por `tools/som/make_motor.py`), `rodagem.h`, tudo solto em `native/src/`.
+- Conteúdo: `game/models/*.glb` (828 MB em `game/`), `game/data/*.trk/.box`, `game/sons`, `game/audio` (legado Godot), `data/` (fontes), `tools/blender|som|geo`.
+- Assinatura da física online em `build.py:assina()` — qualquer arquivo novo de física **precisa** entrar na lista, senão online mistura física diferente.
+
+## O que mudou nesta branch
+1. **Física por carro**: `native/src/carros/{ir18,mc40,sigma,vettore,spyder,aldee,mrx}.h`, incluídos por `car.h`. Números dos carros existentes intactos, exceto itens 5–6.
+2. **Som por carro/motor**: `native/src/som/fonte_motor.h`, `som/motores/k20.h` (gerador atualizado), `som/rodagem.h`. Arquivos antigos viraram pontes de compatibilidade (`#include` pro novo) — remover quando nenhum include apontar pra eles.
+3. **Pacejka completo** (`native/src/fisica/pacejka.h`): B/C/D/E por eixo + cambagem, combinado pela direção do escorregamento. Padrão B=1,732 C=1,5 E=0 reproduz **exatamente** a curva antiga (pico 1 em rho=1, rigidez 2,598) — calibração não muda até alguém mexer nos coeficientes por carro (`c.pacejka_f/r`).
+4. **Camadas que faltavam**, todas com fator 1 / estado neutro no ponto nominal:
+   - `fisica/aero_mapa.h` — altura dianteira/traseira, arfagem, guinada; ar sujo por asa já existia.
+   - `fisica/suspensao.h` — cambagem/convergência dinâmicas por curso e rolagem.
+   - `fisica/termo_pneu.h` — 3 setores × 2 camadas; média segue a equação antiga, setor carregado esquenta mais.
+   - `fisica/drivetrain.h` — eixo elástico (regime = torque pedido) + temperatura da embreagem com perda de capacidade acima de 280 °C (E).
+   - Testes em `native/tests/fisica_test.cpp` (equivalência ponto a ponto + comportamento fora do nominal).
+5. **MC40 sem ABS e sem TC** (`c.abs=0, c.tc=0`) — ordem do Raphael.
+6. **Pneu do MC40 recalibrado pelo feedback do Arthur Gama** (piloto do carro real): stint de 1h40 nas 12 Horas com queda de só 2 décimos, gasta pouco, pouca geração de temperatura por pouco arrasto lateral, leve subviração de saída com os 4 iguais. Diagnóstico do superaquecimento: `esquenta=1,9` + janela estreita (7 °C) + queda rápida (15) = pneu de qualy; traseira inguiável porque passava da janela e perdia aderência de repente. Novo: `t_bom 86→92, janela 7→14, queda 15→35, esquenta 1,9→0,9, gasta 2,5→0,8, aero_front 0,42→0,40`. Antes/depois do fator de temperatura: a 110 °C, 0,717 → 0,997; a 120 °C, 0,700 → 0,965. Geração de calor cai a 47%, desgaste a 32%.
+7. **Carros novos** (lançamento quarta 30/12): fichas propostas com fonte por dado publicado e (E) no resto — Sigma G5 Evo (980 kg, LT 6.2 450 hp mapa corrida, tanque 100 L, cla 5,44 do downforce publicado de 1.000 kgf a 200 km/h), Vettore P4 (só motor Duratec 2.0 publicado; resto (E)), Spyder (AP 2.0 205 cv/279 Nm, pneus 225/265-540 R13, tanque 100 L regulamento), Aldee GT (K20 aspirado, mín. 800 kg regulamento), MRX aspirado (660 kg vazio, Duratec 2.1 +300 hp, Hewland 6, tanque 92 L). **Não registrados** em `menu.cpp`/`sala.h` ainda: faltam modelos .glb no repo e calibração contra volta real. Fontes principais: nivelandoaengenharia.com.br (Sigma/Spyder/Vettore), ncracing.webnode.page (MRX), regulamentos FGA 2022/2019, dailysportscar.com (Sigma). Entre-eixos/bitolas/torque onde usados são (E) de referência AMS2, marcados no código.
+
+## Proposta de organização (padrão iRacing/ACC/rFactor2/LMU: conteúdo por carro/pista)
+```
+native/src/
+  carros/<carro>.h        física (ficha) por carro      [feito]
+  fisica/                 modelos (pacejka, aero, suspensao, termo, drivetrain) [feito]
+  som/motores/<motor>.h   som por motor                  [feito: k20]
+  som/                    rodagem, fonte, eco, mesa
+game/
+  carros/<carro>/         modelo .glb + pinturas         [proposto, não movido: binário + caminhos fixos no engine/Godot .import]
+  pistas/<pista>/         .trk/.box/.glb/texturas        [proposto, idem]
+```
+Migração de conteúdo só com o Claude validando build Windows + instalador; mover .glb sem atualizar `engine/src/jogo.cpp`, `menu.cpp` e `.import` quebra o jogo.
+
+## Não mexer sem recalibrar
+- Números das fichas IR-18/MC40 (volta real), coeficientes Pacejka padrão, lista de `assina()` no build.py.
+- `som/motores/k20.h` é gerado: editar `tools/som/make_motor.py` + `data/som/*.json`, nunca o .h.
+- Pontes de compatibilidade de som só saem depois de varrer includes.
+
+## Próximos passos sugeridos
+1. CI verde → merge da branch.
+2. Registrar carros novos no menu/sala quando os .glb entrarem; calibrar cada um contra volta real (ritmo_test).
+3. Som por motor pros carros novos (Duratec, AP, V8) no mesmo padrão do K20.
+4. Migração de conteúdo `game/carros|pistas` com validação Windows.
