@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mc40_pintura as P, surf
 from sigma_mapa import X, T, lado, cab, K, SOL
-AZUL, BRANCO, PRETO, VERDE, AMAR = (14, 44, 168), (226, 228, 231), (12, 12, 14), (22, 116, 62), (236, 168, 32)
+AZUL, BRANCO, PRETO, VERDE, AMAR = (24, 56, 149), (226, 228, 231), (12, 12, 14), (22, 116, 62), (236, 168, 32)
 def fino(C, n=60): C = np.array([(*c, 0) for c in C], float); t = surf.chord(C[:, None], .6); return [tuple(q[:2]) for q in surf.spl(t, C, np.linspace(0, t[-1], n))]
 def fonte(alt, inclinada=False):
     for f in (("C:/Windows/Fonts/ariblk.ttf", "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf")):

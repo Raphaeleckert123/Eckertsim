@@ -31,7 +31,7 @@ def livre(sc, c, co, n, p, t, l, W=1500, H=844):
     c.shift_x = c.shift_y = 0; c.sensor_width = 36; c.lens = l; co.matrix_world = Matrix.Translation(p) @ (Vector(t)-Vector(p)).to_track_quat("-Z", "Y").to_matrix().to_4x4(); sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.filepath = os.path.join(D, f"sigma_{n}.png"); bpy.ops.render.render(write_still=True)
 
 
-LIVRES = {"olho": ((0, I.A-1.30, .80), (0, I.A-.75, .60), 24), "q34": ((-3.7, 5.6, 1.7), (0, .0, .42), 48), "tras": ((-3.4, -6.4, 1.8), (0, -.55, .45), 50), "topo": ((0, -.61, 13), (0, -.6, 0), 88), "lat": ((-14, -.35, .9), (0, -.35, .5), 98), "fr": ((0, 14, 1.2), (0, 0, .5), 170), "rabo": ((-.5, -5.6, 1.3), (0, -1.6, .5), 42), "bico": ((-1.3, 5.2, 1.5), (0, 1.6, .4), 45), "zoom": ((-2.2, -3.2, 2.0), (-.3, -.9, .5), 40)}
+LIVRES = {"olho": ((0, I.A-1.30, .80), (0, I.A-.75, .60), 24), "q34": ((-3.7, 5.6, 1.7), (0, .0, .42), 48), "tras": ((-3.4, -6.4, 1.8), (0, -.55, .45), 50), "topo": ((0, -.61, 13), (0, -.6, 0), 88), "lat": ((-14, -.35, .9), (0, -.35, .5), 98), "fr": ((0, 14, 1.2), (0, 0, .5), 170), "rabo": ((-.5, -5.6, 1.3), (0, -1.6, .5), 42), "bico": ((-1.3, 5.2, 1.5), (0, 1.6, .4), 45), "roda": ((-3.6, 1.7, .55), (-.9, 1.6, .30), 95), "zoom": ((-2.2, -3.2, 2.0), (-.3, -.9, .5), 40)}
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--") and not x.isdigit()]; N = int(sys.argv[sys.argv.index("--n")+1]) if "--n" in sys.argv else 24; sigma.build(); q = cena(N)
     if "--mascara" in sys.argv: [mascara(*q, n) for n in a or TAM]; sys.exit()

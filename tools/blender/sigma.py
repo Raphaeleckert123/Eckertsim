@@ -111,7 +111,7 @@ def espelha(R): return [[(f, -l, z) for f, l, z in r[:-1]]+r[::-1] for r in R]
 
 
 def materiais():
-    M.materiais(2026, "sigma"); mat("paint", (.0045, .0235, .37), .22, 0, 1.); mat("branco", (.72, .73, .74), .28, 0, 1.); mat("lente", (.55, .60, .64), .04, 0, 0, .22); mat("prata", (.62, .63, .64), .26, .92); mat("led", (.9, .95, 1), .3, 0, 0, 1, 2.2); mat("laranja", (.72, .13, .03), .6); mat("titanio", (.23, .15, .10), .42, .85); mat("vidro", (.42, .46, .50), .03, 0, 0, .20); mat("placa_v", (.50, .012, .016), .35, 0, .8)
+    M.materiais(2026, "sigma"); mat("paint", (.0092, .0395, .300), .22, 0, 1.); mat("branco", (.72, .73, .74), .28, 0, 1.); mat("lente", (.55, .60, .64), .04, 0, 0, .22); mat("prata", (.62, .63, .64), .26, .92); mat("led", (.9, .95, 1), .3, 0, 0, 1, 2.2); mat("laranja", (.72, .13, .03), .6); mat("titanio", (.23, .15, .10), .42, .85); mat("vidro", (.42, .46, .50), .03, 0, 0, .20); mat("placa_v", (.50, .012, .016), .35, 0, .8)
 
 
 def carenagem():
@@ -227,8 +227,8 @@ def aero(S):
         quadro = [(.150, .420), (.728, .418), (.732, .372), (.750, .078), (.716, .080), (.708, .230), (.690, .330), (.655, .372), (.60, .380), (.150, .384)]; obj("moldura_"+t, [(-3.500, s*a, b) for a, b in quadro], [tuple(range(10))[::-s]], "carbon", smooth=False); v = [(.028, .420), (.150, .420), (.150, .384), (.118, .378), (.066, .120), (.030, .088), (0, .084), (0, .112), (.020, .120), (.040, .150), (.076, .378)]; obj("moldura_v"+t, [(-3.501, s*a, b) for a, b in v], [tuple(range(11))[::-s]], "carbon", smooth=False)
         plate(f"dif_{t}", [(-2.70, .050), (-3.24, .110), (-3.49, .240), (-3.49, .040), (-2.70, .040)], "l", *sorted((s*.700, s*.706)), "carbon", 0); plate(f"dif2_{t}", [(-2.90, .050), (-3.49, .190), (-3.49, .060)], "l", *sorted((s*.300, s*.304)), "carbon", 0)
         # asa: placa pequena com a faixa vermelha
-        plate("rw_end_"+t, [(-3.339, .808), (-3.420, .826), (-3.782, .915), (-3.768, .715), (-3.700, .712), (-3.346, .752)], "l", *sorted((s*.977, s*.984)), "carbon", .002); plate("rw_faixa_"+t, [(-3.350, .756), (-3.350, .800), (-3.440, .818), (-3.760, .840), (-3.757, .722), (-3.700, .719)], "l", *sorted((s*.984, s*.9855)), "placa_v", 0)
-        plate("rw_pilar_"+t, [(-3.24, .40), (-3.30, .400), (-3.440, .636), (-3.620, .660), (-3.640, .690), (-3.420, .652), (-3.360, .610)], "l", *sorted((s*.088, s*.094)), "carbon", .001); plate("rw_presilha_"+t, [(-3.400, .652), (-3.440, .672), (-3.690, .712), (-3.735, .748), (-3.985, .905), (-3.975, .872), (-3.760, .722), (-3.700, .690), (-3.450, .640)], "l", *sorted((s*.090, s*.097)), "tampao", .001)
+        plate("rw_end_"+t, [(-3.339, .808), (-3.420, .822), (-3.784, .874), (-3.768, .715), (-3.700, .712), (-3.346, .752)], "l", *sorted((s*.977, s*.984)), "carbon", .002); plate("rw_faixa_"+t, [(-3.350, .756), (-3.350, .800), (-3.440, .812), (-3.764, .824), (-3.757, .722), (-3.700, .719)], "l", *sorted((s*.984, s*.9855)), "placa_v", 0)
+        plate("rw_pilar_"+t, [(-3.24, .40), (-3.30, .400), (-3.440, .636), (-3.620, .660), (-3.640, .690), (-3.420, .652), (-3.360, .610)], "l", *sorted((s*.088, s*.094)), "carbon", .001); plate("rw_presilha_"+t, [(-3.400, .652), (-3.440, .672), (-3.690, .712), (-3.735, .748), (-3.985, .857), (-3.975, .826), (-3.760, .722), (-3.700, .690), (-3.450, .640)], "l", *sorted((s*.090, s*.097)), "tampao", .001)
         for f, z in ((-1.905, .612),): tube(f"trinco_{t}", [(f+.03, s*.60, z), (f-.03, s*.60, z)], .008, "metal", 10)
         plate("trava_"+t, [(-2.255, .395), (-2.255, .470), (-2.272, .470), (-2.272, .395)], "l", *sorted((s*.985, s*.990)), "metal", 0)
     quad("cauda_c", [(-3300, -640, 60), (-3300, 640, 60), (-3300, 640, 468), (-3300, -640, 468)][::-1], "dark"); plate("extrator", [(-2.70, .052), (-3.20, .085), (-3.49, .215), (-3.49, .222), (-3.20, .092), (-2.70, .060)], "l", -.70, .70, "carbon", 0)
@@ -236,7 +236,7 @@ def aero(S):
     # asa de dois elementos, baixa no centro e alta nas pontas (medida em cinco fotos)
     l_ = np.linspace(0, .977, 26); c = lambda *q: I.pchip(np.array([0, .10, .23, .334, .41, .52, .705, .835, .977]), np.array(q, float)[:, None], l_)[:, 0]
     z1 = c(.648, .648, .656, .690, .714, .752, .790, .808, .818); fa = c(-3.392, -3.392, -3.390, -3.384, -3.378, -3.370, -3.358, -3.350, -3.342); c1 = c(.325, .325, .322, .310, .300, .280, .250, .232, .220); a1 = c(10, 10, 10, 10, 10, 10, 10, 9, 9)
-    foil("rw_main", list(zip(l_, fa, z1, c1, a1)), "carbon", .10, 22); f2 = c(-3.712, -3.712, -3.705, -3.690, -3.676, -3.650, -3.606, -3.580, -3.560); z2 = c(.722, .722, .732, .762, .784, .818, .850, .864, .872); xb = c(-3.965, -3.965, -3.960, -3.945, -3.930, -3.900, -3.850, -3.815, -3.785); zb = c(.880, .880, .882, .886, .890, .898, .908, .914, .918)
+    foil("rw_main", list(zip(l_, fa, z1, c1, a1)), "carbon", .10, 22); f2 = c(-3.712, -3.712, -3.705, -3.690, -3.676, -3.650, -3.606, -3.580, -3.560); z2 = c(.722, .722, .732, .762, .784, .818, .850, .864, .872); xb = c(-3.965, -3.965, -3.960, -3.945, -3.930, -3.900, -3.850, -3.815, -3.785); zb = c(.832, .832, .834, .838, .842, .851, .864, .871, .876)
     foil("rw_flap", list(zip(l_, f2, z2, np.hypot(xb-f2, zb-z2), np.degrees(np.arctan2(zb-z2, f2-xb)))), "carbon", .09, 22)
 
 
@@ -250,23 +250,30 @@ def mecanica():
     for s, t in ((1, "E"), (-1, "D")): quad("rad_ag"+t, [(-1910, s*420, 520), (-1910, s*860, 520), (-2040, s*860, 400), (-2040, s*420, 400)][::s], "mesh")
 
 
+def estrela(a):
+    """Vista de frente do miolo da roda: cinco hastes curtas que abrem em par ate o aro, com os cantos arredondados de roda fundida (fotos de lado). Devolve pontos, triangulos e beiradas."""
+    from shapely.geometry import LineString, Point
+    from shapely.ops import unary_union, triangulate
+    pc = [Point(0, 0).buffer(.060, 24)]; pol = lambda r, x: (r*math.cos(x), r*math.sin(x)); fora = Point(0, 0).buffer(a-.012, 48)
+    for j in range(5):
+        x = 2*math.pi*j/5+math.pi/2; pc.append(LineString([pol(.05, x), pol(.114, x)]).buffer(.0165))
+        for g in (1, -1): pc.append(LineString([pol(.112, x), pol(a, x+g*.31)]).buffer(.0115))
+    f = unary_union(pc+[fora.difference(Point(0, 0).buffer(a-.026, 48))]); f = f.buffer(.011).buffer(-.011).intersection(fora).simplify(.0004).segmentize(.02)
+    P = {}; idx = lambda c: P.setdefault((round(c[0], 6), round(c[1], 6)), len(P)); T = []
+    import bpy as _b; from mathutils import Vector as Vt; from mathutils.geometry import delaunay_2d_cdt
+    an = [list(r.coords)[:-1] for r in (f.exterior, *f.interiors)]; E = []
+    for r in an: q = [idx(c) for c in r]; E += list(zip(q, q[1:]+q[:1]))
+    V = [Vt(c) for c in P]; v, e, t, *_ = delaunay_2d_cdt(V, E, [], 0, 1e-7); T = [tuple(q) for q in t if f.contains(Point(*(sum((v[i] for i in q), Vt((0, 0)))/3)))]; assert len(v) == len(V); return [tuple(c) for c in v], T, E
+
+
 def rodas():
-    """Aro 18 de aluminio com cinco raios em Y (foto lateral), pneu liso."""
+    """Aro 18 de aluminio com cinco pares de raios e labio largo polido (fotos de lado), pneu liso."""
     for t, o, r, w, s in (("FL", (0, TF/2, RF), RF, WF, 1), ("FR", (0, -TF/2, RF), RF, WF, -1), ("RL", (-WB, TR/2, RR), RR, WR, 1), ("RR", (-WB, -TR/2, RR), RR, WR, -1)):
         h = w/2; k = 96; b = .020; a = ARO; e = a+.013; lado = [(e+(r-b-e)*u, h*(.955+.055*math.sin(math.pi*min(1, u*1.1)))) for u in np.linspace(0, 1, 6)]; sh = [(r-b+b*math.sin(x), h-b*.9+b*math.cos(x)) for x in np.linspace(.35, 1.45, 6)]; half = lado+sh; V, F = I.lathe(half+[(r, 0)]+[(q, -y) for q, y in half[::-1]], k, o, s); Mt = [0]*len(F)
         def add(v, f, m): n = len(V); V.extend(v); F.extend(tuple(x+n for x in q) for q in f); Mt.extend([m]*len(f))
-        add(*I.lathe([(e, h*.93), (e+.002, h*.985), (a+.002, h*.985), (a-.004, h*.94), (a-.010, h*.55), (a-.020, h*.42), (a-.024, -h*.8), (a, -h*.9)], k, o, s), 1); add(*I.lathe([(0, h*.44), (.020, h*.44), (.024, h*.56), (.034, h*.56), (.040, h*.40), (.062, h*.36), (.070, h*.24), (.070, h*.05)], 36, o, s), 1); add(*I.lathe([(.020, h*.57), (.031, h*.58), (.034, h*.44)], 6, o, s), 2)
+        add(*I.lathe([(e+.001, h*.93), (e+.003, h*.985), (e-.002, h*1.0), (a-.004, h*1.0), (a-.009, h*.985), (a-.011, h*.95), (a-.012, h*.55), (a-.020, h*.42), (a-.024, -h*.8), (a, -h*.9)], k, o, s), 1); add(*I.lathe([(0, h*.44), (.020, h*.44), (.024, h*.56), (.034, h*.56), (.040, h*.47), (.046, h*.455), (.050, h*.40)], 36, o, s), 2); add(*I.lathe([(.020, h*.57), (.031, h*.58), (.034, h*.44)], 6, o, s), 2)
         add(*I.lathe([(.06, -h*.05), (.178, -h*.05), (.178, -h*.26), (.06, -h*.26)], 60, o, s), 3)
-        def raio(x0, r0, x1, r1, y0, y1, w0, w1):         # barra de secao retangular entre dois pontos polares
-            P = []
-            for x, rr, y, hw in ((x0, r0, y0, w0), (x1, r1, y1, w1)):
-                p = np.array([rr*math.cos(x), rr*math.sin(x)]); d = np.array([r1*math.cos(x1)-r0*math.cos(x0), r1*math.sin(x1)-r0*math.sin(x0)]); d /= np.linalg.norm(d); n = np.array([-d[1], d[0]])
-                for yy, m_ in ((y, .62), (y-.16, 1.)):
-                    for q in (-hw*m_, hw*m_): P.append((o[0]+p[0]+n[0]*q, o[1]+s*h*yy, o[2]+p[1]+n[1]*q))
-            add(P, [f for f in ((0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5), (4, 5, 7, 6), (0, 2, 3, 1))], 1)
-        for j in range(5):
-            x = 2*math.pi*j/5+math.pi/2+.10; raio(x, .055, x, .126, .44, .49, .019, .015)
-            for g in (1, -1): raio(x, .112, x+g*.275, a-.012, .48, .57, .0125, .0135)
+        M_ = estrela(a); n = len(M_[0]); add([(o[0]+x, o[1]+s*h*(.44+.13*min(1, math.hypot(x, z)/.2)**2-(0 if j else .20)), o[2]+z) for j in (1, 0) for x, z in M_[0]], M_[1]+[tuple(q+n for q in f) for f in M_[1]]+[(i, k_, n+k_, n+i) for i, k_ in M_[2]], 1)
         obj("wheel_"+t, V, F, ["rubber", "prata", "metal", "disc"], Mt, origin=o)
     for s, t in ((1, "L"), (-1, "R")):
         for ax, cz, r, tr, w in ((0, RF+.006, .345, TF, WF), (-WB, RR+.008, .322, TR, WR)):
