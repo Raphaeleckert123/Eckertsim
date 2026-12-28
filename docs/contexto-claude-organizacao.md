@@ -51,3 +51,4 @@ Testes **só os necessários** para validar a mudança — sem bateria excessiva
 
 ## CI: bloqueio de permissão
 A integração do Muse não tem permissão de `workflows` no GitHub (403 ao criar `.github/workflows/compilacao.yml`). O workflow pronto está em `docs/compilacao.yml` nesta branch — Raphael ou Claude: mover para `.github/workflows/compilacao.yml` (um commit) e o CI passa a compilar `car.cpp/track.cpp` e rodar `fisica_test` a cada push em `organizacao/**`. Até lá, a compilação desta branch **não** foi validada no CI.
+Não testar IA nem qualquer coisa fora do escopo do que está sendo implementado: teste só do que mudou (Raphael, 2026-12-28).
