@@ -256,3 +256,15 @@ gravacao propria/autorizada (ideal: dyno ou volta com microfone fixo, varredura
 de giro com e sem carga + lenta). Limites do metodo com onboard de corrida:
 vento e cambio/rodagem presos no loop, giro baixo sem trecho, loop de 1,2 s
 pode denunciar repeticao em giro constante longo.
+
+## MRX gravado: menos eco (2026-12-28, ordem do Raphael)
+
+- Raphael ouviu a previa sample-based e pediu "menos eco": a gravacao ja traz
+  o ambiente do cockpit aberto, e o eco sintetizado por cima duplicava.
+- sound.h: helper mrx_gravado(Voice). No caminho gravado (so SOM_MRX com
+  loops carregados; fallback sintetizado e outros carros intocados):
+  eco de muro/arquibancada/ambiente (amb4_) a 15% no render(), reflexos
+  curtos da cabine .28 -> .05 e cama de ar sintetizada a 30% na saida().
+  Valores (E), a validar no ouvido dele; o nivelador compensa o volume, o
+  que cai e a cauda.
+- Previa regenerada pelo RaceSound headless com os 9 loops locais.
