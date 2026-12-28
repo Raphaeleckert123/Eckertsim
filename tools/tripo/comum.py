@@ -109,10 +109,12 @@ def espelho(lado, c, n, w, h):
     n = np.array(n, float); n /= np.linalg.norm(n); a = np.cross([0, 0, 1.], n); a /= np.linalg.norm(a); b = np.cross(n, a); c = np.array(c); q = K.rnd([(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], min(w, h)*.18, 5); V = [tuple(c+a*x+b*y+n*e) for e in (.004, 0) for x, y in q]; k = len(q); return obj("mirror_glass_"+lado, V, [tuple(range(k)), tuple(range(k, 2*k))]+[(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)], "metal", smooth=False)
 
 
-def corpo(V, F, cor, mats, alvo, nome="carroceria"):
-    """Malha limpa em mm (f, l, z) ja cortada por cor (tintas.corta). mats: nome do material de cada cor. Reduz sem mexer na linha entre duas cores e devolve a normal da malha cheia."""
+def corpo(V, F, cor, mats, alvo, nome="carroceria", plana=False):
+    """Malha limpa em mm (f, l, z) ja cortada por cor (tintas.corta). mats: nome do material de cada cor. Reduz sem mexer na linha entre duas cores e devolve a normal da malha cheia. plana: normal pesada pela area das faces, melhor quando a malha tem chapas grandes junto de frisos finos."""
     me = bpy.data.meshes.new(nome); me.from_pydata(V.tolist(), [], F.tolist()); [me.materials.append(I.MAT[m]) for m in mats]; me.polygons.foreach_set("material_index", np.asarray(cor, "i4")); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); L.solda([o])
-    bm = L.bmesh.new(); bm.from_mesh(o.data); g = [v.index for v in bm.verts if len({f.material_index for f in v.link_faces}) > 1]; bm.free(); vg = o.vertex_groups.new(name="linha"); vg.add(range(len(o.data.vertices)), 1., "REPLACE"); vg.add(g, 0., "REPLACE"); print("linha entre cores:", len(g), "pontos"); C_ = L.alivia(o, alvo, "linha"); L.final(o, I.A, C_); o.vertex_groups.clear(); return o
+    bm = L.bmesh.new(); bm.from_mesh(o.data); g = [v.index for v in bm.verts if len({f.material_index for f in v.link_faces}) > 1]; bm.free(); vg = o.vertex_groups.new(name="linha"); vg.add(range(len(o.data.vertices)), 1., "REPLACE"); vg.add(g, 0., "REPLACE"); print("linha entre cores:", len(g), "pontos"); C_ = L.alivia(o, alvo, "linha"); 
+    if plana: o.data.attributes.get("custom_normal") and o.data.attributes.remove(o.data.attributes["custom_normal"]); o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(32)); w = o.modifiers.new("w", "WEIGHTED_NORMAL"); w.keep_sharp = True; w.weight = 60; w.mode = "FACE_AREA"; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="w"); C_ = np.array([c.vector[:] for c in o.data.corner_normals])
+    o.vertex_groups.clear(); o.data.attributes.get("custom_normal") and o.data.attributes.remove(o.data.attributes["custom_normal"]); L.final(o, I.A, C_); return o
 
 
 def placa(nome, alvo, c, w, h, img, eixo=(0, 0, -1), cima=(-1, 0, 0), alt=.0012, n=24):
@@ -136,3 +138,19 @@ def grava(saida):
     for o in ob:                                         # aplica chanfro e quina antes de juntar
         if o.modifiers: me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
     K.junta_obj("cabine", ob); bpy.ops.export_scene.gltf(filepath=saida, export_format="GLB", export_apply=True, export_image_format="AUTO", export_yup=True); print("GRAVADO", saida, round(os.path.getsize(saida)/1e6, 1), "MB", {o.name: L.n_tri(o) for o in bpy.data.objects if o.type == "MESH"})
+
+
+def poco(tag, f, r, li, le, R, chao=.06):
+    """Caixa de roda por dentro: meio cilindro e parede, para tapar o vao que sobra quando a roda do Tripo sai."""
+    s = 1 if tag[1] == "L" else -1; q = np.linspace(-.75, math.pi+.75, 48); V = [(f+R*(math.cos(x) if math.sin(x) > 0 else math.copysign(1, math.cos(x))), s*y, max(chao, r+R*math.sin(x))) for y in (li, le) for x in q]; n = len(q); return obj("poco_"+tag, V+[(f, s*li, r)], [(i, i+1, n+i+1, n+i) for i in range(n-1)]+[(i, i+1, 2*n) for i in range(n-1)], "dark")
+
+
+def vidro(nome, V, F, origem, dire, passo, abertura, grau, folga=2, dentro=.007, mat="glass"):
+    """Vidro numa abertura da carroceria. Raios de uma grade (origem + a*passo + b*passo) na direcao dire; abertura(p, d) diz se o raio passou pelo buraco. A superficie segue a lataria em volta (polinomio de grau dado) e entra folga casas por baixo da moldura.
+    V em mm (f, l, z); origem: cantos (o, u, v, nu, nv) em mm. Devolve o objeto."""
+    import trimesh; from scipy.ndimage import binary_dilation, label
+    o, u, v, nu, nv = origem; u, v, dire = [np.array(x, float) for x in (u, v, dire)]; dire /= np.linalg.norm(dire); a, b = np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij"); O = np.array(o, float)+a[..., None]*passo*u+b[..., None]*passo*v; R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); loc, ir, _ = R.intersects_location(O.reshape(-1, 3), np.broadcast_to(dire, (nu*nv, 3)), multiple_hits=False); D = np.full(nu*nv, 1e9); D[ir] = ((loc-O.reshape(-1, 3)[ir])*dire).sum(1); D = D.reshape(nu, nv); M = abertura(O, D); lb, n = label(M); M = lb == 1+np.argmax(np.bincount(lb[M])[1:]) if n else M
+    anel = binary_dilation(M, iterations=4) & ~binary_dilation(M, iterations=1); x, y = a/nu-.5, b/nv-.5; X = lambda k: np.stack([x[k]**i*y[k]**j for i in range(grau+1) for j in range(grau+1-i)], 1); w = np.ones(anel.sum())
+    for _ in range(12): c = np.linalg.lstsq(X(anel)*w[:, None], D[anel]*w, rcond=None)[0]; r = D[anel]-X(anel)@c; w = 1/(1+(r/4)**2)
+    print(nome, "abertura", M.sum()*passo**2/1e6, "m2; borda a", np.percentile(abs(r), [50, 90]).round(1), "mm da superficie"); G = binary_dilation(M, iterations=folga); S = np.zeros_like(D); k = np.ones_like(M); S[k] = X(k)@c; P = O+(S+dentro*1000)[..., None]*dire; i = -np.ones(M.shape, int); i[G] = np.arange(G.sum()); Q = P[G]; Fz = [(i[p, q], i[p+1, q], i[p+1, q+1], i[p, q+1]) for p in range(nu-1) for q in range(nv-1) if G[p, q] and G[p+1, q] and G[p+1, q+1] and G[p, q+1]]
+    ob = obj(nome, [tuple(p/1000) for p in Q], Fz, mat); reduz(ob, .25); return ob

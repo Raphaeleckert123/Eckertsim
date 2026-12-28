@@ -28,3 +28,19 @@ Não achei medida publicada do Spyder. **Tudo abaixo é estimado.**
 | Aerodinâmica e aderência | `aldee_spyder_spec()` em `native/src/car.h` | palpite, abaixo do MRX |
 
 Triângulos: 150 mil na carroceria, 9.480 por roda. O banco do piloto é o do passageiro espelhado, porque no Tripo o piloto estava fundido nele.
+
+## Metalmoro Vettore (`vettore`)
+
+Publicados: 600 kg e motor Ford Duratec 2.0 (temporada 2024). **O resto é estimado.**
+
+| Item | Valor | De onde vem |
+|---|---|---|
+| Entre-eixos | 2.360 mm | escala do modelo pelo diâmetro de um slick de aro 17 |
+| Comprimento, largura, altura | cerca de 4.030, 1.980 e 1.200 mm | proporção do modelo com esse entre-eixos |
+| Pneus | raio 305 mm na frente, 315 mm atrás | proporção do modelo |
+| Bitolas | 1.560 e 1.655 mm | proporção do modelo |
+| Peso com piloto | 680 kg | 600 kg publicados mais piloto |
+| Motor | 132 kW, 210 Nm, 7.000 rpm | palpite para o Duratec 2.0 |
+| Aerodinâmica e aderência | `vettore_spec()` em `native/src/car.h` | palpite |
+
+O lado esquerdo é o direito espelhado, porque no Tripo os dois saíram diferentes. O para-brisa e os vidros laterais são novos, encaixados nas aberturas. O "01" e a faixa "VETTORE" foram refeitos; nenhum logotipo.
