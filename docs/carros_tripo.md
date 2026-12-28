@@ -1,0 +1,46 @@
+# Carros feitos a partir do Tripo
+
+O Tripo entrega uma casca só, torta, com piloto e rodas fundidos e uma textura borrada. Daqui sai um carro no padrão do MC40 e do MRX: a textura do Tripo é descartada e cada cor vira um material do jogo.
+
+## Passos
+
+1. `node tools/tripo/descomprime.mjs original.glb pasta/d.glb` abre o arquivo comprimido (precisa de `@gltf-transform`, `meshoptimizer`). Arquivo sem compressão entra direto como `d.glb`.
+2. `python tools/tripo/abre.py pasta` solda os pontos e lista as ilhas soltas.
+3. `python tools/tripo/nivela.py pasta` nivela pelos quatro centros de roda e dá a escala pelo entre-eixos (`pasta/rodas.json`).
+4. `python tools/tripo/mapa.py pasta` diz onde fica no carro cada ponto da textura; serve só para achar a cor de cada lugar.
+5. `tools/tripo/carros/<carro>_limpa.py` corta rodas, piloto e volante e marca as cores.
+6. `tools/tripo/carros/<carro>.py` corta a malha na linha entre as cores (`tintas.py`), reduz e monta rodas, cabine, piloto, luzes e vidros (`comum.py`). Volante, braços e mostrador são os do MRX.
+
+Os originais do Tripo ficam fora do repositório.
+
+## Aldee Spyder (`aldee_spyder`)
+
+Não achei medida publicada do Spyder. **Tudo abaixo é estimado.**
+
+| Item | Valor | De onde vem |
+|---|---|---|
+| Entre-eixos | 2.350 mm | o publicado para o cupê da Aldee |
+| Comprimento, largura, altura | cerca de 4.040, 1.970 e 1.240 mm | proporção do modelo com esse entre-eixos; a largura inclui a lâmina e a asa |
+| Pneus | raio 265 mm na frente, 283 mm atrás | proporção do modelo |
+| Bitolas | 1.490 e 1.520 mm | proporção do modelo |
+| Peso com piloto | 660 kg | cupê publicado com 680 kg |
+| Motor | VW AP, 150 kW, 225 Nm, 7.200 rpm | palpite para um AP 2.0 de corrida |
+| Aerodinâmica e aderência | `aldee_spyder_spec()` em `native/src/car.h` | palpite, abaixo do MRX |
+
+Triângulos: 150 mil na carroceria, 9.480 por roda. O banco do piloto é o do passageiro espelhado, porque no Tripo o piloto estava fundido nele.
+
+## Metalmoro Vettore (`vettore`)
+
+Publicados: 600 kg e motor Ford Duratec 2.0 (temporada 2024). **O resto é estimado.**
+
+| Item | Valor | De onde vem |
+|---|---|---|
+| Entre-eixos | 2.360 mm | escala do modelo pelo diâmetro de um slick de aro 17 |
+| Comprimento, largura, altura | cerca de 4.030, 1.980 e 1.200 mm | proporção do modelo com esse entre-eixos |
+| Pneus | raio 305 mm na frente, 315 mm atrás | proporção do modelo |
+| Bitolas | 1.560 e 1.655 mm | proporção do modelo |
+| Peso com piloto | 680 kg | 600 kg publicados mais piloto |
+| Motor | 132 kW, 210 Nm, 7.000 rpm | palpite para o Duratec 2.0 |
+| Aerodinâmica e aderência | `vettore_spec()` em `native/src/car.h` | palpite |
+
+O lado esquerdo é o direito espelhado, porque no Tripo os dois saíram diferentes. O para-brisa e os vidros laterais são novos, encaixados nas aberturas. O "01" e a faixa "VETTORE" foram refeitos; nenhum logotipo.

@@ -97,6 +97,26 @@ inline CarSpec sigma_spec() {
     c.brake = 8200; c.brake_front = .58;
     return c;
 }
+// Aldee Spyder aberto, primeira geracao: motor VW AP entre eixos, tracao traseira. Sem ficha publicada: TUDO aqui e estimado (E), a partir do cupe da mesma fabrica (680 kg, entre-eixos de 2.350 mm) e das proporcoes do modelo. docs/carros_tripo.md
+inline CarSpec aldee_spyder_spec() {
+    CarSpec c = mrx_spec(); c.mass = 660; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.49; c.track_r = 1.52; c.cg = .32; c.ixx = 130; c.iyy = 600; c.izz = 680;
+    c.rf = .265; c.rr = .283; c.kf = 80e3; c.kr = 95e3; c.cf = 4400; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .7; c.iw_r = .85;
+    c.mu = 1.44; c.cla = 1.9; c.cda = 1.05; c.q_ref = 1400;
+    c.power = 150e3; c.torque_max = 225; c.rpm_max = 7200; c.rpm_idle = 1400; c.tanque = 60;
+    const double kmh[6] = {78, 108, 138, 166, 192, 218};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}
+// Metalmoro Vettore fechado: motor central, tracao traseira. Publicados: 600 kg e Ford Duratec 2.0 (temporada 2024). Todo o resto e estimado (E), inclusive o entre-eixos. docs/carros_tripo.md
+inline CarSpec vettore_spec() {
+    CarSpec c = mc40_spec(); c.mass = 680; c.front = .44; c.wheelbase = 2.36; c.track_f = 1.56; c.track_r = 1.655; c.cg = .35; c.ixx = 150; c.iyy = 640; c.izz = 730;
+    c.rf = .305; c.rr = .315; c.kf = 78e3; c.kr = 90e3; c.cf = 4500; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .8; c.iw_r = 1.;
+    c.mu = 1.42; c.fz0 = 2500; c.cla = 1.6; c.cda = .95; c.abs = 0; c.tc = 0; c.brake = 5600; c.brake_front = .58;
+    c.power = 132e3; c.torque_max = 210; c.rpm_max = 7000; c.rpm_idle = 1300; c.tanque = 60;
+    const double kmh[6] = {74, 104, 134, 162, 190, 218};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
