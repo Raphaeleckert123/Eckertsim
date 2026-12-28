@@ -9,7 +9,8 @@ int main() {
     assert(vettore_hayabusa_spec().som == SOM_VETTORE_HAYABUSA && spyder_spec().som == SOM_SPYDER);
     assert(aldee_spec().som == SOM_ALDEE && mrx_spec().som == SOM_MRX && CarSpec().som == SOM_IR18);
     assert(som_motor(SOM_MC40).turbo && som_motor(SOM_IR18).turbo);
-    for (int i = SOM_SIGMA; i < SOM_N; i++) assert(!som_motor(i).turbo);
+    assert(som_motor(SOM_SIGMA).turbo);      // Sigma do Gaucho: Audi 1.9 turbo, nao V8
+    for (int i = SOM_VETTORE; i < SOM_N; i++) assert(!som_motor(i).turbo);
     assert(som_motor(SOM_VETTORE_HAYABUSA).grito > som_motor(SOM_SIGMA).grito);
     assert(som_motor(SOM_SIGMA).grave > som_motor(SOM_VETTORE_HAYABUSA).grave);
     // Danos: 0 nao quebra nada, 50% quebra menos que 100%, 100% como antes

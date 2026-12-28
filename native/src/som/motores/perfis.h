@@ -14,7 +14,7 @@ inline const SomMotor &som_motor(int id) {
     static const SomMotor P[SOM_N] = {
         {"IR18 V6 biturbo", true, 1, 1, 1, 1, 1, 1},              // medido: identidade
         {"MC40 K20 turbo", true, 1, 1, 1, 1, 1, 1},               // medido: identidade
-        {"Sigma LT V8", false, .72, 1.35, .75, .55, .5, .8},      // (E) V8 grande aspirado: grave, sem grito de giro
+        {"Sigma Audi 1.9 turbo", true, 1.0, 1.0, 1.05, .9, .9, .9},// (E) 4 cilindros turbo de corrida: sopro e estalo, sem grave de V8
         {"Vettore Duratec 2.0", false, 1.05, .9, 1.1, .9, .8, .9},// (E) 4 cilindros aspirado
         {"Vettore Hayabusa", false, 1.45, .65, 1.35, 1.5, .6, 1.2},// (E) motor de moto: gira alto, fino e gritado
         {"Spyder VW AP 2.0", false, .9, 1.15, .85, .7, 1.1, .8},  // (E) AP aspero, estala
