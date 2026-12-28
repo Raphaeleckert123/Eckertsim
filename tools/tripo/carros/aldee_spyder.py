@@ -4,7 +4,7 @@ from comum import *
 D=sys.argv[1].rstrip('/')+'/'; alvo=int(sys.argv[2]); saida=os.path.abspath(sys.argv[3]); comeca(2.35,.42); S=.215
 g=np.load(D+'g.npz'); V,F,i0,_=T.solda(g['P'],g['F']); c=np.load(D+'cls2.npz'); from scipy.spatial import cKDTree
 d,i=cKDTree(c['X']).query(V,k=8,workers=-1); cl=np.stack([(c['cls'][i]==a).sum(1) for a in range(7)],1).argmax(1); V,F,cor=T.corta(V,F,cl,7)
-m=I.mat; m('livery',(.52,.004,.006),.30,0,1.); m('escuro',(.014,.014,.015),.62); m('escape',(.018,.030,.12),.24,.55); m('lanterna',(.10,.002,.003),.35); m('haste',(.05,.05,.052),.45,.4)
+m=I.mat; m('livery',(.40,.003,.004),.30,0,1.); m('escuro',(.014,.014,.015),.62); m('escape',(.018,.030,.12),.24,.55); m('lanterna',(.10,.002,.003),.35); m('haste',(.05,.05,.052),.45,.4)
 co=corpo(V,F,cor,['escuro','livery','metal','escape','lampada','lanterna','haste'],alvo); placa('placa',co,(.190,.002,.55),.196,.150,os.path.join(os.path.dirname(os.path.abspath(__file__)),'aldee_spyder_placa.png'))
 rodas(.265,.283,1.49,1.52,.190,.230,.178,'furos')
 o=(-.815,S,.650); piloto(o,(-1.215,.365),(-1.345,.715),(-1.350,.905),(-.830,.430),(-.575,.300),apoio=(-1.500,.80))

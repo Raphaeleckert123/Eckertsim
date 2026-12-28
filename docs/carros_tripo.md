@@ -20,7 +20,7 @@ Não achei medida publicada do Spyder. **Tudo abaixo é estimado.**
 | Item | Valor | De onde vem |
 |---|---|---|
 | Entre-eixos | 2.350 mm | o publicado para o cupê da Aldee |
-| Comprimento, largura, altura | cerca de 4.040, 1.900 e 1.230 mm | proporção do modelo com esse entre-eixos; a largura inclui a lâmina e a asa |
+| Comprimento, largura, altura | cerca de 4.040, 1.970 e 1.240 mm | proporção do modelo com esse entre-eixos; a largura inclui a lâmina e a asa |
 | Pneus | raio 265 mm na frente, 283 mm atrás | proporção do modelo |
 | Bitolas | 1.490 e 1.520 mm | proporção do modelo |
 | Peso com piloto | 660 kg | cupê publicado com 680 kg |
