@@ -329,3 +329,65 @@ pode denunciar repeticao em giro constante longo.
   terceiro fora do repo. Previa pelo RaceSound headless (roteiro Aldee,
   corte 9.000) gerada; mrx_gravado_test ok e previa do MRX regenerada sem
   regressao. CI segue bloqueado pela permissao de workflows.
+
+## APROVADO pelo Raphael + compilacao + outros branches + cockpit MC40 (2026-12-28, noite)
+
+- Raphael aprovou a nova arquitetura de som: "Aprovada nova arquitetura de
+  som, avise o Claude sobre. Junto tudo que voce fez e faca a compilacao".
+  Arquitetura aprovada: som por carro em arquivo proprio
+  (native/src/som/motores/<carro>.h, perfil.h interface, perfis.h so
+  registro); sample-based por carro onde houver gravacao (MRX Duratec e
+  Aldee K20, loops .wav locais por giro/carga em game/som/<carro>/, fora
+  do repo MIT, gitignore), fallback automatico no sintetizador sem .wav;
+  caminho gravado com menos eco, cambio/reducoes, sem morrida e sem
+  apito; externo (MIC_TRACK, Doppler/distancia) e completo de cockpit
+  (MIC_COCKPIT, com a sujeira) pelo mesmo RaceSound. Asset final precisa
+  de gravacao propria/autorizada; audio de terceiro nao entra no repo.
+- Resumo da branch (32 commits sobre a main 895549e, main intocada):
+  organizacao fisica/som/cockpit por carro; Pacejka completo + aero por
+  mapa + suspensao por geometria + termodinamica + drivetrain elastico;
+  fichas dos carros novos com fonte/(E) e regulamentos conferidos (MRX P3
+  aspirado de slick, Vettore Duratec GT2, Hayabusa P3, Sigma Audi 1.9
+  turbo com ABS/TC, MRX/Aldee/Spyder/MC40/Vettore sem ABS/TC); vento
+  escolhivel + clima aleatorio dinamico; danos 0-100; cambio manual +
+  embreagem Vettore/Spyder; pneu de rua P4/GT; tinta/borracha
+  escorregadias na chuva; FFB completo; setup elaborado; skills em
+  .claude/skills; som sample-based MRX/Aldee.
+- Compilacao feita headless no Linux (g++ -std=c++17, como o CI faria):
+  nucleo car.cpp/track.cpp OK; fisica, clima, ffb, som_carros,
+  mrx_gravado e setup OK de primeira. A compilacao achou 3 falhas reais,
+  corrigidas neste commit: literal 0f invalido nos cockpits ir18/mc40;
+  som_danos_test com assert velho (MRX grita mais que Aldee apos o
+  reajuste medido); cambio_rua_test com assert velho (MRX P3 de slick,
+  pneu_rua=0). Depois da correcao os 9 testes do docs/compilacao.yml
+  passam. Engine DX12 (jogo.cpp/painel.cpp) NAO compila no Linux
+  (d3d12.h) — so Windows/CI valida; workflow pronto segue em
+  docs/compilacao.yml aguardando mover pra .github/workflows/ (integracao
+  sem permissao de workflows).
+- Outros branches do repo (conferencia 2026-12-28, pergunta do Raphael
+  "tinha mais trabalhos a serem compilados de outros branches, foi tbm?"):
+  NAO foram integrados nesta branch — ela nasceu da main. Inventario:
+  beta/pastas (6aa0e79) e a linha dele beta/0.6.1, modelo/tripo-carros,
+  modelo/sigma-g5, modelo/mrx, modelo/tripo, release/0.6, otim/tudo
+  (otim/cpu+gpu+dados) ja estao todos dentro do beta/pastas (pastas por
+  carro/pista, modelos Tripo Aldee/Vettore, Sigma G5, MRX com maos que
+  acompanham o volante, otimizacoes, instalador 0.6.1 beta). Fora do
+  beta: modo/multicarros-taw8aj (005eee8, 1 commit sobre a main: grid
+  misto por classe/campeonatos gauchos) e esta branch. som-gases ja e
+  ancestral da main. Ou seja: o trabalho do Claude esta no beta/pastas,
+  o desta branch esta aqui, e o multicarros esta solto — juntar os tres
+  e integracao com conflito esperado (pastas novas x carros/fisica/som
+  por arquivo), nao merge cego. Ficou de fora da compilacao por isso;
+  compilar o beta e o multicarros e passo da integracao, no Windows/CI.
+- Cockpit MC40 (Raphael: "falta corrigir o cockpit do mc40 que ta
+  defasado com o boneco fixo generico"): descritor ganha campo piloto
+  (0 generico fixo, 1 bracos animados, 2 sem boneco); MC40 piloto=0 e a
+  engine esconde helmet/headpad/piloto e manga/ante/punho/luva fixos nas
+  vistas de dentro (cockpit e camera alta) quando o modelo nao tem
+  bracos animados — de fora o boneco continua. O que falta e modelo 3D:
+  MC40 com bracos nos nos manga/ante/punho/luva (a engine ja anima via
+  move_bracos, como o MRX da beta) e painel FT no modelo; isso e
+  bancada Claude/Tripo, nao codigo daqui.
+- Previas K20 geradas pelo RaceSound headless com os 9 loops locais do
+  Aldee: externo (passagem a 12 m, Doppler) e completo (cockpit com a
+  sujeira), mesmo metodo das do MRX.
