@@ -3,6 +3,9 @@
 #include "glb.h"
 #include <algorithm>
 #include <cstring>
+#include <cstdlib>
+#include <map>
+#include <d3d12sdklayers.h>
 Gpu::Gpu(bool depura) {
     if (depura) { Com<ID3D12Debug> d; if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(d.novo())))) d->EnableDebugLayer(); else std::puts("camada de depuracao do D3D12 ausente"); }
     exige(CreateDXGIFactory2(0, IID_PPV_ARGS(fabrica.novo())), "DXGI"); Com<IDXGIAdapter1> a;
@@ -12,6 +15,7 @@ Gpu::Gpu(bool depura) {
         if (SUCCEEDED(D3D12CreateDevice(a, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(dev.novo())))) { for (const wchar_t *c = d.Description; *c; c++) nome += (char)*c; break; }
     }
     if (!dev) throw std::runtime_error("nenhuma placa com Direct3D 12");
+    if (depura) { Com<ID3D12InfoQueue> q; if (SUCCEEDED(dev->QueryInterface(IID_PPV_ARGS(q.novo())))) { D3D12_MESSAGE_SEVERITY nao[] = {D3D12_MESSAGE_SEVERITY_INFO, D3D12_MESSAGE_SEVERITY_MESSAGE}; D3D12_INFO_QUEUE_FILTER f{}; f.DenyList.NumSeverities = 2; f.DenyList.pSeverityList = nao; q->PushStorageFilter(&f); std::puts("camada de depuracao do D3D12 ligada"); } }
     D3D12_COMMAND_QUEUE_DESC q{}; exige(dev->CreateCommandQueue(&q, IID_PPV_ARGS(fila.novo())), "fila");
     D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, TEXTURAS, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(tabela.novo())), "tabela");
     h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 32, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
@@ -21,7 +25,13 @@ Gpu::Gpu(bool depura) {
     exige(dev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, aloc_, nullptr, IID_PPV_ARGS(lista_.novo())), "lista"); lista_->Close();
     exige(dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(cerca_.novo())), "cerca"); evento_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 }
-Gpu::~Gpu() { if (cerca_) espera_tudo(); if (evento_) CloseHandle(evento_); }
+// Com --depura: o que a camada do Direct3D reclamou, uma linha por tipo de aviso
+static void relata(ID3D12Device *dev) {
+    Com<ID3D12InfoQueue> q; if (!dev || FAILED(dev->QueryInterface(IID_PPV_ARGS(q.novo())))) return; std::map<int, std::pair<int, std::string>> r; const UINT64 n = q->GetNumStoredMessagesAllowedByRetrievalFilter(); std::vector<char> b;
+    for (UINT64 i = 0; i < n; i++) { SIZE_T t = 0; if (FAILED(q->GetMessage(i, nullptr, &t)) || !t) continue; b.resize(t); auto *m = (D3D12_MESSAGE *)b.data(); if (FAILED(q->GetMessage(i, m, &t))) continue; auto &x = r[(int)m->ID]; if (!x.first++) x.second = (m->Severity == D3D12_MESSAGE_SEVERITY_WARNING ? "aviso: " : "ERRO D3D12: ") + std::string(m->pDescription).substr(0, 400); }
+    std::printf("depuracao do D3D12: %d tipos de aviso\n", (int)r.size()); for (auto &x : r) std::printf("  %d x %s\n", x.second.first, x.second.second.c_str()); std::fflush(stdout);
+}
+Gpu::~Gpu() { if (cerca_) espera_tudo(); relata(dev); if (evento_) CloseHandle(evento_); }
 D3D12_CPU_DESCRIPTOR_HANDLE Gpu::cpu(int i) const { auto h = tabela->GetCPUDescriptorHandleForHeapStart(); h.ptr += (SIZE_T)i * ps_; return h; }
 D3D12_GPU_DESCRIPTOR_HANDLE Gpu::gpu(int i) const { auto h = tabela->GetGPUDescriptorHandleForHeapStart(); h.ptr += (UINT64)i * ps_; return h; }
 D3D12_CPU_DESCRIPTOR_HANDLE Gpu::rtv_(int i) const { auto h = rtv->GetCPUDescriptorHandleForHeapStart(); h.ptr += (SIZE_T)i * pr_; return h; }

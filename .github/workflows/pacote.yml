@@ -43,16 +43,25 @@ jobs:
           "arquivos: pacote $a, instalado $b"; if ($a -ne $b) { throw 'faltou arquivo' }
           # abre o jogo instalado no Windows de verdade, com o desenho feito pelo processador (WARP): menus e uma corrida
           $env:ECKERT_WARP = '1'; New-Item -ItemType Directory -Force "$PWD\fotos" | Out-Null; $fotos = "$PWD\fotos"
-          foreach ($x in @(@('menus','--telas'), @('pista','--foto'))) {
+          foreach ($x in @(@('menus','--telas'), @('pista','--mede'))) {
             $d = "$fotos\$($x[0])"; New-Item -ItemType Directory -Force $d | Out-Null
-            $j = Start-Process "$alvo\EckertSim.exe" -ArgumentList 'game',$x[1],"`"$d`"",'--mudo','--fixo','1','--tam','1280','720','--pista','taruma','--carro','mrx' -WorkingDirectory $alvo -PassThru -RedirectStandardError "$d\erro.txt" -RedirectStandardOutput "$d\saida.txt"
+            $j = Start-Process "$alvo\EckertSim.exe" -ArgumentList 'game',$x[1],$(if ($x[1] -eq '--mede') { '2' } else { "`"$d`"" }),'--mudo','--fixo','1','--tam','640','360','--carros','6','--pista','taruma','--carro','mrx' -WorkingDirectory $alvo -PassThru -RedirectStandardError "$d\erro.txt" -RedirectStandardOutput "$d\saida.txt"
             $h = $j.Handle; if (-not $j.WaitForExit(600000)) { $j.Kill(); throw "o jogo travou em $($x[0])" }
             Get-Content "$d\erro.txt","$d\saida.txt" | Select-Object -Last 12
             if ($j.ExitCode -ne 0) { throw "o jogo saiu com $($j.ExitCode) em $($x[0])" }
-            if (-not (Get-ChildItem $d -Filter *.png)) { throw "sem foto em $($x[0])" }
+            if ($x[1] -eq '--telas' -and -not (Get-ChildItem $d -Filter *.png)) { throw "sem foto em $($x[0])" }
           }
           $u = Start-Process "$alvo\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "desinstalador saiu com $($u.ExitCode)" }
+      - name: Camada de depuracao do Direct3D
+        if: github.ref_type != 'tag'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dism /online /add-capability /capabilityname:Tools.Graphics.DirectX~~~~0.0.1.0 | Select-Object -Last 3
+          $env:ECKERT_WARP = '1'; $d = "$PWD\inst\EckertSim-$env:V"
+          $j = Start-Process "$d\EckertSim.exe" -ArgumentList 'game','--mede','1','--depura','--mudo','--fixo','1','--tam','640','360','--carros','6','--pista','taruma','--carro','mrx' -WorkingDirectory $d -PassThru -RedirectStandardError erro.txt -RedirectStandardOutput saida.txt
+          $h = $j.Handle; if (-not $j.WaitForExit(600000)) { $j.Kill() }; Get-Content erro.txt,saida.txt; "saiu com $($j.ExitCode)"
       - name: Guardar as fotos do ensaio
         if: always()
         uses: actions/upload-artifact@v4

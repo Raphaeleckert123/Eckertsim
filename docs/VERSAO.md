@@ -1,13 +1,20 @@
-**Pronto para jogar no Windows 64 bits.** Baixe `EckertSim-...-instalador.exe` e abra: ele instala sem pedir administrador e cria os atalhos. Quem preferir não instalar baixa `EckertSim-...-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
+**Versão beta, para testar.** Ela se instala ao lado do Eckert Sim normal, como **Eckert Sim BETA**, com pasta, atalhos, ajustes e desinstalador próprios. Na primeira vez, começa com uma cópia dos seus ajustes, volante e setups.
+
+**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1-beta-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1-beta-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.6:
-- **Carro novo: Metalmoro MRX (2009)**, aberto, modelado por fotos do carro 28. Corre em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online. O tamanho e a física são estimados: falta a medida real entre os eixos
-- **Menos trabalho para a placa de vídeo e o processador:** cerca de metade dos triângulos em Indianápolis e St. Pete e 35% menos desenhos em Tarumã. O ganho em quadros por segundo ainda não foi medido
-- **Carros distantes mais leves:** muda só o contorno e os brilhos finos dos carros
+Novidades da 0.6.1 beta:
+- **Quatro carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
+  - **Metalmoro MRX (2009):** aberto, modelado por fotos do carro 28. Tamanho e física estimados
+  - **Sigma P1 G5 (2023):** o carro 12 de Tarumã, com motor Audi 1.9 turbo e faróis para correr à noite. Peso, potência e carga aerodinâmica estimados, ajustados pelos tempos de Tarumã em 2023
+  - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
+  - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
+- **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
+- **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
+- **Online:** o servidor não tira mais da corrida quem sai longe da pista e passa perto de outro trecho dela
 
-**Online: todos precisam da 0.6**, inclusive o servidor dedicado, porque entrou um carro novo. Ela não entra em salas da 0.5.3.
+**Online: todos precisam desta mesma beta**, inclusive o servidor dedicado. Ela não entra em salas da 0.5.3.
 
 Já estava na 0.5.3:
 - **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
@@ -60,8 +67,8 @@ Já estava na 0.4:
 A versão antiga, em Godot, foi descontinuada e não vem mais neste lançamento.
 
 Falta saber:
-- **O MRX é para correr de dia:** ele não tem farol, e à noite a pista fica muito escura
-- As mudanças de desempenho da 0.6 foram conferidas só por contagem e por imagem, sem placa de vídeo real
+- **MRX, Aldee Spyder e Vettore correm só de dia**, das 8h às 19h, porque não têm farol. À noite, use o MC40 ou o Sigma
+- As mudanças de desempenho desta versão foram conferidas por contagem e por imagem, sem placa de vídeo real
 - Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
 - Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
 - A largada Le Mans vai até 31 carros

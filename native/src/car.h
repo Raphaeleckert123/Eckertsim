@@ -84,6 +84,39 @@ inline CarSpec mrx_spec() {
     c.brake = 6000; c.brake_front = .57;
     return c;
 }
+// Sigma P1 G5 em especificacao P2, no 12 de Jindra Kraucher (Taruma, 2023): quatro cilindros turbo (Audi 1.9), cambio Ricardo de 6 marchas, tracao traseira.
+// Medidos em foto: entre-eixos, bitolas e raio dos pneus. Peso, potencia, carga e arrasto nao foram publicados e sao estimados (E), calibrados pelos tempos de Taruma em 2023 (1:00,854 na classificacao; prova entre 1:03 e 1:06). docs/sigma_medidas.md
+inline void motor_audi19(CarSpec &c) { c.cyl = 4; c.power = 283e3; c.torque_max = 400; c.rpm_max = 7900; c.rpm_idle = 1600; c.ie = .09; }        // Audi 1.9 turbo preparado pela Overboost, como dizem as fontes de 2023; potencia, torque e giro (E)
+inline CarSpec sigma_spec() {
+    CarSpec c = mc40_spec(); motor_audi19(c);                    // para trocar de motor, troque so esta chamada
+    c.mass = 960; c.front = .44; c.wheelbase = 2.88; c.track_f = 1.67; c.track_r = 1.686; c.cg = .31; c.ixx = 190; c.iyy = 1120; c.izz = 1240;
+    c.rf = .302; c.rr = .303; c.mu_f = 17; c.mu_r = 19; c.kf = 135e3; c.kr = 150e3; c.cf = 6800; c.cr = 7200; c.arb_f = 70e3; c.arb_r = 20e3; c.iw_f = .85; c.iw_r = 1.0;
+    c.mu = 1.55; c.fz0 = 3300; c.cla = 3.3; c.cda = 1.25; c.uso = .77; c.freia = .74; c.traciona = .62; c.aero_front = .41; c.q_ref = 1600; c.abs = 0; c.tc = 0; c.tanque = 80;
+    const double kmh[6] = {100, 131, 161, 191, 221, 254};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.brake = 8200; c.brake_front = .58;
+    return c;
+}
+// Aldee Spyder aberto, primeira geracao: motor VW AP entre eixos, tracao traseira. Sem ficha publicada: TUDO aqui e estimado (E), a partir do cupe da mesma fabrica (680 kg, entre-eixos de 2.350 mm) e das proporcoes do modelo. docs/carros_tripo.md
+inline CarSpec aldee_spyder_spec() {
+    CarSpec c = mrx_spec(); c.mass = 660; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.49; c.track_r = 1.52; c.cg = .32; c.ixx = 130; c.iyy = 600; c.izz = 680;
+    c.rf = .265; c.rr = .283; c.kf = 80e3; c.kr = 95e3; c.cf = 4400; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .7; c.iw_r = .85;
+    c.mu = 1.44; c.cla = 1.9; c.cda = 1.05; c.q_ref = 1400;
+    c.power = 150e3; c.torque_max = 225; c.rpm_max = 7200; c.rpm_idle = 1400; c.tanque = 60;
+    const double kmh[6] = {78, 108, 138, 166, 192, 218};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}
+// Metalmoro Vettore fechado: motor central, tracao traseira. Publicados: 600 kg e Ford Duratec 2.0 (temporada 2024). Todo o resto e estimado (E), inclusive o entre-eixos. docs/carros_tripo.md
+inline CarSpec vettore_spec() {
+    CarSpec c = mc40_spec(); c.mass = 680; c.front = .44; c.wheelbase = 2.36; c.track_f = 1.56; c.track_r = 1.655; c.cg = .35; c.ixx = 150; c.iyy = 640; c.izz = 730;
+    c.rf = .305; c.rr = .315; c.kf = 78e3; c.kr = 90e3; c.cf = 4500; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .8; c.iw_r = 1.;
+    c.mu = 1.42; c.fz0 = 2500; c.cla = 1.6; c.cda = .95; c.abs = 0; c.tc = 0; c.brake = 5600; c.brake_front = .58;
+    c.power = 132e3; c.torque_max = 210; c.rpm_max = 7000; c.rpm_idle = 1300; c.tanque = 60;
+    const double kmh[6] = {74, 104, 134, 162, 190, 218};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
