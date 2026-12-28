@@ -2,7 +2,7 @@
     // Na rede cada carro e o seu lugar no grid (k); aqui o carro do jogador e sempre o indice 0.
 public:
     int papel = 0, meu_lugar = 0; bool entrei = false;                  // papel: 0 sozinho, 1 servidor, 2 jogador; entrei: ja recebi meu carro do servidor
-    struct Remoto { bool on = false; double t = -1; V3 p, v, w, ep; Quat q; double steer = 0, thr = 0, rpm = 0; int gear = 1, voltas = 0; double visto = 0; };
+    struct Remoto { bool on = false; double t = -1; V3 p, v, w, ep; Quat q; double steer = 0, thr = 0, rpm = 0; int gear = 1, voltas = 0; double visto = 0; bool via = false; };
     std::vector<Remoto> rem;
     bool fora(int i) const { return i < (int)rem.size() && rem[i].on; }
     bool bot(int i) const { return papel == 1 ? !fora(i) : i != 0; }
@@ -15,7 +15,7 @@ public:
     void humano(int k, bool on) {
         if (papel != 1 || k < 0 || k >= (int)rem.size()) return; Remoto &r = rem[k]; if (on == r.on) return; r = Remoto(); Driver &d = drv[k]; const Car &c = *car[k];
         if (on) { r.on = true; r.p = c.pos; r.v = c.vel; r.w = c.omg; r.q = c.q; r.t = r.visto = clock; r.rpm = c.rpm; r.gear = c.gear; r.steer = c.steer; r.thr = d.u.throttle; r.voltas = d.turns; if (!d.fin) d.crash = 0; d.box = 0; d.pass = -1; }
-        else { Car &m = *car[k]; m.encaixa(*pista_); if (tipo && parado_dentro(k)) d.box = 5; d.sl = m.s; for (int w = 0; w < 4; w++) m.wh[w].w = len(m.vel) / (w < 2 ? m.c.rf : m.c.rr); m.gear = std::max(1, m.gear); d.still = 0;
+        else { Car &m = *car[k]; m.encaixa(*pista_); if (tipo && parado_dentro(k)) d.box = 5; else if (!tipo && !pista_->via && m.no_box(*pista_)) d.box = 4;      /* caiu dentro do box: o robo sai por ele */ d.sl = m.s; for (int w = 0; w < 4; w++) m.wh[w].w = len(m.vel) / (w < 2 ? m.c.rf : m.c.rr); m.gear = std::max(1, m.gear); d.still = 0;
             d.ap = Autopilot(); d.ap.tobs = .35; d.ap.pv.soft = soft; d.off = c.lat - at(base_, c.s); d.voff = 0; d.pass = -1; d.start = false; std::fill(d.ap.pv.y, d.ap.pv.y + Preview::N + 1, c.lat); std::fill(d.g, d.g + M, c.lat); }
     }
     // Quem ficou 0,4 s sem mandar nada: o bot segura o carro na mesma hora, em vez de ele congelar na pista
@@ -37,12 +37,12 @@ private:
     // 30 bytes por carro (31 com o lugar): posicao de 2 em 2 mm, giro, velocidade, rotacao, comandos e danos
     void grava(Bytes &b, int i, const V3 &p, const Quat &q0, const V3 &v, const V3 &w, double steer, double thr, double rpm, int gear) const {
         const Car &c = *car[i]; p24(b, p.x * 500); p24(b, p.y * 500); p24(b, p.z * 500); const double s = q0.w < 0 ? -32767 : 32767; p16(b, q0.x * s); p16(b, q0.y * s); p16(b, q0.z * s); p16(b, v.x * 200); p16(b, v.y * 200); p16(b, v.z * 200);
-        p8(b, (int)std::lround(std::clamp(w.z * 20, -127., 127.))); p8(b, (int)std::lround(std::clamp(steer * 25, -127., 127.))); p8(b, (int)(std::clamp(thr, 0., 1.) * 255)); p8(b, (int)std::clamp(rpm / 60, 0., 255.)); p8(b, ((gear < 0 ? 7 : gear) & 7) | (drv[i].out ? 8 : 0) | (c.via ? 16 : 0)); p16(b, drv[i].turns + 1);
+        p8(b, (int)std::lround(std::clamp(w.z * 20, -127., 127.))); p8(b, (int)std::lround(std::clamp(steer * 25, -127., 127.))); p8(b, (int)(std::clamp(thr, 0., 1.) * 255)); p8(b, (int)std::clamp(rpm / 60, 0., 255.)); p8(b, ((gear < 0 ? 7 : gear) & 7) | (drv[i].out ? 8 : 0) | ((fora(i) ? rem[i].via : c.via) ? 16 : 0)); p16(b, drv[i].turns + 1);
         int a = 0; for (int k = 0; k < 3; k++) a |= (int)std::lround(std::clamp(c.asa[k], 0., 1.) * 3) << (2 * k); for (int k = 0; k < 4; k++) a |= (c.pneu[k] < .5 ? 1 : 0) << (6 + k); p8(b, a & 255); p8(b, a >> 8);
     }
     bool le(Le &b, int i, double t, bool meu) {
         Remoto r; r.on = true; r.t = t; r.p.x = b.i24() / 500; r.p.y = b.i24() / 500; r.p.z = b.i24() / 500; Quat q; q.x = b.i16() / 32767; q.y = b.i16() / 32767; q.z = b.i16() / 32767; q.w = std::sqrt(std::max(0., 1 - q.x * q.x - q.y * q.y - q.z * q.z)); r.q = q;
-        r.v.x = b.i16() / 200; r.v.y = b.i16() / 200; r.v.z = b.i16() / 200; r.w.z = b.i8() / 20.; r.steer = b.i8() / 25.; r.thr = b.u8() / 255.; r.rpm = b.u8() * 60; const int g = b.u8(); r.gear = (g & 7) == 7 ? -1 : g & 7; r.voltas = (int)b.i16() - 1; const int a = b.u8() | b.u8() << 8; if (!b.ok) return false;
+        r.v.x = b.i16() / 200; r.v.y = b.i16() / 200; r.v.z = b.i16() / 200; r.w.z = b.i8() / 20.; r.steer = b.i8() / 25.; r.thr = b.u8() / 255.; r.rpm = b.u8() * 60; const int g = b.u8(); r.gear = (g & 7) == 7 ? -1 : g & 7; r.via = g & 16; r.voltas = (int)b.i16() - 1; const int a = b.u8() | b.u8() << 8; if (!b.ok) return false;
         if (len(r.v) > 125 || std::fabs(r.p.x) > 12000 || std::fabs(r.p.y) > 12000) return true;      // pacote absurdo: ignora so este carro
         Car &c = *car[i]; Driver &d = drv[i];
         if (meu) { if (entrei) return true; c.pos = r.p; c.vel = r.v; c.q = r.q; c.omg = r.w; c.gear = std::max(1, r.gear); c.rpm = r.rpm; for (Wheel &w : c.wh) w.w = len(r.v) / c.c.rr; d.turns = r.voltas; c.encaixa(*pista_); d.sl = c.s; d.off = c.lat - at(base_, c.s); rem[0].on = false; entrei = true; d.ap = Autopilot(); d.ap.tobs = .35; d.ap.pv.soft = soft; d.voff = 0; d.pass = -1; d.crash = 0; if (phase != FORM) { d.start = false; toma = tipo && parado_dentro(0) ? -1 : clock + 4; } std::fill(d.ap.pv.y, d.ap.pv.y + Preview::N + 1, c.lat); std::fill(d.g, d.g + M, c.lat); if (!ya_.empty()) ya_[0] = c.lat; return true; }
@@ -51,11 +51,16 @@ private:
     }
     static V3 preve(const Remoto &r, double t) { const double h = std::clamp(t - r.t, 0., .6), a = .5 * r.w.z * h, x = r.v.x, y = r.v.y; return r.p + V3{x * std::cos(a) - y * std::sin(a), x * std::sin(a) + y * std::cos(a), r.v.z} * h; }
     void situa(Car &c) const { double h = c.s; const TrackPoint k = pista_->query(c.pos.x, c.pos.y, h); c.s = k.s; c.lat = k.lat; c.dir = k.dir; }
+    // Carro de outra maquina na via propria do box (rua): mesma conta de Car::step para a posicao na volta
+    void situa_via(Car &c, bool via) const {
+        if (!pista_->via) return; if (!via) { c.via = 0; return; } double h = c.via ? c.sp : -1; const TrackPoint k = pista_->via->query(c.pos.x, c.pos.y, h); const Box &b = pista_->box; c.via = 1; c.sp = k.s; c.lp = k.lat; c.dir = k.dir;
+        c.s = std::fmod(b["s_sai"] + (c.sp - b["p_sai"]) / (b["p_volta"] - b["p_sai"]) * std::fmod(b["s_volta"] - b["s_sai"] + L_, L_) + L_, L_); c.lat = c.lp - 55;
+    }
     // Carro de outra maquina: segue o ultimo pacote para a frente no tempo e absorve a diferenca em ~0,1 s
     void anda_remoto(int i, double dt) {
         Remoto &r = rem[i]; Car &c = *car[i]; if (r.t < 0 || drv[i].out) return; const double h = std::clamp(clock - r.t, 0., .6); r.ep = r.ep * std::exp(-dt / .1); c.pos = preve(r, clock) + r.ep; const double a = r.w.z * h * .5; Quat g; g.w = std::cos(a); g.z = std::sin(a); const Quat alvo = g * r.q; const double k = 1 - std::exp(-dt / .05), sg = c.q.w * alvo.w + c.q.x * alvo.x + c.q.y * alvo.y + c.q.z * alvo.z < 0 ? -1 : 1;
         c.q.w += (alvo.w * sg - c.q.w) * k; c.q.x += (alvo.x * sg - c.q.x) * k; c.q.y += (alvo.y * sg - c.q.y) * k; c.q.z += (alvo.z * sg - c.q.z) * k; const double n = 1 / std::sqrt(c.q.w * c.q.w + c.q.x * c.q.x + c.q.y * c.q.y + c.q.z * c.q.z); c.q.w *= n; c.q.x *= n; c.q.y *= n; c.q.z *= n;
-        c.vel = r.v; c.omg = r.w; c.steer = r.steer; c.rpm += (r.rpm - c.rpm) * std::min(1., dt / .03); c.gear = r.gear; drv[i].u.throttle = r.thr; const double v = len(r.v); for (int w = 0; w < 4; w++) c.wh[w].spin += v / (w < 2 ? c.c.rf : c.c.rr) * dt; if (tick_ % 5 == 0) { situa(c); const double e = c.lat - at(base_, c.s); for (int j = 0; j <= Preview::N; j++) drv[i].ap.pv.y[j] = at(base_, c.s + j * H) + e; }      // os bots supoem que ele guarda a faixa
+        c.vel = r.v; c.omg = r.w; c.steer = r.steer; c.rpm += (r.rpm - c.rpm) * std::min(1., dt / .03); c.gear = r.gear; drv[i].u.throttle = r.thr; const double v = len(r.v); for (int w = 0; w < 4; w++) c.wh[w].spin += v / (w < 2 ? c.c.rf : c.c.rr) * dt; if (tick_ % 5 == 0) { situa(c); situa_via(c, r.via); const double e = c.lat - at(base_, c.s); for (int j = 0; j <= Preview::N; j++) drv[i].ap.pv.y[j] = at(base_, c.s + j * H) + e; }      // os bots supoem que ele guarda a faixa
     }
 public:
     // Jogador -> servidor: hora do servidor (estimada) e o proprio carro
@@ -81,7 +86,7 @@ public:
     // Servidor -> jogador, 10 vezes por segundo: bandeira, fila, resgate, chegada
     Bytes manda_prova() const {
         Bytes b; const int n = (int)car.size(); p8(b, phase); p8(b, step_y); p8(b, (over ? 1 : 0) | (clear_ ? 2 : 0) | (picked_ ? 4 : 0) | (full ? 8 : 0) | (rule ? 16 : 0)); for (double x : {green, (double)laps, (double)yellows, inc_s, inc_lat, ref_, pv_, go_s_, t_yellow}) pd(b, x);
-        p8(b, (int)queue.size()); for (int q : queue) p8(b, q); p8(b, n); for (int i = 0; i < n; i++) { pd(b, drv[i].fin); if (tipo) { pf(b, (float)drv[i].melhor); p8(b, std::min(255, drv[i].giros)); } p8(b, (int)std::min(255., drv[i].pen)); p8(b, drv[i].crash | (drv[i].volta ? 16 : 0) | (drv[i].box >= 2 ? 32 : 0)); }
+        p8(b, (int)queue.size()); for (int q : queue) p8(b, q); p8(b, n); for (int i = 0; i < n; i++) { pd(b, drv[i].fin); if (tipo) { pf(b, (float)drv[i].melhor); p8(b, std::min(255, drv[i].giros)); } p8(b, (int)std::min(255., drv[i].pen)); p8(b, drv[i].crash | (drv[i].volta ? 16 : 0) | (estado_box(i) >= 2 ? 32 : 0)); }
         p8(b, (int)crew.size()); for (auto &o : crew) { p8(b, o.kind | o.mode << 2 | (o.lights ? 16 : 0) | (o.via ? 32 : 0)); pf(b, (float)o.s); pf(b, (float)o.lat); pf(b, (float)o.v); } return b;
     }
     bool recebe_prova(const uint8_t *d, size_t n) {
