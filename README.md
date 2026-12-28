@@ -1,5 +1,5 @@
 # Eckert Sim
-Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, St. Petersburg e Long Beach, e os protótipos MC Tubarão MC40, Metalmoro MRX e Vettore, Sigma G5 e Aldee Spyder em Tarumã.
+Simulador de corrida para PC com force feedback: IndyCar IR-18 em Indianápolis, St. Petersburg e Long Beach, e os protótipos MC Tubarão MC40, Metalmoro MRX e Vettore, Sigma G5, Aldee Spyder e Aldee 118 em Tarumã.
 Motor próprio em C++ e Direct3D 12, física a 2 kHz e FFB (DirectInput) próprios; modelos gerados por script no Blender 5.3. A versão anterior, em Godot, foi descontinuada; o código fica no repositório como histórico.
 
 ## Clima
