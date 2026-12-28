@@ -1,0 +1,34 @@
+ECKERT SIM BETA (0.6)
+
+Jogo completo, em pasta separada do Eckert Sim normal. Use um de cada vez.
+Precisa de Windows 64 bits e placa de video com Direct3D 12. A primeira abertura de cada pista demora mais.
+
+CARRO NOVO
+No menu, escolha Taruma, St. Petersburg ou Long Beach e o carro Metalmoro MRX (2009).
+O MRX ainda nao tem farol: corra de dia.
+
+CORRER ONLINE
+Todos precisam desta mesma beta: ela nao entra em salas da 0.5.3 nem dos instaladores de teste.
+Um cria a sala e o outro entra.
+
+Quem cria:
+1. Abra Online, escreva seu nome e escolha pista, carro e voltas.
+2. Clique em ABRIR A SALA. Se o firewall do Windows perguntar, permita o acesso.
+3. Clique em COPIAR O CONVITE e mande o texto para o outro jogador.
+
+Quem entra:
+1. Copie o convite que recebeu.
+2. Abra Online, escreva seu nome e clique em COLAR O CONVITE E ENTRAR.
+
+Os dois clicam em ESTOU PRONTO.
+
+NA MESMA CASA
+Costuma funcionar direto, com os dois na mesma rede.
+
+EM CASAS DIFERENTES
+Libere a porta UDP 24680 no roteador de quem cria a sala, apontando para o computador dele.
+Sem IPv6 nem IPv4 publico, a sala avisa "Sem endereco publico". Nesse caso, quem tiver
+endereco publico cria a sala, ou os dois entram na mesma VPN antes de abrir a sala.
+
+DESINSTALAR
+Menu Iniciar, Eckert Sim BETA, Desinstalar. O jogo normal nao e alterado.

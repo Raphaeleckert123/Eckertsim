@@ -30,9 +30,10 @@ template <class G> std::string confere_carro(const std::vector<double> &veio, co
 class Movimento {
 public:
     void comeca(const CarSpec &c, bool oval) { c_ = c; incl_ = oval ? 3.2 : 0; n_ = 0; nota_ = 0; motivo_.clear(); }
-    // t: relogio da prova; ganhou: metros de pista avancados desde a amostra anterior. Verdadeiro: passou do aceitavel
-    bool ve(double t, const V3 &v, double ganhou) {
-        if (n_ && t <= t0_ + 1e-4) return false; if (n_ && ganhou > len(v) * (t - tu_) + 30) { marca(1.5, "O carro saltou para a frente na pista."); n_ = 0; } if (n_ && t - tu_ > .35) n_ = 0;      // pacotes perdidos: recomeca a janela
+    // t: relogio da prova; ganhou: metros de pista avancados desde a amostra anterior; andou: metros de verdade no mapa. Verdadeiro: passou do aceitavel
+    // Fora da pista, a posicao na volta pode pular para o trecho vizinho com o carro quase parado: so e salto se o carro tambem mudou de lugar
+    bool ve(double t, const V3 &v, double ganhou, double andou = 1e9) {
+        if (n_ && t <= t0_ + 1e-4) return false; if (n_ && std::min(ganhou, andou) > len(v) * (t - tu_) + 30) { marca(1.5, "O carro saltou para a frente na pista."); n_ = 0; } if (n_ && t - tu_ > .35) n_ = 0;      // pacotes perdidos: recomeca a janela
         tu_ = t; const double vh = std::hypot(v.x, v.y); if (!n_) { t0_ = t; v0_ = v; giro_ = 0; menor_ = vh; va_ = v; n_ = 1; return pego(); }
         const double cr = va_.x * v.y - va_.y * v.x, dt_ = va_.x * v.x + va_.y * v.y; if (vh > 3) giro_ += std::atan2(cr, dt_); menor_ = std::min(menor_, vh); va_ = v; n_++; const double T = t - t0_; if (T < .5) return pego();
         const double a = std::hypot(v0_.x, v0_.y), vm = .5 * (a + vh), q = .5 * c_.rho * c_.cla * vm * vm / c_.mass, lat = std::fabs(giro_) / T * vm, sobe = (vh - a) / T; bool ruim = false;

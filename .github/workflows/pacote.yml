@@ -1,8 +1,10 @@
-# Monta o jogo pronto para Windows e publica em Releases quando uma etiqueta v* e enviada.
+# Monta o jogo pronto para Windows e publica em Releases quando uma etiqueta v* e enviada. Etiqueta com "-" (v0.6.1-beta) sai como pre-lancamento.
+# Num ramo beta/** monta e testa do mesmo jeito, mas nao publica nada.
 name: Pacote Windows
 on:
   push:
     tags: ["v*"]
+    branches: ["beta/**"]
 permissions:
   contents: write
 jobs:
@@ -14,29 +16,63 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Versao
+        run: |
+          # a versao do jogo online tem de ser a da etiqueta
+          V=$(sed -n 's/.*VERSAO_JOGO = "\([^"]*\)".*/\1/p' native/src/sala.h); [ -n "$V" ]
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "etiqueta $GITHUB_REF_NAME, jogo $V"; exit 1; fi
+          echo "V=$V" >> "$GITHUB_ENV"; case "$V" in *-*) echo "BETA=/DBeta=1" >> "$GITHUB_ENV";; *) echo "BETA=" >> "$GITHUB_ENV";; esac
       - name: Testar
         run: |
           # sem placa de video aqui: o servidor dedicado abre a pista, a fisica e a rede
           for p in taruma ims stpete longbeach; do r=0; timeout 12 game/bin/EckertServidor.exe --pista=$p --carros=20 > s.txt 2>&1 || r=$?; [ $r -eq 124 ] || { tail -3 s.txt; echo "servidor em $p saiu com $r"; exit 1; }; echo "ok $p"; done
       - name: Montar
-        run: python tools/pacote.py "${GITHUB_REF_NAME#v}"
+        run: python tools/pacote.py "$V"
       - name: Instalador
         run: |
-          V="${GITHUB_REF_NAME#v}"
           7z x -y -oinst "build/pacote/EckertSim-$V-windows.zip" > /dev/null
-          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DVersao=$V" "/DOrigem=$(cygpath -w "$PWD/inst/EckertSim-$V")" "/DSaida=$(cygpath -w "$PWD/build/pacote")" "$(cygpath -w "$PWD/tools/instalador/eckertsim.iss")"
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q $BETA "/DVersao=$V" "/DOrigem=$(cygpath -w "$PWD/inst/EckertSim-$V")" "/DSaida=$(cygpath -w "$PWD/build/pacote")" "$(cygpath -w "$PWD/tools/instalador/eckertsim.iss")"
           ls -la build/pacote
       - name: Testar o instalador
         shell: pwsh
         run: |
-          $V = $env:GITHUB_REF_NAME.TrimStart('v'); $alvo = "$env:RUNNER_TEMP\eckert"
+          $V = $env:V; $alvo = "$env:RUNNER_TEMP\eckert"
           $p = Start-Process "build\pacote\EckertSim-$V-instalador.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$alvo" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "instalador saiu com $($p.ExitCode)" }
           $a = (Get-ChildItem "inst\EckertSim-$V" -Recurse -File).Count; $b = (Get-ChildItem $alvo -Recurse -File | Where-Object Name -notlike 'unins*').Count
           "arquivos: pacote $a, instalado $b"; if ($a -ne $b) { throw 'faltou arquivo' }
+          # abre o jogo instalado no Windows de verdade, com o desenho feito pelo processador (WARP): menus e uma corrida
+          $env:ECKERT_WARP = '1'; New-Item -ItemType Directory -Force "$PWD\fotos" | Out-Null; $fotos = "$PWD\fotos"
+          foreach ($x in @(@('menus','--telas'), @('pista','--mede'))) {
+            $d = "$fotos\$($x[0])"; New-Item -ItemType Directory -Force $d | Out-Null
+            $j = Start-Process "$alvo\EckertSim.exe" -ArgumentList 'game',$x[1],$(if ($x[1] -eq '--mede') { '2' } else { "`"$d`"" }),'--mudo','--fixo','1','--tam','640','360','--carros','6','--pista','taruma','--carro','mrx' -WorkingDirectory $alvo -PassThru -RedirectStandardError "$d\erro.txt" -RedirectStandardOutput "$d\saida.txt"
+            $h = $j.Handle; if (-not $j.WaitForExit(600000)) { $j.Kill(); throw "o jogo travou em $($x[0])" }
+            Get-Content "$d\erro.txt","$d\saida.txt" | Select-Object -Last 12
+            if ($j.ExitCode -ne 0) { throw "o jogo saiu com $($j.ExitCode) em $($x[0])" }
+            if ($x[1] -eq '--telas' -and -not (Get-ChildItem $d -Filter *.png)) { throw "sem foto em $($x[0])" }
+          }
           $u = Start-Process "$alvo\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "desinstalador saiu com $($u.ExitCode)" }
+      - name: Camada de depuracao do Direct3D
+        if: github.ref_type != 'tag'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          dism /online /add-capability /capabilityname:Tools.Graphics.DirectX~~~~0.0.1.0 | Select-Object -Last 3
+          $env:ECKERT_WARP = '1'; $d = "$PWD\inst\EckertSim-$env:V"
+          $j = Start-Process "$d\EckertSim.exe" -ArgumentList 'game','--mede','1','--depura','--mudo','--fixo','1','--tam','640','360','--carros','6','--pista','taruma','--carro','mrx' -WorkingDirectory $d -PassThru -RedirectStandardError erro.txt -RedirectStandardOutput saida.txt
+          $h = $j.Handle; if (-not $j.WaitForExit(600000)) { $j.Kill() }; Get-Content erro.txt,saida.txt; "saiu com $($j.ExitCode)"
+      - name: Guardar as fotos do ensaio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos
+          path: fotos
+          if-no-files-found: ignore
       - name: Publicar
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip build/pacote/*-instalador.exe --title "Eckert Sim ${GITHUB_REF_NAME#v} (Windows)" --notes-file docs/VERSAO.md
+        run: |
+          case "$V" in *-*) PRE=--prerelease;; *) PRE=;; esac
+          gh release create "$GITHUB_REF_NAME" build/pacote/*.zip build/pacote/*-instalador.exe $PRE --title "Eckert Sim $V (Windows)" --notes-file docs/VERSAO.md
