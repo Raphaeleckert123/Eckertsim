@@ -20,8 +20,11 @@ struct Piso {
         return (v[i * M + j] * (1 - g) + v[i * M + j + 1] * g) * (1 - f) + (v[k * M + j] * (1 - g) + v[k * M + j + 1] * g) * f;
     }
     int celula(double s) const { int i = (int)std::floor(s / ds) % N; return i < 0 ? i + N : i; }
-    // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1). No molhado a borracha vira sabao.
-    double adere(double s, double lat, double agua) const { const double x = le(b, s, lat), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, s, lat)) - (1 - seco) * .16 * x; }
+    // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1).
+    // No molhado a borracha vira sabao (Raphael, 2026-12-28: muito escorregadio, realista):
+    // tracado todo emborrachado perde ~30% contra o asfalto molhado ao lado, por isso na
+    // chuva a linha de corrida e fora do emborrachado; bolinha molhada tambem escorrega (E).
+    double adere(double s, double lat, double agua) const { const double x = le(b, s, lat), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, s, lat)) - (1 - seco) * (.30 * x + .10 * le(m, s, lat)); }
     // Um pneu passando: a energia do escorregamento gruda borracha e solta bolinhas, que saem para fora da curva; a passagem varre o que esta embaixo.
     void rola(double s, double lat, double energia, double anda, double fora, double sorte) {
         const int i = celula(s); const double y = faixa(lat); const int j = (int)y; const double g = y - j, e = energia * ritmo;
