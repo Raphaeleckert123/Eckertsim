@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-class SomGravadoMRX {
+class SomGravado {   // generico por carro (MRX, Aldee K20): prefixo do arquivo muda, metodo e o mesmo
     struct Loop { double rpm; bool on; std::vector<float> s; double fase = 0; };
     std::vector<Loop> loops_;
     double lp_[2][2] = {};   // passa-baixa anti-apito (2 polos ~6,5 kHz): loop de onboard traz pico tonal ~8,6 kHz (camera/vento) que o pitch varre; a sujeira boa fica abaixo disso (E)
@@ -64,12 +64,12 @@ class SomGravadoMRX {
 public:
     bool pronto() const { return loops_.size() >= 2; }
     int n_loops() const { return (int)loops_.size(); }
-    // Procura mrx_<rpm>_on/off.wav de 1500 a 8500 (passo 100) na pasta. Retorna quantos loops entraram.
-    int carrega(const std::string &pasta) {
+    // Procura <prefixo>_<rpm>_on/off.wav de 1500 a 10000 (passo 100) na pasta. Retorna quantos loops entraram.
+    int carrega(const std::string &pasta, const std::string &prefixo = "mrx") {
         loops_.clear();
-        for (int rpm = 1500; rpm <= 8500; rpm += 100) for (int on = 0; on < 2; on++) {
+        for (int rpm = 1500; rpm <= 10000; rpm += 100) for (int on = 0; on < 2; on++) {
             std::vector<float> s;
-            if (le_wav(pasta + "/mrx_" + std::to_string(rpm) + (on ? "_on.wav" : "_off.wav"), s))
+            if (le_wav(pasta + "/" + prefixo + "_" + std::to_string(rpm) + (on ? "_on.wav" : "_off.wav"), s))
                 loops_.push_back({(double)rpm, on == 1, std::move(s), rpm * 0.00137});   // fase inicial espalhada: crossfade nao soma em fase
         }
         return n_loops();
@@ -106,3 +106,4 @@ public:
         l *= ganho; r *= ganho;
     }
 };
+using SomGravadoMRX = SomGravado;   // nome original do teste do MRX

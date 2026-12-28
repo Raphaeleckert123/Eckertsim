@@ -310,3 +310,22 @@ pode denunciar repeticao em giro constante longo.
   309 -> 1.097 Hz e energia >2 kHz 1,3% -> 12,2% (dino e limpo/brilhante,
   onboard era abafado). mrx_gravado_test ok local; CI segue bloqueado pela
   permissao de workflows.
+
+## Aldee K20 gravado: mesmo metodo sample-based (2026-12-28)
+
+- Raphael mandou experimentar o metodo no K20: "Budget K24/K20 Frankenstein
+  Build Dyno Pulls" (youtube.com/shorts/r87Z8JzjLfA, Diymike) — K20/K24
+  aspirado no dinamometro, nao e o Aldee; puxada limpa ~4.800 -> 9.600 rpm.
+  Carro correspondente: Aldee K20 aspirado (MC40 e K20 turbo, som medido
+  proprio, nao mexe).
+- Codigo generalizado: SomGravado (alias SomGravadoMRX) com prefixo de
+  arquivo por carro; sound.h ganha aldee_gravado_ + carrega_aldee_gravado(),
+  lazy load de game/som/aldee/ (gitignore), e todo o tratamento do caminho
+  gravado (corte curto sem morrida, knock Hewland, punta-tacco, eco/vento/
+  cama reduzidos, passa-baixa anti-apito) vale pros dois. Fallback no
+  sintetizador sem .wav; outros carros intocados.
+- Loops locais dissecados do dino: 6 on (4500..9200) e 3 off (5000..7000,
+  da desaceleracao), warp de giro + crossfade + -12 dB RMS. Audio de
+  terceiro fora do repo. Previa pelo RaceSound headless (roteiro Aldee,
+  corte 9.000) gerada; mrx_gravado_test ok e previa do MRX regenerada sem
+  regressao. CI segue bloqueado pela permissao de workflows.

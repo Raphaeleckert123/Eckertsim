@@ -20,3 +20,4 @@ data/*/laser_grade.npz
 *.bc5
 config/
 game/som/mrx/
+game/som/aldee/
