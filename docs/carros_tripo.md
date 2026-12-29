@@ -44,3 +44,19 @@ Publicados: 600 kg e motor Ford Duratec 2.0 (temporada 2024). **O resto é estim
 | Aerodinâmica e aderência | `vettore_spec()` em `native/src/car.h` | palpite |
 
 O lado esquerdo é o direito espelhado, porque no Tripo os dois saíram diferentes. O para-brisa e os vidros laterais são novos, encaixados nas aberturas. O "01" e a faixa "VETTORE" foram refeitos; nenhum logotipo.
+
+## Aldee 118 (`aldee118`)
+
+Veio com 5 milhões de triângulos e com o interior já modelado (painel, banco, gaiola, motor), que foi mantido. **Tudo abaixo é estimado, menos o entre-eixos.**
+
+| Item | Valor | De onde vem |
+|---|---|---|
+| Entre-eixos | 2.350 mm | o publicado para o cupê da Aldee |
+| Comprimento, largura, altura | cerca de 4.280, 1.970 e 1.300 mm | proporção do modelo com esse entre-eixos; inclui lâmina, difusor, espelhos e asa |
+| Pneus | raio 276 mm na frente, 286 mm atrás | proporção do modelo |
+| Bitolas | 1.476 e 1.534 mm | proporção do modelo |
+| Peso com piloto | 760 kg | palpite: cupê publicado com 680 kg mais piloto |
+| Motor | 190 kW, 320 Nm, 7.000 rpm | palpite para um motor turbo |
+| Aerodinâmica e aderência | `aldee118_spec()` em `native/src/car.h` | palpite, com mais carga que os outros por causa da asa e da lâmina |
+
+O passo 1 deste carro é `carros/aldee118_abre.py` com `reduz.mjs`, no lugar de `abre.py` e `mapa.py`. Os patrocínios da textura saíram; ficaram o "118" e o nome "ALDEE", refeitos.

@@ -8,6 +8,11 @@ def solda(P, F, tol=2):
     _, a, w = np.unique(np.round(P, tol), axis=0, return_index=True, return_inverse=True); F = w.ravel()[F]; k = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); return P[a], F[k], a, k
 
 
+def arestas(E):
+    """np.unique de pares de indices, por chave de 64 bits (bem mais rapido que por linha)."""
+    k, inv, c = np.unique(E[:, 0].astype("i8") << 32 | E[:, 1], return_inverse=True, return_counts=True); return np.c_[k >> 32, k & 0xffffffff], inv.ravel(), c
+
+
 def alisa(F, X, n):
     """Media com os vizinhos, n vezes."""
     m = len(X); i = np.r_[F[:, 0], F[:, 1], F[:, 2]]; j = np.r_[F[:, 1], F[:, 2], F[:, 0]]; A = coo_matrix((np.ones(2*len(i)), (np.r_[i, j], np.r_[j, i])), (m, m)).tocsr(); A.data[:] = 1; A = diags(1/np.maximum(np.asarray(A.sum(1)).ravel(), 1))@A
@@ -55,7 +60,7 @@ def vota_cor(V, X, Q, k=6):
 def refina(V, F, quais, lado, *extra, voltas=5):
     """Parte as arestas maiores que lado mm nos triangulos marcados por quais(centros), sem abrir fresta com os vizinhos."""
     for _ in range(voltas):
-        m = quais(V[F].mean(1)); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, inv = np.unique(E, axis=0, return_inverse=True); inv = inv.ravel().reshape(3, -1).T; L = np.linalg.norm(V[u[:, 0]]-V[u[:, 1]], axis=1); c = np.zeros(len(u), bool); c[inv[m].ravel()] = True; c &= L > lado
+        m = quais(V[F].mean(1)); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, inv, _ = arestas(E); inv = inv.reshape(3, -1).T; L = np.linalg.norm(V[u[:, 0]]-V[u[:, 1]], axis=1); c = np.zeros(len(u), bool); c[inv[m].ravel()] = True; c &= L > lado
         if not c.any(): break
         n = -np.ones(len(u), int); n[c] = len(V)+np.arange(c.sum()); V = np.r_[V, (V[u[c, 0]]+V[u[c, 1]])/2]; extra = [np.r_[x, (x[u[c, 0]]+x[u[c, 1]])/2] for x in extra]; M = n[inv]; k = (M >= 0).sum(1); o = [F[k == 0]]
         i = k == 3; a, b, d = F[i].T; p, q, r = M[i].T; o += [np.c_[a, p, r], np.c_[p, b, q], np.c_[r, q, d], np.c_[p, q, r]]
@@ -66,7 +71,7 @@ def refina(V, F, quais, lado, *extra, voltas=5):
 
 def arco(V, F, centro, r0, r1, l0, l1, sigma=7.):
     """Alisa a borda cortada em volta da roda: o raio vira uma media ao longo do angulo."""
-    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, c = np.unique(E, axis=0, return_counts=True); b = np.unique(u[c == 1]); x, z = V[b, 0]-centro[0], V[b, 2]-centro[1]; r = np.hypot(x, z); a = np.degrees(np.arctan2(z, x)); k = (r > r0) & (r < r1) & (abs(V[b, 1]) > l0) & (abs(V[b, 1]) < l1); V = V.copy()
+    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, _, c = arestas(E); b = np.unique(u[c == 1]); x, z = V[b, 0]-centro[0], V[b, 2]-centro[1]; r = np.hypot(x, z); a = np.degrees(np.arctan2(z, x)); k = (r > r0) & (r < r1) & (abs(V[b, 1]) > l0) & (abs(V[b, 1]) < l1); V = V.copy()
     for s in (1, -1):
         i = np.where(k & (V[b, 1]*s > 0))[0]
         if len(i) < 10: continue

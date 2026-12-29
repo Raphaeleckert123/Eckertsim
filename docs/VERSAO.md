@@ -5,11 +5,12 @@
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
 Novidades da 0.6.1 beta:
-- **Quatro carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
+- **Cinco carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
   - **Metalmoro MRX (2009):** aberto, modelado por fotos do carro 28. Tamanho e física estimados
   - **Sigma P1 G5 (2023):** o carro 12 de Tarumã, com motor Audi 1.9 turbo e faróis para correr à noite. Peso, potência e carga aerodinâmica estimados, ajustados pelos tempos de Tarumã em 2023
   - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
   - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
+  - **Aldee 118:** cupê de motor central, com asa grande. Peso, potência e aderência estimados
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
 - **Online:** o servidor não tira mais da corrida quem sai longe da pista e passa perto de outro trecho dela
@@ -67,7 +68,8 @@ Já estava na 0.4:
 A versão antiga, em Godot, foi descontinuada e não vem mais neste lançamento.
 
 Falta saber:
-- **MRX, Aldee Spyder e Vettore correm só de dia**, das 8h às 19h, porque não têm farol. À noite, use o MC40 ou o Sigma
+- **MRX, Aldee Spyder, Aldee 118 e Vettore correm só de dia**, das 8h às 19h, porque não têm farol. À noite, use o MC40 ou o Sigma
+- Os tempos de volta do Aldee Spyder, do Aldee 118 e do Vettore ainda não foram medidos
 - As mudanças de desempenho desta versão foram conferidas por contagem e por imagem, sem placa de vídeo real
 - Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
 - Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
