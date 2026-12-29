@@ -98,6 +98,10 @@ bool Sim::prepara(double litros, int pneu) {
 bool Sim::vaga_pontos(F3 p[4]) {      // cantos da vaga de quem joga, para marcar no chao
     Trava l(mx_); const Box &b = pista_.box; if (!pronto_ || !b.ok() || (prova_.on() && prova_.tipo && prova_.tem_garagem())) return false; const Track &t = pista_.via ? *pista_.via : pista_; const double v = b.vaga(vaga_), y = b["lat_vaga"]; for (int i = 0; i < 4; i++) { const double s = v + (i & 1 ? 3.1 : -3.1); p[i] = g(t.at(pista_.via ? s : Autopilot::wrap(s, t.length()), y + (i & 2 ? 1.35 : -1.35))); } return true;
 }
+void Sim::ensaia(double atras, double v, bool contra) {      // poe o carro a tantos metros da propria vaga, ou de costas na reta
+    Trava l(mx_); const Box &b = pista_.box; if (!pronto_ || !b.ok()) return; if (contra) { carro_.reset(pista_, pista_.length() - 300, 0, 0); carro_.leva(pista_, pista_.length() - 300, 0, 3.14159265, v, .001); } else { const auto m = Race::faz_mala(carro_); carro_.na_vaga(pista_, vaga_); Race::abre_mala(carro_, m.data(), m.size()); const double x = b.vaga(vaga_) - atras; carro_.leva(pista_.via ? *pista_.via : pista_, pista_.via ? x : Autopilot::wrap(x, pista_.length()), b["lat_vaga"], 0, v, .001, pista_.via != nullptr); }
+    if (prova_.on()) prova_.drv[0].sl = carro_.s; servico_ = -1; feito_ = false; esquece();
+}
 void Sim::agua(double x) { Trava l(mx_); pista_.agua = lim(x, 0, 1); }
 void Sim::passo() {                                      // 1 ms
     if (!pronto_ || parado_) { vol_.set_torque((float)teste_); return; }

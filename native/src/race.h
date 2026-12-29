@@ -14,7 +14,8 @@ struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera 
 
 // Andar contra o sentido da prova: quanto tempo, quantos metros, quantas vezes ja foi punido e se o aviso esta na tela
 struct Contramao { double t = 0, m = 0; int n = 0; bool aviso = false; };
-struct Driver { Contramao contra; double excesso = 0; bool multado = false; double preso_box = 0; int vfim = 0; double sai_vaga = 0; double mao = 0;      // ritmo de curva deste piloto em relacao aos outros (-1 a 1)
+struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na saida do box: aderencia normal deste carro com o pneu em regime (aprendida nas voltas antes da primeira parada) e a menor da volta em curso
+    Contramao contra; double excesso = 0; bool multado = false; double preso_box = 0; int vfim = 0; double sai_vaga = 0; double mao = 0;      // ritmo de curva deste piloto em relacao aos outros (-1 a 1)
     double re = 0;      // manobrando para sair do muro (s que restam)
     double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
        
@@ -160,7 +161,7 @@ private:
         const int n = (int)car.size(); std::vector<std::pair<double, int>> o;
         for (int i = 0; i < n; i++) {
             Car &c = *car[i]; Driver &d = drv[i]; if (tipo && papel != 2 && !d.out) cronometra(i, d.sl); const double v = c.speed(), go = dist(d.sl, c.s); d.acc += ((v - d.v0) * 100 - d.acc) * .15; d.v0 = v;
-            if (d.sl > L_ * .75 && c.s < L_ * .25) d.turns++; if (d.sl < L_ * .25 && c.s > L_ * .75) d.turns--;
+            if (d.sl > L_ * .75 && c.s < L_ * .25) { if (d.qv && !d.paradas) d.qn = std::min(.9, d.qmin); d.qmin = 1; d.qv = true; d.turns++; } if (d.sl < L_ * .25 && c.s > L_ * .75) d.turns--;
             if (go > 0 && go < 60) for (double x = 0; x <= go; x += ds_ * .5) { const int k = cell(d.sl + x); tl_[i][k] = (float)c.lat; tt_[i][k] = (float)clock; } const int k = cell(c.s); tl_[i][k] = (float)c.lat; tt_[i][k] = (float)clock; d.sl = c.s;
             if (tipo) { o.push_back({d.melhor > 0 ? d.melhor : 1e6 + i, i}); continue; } if (d.out) { o.push_back({1e9 - progress(i), i}); continue; } o.push_back({d.fin > 0 ? -1e8 - 1e6 * d.vfim + d.fin + d.pen : -progress(i), i});
         }
@@ -169,7 +170,7 @@ private:
         for (int i = 0; i < n; i++) {
             Car &c = *car[i]; double q = 0, w = 0; near_[i].clear(); if (drv[i].out) continue; const int k = cell(c.s);
             for (int j = 0; j < n; j++) if (j != i && !drv[j].out) {
-                const double x = dist(c.s, car[j]->s); if (x > -60 && x < 170) near_[i].push_back(j);
+                const double x = dist(c.s, car[j]->s); if (x > -60 && x < 240) near_[i].push_back(j);
                 if (x > 0 && x < 260 && clock - tt_[j][k] < 9) {      // passo por onde o carro j passou: vacuo em volta do rastro dele (E)
                     const double e = std::max(0., x - LEN), y = (c.lat - tl_[j][k]) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260), g = (misto ? .378 : agita) * f / std::pow(1 + e / 25, .3); q += f * f; w += g * g;
                 }
