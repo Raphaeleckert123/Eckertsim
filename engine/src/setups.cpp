@@ -50,7 +50,8 @@ bool Menu::salva_setup(const std::string &n) {
     fs::rename(t, a, e); return !e;
 }
 bool Menu::carrega_setup(const std::string &n) {
-    try { std::ifstream f(pasta(setups, cfg_.texto("inicio.carro"), setup_som_, cfg_.texto("inicio.pista")) / fs::u8path(n + ".json"), std::ios::binary); if (!f) f.open(pasta(setups, cfg_.texto("inicio.carro"), setup_som_) / fs::u8path(n + ".json"), std::ios::binary);   // setup antigo (so por carro) ainda carrega std::stringstream s; s << f.rdbuf(); const std::string t = s.str(); if (!f || t.empty() || t.size() > 100000) return false; const Json j = Json::le(t.data(), t.data() + t.size()); const Json *v = nullptr; for (auto &x : j.o) { if (x.first == "valores") v = &x.second; if (x.first == "tipo" && x.second.t != (setup_som_ ? "som" : "acerto")) return false; } if (!v) return false;
+    try { std::ifstream f(pasta(setups, cfg_.texto("inicio.carro"), setup_som_, cfg_.texto("inicio.pista")) / fs::u8path(n + ".json"), std::ios::binary); if (!f) f.open(pasta(setups, cfg_.texto("inicio.carro"), setup_som_) / fs::u8path(n + ".json"), std::ios::binary);      // setup antigo (so por carro) ainda carrega
+        std::stringstream s; s << f.rdbuf(); const std::string t = s.str(); if (!f || t.empty() || t.size() > 100000) return false; const Json j = Json::le(t.data(), t.data() + t.size()); const Json *v = nullptr; for (auto &x : j.o) { if (x.first == "valores") v = &x.second; if (x.first == "tipo" && x.second.t != (setup_som_ ? "som" : "acerto")) return false; } if (!v) return false;
         for (auto &q : faixas(setup_som_)) { double x = q.padrao; for (auto &y : v->o) if (y.first == q.k && y.second.tipo == Json::NUM && std::isfinite(y.second.n)) x = y.second.n; cfg_[chave(setup_som_, q.k)] = std::clamp(x, q.a, q.b); } mudou_ = true; return true; } catch (const std::exception &) { return false; }
 }
 void Menu::pag_setups() {
