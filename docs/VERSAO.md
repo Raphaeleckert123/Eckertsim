@@ -18,7 +18,7 @@ Novidades da 0.6.1 beta:
 - **Pit stop na corrida:** troca de pneu, combustível e conserto. Os robôs também param
 - **Punição por contramão:** 20 segundos
 - **Luz de freio em todos os carros**, de dia e de noite, também nos robôs e nos adversários do online
-- **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue logo abaixo do carro, no menu, para andar à noite; no online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
+- **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue logo abaixo do carro, no menu, para andar à noite; nos campeonatos, a prova só pode ser à noite com o suporte ligado. No online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
 - **Pastas do jogo reorganizadas:** cada carro e cada pista em sua própria pasta
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
