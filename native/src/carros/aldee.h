@@ -1,0 +1,13 @@
+#pragma once
+// Aldee 118, cupe com motor central traseiro e asa grande: Honda K20 aspirado (uma fonte diz K24), sequencial Hewland. Entre-eixos de 2.350 mm publicado para o cupe da Aldee; o resto e estimado (E). docs/carros_tripo.md
+// Sem ABS e sem controle de tracao (Raphael, 2026-12-28).
+inline CarSpec aldee118_spec() {
+    CarSpec c = mc40_spec(); c.mass = 760; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.476; c.track_r = 1.534; c.cg = .37; c.ixx = 170; c.iyy = 730; c.izz = 830;
+    c.rf = .276; c.rr = .286; c.kf = 80e3; c.kr = 95e3; c.cf = 4700; c.cr = 5400; c.arb_f = 32e3; c.arb_r = 14e3; c.iw_f = .75; c.iw_r = .95;
+    c.mu = 1.40; c.fz0 = 2600; c.cla = 2.3; c.cda = 1.20; c.abs = 0; c.tc = 0; c.brake = 5800; c.brake_front = .57;
+    c.som = SOM_ALDEE; c.power = 176e3; c.torque_max = 220; c.rpm_max = 8200; c.rpm_idle = 1400; c.tanque = 60; c.pneu_rua = 1; c.ffb_assist = .1;      // Honda K20 aspirado (a 0.6.1 usava um motor generico de 190 kW); potencia e torque (E)
+    const double kmh[6] = {85, 115, 148, 182, 215, 245};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.t_bom = 90; c.janela = 14; c.queda = 35; c.esquenta = 0.9; c.gasta = 0.8;   // (E)
+    return c;
+}

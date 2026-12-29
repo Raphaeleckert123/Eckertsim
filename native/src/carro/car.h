@@ -3,11 +3,21 @@
 #pragma once
 #include "track.h"
 #include "vec.h"
+#include "fisica/pacejka.h"
+#include "fisica/aero_mapa.h"
+#include "fisica/suspensao.h"
+#include "fisica/termo_pneu.h"
+#include "fisica/drivetrain.h"
+#include "fisica/cambio_manual.h"
+#include "fisica/pneu_rua.h"
+#include "fisica/eletronica.h"
+#include "fisica/ffb.h"
+#include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
 // Valores marcados (E) sao ESTIMATIVAS de engenharia, nao dados oficiais da Dallara/IndyCar.
 struct CarSpec {
-    double ffb_ref = 45;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
+    double ffb_ref = 51;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
     double margem = 1.3;       // do centro do carro ate a borda que o piloto automatico respeita no misto (m); menor = ataca a zebra
     double mass = 900;                       // manual IR-18 da iRacing: com piloto e fluidos
     double mu_f = 18, mu_r = 21;             // (E) massa nao suspensa por roda
@@ -38,95 +48,24 @@ struct CarSpec {
     double uso = .775, freia = .72, traciona = .6, rua = 1;      // rua: quanto disso ainda usa com muro colado na pista; (E) fracao da aderencia que o piloto automatico usa na curva, na freada e na saida
     double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
     double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
-    int cyl = 6;
+    int cyl = 6, som = SOM_IR18;      // som: perfil em som/motores/perfis.h; ocupa o preenchimento do cyl, a ficha do fiscal nao muda de tamanho
     double t_bom = 100, janela = 22, queda = 60, esquenta = 1, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu e folga em volta dela (C); quanto menor a queda, mais rapido ele perde aderencia fora da faixa; calor gerado; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
+    Pacejka pacejka_f, pacejka_r; AeroMapa aero; Geometria geo;   // camadas novas: padrao = comportamento calibrado antigo
+    int cambio = 0, marchas = 6;    // 0 sequencial/paddle (comportamento antigo), 1 manual em H com embreagem de pedal
+    double emb_ponto = .45, emb_faixa = .18, emb_cap = 900;   // ponto de acoplamento do pedal, faixa e capacidade da embreagem Nm (E)
+    int pneu_rua = 0;               // 1 = composto 3 (rua) disponivel, P4
+    double ffb_assist = 0, ffb_textura = 1, ffb_coluna = 6000, ffb_mz = 1;   // FFB por carro (E): assistencia 0..1, ganho de textura, rigidez da coluna, escala do Mz
     double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
-inline CarSpec short_spec() {       // oval curto: asa de misto com menos arrasto, eixo travado e pneu direito maior (E)
-    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.down_at = .93; c.cla = 3.55; c.cda = .98; c.aero_front = .425; c.power = 505e3; c.stagger = .0055; c.kf = 230e3; c.kr = 190e3; c.brake = 10500;
-    const double mph[6] = {82, 112, 140, 166, 178, 190};
-    for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
-    return c;
-}
-inline CarSpec road_spec() {        // acerto de circuito misto
-    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.down_at = .90; c.cla = 4.0; c.cda = 1.08; c.aero_front = .4117;                  // equilibrio e razao 3,705:1 do manual; area (E)
-    const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
-    for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
-    c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
-    c.cautela = .92; c.aperta = .01; c.teme = 1;
-    c.mu = 1.93; c.uso = .87; c.freia = .82; c.traciona = .72; c.q_ref = 1800; c.gasta = 3.6; c.t_bom = 80;      // pneu de misto e rua, mais macio que o de oval; calibrado pelo ritmo real de St. Petersburg (E)
-    return c;
-}
-// MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 turbo (~300 cv, E), Sadev ST90 6 marchas, tracao traseira.
-// Potencia e cambio publicados pela equipe/imprensa; todo o resto e estimado (E) e calibrado pela onboard do proprio MC40 em Taruma (2023, 1:07,133, data/mc40_volta_real.csv): com 280 cv o piloto automatico vira 1:07,13. Pneu: ritmo de prova de 1:08 e estavel; volta de 1:05 passa de 100 C e nao se sustenta (pedido de quem conhece o carro). Nao usar os videos do GT40 P2, que e outro carro (motor Audi 20v turbo).
-inline CarSpec mc40_spec() {
-    CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.margem = .4; c.down_at = .90; c.mass = 820; c.front = .44; c.wheelbase = 2.50; c.track_f = 1.62; c.track_r = 1.62; c.cg = .38; c.ixx = 190; c.iyy = 820; c.izz = 940;
-    c.rf = .315; c.rr = .33; c.stagger = 0; c.kf = 85e3; c.kr = 95e3; c.cf = 5200; c.cr = 5600; c.arb_f = 38e3; c.arb_r = 18e3; c.kt = 260e3; c.ct = 600;
-    c.mu = 1.43; c.fz0 = 2900; c.peak_a = .10; c.peak_k = .09; c.cda = 1.48; c.uso = .86; c.freia = .78; c.traciona = .70; c.rua = .90; c.raio_scrub = .020;      // limite perto de 1:05 em Taruma; docs/mc40_medidas.md
-    c.ffb_ref = 20; c.cla = 2.30; c.aero_front = .42;
-    c.cyl = 4; c.power = 221e3; c.hybrid = 0; c.q_ref = 1200; c.dobra = .5; c.tanque = 60; c.queima = 9.3e-8; c.t_bom = 86; c.janela = 7; c.queda = 15; c.esquenta = 1.9; c.gasta = 2.5; c.torque_max = 285; c.rpm_max = 7900; c.rpm_idle = 1800; c.ie = .09; c.eff = .90;
-    // giro maximo medido na onboard do MC50 (mesmo motor): trocas entre 7.600 e 7.800
-    const double kmh[6] = {88, 117, 146, 174, 203, 236};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    c.abs = .8; c.tc = .7;                                       // o MC40 tem ABS e controle de tracao de serie (usuario); intensidade (E)
-    c.brake = 6800; c.brake_front = .60; c.steer_ratio = 13; c.steer_lock = 5.2; c.spool = false; c.lsd_pre = 60; c.lsd_k = .30; c.iw_f = .9; c.iw_r = 1.1;
-    return c;
-}
-// Metalmoro MRX aberto, carro 28 de 2009: motor Audi 1.8 turbo, tracao traseira. Publicados: 550 kg sem piloto e 380 a 400 cv (lancamento, com o VW 2.0 turbo), sequencial de 6 marchas (Hewland, MRX de cliente).
-// Medidos em foto: entre-eixos, bitolas e raio dos pneus. Todo o resto e estimado (E); aderencia, asa e arrasto calibrados por um tempo so, 57,8 s em Taruma, lido numa foto. docs/mrx_medidas.md
-inline CarSpec mrx_spec() {
-    CarSpec c = mc40_spec(); c.mass = 680; c.front = .42; c.wheelbase = 2.76; c.track_f = 1.53; c.track_r = 1.47; c.cg = .30; c.ixx = 120; c.iyy = 720; c.izz = 800;
-    c.rf = .250; c.rr = .253; c.mu_f = 15; c.mu_r = 17; c.kf = 105e3; c.kr = 120e3; c.cf = 5000; c.cr = 5400; c.arb_f = 45e3; c.arb_r = 20e3; c.iw_f = .6; c.iw_r = .75;
-    c.mu = 1.50; c.fz0 = 2400; c.cla = 3.1; c.cda = 1.30; c.uso = .78; c.freia = .74; c.traciona = .70; c.aero_front = .40; c.q_ref = 1600; c.abs = 0; c.tc = 0;
-    c.power = 280e3; c.torque_max = 390; c.rpm_max = 7600; c.rpm_idle = 1600; c.tanque = 92;
-    const double kmh[6] = {95, 126, 158, 191, 224, 262};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    c.brake = 6000; c.brake_front = .57;
-    return c;
-}
-// Sigma P1 G5 em especificacao P2, no 12 de Jindra Kraucher (Taruma, 2023): quatro cilindros turbo (Audi 1.9), cambio Ricardo de 6 marchas, tracao traseira.
-// Medidos em foto: entre-eixos, bitolas e raio dos pneus. Peso, potencia, carga e arrasto nao foram publicados e sao estimados (E), calibrados pelos tempos de Taruma em 2023 (1:00,854 na classificacao; prova entre 1:03 e 1:06). docs/sigma_medidas.md
-inline void motor_audi19(CarSpec &c) { c.cyl = 4; c.power = 283e3; c.torque_max = 400; c.rpm_max = 7900; c.rpm_idle = 1600; c.ie = .09; }        // Audi 1.9 turbo preparado pela Overboost, como dizem as fontes de 2023; potencia, torque e giro (E)
-inline CarSpec sigma_spec() {
-    CarSpec c = mc40_spec(); motor_audi19(c);                    // para trocar de motor, troque so esta chamada
-    c.mass = 960; c.front = .44; c.wheelbase = 2.88; c.track_f = 1.67; c.track_r = 1.686; c.cg = .31; c.ixx = 190; c.iyy = 1120; c.izz = 1240;
-    c.rf = .302; c.rr = .303; c.mu_f = 17; c.mu_r = 19; c.kf = 135e3; c.kr = 150e3; c.cf = 6800; c.cr = 7200; c.arb_f = 70e3; c.arb_r = 20e3; c.iw_f = .85; c.iw_r = 1.0;
-    c.mu = 1.55; c.fz0 = 3300; c.cla = 3.3; c.cda = 1.25; c.uso = .77; c.freia = .74; c.traciona = .62; c.aero_front = .41; c.q_ref = 1600; c.abs = 0; c.tc = 0; c.tanque = 80;
-    const double kmh[6] = {100, 131, 161, 191, 221, 254};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    c.brake = 8200; c.brake_front = .58;
-    return c;
-}
-// Aldee Spyder aberto, primeira geracao: motor VW AP entre eixos, tracao traseira. Sem ficha publicada: TUDO aqui e estimado (E), a partir do cupe da mesma fabrica (680 kg, entre-eixos de 2.350 mm) e das proporcoes do modelo. docs/carros_tripo.md
-inline CarSpec aldee_spyder_spec() {
-    CarSpec c = mrx_spec(); c.mass = 660; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.49; c.track_r = 1.52; c.cg = .32; c.ixx = 130; c.iyy = 600; c.izz = 680;
-    c.rf = .265; c.rr = .283; c.kf = 80e3; c.kr = 95e3; c.cf = 4400; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .7; c.iw_r = .85;
-    c.mu = 1.44; c.cla = 1.9; c.cda = 1.05; c.q_ref = 1400;
-    c.power = 150e3; c.torque_max = 225; c.rpm_max = 7200; c.rpm_idle = 1400; c.tanque = 60;
-    const double kmh[6] = {78, 108, 138, 166, 192, 218};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    return c;
-}
-// Metalmoro Vettore fechado: motor central, tracao traseira. Publicados: 600 kg e Ford Duratec 2.0 (temporada 2024). Todo o resto e estimado (E), inclusive o entre-eixos. docs/carros_tripo.md
-inline CarSpec vettore_spec() {
-    CarSpec c = mc40_spec(); c.mass = 680; c.front = .44; c.wheelbase = 2.36; c.track_f = 1.56; c.track_r = 1.655; c.cg = .35; c.ixx = 150; c.iyy = 640; c.izz = 730;
-    c.rf = .305; c.rr = .315; c.kf = 78e3; c.kr = 90e3; c.cf = 4500; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .8; c.iw_r = 1.;
-    c.mu = 1.42; c.fz0 = 2500; c.cla = 1.6; c.cda = .95; c.abs = 0; c.tc = 0; c.brake = 5600; c.brake_front = .58;
-    c.power = 132e3; c.torque_max = 210; c.rpm_max = 7000; c.rpm_idle = 1300; c.tanque = 60;
-    const double kmh[6] = {74, 104, 134, 162, 190, 218};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    return c;
-}
-// Aldee 118, cupe com motor central traseiro e asa grande. Tudo estimado (E); so o entre-eixos de 2.350 mm e o publicado para o cupe da Aldee. docs/carros_tripo.md
-inline CarSpec aldee118_spec() {
-    CarSpec c = mc40_spec(); c.mass = 760; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.476; c.track_r = 1.534; c.cg = .37; c.ixx = 170; c.iyy = 730; c.izz = 830;
-    c.rf = .276; c.rr = .286; c.kf = 80e3; c.kr = 95e3; c.cf = 4700; c.cr = 5400; c.arb_f = 32e3; c.arb_r = 14e3; c.iw_f = .75; c.iw_r = .95;
-    c.mu = 1.40; c.fz0 = 2600; c.cla = 2.3; c.cda = 1.20; c.abs = 0; c.tc = 0; c.brake = 5800; c.brake_front = .57;
-    c.power = 190e3; c.torque_max = 320; c.rpm_max = 7000; c.rpm_idle = 1200; c.tanque = 60;
-    const double kmh[6] = {78, 110, 142, 172, 202, 232};
-    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
-    return c;
-}
+// Fichas por carro (fisica): um arquivo por carro, como nos simuladores de mercado.
+#include "carros/ir18.h"
+#include "carros/mc40.h"
+#include "carros/mrx.h"
+#include "carros/sigma.h"
+#include "carros/vettore.h"
+#include "carros/vettore_hayabusa.h"
+#include "carros/spyder.h"
+#include "carros/aldee.h"
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
@@ -143,6 +82,7 @@ public:
     double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
     double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
     double guina = 0;       // momento da ajuda de estabilidade (Nm); so o carro do jogador
+    double elet_abs = 1, elet_tc = 1;      // quanto o piloto deixou ligado do ABS e da tracao do proprio carro
     int gear = 1; bool toque_ = false;      // toque de acelerador na reducao
     // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
     double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;
@@ -151,12 +91,14 @@ public:
     double fl[3] = {0, 0, 0}, vfl[3] = {0, 0, 0};       // quanto cada asa cede com o ar, em fracao da carga de referencia (1 = normal), com oscilacao propria
     // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
     double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
+    TermoPneu termo[4]; Drivetrain drive;   // setores do pneu e eixo elastico
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
-    int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva
+    int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
+    double cambio_dano = 0; int cambio_erros = 0;   // dano acumulado do cambio manual (1 = quebrado) e raspadas
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
-    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, zebra = 0;      // tq: partes do torque no volante
+    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0; ColunaElastica coluna_;      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (comp == 3) t = std::min(t, 50.); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };
@@ -198,7 +140,10 @@ public:
         double h = -1; const TrackPoint k = t.query(pos.x, pos.y, h); hint_ = prev_s_ = s = k.s; lat = k.lat; dir = k.dir; via = 0; for (Wheel &w : wh) { w.hint = k.s; w.u = w.vu = 0; w.visto = false; } push = twist = {};
     }
 private:
-    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false;
+    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false; int pendente_ = 0; bool pendente_ativo_ = false;   // marcha a caminho na troca manual (neutro no meio)
     double engine(double rpm, double thr) const;
     double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
 };
+// Giro que decide a troca. No cambio em H o motor fica solto com a embreagem no fundo e o giro dele sobe ou cai a toa: vale o que as rodas pedem, senao vem outra troca logo atras e estoura o cambio.
+inline double giro_troca(const Car &c) { return c.c.cambio == 1 && c.gear > 0 ? .5 * (c.wh[RL].w + c.wh[RR].w) * c.c.gear[c.gear - 1] * 60 / (2 * 3.14159265) : c.rpm; }
+inline bool want_down(const Car &c) { return want_down(c.c, giro_troca(c), c.gear); }

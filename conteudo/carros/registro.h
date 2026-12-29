@@ -1,0 +1,36 @@
+// Registro de conteudo por carro: fisica, som, cockpit, modelo e pintura de cada carro
+// num lugar so, como nos simuladores de mercado (iRacing/ACC/rF2: engine x conteudo).
+// glb/pintura nullptr = carro ainda nao registrado no menu (falta modelo), nao inventar caminho.
+#pragma once
+#include <cstring>
+#include "ir18/cockpit.h"
+#include "mc40/cockpit.h"
+#include "sigma/cockpit.h"
+#include "vettore/cockpit.h"
+#include "vettore_hayabusa/cockpit.h"
+#include "spyder/cockpit.h"
+#include "aldee/cockpit.h"
+#include "mrx/cockpit.h"
+struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
+inline const CarroConteudo *carros_conteudo(int &n) {
+    static const CarroConteudo C[] = {
+        {"ir18", "ir18_road", "native/src/carros/ir18.h", "SOM_IR18", nullptr, &cockpit_ir18()},
+        {"mc40", "mc40", "native/src/carros/mc40.h", "SOM_MC40", nullptr, &cockpit_mc40()},
+        {"sigma", "sigma", "native/src/carros/sigma.h", "SOM_SIGMA", nullptr, &cockpit_sigma()},
+        {"vettore", "vettore", "native/src/carros/vettore.h", "SOM_VETTORE", nullptr, &cockpit_vettore()},
+        {"vettore_hayabusa", "vettore", "native/src/carros/vettore_hayabusa.h", "SOM_VETTORE_HAYABUSA", nullptr, &cockpit_vettore_hayabusa()},
+        {"aldee_spyder", "aldee_spyder", "native/src/carros/spyder.h", "SOM_SPYDER", nullptr, &cockpit_spyder()},
+        {"aldee118", "aldee118", "native/src/carros/aldee.h", "SOM_ALDEE", nullptr, &cockpit_aldee()},
+        {"mrx", "mrx", "native/src/carros/mrx.h", "SOM_SIGMA", nullptr, &cockpit_mrx()},
+        {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
+    };
+    n = (int)(sizeof(C) / sizeof(C[0])); return C;
+}
+inline const Cockpit *cockpit_do_carro(const char *id) {
+    int n; const CarroConteudo *c = carros_conteudo(n);
+    for (int i = 0; i < n; i++) if (!std::strcmp(id, c[i].id)) return c[i].cockpit;
+    // variantes do menu herdam o cockpit do carro base
+    if (!std::strncmp(id, "ir18", 4)) return &cockpit_ir18();
+    if (!std::strncmp(id, "mc40", 4)) return &cockpit_mc40();
+    return nullptr;
+}

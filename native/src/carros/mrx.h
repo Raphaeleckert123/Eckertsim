@@ -1,0 +1,23 @@
+#pragma once
+// Metalmoro MRX aberto. Dois carros sobre o mesmo chassi e o mesmo modelo 3D.
+// mrx: carro 28 de 2009, motor Audi 1.8 turbo. Publicados: 550 kg sem piloto e 380 a 400 cv (lancamento, com o VW 2.0 turbo), sequencial de 6 marchas (Hewland, MRX de cliente).
+// Medidos em foto: entre-eixos, bitolas e raio dos pneus. Todo o resto e estimado (E); aderencia, asa e arrasto calibrados por um tempo so, 57,8 s em Taruma, lido numa foto. docs/mrx_medidas.md
+inline CarSpec mrx_spec() {
+    CarSpec c = mc40_spec(); c.mass = 680; c.front = .42; c.wheelbase = 2.76; c.track_f = 1.53; c.track_r = 1.47; c.cg = .30; c.ixx = 120; c.iyy = 720; c.izz = 800;
+    c.rf = .250; c.rr = .253; c.mu_f = 15; c.mu_r = 17; c.kf = 105e3; c.kr = 120e3; c.cf = 5000; c.cr = 5400; c.arb_f = 45e3; c.arb_r = 20e3; c.iw_f = .6; c.iw_r = .75;
+    c.mu = 1.50; c.fz0 = 2400; c.cla = 3.1; c.cda = 1.30; c.uso = .78; c.freia = .74; c.traciona = .70; c.aero_front = .40; c.q_ref = 1600; c.abs = 0; c.tc = 0; c.som = SOM_SIGMA;      // motor Audi 1.8 turbo: som da mesma familia
+    c.power = 280e3; c.torque_max = 390; c.rpm_max = 7600; c.rpm_idle = 1600; c.tanque = 92;
+    const double kmh[6] = {95, 126, 158, 191, 224, 262};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    c.brake = 6000; c.brake_front = .57;
+    c.t_bom = 92; c.janela = 15; c.queda = 38; c.esquenta = 0.9; c.gasta = 0.8;   // slick de prova; calor e desgaste da 0.5.5 (E)
+    return c;
+}
+// mrx_p3: o aspirado da P3 do Gaucho de Endurance (Raphael, 2026-12-28: "na p3 mesmo, motor aspirado").
+// Publicado (NC Racing): 660 kg vazio, Ford Duratec 2.1, mais de 300 hp a 7.500, Hewland FTR200 sequencial de 6, tanque 92 L. Torque, relacoes e o resto (E). Anda de slick: composto de rua e da P4.
+inline CarSpec mrx_p3_spec() {
+    CarSpec c = mrx_spec(); c.mass = 740; c.som = SOM_MRX; c.power = 224e3; c.torque_max = 349; c.rpm_max = 7800; c.rpm_idle = 1300;
+    const double kmh[6] = {88, 120, 155, 190, 225, 258};
+    for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
+    return c;
+}

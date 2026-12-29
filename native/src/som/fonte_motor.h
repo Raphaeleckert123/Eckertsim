@@ -1,11 +1,11 @@
-// Fonte de som do motor: um metodo so, da marcha lenta ao corte. Notas (ordens) e ruido com nivel por giro e carga (motor_k20.h), sem emenda no meio.
+// Fonte de som do motor: um metodo so, da marcha lenta ao corte. Notas (ordens) e ruido com nivel por giro e carga (som/motores/k20.h), sem emenda no meio.
 // Nao sabe nada de microfone, eco ou volume final: isso e do RaceSound.
 #pragma once
 #include <algorithm>
 #include <cmath>
 #include <memory>
 #include <vector>
-#include "motor_k20.h"
+#include "motores/k20.h"
 
 class FonteMotor {
     static constexpr int N = 1024; static constexpr double SR = 48000, PI2 = 6.283185307179586;

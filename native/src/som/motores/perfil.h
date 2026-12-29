@@ -1,0 +1,10 @@
+// Interface do som de motor por carro. O perfil de cada carro mora no arquivo dele
+// (native/src/som/motores/<carro>.h), como a fisica em native/src/carros/<carro>.h.
+// Raphael, 2026-12-28: som de todo mundo num arquivo so, nao.
+#pragma once
+enum SomMotorId { SOM_IR18, SOM_MC40, SOM_SIGMA, SOM_VETTORE, SOM_VETTORE_HAYABUSA, SOM_SPYDER, SOM_ALDEE, SOM_MRX, SOM_N };
+struct SomMotor {
+    const char *nome; bool turbo; double ressonancia, grave, brilho, grito, estalo, cambio;
+    // ressonancia: escala das frequencias do escape (cano curto = mais alto); grave/brilho: EQ das faixas baixas/altas;
+    // grito: quanto os agudos crescem em giro alto com o pe embaixo; estalo: estouros no escape; cambio: pancada/engrenamento
+};

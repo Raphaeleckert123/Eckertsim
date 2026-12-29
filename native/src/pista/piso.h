@@ -20,8 +20,9 @@ struct Piso {
     static double le(const std::vector<float> &v, const Lugar &q) { return (v[q.a] * (1 - q.g) + v[q.a + 1] * q.g) * (1 - q.f) + (v[q.b] * (1 - q.g) + v[q.b + 1] * q.g) * q.f; }
     double le(const std::vector<float> &v, double s, double lat) const { return le(v, lugar(s, lat)); }
     int celula(double s) const { int i = (int)std::floor(s / ds) % N; return i < 0 ? i + N : i; }
-    // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1). No molhado a borracha vira sabao.
-    double adere(const Lugar &q, double agua) const { const double x = le(b, q), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, q)) - (1 - seco) * .16 * x; } double adere(double s, double lat, double agua) const { return adere(lugar(s, lat), agua); }
+    // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1). No molhado a borracha vira sabao
+    // (Raphael, 2026-12-28: muito escorregadio): o tracado todo emborrachado perde uns 30% contra o asfalto molhado ao lado, por isso na chuva se corre fora dele; bolinha molhada tambem escorrega (E).
+    double adere(const Lugar &q, double agua) const { const double x = le(b, q), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, q)) - (1 - seco) * (.30 * x + .10 * le(m, q)); } double adere(double s, double lat, double agua) const { return adere(lugar(s, lat), agua); }
     // Um pneu passando: a energia do escorregamento gruda borracha e solta bolinhas, que saem para fora da curva; a passagem varre o que esta embaixo.
     void rola(double s, double lat, double energia, double anda, double fora, double sorte) {
         const int i = celula(s); const double y = faixa(lat); const int j = (int)y; const double g = y - j, e = energia * ritmo;

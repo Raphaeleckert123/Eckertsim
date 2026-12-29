@@ -5,12 +5,23 @@
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
 Novidades da 0.6.1 beta:
-- **Cinco carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
+- **Sete carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
   - **Metalmoro MRX (2009):** aberto, modelado por fotos do carro 28. Tamanho e física estimados
   - **Sigma P1 G5 (2023):** o carro 12 de Tarumã, com motor Audi 1.9 turbo e faróis para correr à noite. Peso, potência e carga aerodinâmica estimados, ajustados pelos tempos de Tarumã em 2023
-  - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
-  - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
-  - **Aldee 118:** cupê de motor central, com asa grande. Peso, potência e aderência estimados
+  - **MRX P3 (Duratec):** o mesmo chassi com o Ford Duratec aspirado de pouco mais de 300 cv, na P3 do Endurance
+  - **Aldee Spyder:** aberto, com motor AP de 205 cv e câmbio em H de 5 marchas. Chassi estimado, por falta de ficha publicada
+  - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas. Câmbio em H de 6 marchas
+  - **Vettore Hayabusa:** a versão com motor de moto Suzuki de 190 cv e câmbio sequencial
+  - **Aldee 118:** cupê de motor central, com asa grande e Honda K20 aspirado. Peso, potência e aderência estimados
+- **Física nova:** pneu, aerodinâmica que muda com a altura e a inclinação do carro, suspensão que muda o ângulo das rodas na curva e eixo elástico
+- **Volante:** FFB novo, com zebra, grama e pneu gasto na mão, e perfil pronto por marca de base. O perfil nunca aumenta o seu teto de segurança
+- **Câmbio em H com embreagem** no Aldee Spyder e no Vettore. Sem pedal de embreagem, ou com câmbio automático, o jogo pisa por você
+- **MC40 sem ABS e sem controle de tração**, com pneu que dura uma prova. O **Sigma** tem os dois, ajustáveis no menu
+- **Pneu de rua** no Spyder, no Vettore e no Aldee 118
+- **Acerto completo:** barras, cambagem, convergência, altura, pressão, diferencial e mapa do motor, com quatro acertos prontos e gravação por carro e pista
+- **Som próprio para cada carro**, sintetizado a partir de referências do motor de cada um
+- **Clima:** direção do vento no menu e no painel, e tempo aleatório que muda durante a sessão. Tinta, zebra e borracha molhadas escorregam muito mais
+- **Danos de 0 a 100%**
 - **Corridas com carros diferentes**, contra os robôs ou online. No menu Corrida, ou ao abrir uma sala, vá em **Adversários**, troque "todos com o mesmo carro" pelo campeonato, e escolha a duração e as paradas obrigatórias. Vale em Tarumã, St. Petersburg e Long Beach. O placar mostra a classe de cada um, e os pontos são por classe
   - **Gaúcho de Endurance (Endurance RS):** pelo regulamento de 2022, com as mudanças de classe de 2024 e 2025
   - **Super Turismo RS (CGST):** pelo regulamento de 2021
@@ -18,7 +29,7 @@ Novidades da 0.6.1 beta:
 - **Pit stop na corrida:** troca de pneu, combustível e conserto. Os robôs também param
 - **Punição por contramão:** 20 segundos
 - **Luz de freio em todos os carros**, de dia e de noite, também nos robôs e nos adversários do online
-- **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue logo abaixo do carro, no menu, para andar à noite; nos campeonatos, a prova só pode ser à noite com o suporte ligado. No online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
+- **Suporte de faróis opcional** nos MRX, no Aldee Spyder, nos Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue logo abaixo do carro, no menu, para andar à noite; nos campeonatos, a prova só pode ser à noite com o suporte ligado. No online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
 - **Pastas do jogo reorganizadas:** cada carro e cada pista em sua própria pasta
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro

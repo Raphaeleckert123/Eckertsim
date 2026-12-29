@@ -1,5 +1,6 @@
 #include <filesystem>
 #include "track.h"
+#include "fisica/pneu_rua.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
@@ -79,7 +80,10 @@ int Track::liso(const TrackPoint &p) const {
 }
 double Track::confia(double s, double lat, double v, int comp) const {
     if (!clima || !piso) return 1; double w = piso->media * .8; for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return comp == 2 ? .775 : 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
-    const double lam = std::clamp((w - .25) / 2.2, 0., 1.) * std::clamp((v - 20) / 32, 0., 1.) * (comp == 2 ? .38 : 1); return (comp == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag)) * (1 - .10 * (1 - se)) * (1 - .82 * lam) * .96;
+    const PneuRua prua = pneu_rua_fatores();
+    const double lam = std::clamp((w - .25) / 2.2, 0., 1.) * std::clamp((v - 20) / 32, 0., 1.) * (comp == 2 ? .38 : comp == 3 ? prua.lamina : 1);
+    const double sabao = (1 - se) * (.30 * piso->le(piso->b, s + 25, lat) + .10 * piso->le(piso->m, s + 25, lat));   // emborrachado molhado a frente, igual ao adere()
+    return (comp == 2 ? .80 - .07 * ag : comp == 3 ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag)) * (1 - sabao) * (1 - .82 * lam) * .96;
 }
 void Track::tempo(double dt) { if (!clima) return; clima->passo(dt); if (via && via->clima != clima) via->clima = clima; if (via) via->agua = agua; if (piso) { piso->tempo(*clima); agua = std::min(1., piso->media / 1.2); } }
 void Track::emborracha(double nivel, double ritmo) {

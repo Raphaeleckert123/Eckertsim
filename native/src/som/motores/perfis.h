@@ -1,0 +1,20 @@
+// Registro do som por carro: so junta os arquivos de cada carro
+// (native/src/som/motores/<carro>.h). Perfil novo entra no arquivo do carro, nao aqui.
+#pragma once
+#include "perfil.h"
+#include "ir18.h"
+#include "mc40.h"
+#include "sigma.h"
+#include "vettore.h"
+#include "vettore_hayabusa.h"
+#include "spyder.h"
+#include "aldee.h"
+#include "mrx.h"
+inline const SomMotor &som_motor(int id) {
+    switch (id) {
+        case SOM_MC40: return som_mc40(); case SOM_SIGMA: return som_sigma();
+        case SOM_VETTORE: return som_vettore(); case SOM_VETTORE_HAYABUSA: return som_vettore_hayabusa();
+        case SOM_SPYDER: return som_spyder(); case SOM_ALDEE: return som_aldee(); case SOM_MRX: return som_mrx();
+        default: return som_ir18();
+    }
+}

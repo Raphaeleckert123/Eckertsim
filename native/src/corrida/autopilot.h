@@ -34,7 +34,7 @@ struct Preview {
 
 struct Autopilot {
     Preview pv;
-    double target = 90, lane = 0, pace = .95; bool race = false; bool up = false, dn = false;
+    double target = 90, lane = 0, pace = .95; bool race = false; bool up = false, dn = false; PeEsquerdo pe;      // embreagem do manual
     // Linha de corrida: por fora nas retas, por dentro no meio da curva, conforme a curvatura media a frente.
     static double line(const Track &t, double s) {
         if (t.has_groove()) { double a, b; t.racing(s, a, b); return a; }
@@ -85,10 +85,12 @@ struct Autopilot {
             double la = 4 + v * .24; t.racing(c.s + la, a, b); V3 g = c.q.m().t(t.at(c.s + la, a + desvio) - c.pos);
             u.steer = 2 * g.y / (g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0011 * v * v) * c.c.steer_ratio; t.racing(c.s + v * .06, a, goal); if (!plan.empty()) goal = planned(c.s + v * .06); goal = std::min(goal * pace * (1 - .03 * std::min(6., std::fabs(desvio))), target);
         }
+        const bool molhada = t.agua > .02; if (molhada) { const V3 vb = c.q.m().t(c.vel); const double be = vb.y / std::max(10., vb.x), ex = be - std::clamp(be, -.05, .05); u.steer += ex * c.c.steer_ratio; }      // traseira saindo na chuva: contra-esterco
         const double e = goal - v, k = std::max(c.wh[RL].slip, c.wh[RR].slip);
-        u.throttle = std::clamp(.5 + e * .5, 0., 1.) * std::clamp(1.9 - k, .12, 1.); u.brake = std::clamp(-e * (t.has_line() ? .22 : .1) - (t.has_line() ? .15 : .3), 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);
-        up = !up && c.rpm > c.c.rpm_max * .98 && c.gear < 6 && k < 1.3; u.up = up;
-        dn = !dn && want_down(c.c, c.rpm, c.gear); u.down = dn;
+        u.throttle = std::clamp(.5 + e * .5, 0., 1.) * (molhada ? std::clamp(1.8 - 2 * k, .03, 1.) : std::clamp(1.9 - k, .12, 1.));      /* na chuva para antes do pico de aderencia, senao a traseira perde o lado */ u.brake = std::clamp(-e * (t.has_line() ? .22 : .1) - (t.has_line() ? .15 : .3), 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);
+        up = !up && giro_troca(c) > c.c.rpm_max * .98 && c.gear < c.c.marchas && k < 1.3; u.up = up;
+        dn = !dn && want_down(c); u.down = dn;
+        if (c.c.cambio == 1) pe.passo(up, dn, c.gear, v, dt, u.clutch, u.throttle);      // manual em H
         return u;
     }
 };

@@ -1,0 +1,78 @@
+# Pacote 0.5.5: compila o motor no Windows, empacota e monta o instalador.
+# Pedido do Raphael (2026-12-28): "Faz no Github".
+# Este arquivo nasce em docs/ porque a integracao nao tem permissao de workflows (403).
+# Para ligar: um commit movendo docs/demo-aldee.yml -> .github/workflows/demo-aldee.yml
+# Depois: Actions > Release 0.5.5 > Run workflow. O resultado fica em Artifacts (zip + instalador).
+# Nao publica nada: a etiqueta v* ja dispara o pacote.yml, que cria a Release com os exes de game/bin;
+# com os dois ligados na mesma etiqueta um derrubava o outro.
+name: Release 0.5.5
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar o compilador (llvm-mingw, o mesmo que o build.py espera)
+        run: |
+          # build.py procura toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe
+          curl -L -o llvm-mingw.zip "https://github.com/mstorsjo/llvm-mingw/releases/download/20241217/llvm-mingw-20241217-ucrt-x86_64.zip"
+          7z x -y llvm-mingw.zip > /dev/null
+          mkdir -p toolchain
+          mv llvm-mingw-20241217-ucrt-x86_64 toolchain/llvm
+          toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe --version
+      - name: Compilar o motor e o servidor
+        run: |
+          python build.py motor servidor
+          ls -la build/motor.exe build/servidor.exe
+      - name: Trocar os executaveis do pacote pelos recem-compilados
+        run: |
+          cp build/motor.exe game/bin/EckertSim.exe
+          cp build/servidor.exe game/bin/EckertServidor.exe
+      - name: Testar o servidor em Taruma (sem placa de video no runner)
+        run: |
+          r=0; timeout 12 game/bin/EckertServidor.exe --pista=taruma --carros=20 > s.txt 2>&1 || r=$?
+          [ $r -eq 124 ] || { tail -5 s.txt; echo "servidor saiu com $r"; exit 1; }
+          echo "ok taruma"
+      - name: Empacotar a demo
+        run: |
+          python tools/pacote.py 0.5.5
+          ls -la build/pacote
+      - name: Atalho da demo dentro do pacote
+        run: |
+          # JOGAR_DEMO.bat abre direto Taruma + Aldee; no menu, "Volta demo" roda sozinho
+          cat > build/pacote/JOGAR_DEMO.bat <<'BAT'
+          @echo off
+          cd /d "%~dp0"
+          start "" EckertSim.exe game --pista taruma --carro aldee
+          BAT
+      - name: Instalador (Inno Setup, o mesmo do pacote oficial)
+        run: |
+          V=0.5.5
+          7z x -y -oinst "build/pacote/EckertSim-$V-windows.zip" > /dev/null
+          cp build/pacote/JOGAR_DEMO.bat "inst/EckertSim-$V/JOGAR_DEMO.bat"
+          MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DVersao=$V" "/DOrigem=$(cygpath -w "$PWD/inst/EckertSim-$V")" "/DSaida=$(cygpath -w "$PWD/build/pacote")" "$(cygpath -w "$PWD/tools/instalador/eckertsim.iss")"
+          ls -la build/pacote
+      - name: Testar o instalador
+        shell: pwsh
+        run: |
+          $alvo = "$env:RUNNER_TEMP\eckert-demo"
+          $p = Start-Process "build\pacote\EckertSim-0.5.5-instalador.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$alvo" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "instalador saiu com $($p.ExitCode)" }
+          if (-not (Test-Path "$alvo\EckertSim.exe")) { throw 'faltou o executavel' }
+          $u = Start-Process "$alvo\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "desinstalador saiu com $($u.ExitCode)" }
+          'instalador ok'
+      - name: Guardar zip e instalador como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: eckertsim-0.5.5
+          path: |
+            build/pacote/*.zip
+            build/pacote/*-instalador.exe

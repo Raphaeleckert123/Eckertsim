@@ -10,9 +10,11 @@
 #include "car.h"
 #include "timbre.h"
 #include "gases.h"
-#include "fonte_motor.h"
+#include "som/fonte_motor.h"
+#include "som/motores/perfis.h"
+#include "som/motores/mrx_gravado.h"
 
-struct SoundCar { V3 pos, vel, fwd; double rpm = 0, thr = 0, gap = 9, def = 0, turb = 0, slip = 0, rmax = 12000, amb = 0, arq = 0, lado = -1; int gear = 1, cyl = 6; };
+struct SoundCar { V3 pos, vel, fwd; double rpm = 0, thr = 0, gap = 9, def = 0, turb = 0, slip = 0, rmax = 12000, amb = 0, arq = 0, lado = -1; int gear = 1, cyl = 6, som = SOM_IR18; };
 enum Mic { MIC_COCKPIT, MIC_TCAM, MIC_REAR, MIC_TRACK };     // de onde se ve: cockpit, santantonio, atras do carro, beira da pista
 // Os cinco microfones presos no carro. A bordo se ouve a mistura deles, como numa transmissao, ou um so.
 enum CarMic { CM_HELMET, CM_HOOP, CM_EXHAUST, CM_GEARBOX, CM_WING, CM_N };     // capacete, santantonio (tomada de ar), escapamento, cambio, asa dianteira
@@ -26,7 +28,7 @@ class RaceSound {
     };
     struct Low { double k = 1, y = 0; void set(double f) { k = 1 - std::exp(-PI2 * std::min(f, 20000.) / SR); } double run(double x) { return y += (x - y) * k; } };
     struct Voice {
-        double ph = 0, rpm = 9000, thr = 0, gain = 0, pan = 0, dop = 1, x[2] = {}, s[2] = {}, hold[2] = {}, tilt[6] = {}, env = 0, cut = 0, turbo = 0, wt = 0, wg = 0, blow = 0, hp = 0, hx = 0, near_ = 0, clk = 0, ct = 0, blip = 0, over = 0, solta = 0, tt = 9, pres = 0, esp = 0, et = 9, assob = 0, rmax = 12000, fr[6] = {}, ev = 0, eg = 0, env4 = 1, cg4 = 1, sub4 = 0, sb4 = 9, r04 = 0, ab[2] = {}, gl[2] = {}, alt = 0, vaga = 0, vagb = 0; int passo = 0, next = 0, gear = 0, boom = 0, cyl = 6; bool on = false;
+        double ph = 0, rpm = 9000, thr = 0, gain = 0, pan = 0, dop = 1, x[2] = {}, s[2] = {}, hold[2] = {}, tilt[6] = {}, env = 0, cut = 0, turbo = 0, wt = 0, wg = 0, blow = 0, hp = 0, hx = 0, near_ = 0, clk = 0, ct = 0, blip = 0, over = 0, solta = 0, tt = 9, pres = 0, esp = 0, et = 9, assob = 0, rmax = 12000, fr[6] = {}, ev = 0, eg = 0, env4 = 1, cg4 = 1, sub4 = 0, sb4 = 9, r04 = 0, ab[2] = {}, gl[2] = {}, alt = 0, vaga = 0, vagb = 0; int passo = 0, next = 0, gear = 0, boom = 0, cyl = 6, som = SOM_IR18; bool on = false;
         Band f[6], sub[2], ar, chia; Low lp, lp2, nl; Cano cano[2]; Band jt[3]; double je = 0, jl = 0;
     };
     Band own_[2][6], est_[3]; Low mlp_[CM_N][2], mlq_[CM_N][2], tyre_[2], wet_[2], wlo_[2]; double mw_[CM_N] = {}; float ml_[2048][2] = {}; int mi_ = 0; double slot_ = 0, duck_ = 0, jit_ = 0, red_ = 0, amb_ = 0, arq_ = 0, lado_ = -1, slp_ = 0; Band rug_[2][6];
@@ -36,7 +38,16 @@ class RaceSound {
 public:
     double level = 1.35; int solo = -1;                       // solo: -1 = mistura; 0 a 4 = um microfone so
     double user[CM_N] = {1, 1, 1, 1, 1};                      // volume de cada microfone na mistura
-    Mesa mesa;                                                // niveis do jogador. falta_: o que o nivel do motor tirou do som, devolvido so ao nivelador, para ele nao subir o resto
+    Mesa mesa;
+    SomGravado mrx_gravado_, aldee_gravado_; bool mrx_tentou_ = false, aldee_tentou_ = false;   // por gravacao (teste MRX + Aldee K20); sem .wav, fallback no sintetizador
+public:
+    int carrega_mrx_gravado(const std::string &pasta) { mrx_tentou_ = true; return mrx_gravado_.carrega(pasta, "mrx"); }
+    bool mrx_gravado_pronto() const { return mrx_gravado_.pronto(); }
+    int carrega_aldee_gravado(const std::string &pasta) { aldee_tentou_ = true; return aldee_gravado_.carrega(pasta, "aldee"); }
+    bool aldee_gravado_pronto() const { return aldee_gravado_.pronto(); }
+    bool gravado_pronto(int som) const { return som == SOM_MRX ? mrx_gravado_.pronto() : som == SOM_ALDEE ? aldee_gravado_.pronto() : false; }
+    bool mrx_gravado(const Voice &v) const { return gravado_pronto(v.som); }   // gravacao ja traz o ambiente: eco sintetizado por cima duplica (Raphael, 2026-12-28: "menos eco")
+    // niveis do jogador. falta_: o que o nivel do motor tirou do som, devolvido so ao nivelador, para ele nao subir o resto
     void reset() { v_.clear(); mic_ = -1; }
 
     // cars[0] e o carro ouvido de dentro; mic: posicao, direita e velocidade de quem escuta. Escreve n quadros estereo.
@@ -54,7 +65,7 @@ public:
         // Vento no capacete / no microfone, rajadas do ar sujo, pneus
         const SoundCar &m = cars[0]; const double sp = std::sqrt(dot(m.vel, m.vel)) / 100, wt = mic == MIC_COCKPIT ? (m.cyl == 4 ? .12 : .15) : mic == MIC_TCAM ? .30 : mic == MIC_REAR ? .13 : 0, k = 1 - std::exp(-1 / (.03 * SR)), kc = 1 - std::exp(-1 / (.25 * SR));
         const double slip = inside || mic == MIC_REAR ? std::clamp((m.slip - 1.15) * 1.2, 0., 1.) * std::min(1., sp * 3) * (m.cyl == 4 ? .10 : .05) : 0;
-        const double ecoa = v_.empty() ? 0 : v_[0].alt; const double duckk = std::exp(-1 / (.075 * SR)); const double refl = mic == MIC_TRACK ? .16 : (mic == MIC_REAR ? .07 : .028) + .115 * std::min(1.2, m.amb + m.arq) + (mic == MIC_TRACK ? .12 : .075) * ecoa, wg = mic == MIC_TRACK ? 0 : .55 / (1 + std::max(0., m.gap) / 1.6);
+        const double ecoa = v_.empty() ? 0 : v_[0].alt; const double eco_grav = gravado_pronto(m.som) ? .15 : 1;   /* MRX gravado: muro/arquibancada/ambiente a 15%, o resto ja esta na gravacao (E) */ const double duckk = std::exp(-1 / (.075 * SR)); const double refl = mic == MIC_TRACK ? .16 : (mic == MIC_REAR ? .07 : .028) + .115 * std::min(1.2, m.amb + m.arq) + (mic == MIC_TRACK ? .12 : .075) * ecoa, wg = mic == MIC_TRACK ? 0 : .55 / (1 + std::max(0., m.gap) / 1.6);
         for (int j = 0; j < n; j++) {
             t_ += 1 / SR; wind_ += (wt * sp * sp * (1 - 1.5 * m.def) - wind_) * k; gust_ += (rnd() * 60 - gust_) * .0009; scrub_ += (slip - scrub_) * k; rvg_ += (refl - rvg_) * k; wall_ += (wg - wall_) * k; amb_ += (m.amb - amb_) * k * .3; arq_ += (std::max(m.arq, .55 * ecoa) - arq_) * k * .3; lado_ += (m.lado - lado_) * k; gap_ += (std::clamp(m.gap, .3, 15.) - gap_) * k * .3;
             const double w0 = rnd(), a = wl_.run(w0), lo = rum_.run(a) * 5, hi = (wm_.run(w0) - a) * .35, g = std::clamp(1 + gust_ * (.25 + m.turb * 16), .15, 2.6), w = wind_ * (a * 1.2 + lo + hi) * g; double w2 = w * .85; const bool fechado = mic == MIC_COCKPIT && m.cyl == 4;
@@ -65,10 +76,11 @@ public:
             // Arquibancada: eco seco e abafado de 45 a 60 m (E)
             slp_ += (dl_[(di_ - 6700) & 8191] * .6 + dl_[(di_ - 7900) & 8191] * .5 - slp_) * .22; const double el = slp_ * .26 * arq_;
             // Aeroscreen e fones: a tela devolve o som em 1,9 e 3,1 ms e abafa o que vem de fora; o fone corta os extremos e aproxima o motor (E, sutil)
-            double l = L[j] + we * xv + sc + xe * e * (.675 + .325 * lado_) + xe * el, r = R[j] + wd * xv + sc + xe * e * (.675 - .325 * lado_) + xe * el * .85;          // lado do muro mais perto: 1 = esquerda
+            const double vento_grav = eco_grav < 1 ? .25 : 1;   /* MRX gravado: vento sintetizado a 25%, a gravacao ja traz o ar (Raphael: apito/vento que nao combina) */
+            double l = L[j] + we * xv * vento_grav + sc + xe * eco_grav * e * (.675 + .325 * lado_) + xe * eco_grav * el, r = R[j] + wd * xv * vento_grav + sc + xe * eco_grav * e * (.675 - .325 * lado_) + xe * eco_grav * el * .85;          // lado do muro mais perto: 1 = esquerda
             // Reflexo da reta e arquibancada
             const double in = (L[j] + R[j]) * .5; double rl = 0, rr = 0;
-            const bool en = eco_novo && m.cyl == 4; if (en) { if (!amb4_.pronto()) amb4_.prepara(); amb4_.roda(in, rl, rr); const double g = (mic == MIC_COCKPIT ? .16 : mic == MIC_TRACK ? .34 : .30) * (.75 + .25 * std::min(1., amb_ + arq_)) * (.70 + .45 * ecoa); l += rl * g * xe; r += rr * g * xe; }
+            const bool en = eco_novo && m.cyl == 4; if (en) { if (!amb4_.pronto()) amb4_.prepara(); amb4_.roda(in, rl, rr); const double g = eco_grav * (mic == MIC_COCKPIT ? .16 : mic == MIC_TRACK ? .34 : .30) * (.75 + .25 * std::min(1., amb_ + arq_)) * (.70 + .45 * ecoa); l += rl * g * xe; r += rr * g * xe; }
             if (!en) for (int c = 0; c < 6; c++) { auto &b = rv_[c]; const double y = b[ri_[c]]; rs_[c] += (y - rs_[c]) * .28; b[ri_[c]] = (float)(in + rs_[c] * .80); ri_[c] = (ri_[c] + 1) % (int)b.size(); (c & 1 ? rl : rr) += y; }
             if (!en) { const double rq = mic == MIC_TRACK ? .5 : 1; l += rl * rvg_ * rq * xe; r += rr * rvg_ * rq * xe; }      // na beira da pista o eco cheio tapava o intervalo entre um carro e outro
             if (mic == MIC_TRACK) { const double c1 = crowd1_.run(rnd()), c2 = crowd2_.run(c1), cr = (c1 - c2) * .035 * (1 + .3 * std::sin(t_ * 1.3)); l += cr * mesa[MS_AMBIENTE]; r += cr * mesa[MS_AMBIENTE]; }
@@ -97,7 +109,7 @@ private:
     double descarga(Voice &v, int e, double x) { if (eco_novo) x = v.cano[e].roda(x, std::clamp((v.rpm - 2500) / 2000, 0., 1.)); const double p = std::min(1., v.pres); v.ab[e] += (x - v.ab[e]) * .165; return (x * (1 - .25 * p) + v.ab[e] * .40 * p) * (.86 + .16 * p); }
     // Som da turbina: ar da admissao, chiado do compressor e o espirro da valvula (com o "chu-chu" curto do fim). Sem apito puro: quem apita e o GT40 P2, nao o MC40
     double sopro(Voice &v, double nz) {
-        if (v.cyl != 4) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * 27 * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / .15) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
+        if (v.cyl != 4 || !som_motor(v.som).turbo) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * 27 * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / .15) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
         if (v.passo-- <= 0) { v.passo = 63; v.ar.set(750 + 1100 * v.turbo, .8); v.chia.set(3400 + 2800 * v.turbo, 5); }
         const double t2 = v.turbo * v.turbo; return std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
     }
@@ -125,7 +137,7 @@ public:
 private:
     static constexpr double SOPRO = .20, CHIADO = .12, ALIVIO = .45;      // turbo discreto: neste carro quem manda e o grito do motor (pedido de quem conhece)
     // Em giro alto e pe embaixo o K20 grita: de 5.000 rpm para cima os agudos do escape crescem ate ~7 dB
-    static double alto(const Voice &v, double pe) { return v.cyl == 4 ? std::clamp((v.rpm / v.rmax - .62) / .30, 0., 1.) * (.35 + .65 * std::clamp(pe, 0., 1.)) : 0; }
+    static double alto(const Voice &v, double pe) { return v.cyl == 4 ? som_motor(v.som).grito * std::clamp((v.rpm / v.rmax - .62) / .30, 0., 1.) * (.35 + .65 * std::clamp(pe, 0., 1.)) : 0; }
     double grito(Voice &v, int e, double x, double k = 1.25) { v.gl[e] += (x - v.gl[e]) * .135; return x + (x - v.gl[e]) * k * v.alt; }
     // Camera externa, K20: o escape vem na frente. O gas que sai do cano faz ruido que pulsa com cada explosao e cresce com carga, giro e com o ouvinte atras do carro (niveis E)
     static constexpr double ESCAPE = 1.2, JATO = 1.15; double jato(Voice &v, double o, double T, double back) {
@@ -142,15 +154,37 @@ private:
         static const double EQ[2][6] = {{.33, .40, 1.45, 1.0, 1.4, 1.4}, {.50, .48, 1.30, 1.6, 2.2, 1.6}};          // timbre do primeiro som a bordo (engine_on e k20_on), que o usuario prefere: mais medio e brilho
         static const double X[CM_N] = {.42, .55, .22, .85, .70}, LP[CM_N] = {5600, 9000, 14000, 7000, 6500}, DRV[CM_N] = {1.5, 1.5, 2.6, 1.3, 1.2};     // X: quanto de uma bancada chega ao outro lado
         static const double WH[CM_N] = {.022, .012, .010, .16, .003}, TU[CM_N] = {.034, .080, .042, .030, .008}, KN[CM_N] = {.95, .80, .70, 1.5, .25}, BL[CM_N] = {.05, .16, .14, .04, 0};      // engrenagens, turbina, pancada da troca, alivio
-        const double dop = 1; double band[2][6], l = 0, r = 0; ch_[0] = ch_[1] = 0; if (nova(v)) { fonte(v, T, cam, l, r); saida(v, nz, j, cam, l, r, L, R, own); return; }
-        if (j == 0) { for (int m = 0; m < CM_N; m++) for (int e = 0; e < 2; e++) mlp_[m][e].set(LP[m]), mlq_[m][e].set(LP[m] * 1.5); static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = v.cyl == 4 ? F4 : F6; for (int b = 0; b < 2; b++) for (int f = 0; f < 6; f++) own_[b][f].set(F[f] * (b ? 1.035 : 1), Q[f]); }     // os dois canos nao sao iguais
+        const double dop = 1; double band[2][6], l = 0, r = 0; ch_[0] = ch_[1] = 0;
+        if (v.som == SOM_MRX || v.som == SOM_ALDEE) {   // por gravacao: loops dissecados (dino/onboard); sem arquivo, cai no sintetizador abaixo
+            SomGravado &grav = v.som == SOM_MRX ? mrx_gravado_ : aldee_gravado_;
+            if (v.som == SOM_MRX && !mrx_tentou_) { mrx_tentou_ = true; for (const char *p : {"game/som/mrx", "som/mrx", "../game/som/mrx"}) if (grav.carrega(p, "mrx") >= 2) break; }
+            if (v.som == SOM_ALDEE && !aldee_tentou_) { aldee_tentou_ = true; for (const char *p : {"game/som/aldee", "som/aldee", "../game/som/aldee"}) if (grav.carrega(p, "aldee") >= 2) break; }
+            if (grav.pronto()) {
+                vel_ = std::sqrt(dot(c.vel, c.vel));   // cama de ar na saida() le vel_; sem isto ficava o valor de outro carro
+                // Troca sequencial e corte rapido, sem morrida: giro segurado no topo durante o corte
+                // (~40 ms) e queda curta pra marcha nova (~45 ms). O glide de .19 s do v.rpm e o
+                // mergulho de carga/volume herdados do K20 faziam o giro morrer antes do engate
+                // (Raphael, 2026-12-28). Flat shift: pe continua embaixo, carga nao desaba.
+                const bool troca = v.sb4 < .5;
+                v.cg4 += (std::clamp(troca ? .55 : v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * (troca ? .004 : v.cut > 0 ? .012 : .0011);
+                envn_ += ((v.cut > 0 ? .88 : 1.) - envn_) * (v.cut > 0 ? .02 : .006);
+                double rpm_som = v.rpm;
+                if (troca) { const double u = std::clamp((v.sb4 - .04) / .045, 0., 1.), w = u * u * (3 - 2 * u); rpm_som = v.r04 + (std::max(c.rpm, 1200.) - v.r04) * w; }
+                const double bl = v.blip > 0 && v.cut <= 0 ? std::min(1., std::min((.17 - v.blip) / .012, v.blip / .06)) * .85 : 0;   // punta-tacco da reducao: giro sobe e o loop entra com carga (E)
+                grav.quadro(rpm_som * (1 + .045 * bl), std::min(1., v.cg4 + .25 * bl), .85 * envn_, l, r);   // loop normalizado -12 dB RMS; .85 casa com o nivel da fonte nova (E)
+                if (v.clk > 0) { const double k = knock(v, nz) * som_motor(v.som).cambio * .30; l += k; r += k * .92; }   // engate do Hewland: bate seco e a caixa da a pancada quando o torque volta; sintetizado discreto, sem trecho limpo isolado no onboard (E)
+                saida(v, nz, j, cam, l, r, L, R, own); return;
+            }
+        }
+        if (nova(v)) { fonte(v, T, cam, l, r); saida(v, nz, j, cam, l, r, L, R, own); return; }
+        if (j == 0) { for (int m = 0; m < CM_N; m++) for (int e = 0; e < 2; e++) mlp_[m][e].set(LP[m]), mlq_[m][e].set(LP[m] * 1.5); static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = v.cyl == 4 ? F4 : F6; for (int b = 0; b < 2; b++) for (int f = 0; f < 6; f++) own_[b][f].set(F[f] * som_motor(v.som).ressonancia * (b ? 1.035 : 1), Q[f]); }     // os dois canos nao sao iguais
         for (int b = 0; b < 2; b++) { const double x = y[b] * (1 + nz * .55) + nz * .06 * T * v.rpm / v.rmax; for (int f = 0; f < 6; f++) band[b][f] = own_[b][f].run(x); }
         v.wt += PI2 * (v.cyl == 4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;
         vel_ = std::sqrt(dot(c.vel, c.vel)); const double sp = vel_ / 100, load = .35 + .65 * std::max(T, .75 * v.over), wob = 1 + .25 * std::sin(v.wg / 6 * 1.0);
         const double wh = load * wob * v.rpm / v.rmax * (std::sin(v.wg) + .45 * std::sin(2 * v.wg + .6) + .22 * std::sin(3 * v.wg + 1.1) + .30 * std::sin(v.wg * 5 / 6)), tu = v.cyl == 4 ? 0 : v.turbo * v.turbo * (std::sin(v.wt) + .35 * std::sin(v.wt * 1.013) + .5 * nz), kn = v.clk > 0 ? knock(v, nz) : 0;
         for (int m = 0; m < CM_N; m++) {
             const double goal = solo >= 0 ? (m == solo ? 1. : 0.) : MIX[cam == MIC_COCKPIT ? 0 : 1][m] * user[m]; mw_[m] += (goal - mw_[m]) * .0004; if (mw_[m] < .002) continue;
-            double a = 0, b = 0; for (int f = 0; f < 6; f++) { const double g = G[m][f] * EQ[v.cyl == 4][f]; a += g * band[0][f]; b += g * band[1][f]; }
+            double a = 0, b = 0; const SomMotor &pm = som_motor(v.som); for (int f = 0; f < 6; f++) { const double g = G[m][f] * EQ[v.cyl == 4][f] * (f < 2 ? pm.grave : f > 3 ? pm.brilho : 1); a += g * band[0][f]; b += g * band[1][f]; }
             double ql = a + X[m] * b, qr = b + X[m] * a; ql = std::tanh(ql * DRV[m]) * .75; qr = std::tanh(qr * DRV[m]) * .75;
             const double k = WH[m] * wh * (mesa[MS_CAMBIO] / piso()), u = TU[m] * tu * (mesa[MS_TURBO] / piso()), bl = BL[m] * v.blow * nz * (mesa[MS_TURBO] / piso()); ql += k + u * .7 + bl; qr += k * .8 + u + bl * .6;
             if (m == CM_WING) for (int e = 0; e < 2; e++) { const double q0 = rnd(), rl = tyre_[e].run(q0); (e ? qr : ql) = (e ? qr : ql) * .5 + mesa[MS_VENTO] / piso() * sp * sp * (rl * 1.6 + (q0 - rl) * .10) * (1 + .5 * c.slip); }      // vento e rolamento, um lado de cada vez
@@ -187,13 +221,13 @@ private:
     }
     void saida(Voice &v, double nz, int j, int cam, double l, double r, std::vector<double> &L, std::vector<double> &R, std::vector<double> &own) {
         // K20: estalos no escape (troca, toque de acelerador e desaceleracao). A tabela de ordens nao os tem; aqui eles passam inteiros
-        if (v.cyl == 4 && solo < 0) { if (j == 0) { est_[0].set(170, 1.1); est_[1].set(520, 1.); est_[2].set(1500, .9); } v.ev *= .99795; v.eg *= .99930; const double q = rnd() * v.ev, s = est_[0].run(q * .8 + v.eg * .05 * rnd()) * 2.6 + est_[1].run(q) * 1.5 + est_[2].run(q) * .9; const double e = std::tanh(s * (cam == MIC_COCKPIT ? .75 : 1.2)) * .55 * (mesa[MS_ESTALO] / piso()); l += e; r += e * .93; }
-        if (v.cyl == 4 && !nova(v)) { const double gk = cam == MIC_COCKPIT && eco_novo ? grita : 3.; l = grito(v, 0, descarga(v, 0, l), gk); r = grito(v, 1, descarga(v, 1, r), gk); if (cam == MIC_COCKPIT) { l += CHIADO_IN * cabine(0, ch_[0]); r += CHIADO_IN * cabine(1, ch_[1]); } }
+        if (v.cyl == 4 && solo < 0 && !gravado_pronto(v.som)) { if (j == 0) { est_[0].set(170, 1.1); est_[1].set(520, 1.); est_[2].set(1500, .9); } v.ev *= .99795; v.eg *= .99930; const double q = rnd() * v.ev, s = est_[0].run(q * .8 + v.eg * .05 * rnd()) * 2.6 + est_[1].run(q) * 1.5 + est_[2].run(q) * .9; const double e = std::tanh(s * (cam == MIC_COCKPIT ? .75 : 1.2)) * .55 * som_motor(v.som).estalo * (mesa[MS_ESTALO] / piso()); l += e; r += e * .93; }
+        if (v.cyl == 4 && !nova(v) && !gravado_pronto(v.som)) { const double gk = cam == MIC_COCKPIT && eco_novo ? grita : 3.; l = grito(v, 0, descarga(v, 0, l), gk); r = grito(v, 1, descarga(v, 1, r), gk); if (cam == MIC_COCKPIT) { l += CHIADO_IN * cabine(0, ch_[0]); r += CHIADO_IN * cabine(1, ch_[1]); } }
         const double nota = std::fabs(l); mf_[0] = (1 - mesa[MS_MOTOR]) * l; mf_[1] = (1 - mesa[MS_MOTOR]) * r; l *= mesa[MS_MOTOR]; r *= mesa[MS_MOTOR];
-        if (v.cyl == 4 && cam == MIC_COCKPIT && solo < 0 && eco_novo) { if (!cama_ok_) { cama_ok_ = true; for (int e = 0; e < 2; e++) for (int b = 0; b < NC; b++) cam_[e][b].set(CF[b], 1.3); for (int e = 0; e < 2; e++) for (auto &q : cal_[e]) q.set(1500); } if (j == 0) cn_ = std::pow(std::min(1.25, vel_ / 45), 1.2) * (.45 + .55 * std::clamp((v.rpm - 2000) / 3500, 0., 1.)); cng_ += (cn_ - cng_) * .0006; const double q0 = rnd(), pu = .82 + .36 * std::min(1., nota * 1.6); double cl = 0, cr = 0; for (int b = 0; b < NC; b++) { const double q1 = b < 3 ? q0 : rnd(); cl += cama[b] * cam_[0][b].run(q0); cr += cama[b] * cam_[1][b].run(q1); } for (auto &q : cal_[0]) cl = q.run(cl); for (auto &q : cal_[1]) cr = q.run(cr); l += cng_ * pu * cl * mesa[MS_CARROCERIA]; r += cng_ * pu * cr * mesa[MS_CARROCERIA]; }      // so a nota grita; o ar da gravacao entra abafado
+        if (v.cyl == 4 && cam == MIC_COCKPIT && solo < 0 && eco_novo) { if (!cama_ok_) { cama_ok_ = true; for (int e = 0; e < 2; e++) for (int b = 0; b < NC; b++) cam_[e][b].set(CF[b], 1.3); for (int e = 0; e < 2; e++) for (auto &q : cal_[e]) q.set(1500); } if (j == 0) cn_ = std::pow(std::min(1.25, vel_ / 45), 1.2) * (.45 + .55 * std::clamp((v.rpm - 2000) / 3500, 0., 1.)); cng_ += (cn_ - cng_) * .0006; const double q0 = rnd(), pu = .82 + .36 * std::min(1., nota * 1.6); double cl = 0, cr = 0; for (int b = 0; b < NC; b++) { const double q1 = b < 3 ? q0 : rnd(); cl += cama[b] * cam_[0][b].run(q0); cr += cama[b] * cam_[1][b].run(q1); } for (auto &q : cal_[0]) cl = q.run(cl); for (auto &q : cal_[1]) cr = q.run(cr); const double cama_g = mrx_gravado(v) ? .15 : 1; l += cama_g * cng_ * pu * cl * mesa[MS_CARROCERIA]; r += cama_g * cng_ * pu * cr * mesa[MS_CARROCERIA];   /* gravado ja tem o ar do cockpit: cama sintetizada so um resto (E) */ }      // so a nota grita; o ar da gravacao entra abafado
         { double s = sopro(v, nz) * (cam == MIC_COCKPIT ? .6 : .8); if (v.cyl == 4 && cam == MIC_COCKPIT) s = cabine(2, s); s *= mesa[MS_TURBO]; if (solo < 0 || solo == CM_HOOP) { l += s; r += s * .82; } }
         // Reflexos curtos dentro do carro (4,1 e 5,9 ms), cruzados: dao espaco sem parecer eco
-        ml_[mi_][0] = (float)l; ml_[mi_][1] = (float)r; const double el = ml_[(mi_ - 197) & 2047][1], er = ml_[(mi_ - 283) & 2047][0]; mi_ = (mi_ + 1) & 2047; l += .28 * el; r += .28 * er;
+        ml_[mi_][0] = (float)l; ml_[mi_][1] = (float)r; const double el = ml_[(mi_ - 197) & 2047][1], er = ml_[(mi_ - 283) & 2047][0]; mi_ = (mi_ + 1) & 2047; const double reflexo = mrx_gravado(v) ? .05 : .28; l += reflexo * el; r += reflexo * er;   // idem: reflexo curto sintetizado duplica o da gravacao
         L[j] += l; R[j] += r; own[j] = (l + r) * .5;
     }
     void voice(int i, const SoundCar &c, V3 src, int mic, V3 pos, V3 right, V3 vel, int n, bool cut, std::vector<double> &L, std::vector<double> &R, std::vector<double> &own, std::vector<double> &KL, std::vector<double> &KR) {
@@ -203,11 +237,11 @@ private:
         double g = on_ ? 1 : std::min(1.6, 9 / (D + 2)) * (.72 + .30 * back) * (inside ? .55 : 1.25) * (mic == MIC_TRACK ? std::pow((std::max(perto_, 1.5) + 2) / (D + 2), 1.6) : 1), pan = on_ ? 0 : std::clamp(dot(u, right), -1., 1.) * .8;
         const double air = on_ ? (mic == MIC_COCKPIT ? 5200 : 8500) : (inside ? 2600 : 15000 / (1 + D / 45)) * (.72 + .28 * back);
         const bool fresh = cut || !v.on; v.on = true; if (fresh) { v.gain = g; v.pan = pan; v.dop = dop; v.rpm = c.rpm; v.thr = c.thr; }
-        if (c.gear != v.gear) { if (v.gear && c.gear > v.gear) { v.cut = c.cyl == 4 ? .074 : .052; v.boom = c.cyl == 4 ? 2 : 4; v.sub4 = 0; if (c.cyl == 4) { v.sb4 = 0; v.r04 = v.rpm; } } else if (v.gear) { if (c.cyl != 4) v.blow = .6; v.cut = c.cyl == 4 ? .038 : .030; v.sb4 = 9; v.boom = 3; v.blip = .17; v.solta = .7; v.sub4 = c.cyl == 4 ? .12 : 0; } if (v.gear) { const bool sobe = c.gear > v.gear, indy = on_ && c.cyl != 4; if (sobe && indy) v.tt = 0; v.clk = c.cyl == 4 ? 0 : sobe ? (indy ? .12 : 1) : .8; v.ct = 0;      /* a pancada e do Xtrac da Indy; o cambio do MC40 nao tem */ if (me && mic != MIC_TRACK && c.cyl != 4) { slot_ = sobe && indy ? .34 : .16; duck_ = mic == MIC_REAR ? 1 : sobe && indy ? 0 : .22; } } v.gear = c.gear; }
-        v.cyl = c.cyl; v.rmax = c.rmax; const bool q4 = v.cyl == 4; for (int e = 0; e < v.cyl; e++) v.fr[e] = q4 ? e * .25 : FIRE[e];
+        if (c.gear != v.gear) { if (v.gear && c.gear > v.gear) { v.cut = gravado_pronto(c.som) ? .045 : c.cyl == 4 ? .074 : .052;   /* Hewland sequencial: corte curto, sem morrida (E) */ v.boom = c.cyl == 4 ? 2 : 4; v.sub4 = 0; if (c.cyl == 4) { v.sb4 = 0; v.r04 = v.rpm; } } else if (v.gear) { if (c.cyl != 4) v.blow = .6; v.cut = c.cyl == 4 ? .038 : .030; v.sb4 = 9; v.boom = 3; v.blip = .17; v.solta = .7; v.sub4 = c.cyl == 4 ? .12 : 0; } if (v.gear) { const bool sobe = c.gear > v.gear, indy = on_ && c.cyl != 4; if (sobe && indy) v.tt = 0; v.clk = gravado_pronto(c.som) ? (sobe ? .55 : .45) : c.cyl == 4 ? 0 : sobe ? (indy ? .12 : 1) : .8; v.ct = 0;      /* a pancada e do Xtrac da Indy; o cambio do MC40 nao tem */ if (me && mic != MIC_TRACK && c.cyl != 4) { slot_ = sobe && indy ? .34 : .16; duck_ = mic == MIC_REAR ? 1 : sobe && indy ? 0 : .22; } } v.gear = c.gear; }
+        v.cyl = c.cyl; v.som = c.som; v.rmax = c.rmax; const bool q4 = v.cyl == 4; const SomMotor &pm = som_motor(v.som); for (int e = 0; e < v.cyl && e < 6; e++) v.fr[e] = v.cyl == 6 ? FIRE[e] : e / (double)v.cyl;
         static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = q4 ? F4 : F6;      // F4: ressonancias do som original do MC40
         static const double G[4][6] = {{1.6, 1.45, .85, 1.05, .80, .34}, {1.2, 1.35, 1.05, 1.45, 1.10, .55}, {1.4, 1.6, .88, .82, .66, .34}, {1.1, 1.5, .85, .90, .72, .36}};
-        const double *gk = G[on_ ? mic : inside ? MIC_REAR : mic]; for (int b = 0; b < 6; b++) v.f[b].set(F[b] * dop, Q[b]);
+        const double *gk = G[on_ ? mic : inside ? MIC_REAR : mic]; for (int b = 0; b < 6; b++) v.f[b].set(F[b] * pm.ressonancia * dop, Q[b]);
         static const double Q4[6] = {.6, .36, 1.2, 1.7, 3.8, 2.4};      // de fora: faixas medidas na passagem do MC50 na curva 1 (300 a 2400 Hz quase iguais)
         v.lp.set(air); v.lp2.set(air * 1.6); v.nl.set(5200); v.sub[0].set(95, .9); v.sub[1].set(95, .9); if (q4) { v.jt[0].set(420 * dop, .7); v.jt[1].set(1150 * dop, .7); v.jt[2].set(2700 * dop, .7); }
         const double kv = 1 - std::exp(-1 / (.025 * SR)), kp = 1 - std::exp(-1 / (.006 * SR)), kt = 1 - std::exp(-1 / (.18 * SR)), kq = 1 - std::exp(-1 / (.42 * SR)), near = on_ ? 0 : std::pow(std::min(1., 6 / D), 1.4) * std::pow(std::sqrt(dot(c.vel, c.vel)) / 100, 2) * (inside ? .35 : .8);
@@ -215,7 +249,7 @@ private:
             v.rpm += (std::max(c.rpm, 1200.) - v.rpm) * (v.sub4 > 0 ? kp * .24 : kp); if (v.sub4 > 0) v.sub4 -= 1 / SR; if (v.sb4 < .5) { v.sb4 += 1 / SR; if (v.sb4 < .19) { const double u = v.sb4 / .19, w = u * u * (3 - 2 * u); v.rpm = v.r04 + (std::max(c.rpm, 1200.) - v.r04) * w; } } const double th0 = v.thr; v.thr += (c.thr - v.thr) * kp; v.gain += (g - v.gain) * kp; v.pan += (pan - v.pan) * kp; v.dop += (dop - v.dop) * kp; v.near_ += (near - v.near_) * kp;
             if (!q4 && th0 - v.thr > .0006) v.blow = std::min(.6, v.blow + .002); v.blow *= .99990; { const double alvo = q4 ? v.turbo : (.35 + .65 * v.thr) * v.rpm / 12000; v.turbo += (alvo - v.turbo) * (alvo > v.turbo ? kq : kt); }
             if (q4) { v.alt += (alto(v, c.thr) - v.alt) * kv; v.vaga += (rnd() - v.vaga) * .00006; v.vagb += (v.vaga - v.vagb) * .0004; }
-            if (q4) turbina(v, th0, c.thr);      // a turbina enche devagar e assobia subindo
+            if (q4 && pm.turbo) turbina(v, th0, c.thr);      // a turbina enche devagar e assobia subindo
             if (v.cut > 0) v.cut -= 1 / SR; else if (v.blip > 0) v.blip -= 1 / SR; if (v.tt < 9) v.tt += 1 / SR;
             const double bl = v.blip > 0 && v.cut <= 0 ? std::min(1., std::min((.17 - v.blip) / .012, v.blip / .06)) * .85 : 0, rr = v.rpm / v.rmax;      // toque de acelerador da reducao
             v.over += ((v.thr < .08 && rr > .28 ? 1 : 0) * (1 - bl) - v.over) * kv; if (v.over > .5 && v.solta < 0) v.solta = .7; if (v.thr > .3) v.solta = -1; if (v.solta > 0) v.solta = std::max(0., v.solta - 1 / SR);
@@ -236,13 +270,13 @@ private:
             if (gas) { if (!gas_) gas_ = std::make_unique<gases::Motor>(gases::k20()); gas_->quadro(v.rpm * v.dop, std::max(c.thr, bl), v.cut > 0, lenta >= 1, qg); }
             if (on_) { const double l0 = L[j], r0 = R[j]; own[j] = 0; board(v, c, y, nz, T, j, mic, L, R, own, KL, KR); for (int e = 0; e < 2; e++) falta_[e][j] += mf_[e] * (wl > 0 ? gb : 1); if (wl > 0) { L[j] = l0 + (L[j] - l0) * gb; R[j] = r0 + (R[j] - r0) * gb; own[j] *= gb; } if (gas || j == 0) interno(qg, ga, mic, j, L, R, own); continue; }
             double og = 0; if (gas) { if (!baf_ok_) { baf_ok_ = true; baf_.poe(LF, LENTA[0], LN); } og = ga * baf_.run(.5 * (qg[0] + qg[1]) + .18 * qg[2] + .35 * qg[3]); }
-            const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * v.f[b].run(h);
+            const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * (b < 2 ? pm.grave : b > 3 ? pm.brilho : 1) * v.f[b].run(h);
             o = std::tanh(o * 1.5) * .75; if (q4) o = grito(v, 0, descarga(v, 0, o));
             if (wl > 0) o = o * gb + og;
             const double xm = me ? mesa[MS_MOTOR] : 1, xt = me ? mesa[MS_TURBO] : 1, xc = me ? mesa[MS_CAMBIO] : 1, xr = q4 && !inside ? .65 : 1; if (q4 && !inside) { const double z = jato(v, o, T, back); o = ESCAPE * (o + z * (me ? mesa[MS_JATO] : 1)); } { const double f = (1 - xm) * o * v.gain * .85; falta_[0][j] += f; falta_[1][j] += f; o *= xm; }
             v.wt += PI2 * (q4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * v.dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) * v.dop / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;
             o += sopro(v, nz) * .8 * xt * xr + (q4 ? 0 : .010) * xt * v.turbo * v.turbo * (std::sin(v.wt) + .5 * nz) + .016 * xc * (.4 + .6 * T) * std::sin(v.wg) * rr + v.blow * nz * .09 * xt;
-            if (v.clk > 0) { const double k = knock(v, nz) * (me ? .30 : .10) * xc; o += k; if (me && mic == MIC_REAR) { KL[j] += k * .5; KR[j] += k * .5; } }
+            if (v.clk > 0) { const double k = knock(v, nz) * pm.cambio * (me ? .30 : .10) * xc; o += k; if (me && mic == MIC_REAR) { KL[j] += k * .5; KR[j] += k * .5; } }
             o += v.near_ * (nz * .55 + v.env * .1 * nz) * (me ? mesa[MS_VENTO] : 1) * xr;                                        // ar e pneus de quem passa perto
             o = v.lp2.run(v.lp.run(o)); if (me && mic == MIC_REAR) { const double w = (y[0] - y[1]) * .22 * v.gain * xm; L[j] += w; R[j] -= w; } const double s = o * v.gain * (me ? 1 : mesa[MS_OUTROS]); if (me) own[j] = o * std::min(1., v.gain);
             L[j] += s * std::sqrt(.5 * (1 - v.pan)) * 1.2; R[j] += s * std::sqrt(.5 * (1 + v.pan)) * 1.2;

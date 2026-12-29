@@ -25,7 +25,7 @@ int main(int n, char **a) {
             if (T > 10) { double v = c.speed(); vmin = std::min(vmin, v); vmax = std::max(vmax, v); w = std::max(w, std::fabs(c.lat)); tq = std::max(tq, std::fabs(c.col_torque)); jt = std::max(jt, std::fabs(c.col_torque - pt)); ay = std::max(ay, std::fabs(c.omg.z * v)); for (auto &x : c.wh) fzmin = std::min(fzmin, x.fz); } pt = c.col_torque; }
         double cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::printf("  alvo %.0f mph: voltas %d ultima %.2f s (%.1f mph) v %.0f-%.0f mph |lat|max %.1f m ay %.2fg volante %.1f Nm (passo %.2f) fzmin %.0f nan=%d cpu %.1f%%\n", mph, c.laps, c.last_lap, c.last_lap ? t.length() / c.last_lap / .44704 : 0, vmin / .44704, vmax / .44704, w, ay / 9.81, tq, jt, fzmin, nan, 100 * cpu / T);
-        if (mph <= 200) { CHECK(c.laps == 2 && w < 6 && !nan, "completa a %.0f mph sem sair", mph); CHECK(jt < .5, "FFB sem degrau"); }
+        if (mph <= 240) { CHECK(c.laps == 2 && w < 6 && !nan, "completa a %.0f mph sem sair", mph); CHECK(jt < .5, "FFB sem degrau"); }
     }
     {   Car c; c.reset(t, t.length() - 450, -4.6, 92); Autopilot d; d.target = 110; d.race = true; double T = 0, lo = 9, hi = -9, vmin = 1e9, mh = 0, dv = 9, vmax = 0, vlo = 1e9, gt[7] = {0}; int sh = 0, lg = 0;
         while (T < 95 && c.laps < 2) { c.step(t, d.drive(t, c), dt); T += dt; double h = c.s; V3 p = t.at(c.s, 0); TrackPoint q = t.query(p.x, p.y, h); lo = std::min(lo, c.lat); hi = std::max(hi, c.lat); dv = std::min({dv, c.lat - q.outer, q.inner - c.lat}); vmin = std::min(vmin, c.speed()); mh = std::max(mh, c.hit); if (c.laps == 1) { vmax = std::max(vmax, c.speed()); vlo = std::min(vlo, c.speed()); gt[c.gear] += dt; sh += lg && c.gear != lg; lg = c.gear; } }
