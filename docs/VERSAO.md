@@ -11,6 +11,8 @@ Novidades da 0.6.1 beta:
   - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
   - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
   - **Aldee 118:** cupê de motor central, com asa grande. Peso, potência e aderência estimados
+- **Luz de freio em todos os carros**, de dia e de noite, também nos robôs e nos adversários do online
+- **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue na tela de Correr para andar à noite; no online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
 - **Online:** o servidor não tira mais da corrida quem sai longe da pista e passa perto de outro trecho dela
@@ -68,7 +70,8 @@ Já estava na 0.4:
 A versão antiga, em Godot, foi descontinuada e não vem mais neste lançamento.
 
 Falta saber:
-- **MRX, Aldee Spyder, Aldee 118 e Vettore correm só de dia**, das 8h às 19h, porque não têm farol. À noite, use o MC40 ou o Sigma
+- **O IR-18 corre só de dia**, das 8h às 19h. MRX, Aldee Spyder, Aldee 118 e Vettore também, enquanto o suporte de faróis estiver desligado
+- Na cabine do Aldee 118, a borda do para-brisa aparece serrilhada e o retrovisor esquerdo não mostra reflexo
 - Os tempos de volta do Aldee Spyder, do Aldee 118 e do Vettore ainda não foram medidos
 - As mudanças de desempenho desta versão foram conferidas por contagem e por imagem, sem placa de vídeo real
 - Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
