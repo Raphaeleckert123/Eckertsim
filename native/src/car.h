@@ -82,6 +82,7 @@ public:
     double buffet = 0, wall_gap = 99;     // rajada atual (m/s) e folga da lateral ao muro (m)
     double rpm = 3500, steer = 0, col_torque = 0, battery = 1, s = 0, lat = 0, hit = 0;
     double guina = 0;       // momento da ajuda de estabilidade (Nm); so o carro do jogador
+    double elet_abs = 1, elet_tc = 1;      // quanto o piloto deixou ligado do ABS e da tracao do proprio carro
     int gear = 1; bool toque_ = false;      // toque de acelerador na reducao
     // Danos (E): asa dianteira esquerda, direita e traseira (0 inteira, 1 arrancada); roda torta (rad); ar no pneu (1 cheio); solta: pedacos a soltar (1, 2: meia asa; 4: traseira; 8: lascas)
     double asa[3] = {0, 0, 0}, toe[4] = {0, 0, 0, 0}, pneu[4] = {1, 1, 1, 1}, danos = 1; bool furo[4] = {false, false, false, false}; unsigned solta = 0;

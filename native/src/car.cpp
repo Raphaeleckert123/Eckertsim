@@ -84,7 +84,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     const double alt = 1 + .9 * (c.alt_f - c.alt_r) - 1.6 * (c.alt_f + c.alt_r), eqa = 5. * (c.alt_r - c.alt_f);                   // altura: baixo da mais carga; traseira alta poe carga na frente
     const double af = asa[0] + asa[1], qd = dyn(air.def + .3 * gu) * wall * (1 + .10 * af - .12 * asa[2]), dfe = std::fabs(dyn(c.sujo_f * air.def * air.df[0] + air.turb * (.5 * gust_[0] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[0]) * ced[0], dfd = std::fabs(dyn(c.sujo_f * air.def * air.df[1] + air.turb * (.5 * gust_[1] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[1]) * ced[1],
         dff = dfe + dfd, dfr = std::fabs(dyn(c.sujo_r * air.def * air.df[2] + .5 * gu)) * c.cla * alt * (1 - c.aero_front * (1 + eqa)) * (1 - .55 * asa[2]) * (.45 + .55 * ced[2]), vs = var_.y - gv * std::fabs(v.x);
-    const AeroFatores afm = aero_mapa(c.aero, .5 * (wh[FL].u + wh[FR].u), .5 * (wh[RL].u + wh[RR].u), std::atan2(vs, std::max(8., std::fabs(var_.x))));
+    const AeroFatores afm = aero_mapa(c.aero, .5 * (wh[FL].u + wh[FR].u) - .5 * dff / c.kf, .5 * (wh[RL].u + wh[RR].u) - .5 * dfr / c.kr, std::atan2(vs, std::max(8., std::fabs(var_.x))));
     const double dff2 = dff * afm.frente, dfr2 = dfr * afm.tras;
     M.x += (dfe - dfd) * -.45; F.x -= qd * afm.arrasto * c.cda * (.55 + .45 * ced[2]); F.z -= dff2 + dfr2; M.y += dff2 * a - dfr2 * b;                  // empurra a frente para baixo: +pitch
     M.y -= qd * c.cda * .12; F.y -= .5 * rho_ar * (std::fabs(v.x) * 1.6 + std::fabs(vs) * 2.2) * vs;      /* de lado: a lateral inteira do carro contra o ar (E) */ M.z -= .5 * rho_ar * std::fabs(v.x) * vs * -.25;
@@ -133,7 +133,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     double te = engine(rpm, cutting ? (toque_ && we < wax * ratio && rpm < c.rpm_max * .97 ? 1 : 0) : thr); if (te > 0) te *= folego; if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
     else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
-    if (te > 0 && c.tc > 0) te *= 1 - tc_corte(.5 * (wh[RL].kappa + wh[RR].kappa), std::fabs(v.x), c.tc);   // TC corta o torque quando patina
+    if (te > 0 && c.tc > 0) te *= 1 - tc_corte(std::max(wh[RL].kappa, wh[RR].kappa), c.peak_k, std::fabs(v.x), c.tc * elet_tc);   // TC corta o torque quando patina
     double cap;
     if (c.cambio == 1) cap = c.emb_cap * drive.capacidade() * embreagem_acoplamento(std::clamp(in.clutch, 0., 1.), c.emb_ponto, c.emb_faixa) * (gear ? 1 : 0);   // pedal com ponto de acoplamento, sem saida automatica
     else {
@@ -150,7 +150,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
         if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
-        double cam_ef = f ? c.cam_f : c.cam_r, d_conv = 0; geometria_roda(f ? c.geo.frente : c.geo.tras, w.u, std::atan2(R.y.z, R.z.z), right ? -1 : 1, cam_ef, cam_ef, d_conv);
+        double cam_ef = f ? c.cam_f : c.cam_r, d_conv = 0; geometria_roda(f ? c.geo.frente : c.geo.tras, w.u, (wh[f ? FR : RR].u - wh[f ? FL : RL].u) / (f ? c.track_f : c.track_r), right ? -1 : 1, cam_ef, cam_ef, d_conv);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])) - (plat[i] > 1e-5 ? plat[i] * std::exp(-std::pow(std::remainder(wh[i].spin - platg[i], 2 * PI) / .24, 2)) : 0), dl = (f ? delta : 0) + d_conv + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
         TrackPoint tp = solo_(t, hw.x, hw.y, w.hint); tp.z += t.rugosidade(tp.s, tp.lat) * (w.grass ? 3 : 1);
@@ -167,7 +167,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
         const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua = pneu_rua_fatores(); const double tbom_ = pneu_rua_ ? prua.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua.queda : c.queda * (composto == 2 ? 1.7 : 1);
         const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = 1 - .07 * gasto[i] - .30 * std::max(0., gasto[i] - .85), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
-        const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 + 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
+        const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 - 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
         const double lamina = filme > .25 ? std::clamp((filme - .25) / 2.2, 0., 1.) * std::clamp((std::fabs(vx) - 20) / 32, 0., 1.) * (composto == 2 ? .38 : pneu_rua_ ? prua.lamina : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
         if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt);
         double liso_ = 1; if (t.clima && !via && !w.terra && (t.agua > .003 || filme > .01)) if (const int k = t.liso(tp)) liso_ = 1 - (k == 1 ? .52 : .58) * std::min(1., std::max(filme / .08, t.agua * 6));      // tinta e zebra molhadas: sem grao, a agua lubrifica e vira sabao (Raphael: muito escorregadio, realista; (E))
@@ -179,7 +179,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double sx = w.kappa / (c.peak_k * (pneu_rua_ ? prua.pico_lon : 1)), sy = w.tan_a / (c.peak_a * (pneu_rua_ ? prua.pico_lat : 1)), rho = std::hypot(sx, sy);   // rua: pico largo, progressivo
         w.slip = rho;
         const double D = std::max(.3, mu) * w.fz, k = D * pacejka_k(f ? c.pacejka_f : c.pacejka_r, sx, sy);
-        w.fx = k * sx; w.fy = k * sy * gc + (f ? c.pacejka_f : c.pacejka_r).cambagem * D * cam;
+        w.fx = k * sx; w.fy = k * sy * gc + (f ? c.pacejka_f : c.pacejka_r).cambagem * D * cam * (right ? -1 : 1);
         // Escorregando de vez, o atrito aponta contra o movimento da borracha no chao. Pela razao dos escorregamentos (os dois no limite) saia em diagonal e o carro atravessado deslizava como no gelo.
         if (rho > 1.5) { const double gx = w.w * r0 - vx, gy = -vy, g = std::hypot(gx, gy), m = std::clamp((rho - 1.5) / 3, 0., 1.) * std::clamp(g / 1.5, 0., 1.); if (g > .1) { const double ff = std::hypot(w.fx, w.fy); double ex = w.fx * (1 - m) + ff * gx / g * m, ey = w.fy * (1 - m) + ff * gy / g * m; const double n_ = std::hypot(ex, ey); if (n_ > 1) { w.fx = ex * ff / n_; w.fy = ey * ff / n_; } } }
         // Carcaca: afunda, anda de lado e torce como mola; o apoio desloca junto com ela
@@ -211,7 +211,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
             trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
         // Roda
-        const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, std::fabs(vx), c.abs);   // ABS solta a roda que trava
+        const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, c.peak_k, std::fabs(vx), c.abs * elet_abs);   // ABS solta a roda que trava
         double tw = -w.fx * r0 - (.012 + .05 * (1 - pneu[i])) * w.fz * r0 * std::tanh(w.w * 2) + (f ? 0 : taxle * .5);
         double nw = w.w + tw / iw * dt; const double db = bt / iw * dt;
         w.w = std::fabs(nw) <= db ? 0 : nw - std::copysign(db, nw);

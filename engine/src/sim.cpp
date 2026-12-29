@@ -23,7 +23,7 @@ void Sim::controle(bool on, double x, double a, double f, bool h) { Trava l(mx_)
 void Sim::marcha(int d) { Trava l(mx_); (d > 0 ? ks_ : kd_) = 8; }
 bool Sim::engata(int m) { Trava l(mx_); return carro_.engata(m); }
 void Sim::ajudas(double a, double t, double e, double f, bool re, bool c) { Trava l(mx_); aj_.abs = lim(a, 0, 1); aj_.tc = lim(t, 0, 1); aj_.est = lim(e, 0, 1); aj_.freio = lim(f, 0, 1); aj_.re_auto = re; cambio_ = c; }
-void Sim::eletronica(double a, double t) { Trava l(mx_); aj_.cabs = base_.abs > 0 ? lim(a, 0, 1) : 0; aj_.ctc = base_.tc > 0 ? lim(t, 0, 1) : 0; }
+void Sim::eletronica(double a, double t) { Trava l(mx_); aj_.cabs = base_.abs > 0 ? lim(a, 0, 1) : 0; aj_.ctc = base_.tc > 0 ? lim(t, 0, 1) : 0; carro_.elet_abs = lim(a, 0, 1); carro_.elet_tc = lim(t, 0, 1); }
 void Sim::acerto(double af, double ar, double mf, double mt, double am, double mar, double fr) {
     Trava l(mx_); auto poe = [&](const char *n, double x) { for (size_t i = 0; i < std::size(ACERTOS); i++) if (!std::strcmp(n, ACERTOS[i].nome)) acerto_[i] = lim(x, ACERTOS[i].min, ACERTOS[i].max); }; for (size_t i = 0; i < std::size(ACERTOS); i++) acerto_[i] = ACERTOS[i].fabrica;
     poe("asa_f", af); poe("asa_t", ar); poe("mola_f", mf); poe("mola_t", mt); poe("amort", am); poe("marchas", mar); poe("freio", fr); monta_acerto();      // a mesma conta que o servidor confere

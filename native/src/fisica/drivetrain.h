@@ -8,7 +8,7 @@
 struct Drivetrain {
     double torcao = 0, dtorcao = 0;         // rad e rad/s no eixo (referido a roda)
     double embreagem_t = 90;                // C
-    double k_eixo = 9000, c_eixo = 55;      // Nm/rad e Nm.s/rad no eixo (E)
+    double k_eixo = 9000, c_eixo = 140;     // Nm/rad e Nm.s/rad no eixo: metade do amortecimento critico, passa uns 16% do pedido e assenta (E)
     // pedido: torque no eixo (Nm); dt s. Devolve torque entregue as rodas.
     double passo(double pedido, double dt) {
         const double alvo = pedido / k_eixo;

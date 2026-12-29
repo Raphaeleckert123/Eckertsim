@@ -29,8 +29,8 @@ struct TermoPneu {
 // lateral carrega o externo da roda carregada. lado: +1 esquerda, -1 direita.
 inline void termo_reparticao(double cambagem, double fy, double fz, double lado, double r[3]) {
     const double lat = std::clamp(std::fabs(fy) / std::max(fz, 1.), 0., 1.2);
-    double interno = 1 - 14 * cambagem * lado * -1;                     // cambagem negativa -> interno esquenta
-    double externo = 1 + .8 * lat;
+    double interno = 1 - 14 * cambagem;                                 // cambagem negativa -> interno esquenta, dos dois lados
+    double externo = 1 + (fy * lado < 0 ? .8 : 0) * lat;                // so a roda de fora apoia no ombro externo
     interno = std::clamp(interno, .35, 2.2); externo = std::clamp(externo, .5, 2.2);
     const double centro = 1.05, soma = interno + centro + externo;
     r[0] = interno / soma; r[1] = centro / soma; r[2] = externo / soma;

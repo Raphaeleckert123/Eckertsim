@@ -12,7 +12,8 @@ struct AeroMapa {
     double alt_ref = 0;                    // altura nominal (m, relativa ao acerto de fabrica)
 };
 struct AeroFatores { double frente = 1, tras = 1, arrasto = 1; };
-// uf/ur: curso medio da suspensao dianteira/traseira (m, + = roda subiu = carro desceu)
+// uf/ur: curso medio da suspensao dianteira/traseira (m, + = roda subiu = carro desceu), ja
+// descontado o quanto a propria carga aerodinamica afunda as molas: cla foi calibrado andando
 // guinada: rad entre o eixo do carro e o ar
 inline AeroFatores aero_mapa(const AeroMapa &m, double uf, double ur, double guinada) {
     AeroFatores f;

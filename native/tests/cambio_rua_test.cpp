@@ -33,9 +33,9 @@ int main() {
     assert(!sigma_spec().pneu_rua);
     // Sigma tem ABS e TC; desligado nao muda nada, ligado atua so no limite
     assert(sigma_spec().abs > 0 && sigma_spec().tc > 0);
-    assert(perto(abs_fator(-9, 30, 0), 1) && perto(tc_corte(9, 30, 0), 0));
-    assert(abs_fator(-9, 30, .8) < .5 && perto(abs_fator(0, 30, .8), 1));
-    assert(tc_corte(9, 30, .7) > .4 && perto(tc_corte(0, 30, .7), 0));
+    assert(perto(abs_fator(-.5, .08, 30, 0), 1) && perto(tc_corte(.5, .08, 30, 0), 0));
+    assert(abs_fator(-.5, .08, 30, .8) < .5 && perto(abs_fator(-.08, .08, 30, .8), 1));
+    assert(tc_corte(.5, .08, 30, .7) > .4 && perto(tc_corte(.08, .08, 30, .7), 0));
     // Tinta/borracha na chuva: emborrachado molhado e sabao, fora dele adere mais
     Piso piso(3000);
     std::fill(piso.b.begin(), piso.b.end(), 1.f); std::fill(piso.m.begin(), piso.m.end(), 0.f);
