@@ -6,7 +6,7 @@ public:
     int garagem_de(int i) const { return Box::garagem(lugar(i), (int)car.size()); }
     bool parado_dentro(int i) const { const Car &c = *car[i]; return tem_garagem() ? c.lat > pista_->box["gar_lat"] - 4 : c.no_box(*pista_) && c.speed() < .5; }
     // Tempo de volta que o ritmo deste piloto permite: vale para quem nao marcou tempo quando a sessao e encerrada antes
-    double volta_estimada(int i) const { double s = 0; for (int k = 0; k < cells_; k++) s += ds_ / std::max(8., ref_ap_.planned(k * ds_) * (misto ? ritmo_[i] : 1)); return s; }
+    double volta_estimada(int i) const { double s = 0; for (int k = 0; k < cells_; k++) s += ds_ / std::max(8., ref(i).planned(k * ds_) * (misto ? ritmo_[i] : 1)); return s; }
     void encerra_sessao() { if (!tipo || over) return; for (int i = 0; i < (int)car.size(); i++) { Driver &d = drv[i]; if (d.melhor <= 0 && misto && (papel ? bot(i) : i > 0)) d.melhor = volta_estimada(i) * (1.012 + .006 * rnd()); if (!d.fin) { d.fin = std::max(clock, .01); d.vfim = d.giros; } } over = true; look(); }
     void para_garagem(int i) { if (tipo) { car[i]->conserta(); guarda_carro(i); drv[i].sai = clock + 20; } }      // o carro volta para dentro da garagem
     // Quem tem o melhor tempo larga na frente; sem tempo, atras, na ordem em que estava

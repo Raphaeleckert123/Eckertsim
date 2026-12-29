@@ -12,9 +12,9 @@ public:
     // Tempo parado (E): quatro pneus 7 s, combustivel 9,5 L/s, conserto 14 s. Tudo ao mesmo tempo, vale o mais demorado. Igual ao dos robos
     static double tempo_parada(const Car &c, double enche, bool pneus, bool conserta) { return std::max({2., pneus ? 7. : 0., enche > c.tanque + .5 ? 1.2 + (enche - c.tanque) / 9.5 : 0., conserta && c.avaria() > .1 ? 14. : 0.}); }
     // Gasto de uma volta em ritmo de corrida (L), para quem ainda nao completou nenhuma (E): potencia cheia por uma parte do tempo de volta
-    double litros_volta(double consumo) const { double t = 0; if (misto) for (int k = 0; k < cells_; k++) t += ds_ / std::max(8., ref_ap_.planned(k * ds_)); else t = L_ / vcurva; const CarSpec &c = car[0]->c; return c.queima * c.power * t * (!misto ? .80 : pista_->via ? .45 : .58) * consumo; }
+    double litros_volta(double consumo, int i = 0) const { double t = 0; if (misto) for (int k = 0; k < cells_; k++) t += ds_ / std::max(8., ref(i).planned(k * ds_)); else t = L_ / vcurva; const CarSpec &c = car[i]->c; return c.queima * c.power * t * (!misto ? .80 : pista_->via ? .45 : .58) * consumo; }
     // Robos largam com o mesmo combustivel de quem joga, e nunca com menos de 3 voltas
-    void abastece_robos(double litros) { for (int i = 0; i < (int)car.size(); i++) if (bot(i)) { Car &c = *car[i]; const double l = litros_volta(c.consumo); c.tanque = !misto ? c.c.tanque : std::clamp(std::max(litros, 3 * l), 1., c.c.tanque);      /* no oval todos largam cheios: vinte carros deixando a pista a 330 km/h na mesma volta ainda se batem */ drv[i].volta_l = l; } }
+    void abastece_robos(double litros) { for (int i = 0; i < (int)car.size(); i++) if (bot(i)) { Car &c = *car[i]; const double l = litros_volta(c.consumo, i); c.tanque = !misto ? c.c.tanque : std::clamp(std::max(litros, 3 * l), 1., c.c.tanque);      /* no oval todos largam cheios: vinte carros deixando a pista a 330 km/h na mesma volta ainda se batem */ drv[i].volta_l = l; } }
     static constexpr double PENA_CONTRA = 20;      // segundos por punicao (E): o regulamento proibe e deixa a pena com os comissarios
     // Contramao: avisa com 8 m e pune com 40 m e 2 s contra o sentido da prova; insistindo, pune de novo a cada 100 m. Re devagar para sair de onde parou nao conta.
     // Verdadeiro no instante da punicao
@@ -38,7 +38,7 @@ private:
     void estrategia(int i) {
         if (tipo) return;
         Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->box.ok() || d.box || d.out || d.crash) return; if (d.lit0 > 0) { const double g = d.lit0 - c.tanque; if (g > 0) d.volta_l = d.volta_l > 0 ? .5 * (d.volta_l + g) : g; } d.lit0 = c.tanque; if (!bot(i)) return; if (d.fin > 0) { if (misto && (int)car.size() <= (int)pista_->box["vagas"]) d.box = 1; return; }      // depois da bandeirada: recolhe para o box
-        const double faltam = laps ? laps - std::floor(progress(i) / L_) : 999; if (faltam < 2) return; double g = 0; for (double x : c.gasto) g = std::max(g, x); if (g > d.gasto0 && d.gasto0 >= 0) d.volta_g = std::max(.6 * d.volta_g, g - d.gasto0); d.gasto0 = g;
+        const double faltam = voltas_que_faltam(i); if (faltam < 2) return; double g = 0; for (double x : c.gasto) g = std::max(g, x); if (g > d.gasto0 && d.gasto0 >= 0) d.volta_g = std::max(.6 * d.volta_g, g - d.gasto0); d.gasto0 = g;
         const bool seco = d.volta_l > 0 && c.tanque < d.volta_l * (1.7 + .6 * d.fome + 1.25 * (1 + d.mao)) && c.tanque < d.volta_l * (faltam + (misto ? .8 : 0)), gasto = (g > .74 + .1 * d.fome && faltam > 4) || (d.volta_g > 0 && g + d.volta_g * (2.2 + .3 * d.fome) > 1 && g + d.volta_g * faltam > 1), dano = c.avaria() > .3, chuva = misto && de_chuva(c.composto) != (c.composto == 2), janela = phase == YELLOW && c.tanque < .55 * c.c.tanque && c.tanque < d.volta_l * faltam;
         if (seco || gasto || dano || chuva || janela) d.box = 1;
     }
@@ -87,8 +87,8 @@ private:
         if (c.no_box(t) == 2) vt = std::min(vt, b["vlim"] + 0.);      // o limite vale ate a linha do fim, tambem para quem ja esta saindo
         if (via && d.box == 4 && c.via && phase != YELLOW) {      // fim da via: so entra na pista com vao; esperando muito, aceita um vao menor
             const double fim_ = b["p_volta"] - 14, x = fim_ - c.sp; if (x > -3 && x < 70) { const double seg = d.preso_box > 15 ? 1.4 : d.preso_box > 6 ? 2. : 2.8; bool vem = false; for (int j = 0; j < (int)car.size(); j++) if (j != i && !drv[j].out && !car[j]->via) { const Car &o = *car[j]; const double y = dist(o.s, b["s_volta"]); if (o.speed() > 12 && y > -12 && y < 8 + o.speed() * (seg + std::max(0., x) / 14)) vem = true; } if (vem) { vt = std::min(vt, std::sqrt(2 * 5. * std::max(0., x))); if (v < 6) d.preso_box += dt; } } }
-        if (gw < .97 && misto && !c.via && vai) vt = std::min(vt, .96 * std::sqrt(gw) * ref_ap_.planned(c.s + 6));
-        if (misto && !via && vai) vt = std::min(vt, .94 * ref_ap_.planned(c.s + v * .1));      // sai da linha de corrida ainda na curva: entra um pouco mais devagar
+        if (gw < .97 && misto && !c.via && vai) vt = std::min(vt, .96 * std::sqrt(gw) * ref(i).planned(c.s + 6));
+        if (misto && !via && vai) vt = std::min(vt, .94 * ref(i).planned(c.s + v * .1));      // sai da linha de corrida ainda na curva: entra um pouco mais devagar
         if (d.box == 2 && f < -4 && f > -400 && c.speed() > 2) d.box = 4;             // passou da vaga: segue pela faixa, sai e tenta de novo na outra volta
         if (frente && f > -9) vt = std::min(vt, 4.5);
         if (viz && f < 26) vt = std::min(vt, b["passo"] < 13 ? 7. : 9.);
@@ -99,13 +99,13 @@ private:
         }
         if (tipo && d.box == 2 && f < .7 && c.speed() < .8) { parou_no_box(i); return; }
         if (d.box == 2 && f < .7 && c.speed() < .8) {
-            d.box = 3; d.paradas++; const bool ultimo = laps && d.volta_l > 0; const double precisa = ultimo ? std::min(c.c.tanque, d.volta_l * (laps - std::floor(progress(i) / L_) + 1.5)) : c.c.tanque; d.preso_box = 0; d.enche = std::max(c.tanque, precisa); const bool dano = c.avaria() > .1;
-            d.tserv = clock + std::max(dano ? 14. : 6.6 + .9 * std::fabs(rnd()), 1.2 + (d.enche - c.tanque) / 9.5); d.serv0 = clock;       // (E) ~7 s para quatro pneus e tanque cheio; asa nova leva o dobro
+            d.box = 3; d.paradas++; const bool ultimo = (laps || tempo_prova > 0) && d.volta_l > 0; const double precisa = ultimo ? std::min(c.c.tanque, d.volta_l * (voltas_que_faltam(i) + 1.5)) : c.c.tanque; d.preso_box = 0; d.enche = std::max(c.tanque, precisa); const bool dano = c.avaria() > .1;
+            d.tserv = clock + std::max(dano ? 14. : 6.6 + .9 * std::fabs(rnd()), 1.2 + (d.enche - c.tanque) / 9.5); d.serv0 = clock; if (d.jent >= 0 && d.jk >= 0) d.tserv = std::max(d.tserv, d.jent + parada_minima() - ((via ? b["lim1"] - c.sp : dist(c.s, b["lim1"])) / b["vlim"] + .5));       /* parada obrigatoria: espera o tempo minimo, contando o caminho ate a saida */ // (E) ~7 s para quatro pneus e tanque cheio; asa nova leva o dobro
         }
         if (d.box == 3) {
             vt = 0; const double k = std::clamp((clock - d.serv0 - .9) / std::max(.1, d.tserv - d.serv0 - 1.2), 0., 1.); c.tanque = std::max(c.tanque, c.tanque + (d.enche - c.tanque) * std::min(1., dt * 1.2 * k + (k >= 1 ? 1 : 0)));
-            bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20))) livre = false; }
-            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
+            bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20 && clock < drv[j].tserv + 3))) livre = false; }
+            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* a mesma temperatura que o jogo da a quem joga: com 55 graus o pneu nunca voltava a esquentar e todos escapavam na curva 2 */ d.lit0 = 0; d.box = 4; }
         }
         if (d.box == 4) {
             const bool fim = via ? !c.via && c.sp > b["p_volta"] - 5 && dist(b["s_volta"], c.s) > 4 : dist(b["s_volta"], c.s) > 0 && dist(b["s_volta"], c.s) < 300;
