@@ -15,9 +15,11 @@ inline CarSpec mrx_spec() {
 }
 // mrx_p3: o aspirado da P3 do Gaucho de Endurance (Raphael, 2026-12-28: "na p3 mesmo, motor aspirado").
 // Publicado (NC Racing): 660 kg vazio, Ford Duratec 2.1, mais de 300 hp a 7.500, Hewland FTR200 sequencial de 6, tanque 92 L. Torque, relacoes e o resto (E). Anda de slick: composto de rua e da P4.
+// Calibracao 2026-12-29 (cronometragem FastCrono): alvo Taruma quali ~1:05,0 / corrida ~1:05,8 (real 1:04,497-1:06,856 quali, 1:05,238-1:06,111 corrida), so 1-2 s a frente do MC40. Nao herda mais mu/cla/cda do MRX turbo: mu 1,40, cla 1,70, cda 1,12, ultima 258->242 km/h (E). Massa/potencia mantidas.
 inline CarSpec mrx_p3_spec() {
     CarSpec c = mrx_spec(); c.mass = 740; c.som = SOM_MRX; c.power = 224e3; c.torque_max = 349; c.rpm_max = 7800; c.rpm_idle = 1300;
-    const double kmh[6] = {88, 120, 155, 190, 225, 258};
+    c.mu = 1.40; c.cla = 1.70; c.cda = 1.12;
+    const double kmh[6] = {88, 120, 155, 190, 225, 242};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     return c;
 }
