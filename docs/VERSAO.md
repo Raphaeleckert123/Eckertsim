@@ -94,9 +94,8 @@ Falta saber:
 - São estimativas nossas: a classe de alguns carros, a potência reduzida do MRX e do Aldee 118 no Endurance RS, os 20 segundos da contramão e os tempos de parada
 - **O IR-18 corre só de dia**, das 8h às 19h. MRX, Aldee Spyder, Aldee 118 e Vettore também, enquanto o suporte de faróis estiver desligado
 - Na cabine do Aldee 118, a borda do para-brisa aparece serrilhada e o retrovisor esquerdo não mostra reflexo
-- Os tempos de volta do Aldee Spyder, do Aldee 118 e do Vettore ainda não foram medidos
+- Os tempos de volta dos MRX, do Aldee Spyder, do Aldee 118 e dos Vettore não foram comparados com tempos reais
 - As mudanças de desempenho desta versão foram conferidas por contagem e por imagem, sem placa de vídeo real
-- Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
 - Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
 - A largada Le Mans vai até 31 carros
 - O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Em um dos testes de campeonato, com o computador sobrecarregado, o servidor tirou um jogador honesto da prova. Falta testar entre casas diferentes
@@ -104,4 +103,5 @@ Falta saber:
 - A relargada depois da amarela ainda demora ou se repete em parte dos casos
 - Na chuva, os pilotos do IR-18 ainda batem em parte das corridas em St. Petersburg e Long Beach
 - A brita das áreas de escape de Tarumã segura o carro, mas ainda aparece como grama
-- O motor novo só foi testado em uma placa RTX 4060, e a força no volante ainda não foi conferida
+- O motor novo só foi testado em uma placa RTX 4060. A física, o som e a força no volante desta versão ainda não foram sentidos num volante de verdade
+- No temporal, o piloto automático ainda pode rodar em Tarumã, bem menos do que antes
