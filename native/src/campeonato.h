@@ -18,18 +18,16 @@ inline const std::vector<Campeonato> &campeonatos() {
 }
 inline const Campeonato *campeonato(int k) { const auto &c = campeonatos(); return k > 0 && k <= (int)c.size() ? &c[k - 1] : nullptr; }      // 0: corrida comum
 // classe[k]: classe no campeonato k (nulo: o regulamento nao aceita); proposta: bit k ligado = classe sugerida por nos, sem caso real achado
-struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[2] = {0, 0}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo
+struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[2] = {0, 0}, folego[2] = {1, 1}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo. folego: parte da potencia que sobra com o ajuste de equilibrio (o regulamento de 2022 permite para qualquer carro; o valor e nosso) (E)
 inline const std::vector<CarroProva> &carros_prova() {
     static const std::vector<CarroProva> C = {
         {"mc40", {"GT", "P2"}, 2, {2.68, 2.31, .975, false}},
         {"mc40_2022", {"GT", "P2"}, 2, {2.68, 2.31, .975, false}},
-        {"mrx", {"PROT", "P2"}, 1, {2.43, 2.16, .942, false}, {685, 740}},
+        {"mrx", {"PROT", "P2"}, 1, {2.43, 2.16, .942, false}, {685, 740}, {1, .76}},
         {"sigma", {nullptr, "P1"}, 0, {2.65, 2.37, 1.0, false}},
         {"aldee_spyder", {"PROT", "P4"}, 0, {2.30, 1.74, .957, false}, {650, 640}},
-        {"vettore", {"PROT", "P4"}, 1, {2.45, 1.95, .95, false}, {650, 640}},                  // medida estimada: ainda sem modelo no jogo
-        {"metalmoro_vettore", {"PROT", "P4"}, 1, {2.45, 1.95, .95, false}, {650, 640}},        // o mesmo carro, se o ramo dele usar este id
-        {"aldee118", {"GT", "P4"}, 0, {2.27, 1.60, .90, false}, {730, 640}},                   // 3,87 m publicados para o cupe
-        {"aldee_118", {"GT", "P4"}, 0, {2.27, 1.60, .90, false}, {730, 640}}};
+        {"vettore", {"PROT", "P4"}, 1, {2.15, 1.88, .98, false}, {650, 640}},
+        {"aldee118", {"GT", "P4"}, 0, {2.30, 1.99, .98, false}, {730, 640}, {1, .90}}};
     return C;
 }
 inline const CarroProva *carro_prova(const std::string &id) { for (auto &c : carros_prova()) if (id == c.id) return &c; return nullptr; }

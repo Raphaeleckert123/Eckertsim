@@ -4,7 +4,7 @@
 #include "sala.h"
 namespace rede {
 // Carro como ele corre neste campeonato: lastro ate o peso minimo da classe
-inline CarSpec spec_prova(int camp, const std::string &id) { const ModeloRede *m = modelo(id); CarSpec c = m ? m->faz() : CarSpec(); if (const double p = peso_prova(camp, id, c.tanque); p > c.mass) { const double k = p / c.mass; c.mass = p; c.ixx *= k; c.iyy *= k; c.izz *= k; } return c; }
+inline CarSpec spec_prova(int camp, const std::string &id) { const ModeloRede *m = modelo(id); CarSpec c = m ? m->faz() : CarSpec(); if (const double p = peso_prova(camp, id, c.tanque); p > c.mass) { const double k = p / c.mass; c.mass = p; c.ixx *= k; c.iyy *= k; c.izz *= k; } if (const CarroProva *p = campeonato(camp) ? carro_prova(id) : nullptr) { c.power *= p->folego[camp - 1]; c.torque_max *= p->folego[camp - 1]; } return c; }
 // Volta que o piloto automatico preve para este carro nesta pista (s): so para por o grid em ordem
 inline double volta_prevista(const Track &t, const CarSpec &c) { const double m = t.margem; Autopilot a; a.prepare(t, c); t.margem = m; double s = 0; if (a.plan.empty()) return 1e3; for (double v : a.plan) s += a.step / std::max(8., v); return s; }
 inline std::vector<std::string> aceitos(int camp) { std::vector<std::string> r; for (auto &c : carros_prova()) if (classe_de(camp, c.id) >= 0 && modelo(c.id)) r.push_back(c.id); return r; }

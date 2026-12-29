@@ -7,7 +7,7 @@ public:
     double parada_minima() const { const Campeonato *c = campeonato(camp); return c ? c->jan_min * std::min(1., escala_prova()) : 0; }
     double janela_abre(int k) const { return inicio_ + tempo_prova * (k + 1) / (janelas + 1) - .5 * dura_janela(); }
     double janela_fecha(int k) const { return janela_abre(k) + dura_janela() + jan_mais_[k]; }
-    double dura_janela() const { const Campeonato *c = campeonato(camp); return c ? c->jan_dur * std::min(1., escala_prova()) : 0; }
+    double dura_janela() const { const Campeonato *c = campeonato(camp); return c ? std::max(c->jan_dur * std::min(1., escala_prova()), std::min(1.7 * L_ / 40, .85 * tempo_prova / (janelas + 1))) : 0; }      // prova curta: a janela dura pelo menos uma volta e meia, senao ha quem nao passe pela entrada do box com ela aberta
     int janela_aberta() const { for (int k = 0; k < num_janelas(); k++) if (clock >= janela_abre(k) && clock < janela_fecha(k)) return k; return -1; }
     double resta_prova() const { return tempo_prova <= 0 ? 0 : inicio_ < 0 ? tempo_prova : std::max(0., tempo_prova - (clock - inicio_)); }
     bool no_pit(int i) const { return fora(i) && pista_->via ? rem[i].via : car[i]->no_box(*pista_) == 2; }
@@ -25,7 +25,7 @@ private:
         if (tipo) return; if (papel == 2) { Driver &d = drv[0]; const bool pit = no_pit(0); if (pit && d.jent < 0) { const int a = janela_aberta(); d.jent = clock; d.jk = a >= 0 && !(d.jfeitas >> a & 1) ? a : -1; } else if (!pit) { d.jent = d.jk = -1; } return; }      // na rede quem conta e o servidor; aqui e so o cronometro da propria parada
         if (inicio_ < 0 && phase == GREEN) { inicio_ = green; const int nv = std::max(1, (int)pista_->box["vagas"]); for (int i = 0; i < (int)drv.size(); i++) drv[i].jquer = (i / nv % 2 ? .5 : 0) + .4 * (.5 + .5 * rnd()); }      // mais carros que vagas: metade para no comeco da janela, metade no fim
         if (tempo_prova > 0 && !laps && inicio_ >= 0 && clock - inicio_ >= tempo_prova) laps = std::max(1, (int)std::floor(progress(leader()) / L_) + 1);      // tempo esgotado: quem lidera termina a volta e recebe a quadriculada
-        const int nj = num_janelas(); if (!nj) return; const int aberta = janela_aberta(); if (aberta >= 0 && phase == YELLOW && !clear_) jan_mais_[aberta] += .01; const Campeonato &cp = *campeonato(camp); const double k_ = std::min(1., escala_prova()); const int pula = std::max(1, (int)std::lround(cp.pula * k_)), parc = std::max(1, (int)std::lround(cp.parcial * k_)); const Box &b = pista_->box;
+        const int nj = num_janelas(); if (!nj) return; const int aberta = janela_aberta(); if (aberta >= 0 && phase == YELLOW) jan_mais_[aberta] += .01; const Campeonato &cp = *campeonato(camp); const double k_ = std::min(1., escala_prova()); const int pula = std::max(1, (int)std::lround(cp.pula * k_)), parc = std::max(1, (int)std::lround(cp.parcial * k_)); const Box &b = pista_->box;
         for (int i = 0; i < (int)car.size(); i++) {
             Driver &d = drv[i]; if (d.out || d.fin > 0) continue; const Car &c = *car[i]; const bool pit = no_pit(i);
             if (pit && d.jent < 0) { d.jent = clock; d.jk = aberta >= 0 && !(d.jfeitas >> aberta & 1) ? aberta : -1; }      // quem ja estava no box quando a janela abriu tem de sair e entrar de novo

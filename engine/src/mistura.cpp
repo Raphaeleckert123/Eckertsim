@@ -8,7 +8,7 @@ std::map<std::string, int> Jogo::corpos_do_grid(int camp, int n, const std::vect
 void Jogo::rivais_mistos() {
     const auto d = le_arquivo(dir_ + "/textures/pinturas/cores.json"); const Json j = Json::le((const char *)d.data(), (const char *)d.data() + d.size()); auto srgb = [](double x) { return (float)(x <= .0031308 ? x * 12.92 : 1.055 * std::pow(x, 1 / 2.4) - .055); }; const std::string m = dir_ + "/models/"; int k = 0;
     for (auto &q : corpos_) {
-        Modelo *mo = cena_->modelo(m + carro_info(q.first).glb + ".glb", false); cena_->junta(*mo, {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"}); cena_->leve(*mo, {.012f, .03f, .09f}); mo->alcance = 1; mo->fora = true;
+        Modelo *mo = cena_->modelo(m + carro_info(q.first).glb + ".glb", false); cena_->junta(*mo, {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"}); cena_->leve(*mo, {.012f, .03f, .09f}); mo->alcance = 1; mo->fora = true; cena_->luzes(*mo, carro_info(q.first).luz.suporte);
         for (int i = 0; i < q.second; i++, k++) {      // o primeiro de cada modelo corre com a pintura original; os outros, com uma cor da lista
             const int kp = (k * 7 + 3) % 32; const Json &b = j["base"][kp]; const float bf[3] = {(float)b[0].num(), (float)b[1].num(), (float)b[2].num()}; std::map<std::string, std::function<void(Material &)>> muda; const bool bruta = i % 5 == 0; F3 cor{bf[0], bf[1], bf[2]};
             if (!bruta) for (const char *x : {"paint", "paint.001", "livery"}) muda[x] = [=](Material &y) { const bool lisa = y.cor[0] < .9f || y.cor[1] < .9f || y.cor[2] < .9f; for (int c = 0; c < 3; c++) y.cor[c] = lisa ? bf[c] : bf[c] * .85f + .15f; };
