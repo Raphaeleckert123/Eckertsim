@@ -4,7 +4,7 @@
 #include "glb.h"
 struct Material { float cor[4]; float metal, aspero, verniz, corte; float brilho[3]; int tex; int tipo, normal; float sobra[2]; };      // igual ao Mat do shader
 struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // faixa de indices, material e caixa
-struct Suporte { float y = 0, z = 0, passo = .25f, pe = 0, pex = 0, recuo = 0, ponta = 0; static constexpr float RAIO = .082f; bool ha() const { return y > 0; } };      // farois no bico, no eixo do modelo: altura e z das lentes, distancia entre elas, onde as hastes pousam (altura, x, recuo) e meia largura da travessa (0: so ate os farois)
+struct Suporte { float y = 0, z = 0, passo = .25f, pe = 0, pex = 0, recuo = 0, ponta = 0, vao = 0; static constexpr float RAIO = .082f; bool ha() const { return y > 0; } float x(int k) const { return (k - 1.5f) * passo + (k < 2 ? -vao : vao); } };      // farois no bico, no eixo do modelo: altura e z das lentes, distancia entre elas, onde as hastes pousam (altura, x, recuo) meia largura da travessa (0: so ate os farois) e quanto cada par se afasta do meio; ficam abaixo da linha do capo para nao tapar a pista de dentro do carro
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
