@@ -11,6 +11,12 @@ Novidades da 0.6.1 beta:
   - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
   - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
   - **Aldee 118:** cupê de motor central, com asa grande. Peso, potência e aderência estimados
+- **Corridas com carros diferentes**, contra os robôs ou online: em Corrida, escolha o campeonato, a duração e as paradas obrigatórias. O placar mostra a classe de cada um, e os pontos são por classe
+  - **Endurance RS:** pelo regulamento de 2022, com as mudanças de classe de 2024 e 2025
+  - **Super Turismo RS (CGST):** pelo regulamento de 2021
+- **Boxes no treino:** escolha pneu e combustível antes de sair
+- **Pit stop na corrida:** troca de pneu, combustível e conserto. Os robôs também param
+- **Punição por contramão:** 20 segundos
 - **Luz de freio em todos os carros**, de dia e de noite, também nos robôs e nos adversários do online
 - **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue na tela de Correr para andar à noite; no online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
@@ -70,6 +76,10 @@ Já estava na 0.4:
 A versão antiga, em Godot, foi descontinuada e não vem mais neste lançamento.
 
 Falta saber:
+- **Em Long Beach e St. Petersburg os robôs ainda batem**, e a bandeira amarela pode tomar quase toda a prova
+- Em Indianápolis os robôs largam de tanque cheio e ainda batem
+- No pit stop, a equipe não se mexe. Troca de piloto e tabela de pontos da temporada ainda não existem
+- São estimativas nossas: a classe de alguns carros, a potência reduzida do MRX e do Aldee 118 no Endurance RS, os 20 segundos da contramão e os tempos de parada
 - **O IR-18 corre só de dia**, das 8h às 19h. MRX, Aldee Spyder, Aldee 118 e Vettore também, enquanto o suporte de faróis estiver desligado
 - Na cabine do Aldee 118, a borda do para-brisa aparece serrilhada e o retrovisor esquerdo não mostra reflexo
 - Os tempos de volta do Aldee Spyder, do Aldee 118 e do Vettore ainda não foram medidos
