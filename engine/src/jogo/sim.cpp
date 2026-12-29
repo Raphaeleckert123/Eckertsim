@@ -30,7 +30,7 @@ void Sim::acerto(double af, double ar, double mf, double mt, double am, double m
 }
 void Sim::robo(bool on, double r) { Trava l(mx_); robo_ = on; ap_.target = 110; ap_.lane = 0; ap_.pace = lim(r, .5, 1.1); }
 // O carro de quem joga com o peso que a prova pede; o acerto escolhido e refeito por cima
-void Sim::veste(const CarSpec &c) { if (c.mass == base_.mass && c.tanque == base_.tanque) return; base_ = c; const double p = ap_.pace; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; ap_.pace = p; monta_acerto(); }
+void Sim::veste(const CarSpec &c) { if (c.mass == base_.mass && c.tanque == base_.tanque && c.power == base_.power) return; base_ = carro_.c = c;      /* monta_acerto so refaz o que o acerto muda: peso, inercia e torque vem daqui */ const double p = ap_.pace; ap_ = Autopilot(); ap_.prepare(pista_, base_); ap_.race = true; ap_.pace = p; monta_acerto(); }
 std::vector<std::string> Sim::grade(int camp, int n, const std::string &eu, int lugar) { Trava l(mx_); return rede::monta_grade(camp, pista_, n, {eu}, lugar); }
 void Sim::solo(double s, double lat, double v) { Trava l(mx_); if (!pronto_) return; esquece(); prova_.stop(); prova_.camp = 0; prova_.inscritos.clear(); veste(fabrica_); prova_.dest.limpa(); prova_.barr.refaz(); carro_.reset(pista_, s, lat, v); carro_.tanque = uso_[0] < 0 ? carro_.c.tanque : lim(uso_[0], 1, carro_.c.tanque); carro_.pneus_novos((int)uso_[1]); carro_.consumo = uso_[2]; carro_.desgaste = uso_[3]; carro_.danos = danos_; zera_parada(); }
 int Sim::vaga_do_carro(int i) const { Trava l(mx_); return i == 0 ? vaga_ : prova_.on() && pista_.box.ok() && i < (int)prova_.car.size() ? prova_.vaga_de(i) : -1; }

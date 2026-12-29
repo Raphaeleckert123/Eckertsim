@@ -11,14 +11,15 @@ Novidades da 0.6.1 beta:
   - **Aldee Spyder:** aberto, com motor AP. Tudo estimado, por falta de ficha publicada
   - **Metalmoro Vettore:** fechado. O peso de 600 kg e o motor Duratec 2.0 têm fonte; medidas, potência e aderência são estimadas
   - **Aldee 118:** cupê de motor central, com asa grande. Peso, potência e aderência estimados
-- **Corridas com carros diferentes**, contra os robôs ou online: em Corrida, escolha o campeonato, a duração e as paradas obrigatórias. O placar mostra a classe de cada um, e os pontos são por classe
-  - **Endurance RS:** pelo regulamento de 2022, com as mudanças de classe de 2024 e 2025
+- **Corridas com carros diferentes**, contra os robôs ou online: em **Adversários**, troque "todos com o mesmo carro" pelo campeonato, e escolha a duração e as paradas obrigatórias. Vale em Tarumã, St. Petersburg e Long Beach. O placar mostra a classe de cada um, e os pontos são por classe
+  - **Gaúcho de Endurance (Endurance RS):** pelo regulamento de 2022, com as mudanças de classe de 2024 e 2025
   - **Super Turismo RS (CGST):** pelo regulamento de 2021
 - **Boxes no treino:** escolha pneu e combustível antes de sair
 - **Pit stop na corrida:** troca de pneu, combustível e conserto. Os robôs também param
 - **Punição por contramão:** 20 segundos
 - **Luz de freio em todos os carros**, de dia e de noite, também nos robôs e nos adversários do online
 - **Suporte de faróis opcional** no MRX, no Aldee Spyder, no Vettore e no Aldee 118: quatro faróis redondos numa travessa no bico, como nas provas de endurance gaúchas. Ligue na tela de Correr para andar à noite; no online, vale a escolha de quem abre a sala. Tamanho e posição são estimados
+- **Pastas do jogo reorganizadas:** cada carro e cada pista em sua própria pasta
 - **Menos trabalho para a placa de vídeo e o processador:** menos triângulos e menos desenhos por quadro. O ganho em quadros por segundo ainda não foi medido
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
 - **Online:** o servidor não tira mais da corrida quem sai longe da pista e passa perto de outro trecho dela
@@ -87,7 +88,7 @@ Falta saber:
 - Em Indianápolis, dois testes automáticos do IR-18 seguem falhando, como na 0.5.3: as trocas entre 4ª, 5ª e 6ª e a folga na linha de corrida
 - Na classificação com 40 carros, a pista recebe os robôs em grupos, e alguns podem ficar sem tempo; eles largam no fundo
 - A largada Le Mans vai até 31 carros
-- O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Falta testar entre casas diferentes
+- O multiplayer foi testado em um computador só, com queda e atraso de internet simulados. Em um dos testes de campeonato, com o computador sobrecarregado, o servidor tirou um jogador honesto da prova. Falta testar entre casas diferentes
 - Em Indianápolis os carros ainda não voltam ao box depois da bandeirada
 - A relargada depois da amarela ainda demora ou se repete em parte dos casos
 - Na chuva, os pilotos do IR-18 ainda batem em parte das corridas em St. Petersburg e Long Beach

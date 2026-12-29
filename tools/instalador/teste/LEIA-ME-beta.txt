@@ -1,14 +1,19 @@
-ECKERT SIM BETA (0.6)
+ECKERT SIM BETA (0.6.1)
 
 Jogo completo, em pasta separada do Eckert Sim normal. Use um de cada vez.
 Precisa de Windows 64 bits e placa de video com Direct3D 12. A primeira abertura de cada pista demora mais.
 
-CARRO NOVO
-No menu, escolha Taruma, St. Petersburg ou Long Beach e o carro Metalmoro MRX (2009).
-O MRX ainda nao tem farol: corra de dia.
+CARROS NOVOS
+Metalmoro MRX, Sigma P1 G5, Aldee Spyder, Metalmoro Vettore e Aldee 118, em Taruma, St. Petersburg e Long Beach.
+MRX, Spyder, Vettore e 118 so correm a noite com o Suporte de farois ligado, logo abaixo do carro.
+
+CAMPEONATOS E BOXES
+Em Adversarios, troque "todos com o mesmo carro" pelo campeonato e escolha a duracao e as paradas obrigatorias.
+No box: 1 muda o pneu, 2 e 3 mudam o combustivel e 4 liga o conserto. Pare na sua vaga e espere "Pronto: pode sair".
+Andar na contramao soma 20 segundos.
 
 CORRER ONLINE
-Todos precisam desta mesma beta: ela nao entra em salas da 0.5.3 nem dos instaladores de teste.
+Todos precisam desta mesma beta: ela nao entra em salas da 0.5.3, da 0.6 beta nem dos instaladores de teste.
 Um cria a sala e o outro entra.
 
 Quem cria:

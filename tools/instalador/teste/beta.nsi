@@ -16,7 +16,7 @@ Var Ajustes
 Var Marca
 Var Antes
 Var Teste
-!define MUI_WELCOMEPAGE_TEXT "Esta é a versão beta 0.6, completa, com o Metalmoro MRX e as otimizações.$\r$\n$\r$\nEla fica em uma pasta separada e não altera o Eckert Sim que você já tem. Se houver um Eckert Sim TESTE, a beta fica no lugar dele e guarda os ajustes.$\r$\n$\r$\nPara correr online, todos precisam desta mesma beta. Deixe 5 GB livres."
+!define MUI_WELCOMEPAGE_TEXT "Esta é a versão ${VERSAO}, completa, com cinco carros novos, campeonatos gaúchos com carros diferentes, boxes e pit stop.$\r$\n$\r$\nEla fica em uma pasta separada e não altera o Eckert Sim que você já tem. Se houver um Eckert Sim TESTE, a beta fica no lugar dele e guarda os ajustes.$\r$\n$\r$\nPara correr online, todos precisam desta mesma beta. Deixe 5 GB livres."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\EckertSim.exe"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "game"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir o Eckert Sim BETA"
@@ -77,6 +77,9 @@ Section
         SetErrorLevel 2
         Abort
     ${EndIf}
+    ; as pastas do jogo mudaram na 0.6.1: sai a copia antiga inteira, os ajustes ficam em config
+    RMDir /r "$INSTDIR\game"
+    RMDir /r "$INSTDIR\engine"
     SetOutPath "$INSTDIR"
     SetOverwrite on
     File /r "${ORIGEM}/*"
