@@ -1,10 +1,10 @@
-"""Pinturas dos adversarios (cores e numeros ficticios) com os mesmos UV do IR-18 -> game/textures/pinturas/NN.jpg
+"""Pinturas dos adversarios (cores e numeros ficticios) com os mesmos UV do IR-18 -> game/carros/ir18/pinturas/NN.jpg
 Uso: blender -b --factory-startup -P pinturas.py -- parte total"""
 import colorsys, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import ir18 as I, ir18_corpo as C, painel as K
-p, n = map(int, sys.argv[sys.argv.index("--")+1:][:2]); out = os.path.join(I.R, "game/textures/pinturas"); os.makedirs(out, exist_ok=True); t = time.time()
+p, n = map(int, sys.argv[sys.argv.index("--")+1:][:2]); out = os.path.join(I.R, "game/carros/ir18/pinturas"); os.makedirs(out, exist_ok=True); t = time.time()
 NUM = "1 2 3 4 5 6 7 8 9 10 11 12 14 15 17 18 20 21 23 24 27 28 29 30 33 41 45 51 60 66 77 90".split(); G = C.glifo; atual = ["26"]
 C.glifo = lambda s, *a, **k: G(atual[0] if s == "26" else s, *a, **k)
 hsv = lambda h, s, v: tuple(x**2.2 for x in colorsys.hsv_to_rgb(h, s, v))

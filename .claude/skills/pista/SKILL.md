@@ -21,14 +21,14 @@ A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir.
 |---|---|
 | Marcações e concreto do asfalto de Long Beach | `tools/blender/pintura.py` |
 | Prédio e pátio do box nas pistas de rua | `tools/blender/boxe.py` |
-| Gente e equipamento no box, todas as pistas | `game/vida_box.gd` |
+| Gente e equipamento no box, todas as pistas | `legado/godot/vida_box.gd` |
 | Zebra, concreto, brita, muros, barrancos, inclinação | tabelas no começo de `tools/geo/bake_taruma.py` |
 | Grama, terra e mato (classes lidas da foto) | `tools/geo/solo_taruma.py` |
 | Malha, cerca, arquibancada, público, túnel, carros do miolo | `tools/blender/taruma.py` |
 | Texturas sintéticas | `tools/geo/texturas_taruma.py` |
 | Texturas fotografadas | `tools/geo/texturas_reais.py` (originais em `build/polyhaven`) |
 | Árvores | `tools/blender/ramos.py` (folhas) e depois `tools/blender/arvores.py` (plantas) |
-| Vegetação, público, ambiente no jogo | `game/mato.gd`, `game/publico.gd`, `game/ambiente.gd` |
+| Vegetação, público, ambiente no jogo | `legado/godot/mato.gd`, `legado/godot/publico.gd`, `legado/godot/ambiente.gd` |
 
 ## 3. Refazer Tarumã, nesta ordem
 

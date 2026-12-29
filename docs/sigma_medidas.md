@@ -14,7 +14,7 @@ Origem: **M** medido nas fotos com a câmera calculada, **P** publicado, **E** e
 | jan/2025 | G5 Evo de fábrica | outro carro por dentro: Chevrolet V8 6.2, câmbio Sadev, 980 a 1.000 kg, 5,20 m x 1,10 m [4][5][6] |
 | jul/2026 | nº 12 branco, verde e amarelo | poucas fotos [7] |
 
-**Motor:** o Raphael escolheu o Audi 1.9 turbo (27/12/2026). Fica em `motor_audi19`, em `native/src/car.h`; para trocar de motor, troque essa chamada em `sigma_spec`.
+**Motor:** o Raphael escolheu o Audi 1.9 turbo (27/12/2026). Fica em `motor_audi19`, em `native/src/carro/car.h`; para trocar de motor, troque essa chamada em `sigma_spec`.
 
 ## Medidas
 
@@ -67,7 +67,7 @@ Sem ABS nem controle de tração (E). O som é o do quatro cilindros turbo que o
 
 ## Luzes
 
-Farol, lanterna, luz de chuva e claridade da cabine ficam em `LuzCarro` (`engine/src/menu.h`), um conjunto por carro. O Sigma corre à noite, como o MC40. Com um carro logo atrás, o farol dele clareia a cabine inteira por dentro, porque os faróis do jogo não fazem sombra.
+Farol, lanterna, luz de chuva e claridade da cabine ficam em `LuzCarro` (`engine/src/interface/menu.h`), um conjunto por carro. O Sigma corre à noite, como o MC40. Com um carro logo atrás, o farol dele clareia a cabine inteira por dentro, porque os faróis do jogo não fazem sombra.
 
 ## Pintura
 

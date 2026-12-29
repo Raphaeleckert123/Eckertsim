@@ -1,4 +1,4 @@
-"""Metalmoro MRX 2009 (aberto, carro 28) -> game/models/mrx.glb. Medidas, origem e erro de cada uma: docs/mrx_medidas.md.
+"""Metalmoro MRX 2009 (aberto, carro 28) -> game/carros/mrx/mrx.glb. Medidas, origem e erro de cada uma: docs/mrx_medidas.md.
 As linhas que mandam na forma (OMBRO, INTERNO, NARIZ, FAIXA...) sao curvas 3D calculadas por mrx_curvas.py sobre seis fotos; as superficies passam por elas.
 Eixos: f a frente do eixo dianteiro, l para a esquerda, z do chao para cima. Tabelas em mm. Pecas e cortes: mc40.py."""
 import math, os, sys

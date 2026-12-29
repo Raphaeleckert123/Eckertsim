@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
-#include "../src/race.h"
+#include "race.h"
 static CarSpec faz(const char *n) { return !std::strcmp(n, "mc40") ? mc40_spec() : !std::strcmp(n, "road") ? road_spec() : !std::strcmp(n, "mrx") ? mrx_spec() : CarSpec(); }
 int main(int a, char **v) {
     if (a < 6) return 2; Track t; std::string e; if (!t.load(v[1], e)) { puts(e.c_str()); return 1; } const int n = atoi(v[3]), voltas = atoi(v[4]); const double litros = atof(v[5]); int ruim = 0; auto ve = [&](const char *q, bool ok) { std::printf("%s %s\n", ok ? "ok   " : "FALHA", q); ruim += !ok; };

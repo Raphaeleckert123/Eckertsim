@@ -1,4 +1,4 @@
-"""Gera native/src/timbre.h: um ciclo de motor (720 graus) por faixa de giro, com e sem carga, mais o ruido por banda.
+"""Gera native/src/som/timbre.h: um ciclo de motor (720 graus) por faixa de giro, com e sem carga, mais o ruido por banda.
 V6: sintese aditiva com o peso de cada meia-ordem MEDIDO no espectro de uma onboard da Indy de 2025 (Long Beach, 1 min de corrida); so os numeros abaixo, nenhum trecho do audio.
 K20: ordens medidas na onboard do MC50 #50 de 2026 (mesmo motor), piso medido na do MC40 #5."""
 import os, wave, numpy as np
@@ -43,4 +43,4 @@ out = ["// Gerado por tools/make_timbre.py (nao editar). V6: 5 giros com carga e
        "static const float V6_TAB[2][5][%d] = {{%s},{%s}};" % (M, ",\n".join(map(arr, tabs[:5])), ",\n".join(map(arr, tabs[5:10]))), "static const float V6_NOI[2][5][6] = {{%s},{%s}};" % (",".join(map(arr, noi[:5])), ",".join(map(arr, noi[5:10]))), "static const float NOI_F[6] = "+arr(BAND)+";"]
 out += ["static const float K20_RPM[2][3] = {%s,%s};" % (arr(rp[10:13]), arr(rp[13:16])), "static const float K20_TAB[2][3][%d] = {{%s},{%s}};" % (M, ",\n".join(map(arr, tabs[10:13])), ",\n".join(map(arr, tabs[13:16]))),
         "static const float K20_NOI[2][3][6] = {{%s},{%s}};" % (",".join(map(arr, noi[10:13])), ",".join(map(arr, noi[13:16])))]
-open(os.path.join(R, "native/src/timbre.h"), "w", newline="\n").write("\n".join(out)+"\n"); print("rms", [round(float(t.std()), 2) for t in tabs], "ruido", np.round(noi, 2).tolist()[4], np.round(noi, 2).tolist()[9])
+open(os.path.join(R, "native/src/som/timbre.h"), "w", newline="\n").write("\n".join(out)+"\n"); print("rms", [round(float(t.std()), 2) for t in tabs], "ruido", np.round(noi, 2).tolist()[4], np.round(noi, 2).tolist()[9])

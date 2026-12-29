@@ -1,4 +1,4 @@
-"""Sigma P1 G5 em especificacao P2 (Tarumã, 2023, no 12 de Jindra Kraucher, quatro cilindros turbo) -> game/models/sigma.glb. Medidas, origem e erro de cada uma: docs/sigma_medidas.md.
+"""Sigma P1 G5 em especificacao P2 (Tarumã, 2023, no 12 de Jindra Kraucher, quatro cilindros turbo) -> game/carros/sigma/sigma.glb. Medidas, origem e erro de cada uma: docs/sigma_medidas.md.
 Quatro superficies por secoes medidas em ate sete fotos do mesmo carro: para-lama dianteiro, bico com cabine e dorso, pontao e traseira. Pecas e cortes: mc40.py e mrx.py.
 Eixos: f a frente do eixo dianteiro, l para a esquerda, z do chao para cima. Tabelas em mm."""
 import math, os, sys

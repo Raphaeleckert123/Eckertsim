@@ -49,7 +49,7 @@ A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor nov
 
 ## Clima
 
-`native/src/clima.h` guarda o tempo e as pancadas em metros; `native/src/piso.h` guarda água, temperatura e borracha em uma grade de 1024 por 64 pontos ao longo da pista. Física, pilotos, imagem, som e radar leem os dois.
+`native/src/pista/clima.h` guarda o tempo e as pancadas em metros; `native/src/pista/piso.h` guarda água, temperatura e borracha em uma grade de 1024 por 64 pontos ao longo da pista. Física, pilotos, imagem, som e radar leem os dois.
 
 `--tempo 0-7`: limpo, sol e nuvens, nublado, garoa, chuva, temporal, torrencial, pancadas. `--temp C`: temperatura do ar. `--chega s`: adianta o tempo até uma pancada estar a tantos segundos da pista. `--video arquivo.mp4`: grava uma volta com som; com `--carros n`, em corrida. `--trailer --video arquivo.mp4`: grava o trailer da chuva, com cortes e sem painel.
 
@@ -61,7 +61,7 @@ A lista em ordem fica no [roadmap](ROADMAP.md), seção "Fila atual do motor nov
 
 ## Malhas reduzidas
 
-O IR-18 tem 1,8 milhão de triângulos no arquivo. Ao carregar, `reduz` (`engine/src/reduz.cpp`) tira os pontos que não mudam forma, brilho nem pintura: 0,2 mm no nosso carro, 0,8 mm no rival de perto e mais nos níveis de longe. O resultado fica guardado ao lado do modelo (`.malha`, fora do repositório) e é refeito sozinho se o modelo ou a tolerância mudar. A primeira carga de cada carro demora mais; as outras, menos do que antes. `Cena::fatia` junta pedaços vizinhos da pista que têm poucos triângulos.
+O IR-18 tem 1,8 milhão de triângulos no arquivo. Ao carregar, `reduz` (`engine/src/base/reduz.cpp`) tira os pontos que não mudam forma, brilho nem pintura: 0,2 mm no nosso carro, 0,8 mm no rival de perto e mais nos níveis de longe. O resultado fica guardado ao lado do modelo (`.malha`, fora do repositório) e é refeito sozinho se o modelo ou a tolerância mudar. A primeira carga de cada carro demora mais; as outras, menos do que antes. `Cena::fatia` junta pedaços vizinhos da pista que têm poucos triângulos.
 
 ## Texturas 8K
 

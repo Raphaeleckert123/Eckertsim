@@ -3,9 +3,8 @@ third_party/*
 !third_party/firing-order/
 build/
 data/raw/
-game/.godot/
+legado/godot/.godot/
 game/bin/*
-!game/bin/indysim.dll
 !game/bin/EckertSim.exe
 !game/bin/EckertServidor.exe
 tools/cad/venv/

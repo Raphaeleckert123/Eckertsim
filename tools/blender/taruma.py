@@ -1,4 +1,4 @@
-"""Cenario de Taruma -> game/models/taruma.glb. Medido em foto aerea: eixo, largura, zebras, barreiras, boxes, pintura, mata e terra; terreno oficial de 2,5 m; predios e ruas do OSM.
+"""Cenario de Taruma -> game/pistas/taruma/taruma.glb. Medido em foto aerea: eixo, largura, zebras, barreiras, boxes, pintura, mata e terra; terreno oficial de 2,5 m; predios e ruas do OSM.
 Estimado por onboards: altura dos predios, zebras e grades."""
 import importlib, os, sys
 import bpy, numpy as np
@@ -58,7 +58,7 @@ def wall(name, lat, z0, z1, material, uv, mask=None):
 
 
 def image(name, a):
-    a = np.asarray(a, "f4"); a = np.dstack([a, np.ones(a.shape[:2], "f4")]) if a.shape[2] == 3 else a; im = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=True); im.pixels.foreach_set(a.ravel()); im.filepath_raw = os.path.join(R, "game/textures", name+".png"); im.file_format = "PNG"; im.save(); return im
+    a = np.asarray(a, "f4"); a = np.dstack([a, np.ones(a.shape[:2], "f4")]) if a.shape[2] == 3 else a; im = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=True); im.pixels.foreach_set(a.ravel()); im.filepath_raw = os.path.join(R, "game/pistas/taruma/texturas", name+".png"); im.file_format = "PNG"; im.save(); return im
 
 
 def box(V, F, c, ax, sx, sy, z0, z1):
@@ -169,7 +169,7 @@ def trees(M, W):
     if PISTA == "taruma":                                            # so as posicoes: o jogo planta as especies de arvores.py
         r2 = np.random.default_rng(17); g = B.smooth2(r2.standard_normal((128, 128)), 5.); g /= g.std(); c = ((q-q.min(0))/np.ptp(q, 0).max()*126).astype(int); g = g[c[:, 1], c[:, 0]]+r2.normal(0, .35, len(q)); rr = near(q)[2]; u = r2.random(len(q))
         sp = np.where(g > .35, np.where(u < .5, 0, 1), np.where(g > -.35, 2, np.where(u < .5, 3, 4))); sp = np.where(r2.random(len(q)) < .12, 5, sp); es = r2.normal(.86, .13, len(q)).clip(.55, 1.15); ex = q[(rr < 75) & (r2.random(len(q)) < .30)]; ex = ex+r2.normal(0, 3.2, ex.shape); ke, le, re_ = near(ex); ex = ex[(re_ > 33) & np.where(le > 0, le > WL[ke]+7.5, -le > WR[ke]+7.5) & atras(ke, le)]
-        A = np.vstack([np.c_[q[:, 0], z, -q[:, 1], u*6.28, es, sp], np.c_[ex[:, 0], surf(ex), -ex[:, 1], r2.random(len(ex))*6.28, r2.uniform(.5, 1.2, len(ex)), np.full(len(ex), 5)]]); A.astype("<f4").tofile(os.path.join(R, "game/data/mato_tar.bin")); return len(A)
+        A = np.vstack([np.c_[q[:, 0], z, -q[:, 1], u*6.28, es, sp], np.c_[ex[:, 0], surf(ex), -ex[:, 1], r2.random(len(ex))*6.28, r2.uniform(.5, 1.2, len(ex)), np.full(len(ex), 5)]]); A.astype("<f4").tofile(os.path.join(R, "game/pistas/taruma/mato_tar.bin")); return len(A)
     V, F, U, O, TV, TF = [], [], [], [], [], []; n = 0
     for (x, y), h0 in zip(q, z):
         pine = rng.random() < .45; H = rng.uniform(13, 21) if pine else rng.uniform(8, 17); base = .28 if pine else .38; rad = H*(.17 if pine else .27); m = 13
@@ -302,7 +302,7 @@ def main():
         for i in range(16, len(uu)-16, 9):
             if ra.random() < .75: g_ = ra.uniform(0, 6.28); poe(i, lg.max()+13+ra.uniform(-1, 1), 3, g_); poe(i+2, lg.max()+13+ra.uniform(-1, 1), 4, g_); poe(i, lg.max()+13, 5, g_)
         for i in range(6, len(uu)-6, 16): poe(i, 1.6, 6, 0.)
-        np.array(AM, "<f4").tofile(os.path.join(R, "game/data/ambiente_tar.bin")); print("ambiente publico no miolo", len(AM)); GENTE = [(c_[i], n_[i]*den[i], v[i, 5, 2], uu[i]) for i in range(len(uu))]
+        np.array(AM, "<f4").tofile(os.path.join(R, "game/pistas/taruma/ambiente_tar.bin")); print("ambiente publico no miolo", len(AM)); GENTE = [(c_[i], n_[i]*den[i], v[i, 5, 2], uu[i]) for i in range(len(uu))]
     if hasattr(B, "TUNEL"):                                          # tunel sob a curva 1: portal de concreto, muros de ala e boca escura (nao da para atravessar)
         tn = np.array(B.TUNEL)-ORG[:2]; dt = tn[1]-tn[0]; dt /= np.hypot(*dt); PV_, PF_, NV, NF = [], [], [], []
         for c_, sai in ((tn[0], -dt), (tn[1], dt)):
@@ -367,7 +367,7 @@ def main():
         for u_ in (-1.2, -.4, .4, 1.2): box(PV, PF, f_+la_*u_, la_, .62, .16, g_+alt_l-.02, g_+alt_l+.44); box(LV, LF, f_+la_*u_+fr_*.1, la_, .54, .05, g_+alt_l+.03, g_+alt_l+.39)
         LZ.append((f_[0], g_+alt_l+.2, -f_[1], t_a[0], gt, -t_a[1]))
     M["refletor"] = mat("refletor", (1, 1, 1), .5); lz = M["refletor"].node_tree.nodes["Principled BSDF"]; lz.inputs["Emission Color"].default_value = (1, .98, .92, 1); lz.inputs["Emission Strength"].default_value = 3.
-    mesh("refletor_poste", PV, PF, M["steel"]); mesh("refletor_luz", LV, LF, M["refletor"]); np.array(LZ, "<f4").tofile(os.path.join(R, "game/data/luzes_tar.bin"))
+    mesh("refletor_poste", PV, PF, M["steel"]); mesh("refletor_luz", LV, LF, M["refletor"]); np.array(LZ, "<f4").tofile(os.path.join(R, "game/pistas/taruma/luzes_tar.bin"))
     V, F = [], []
     def patch(s, l0, l1, w): i = int(s/DS) % N; f = (s/DS) % 1; j = (i+1) % N; c = lambda l, u: (*(P[i]*(1-f)+P[j]*f+NN[i]*l+T[i]*u), float(h_at(np.array([i]), np.array([l]))[0]*(1-f)+h_at(np.array([j]), np.array([l]))[0]*f)+.02); o = len(V); V.extend([c(l0, 0), c(l0, w), c(l1, w), c(l1, 0)]); F.append((o, o+1, o+2, o+3))
     for a_ in range(18):                                             # faixa quadriculada da chegada
@@ -399,7 +399,7 @@ def main():
         # torres vistas na foto aerea pela sombra: 190, 890 (tambem na onboard), 1875 e 2291; 2460 duvidosa; 500 e 1235 estimadas (mata tapa). O posto 1 nao fica mais na casinha da mureta: fica no barranco do outro lado, um pouco antes (usuario, 25/12/2026); s 64, medido na foto aerea pela sombra. A de 1600 e a mesma de 890, no barranco que divide a pista: o 1 no fim diz que so leva a luz
         k1_ = int(round(64/DS)); c1p = P[k1_]-NN[k1_]*17.1; z1_ = float(TOPO[k1_, 0])+.05      # posto 1: em cima do primeiro barranco, atras do muro de 2 m (usuario e sombra na foto aerea)
         json.dump({"postos": [[s_, 1 if l_ > 0 else -1]+(em(s_, l_) if s_ != 1600 else em(890, 29.)+[1]) for s_, l_ in ((190, 16.6), (890, 29.), (1600, 19.), (1875, -14.), (2291, -19.), (2460, -14.5))]+[[64, -1]+[round(float(v_), 3) for v_ in (c1p[0], z1_, -c1p[1])]]+[[s_, -1]+sobre(s_, -1, 2.2) for s_ in (500, 1235)],
-                   "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/data/postos_tar.json"), "w"))
+                   "placas": [[s_, -1]+sobre(s_, -1, 1.1)+[m_] for s_, m_ in ((3010, 100), (46, 50), (406, 100), (460, 50), (1071, 100), (1112, 50), (1531, 100), (1580, 50), (1690, 100), (1740, 50), (2224, 100), (2273, 50))]}, open(os.path.join(R, "game/pistas/taruma/postos_tar.json"), "w"))
         GP, rp = [], np.random.default_rng(31)                       # publico: x, y, z, giro, pose (0 em pe, 1 filma, 2 torce, 3 e 4 sentados), semente; lotacao estimada
         def pessoa_(p_, z_, alvo, pose_): d_ = np.asarray(alvo)-p_; GP.append((p_[0], z_, -p_[1], np.arctan2(-d_[0], d_[1])+rp.normal(0, .22), pose_, rp.random()))
         kz_ = float(h_at(np.array([0]), np.array([float(MID[0])]))[0])+8.87      # diretor e bandeirinha em cima do PSDP
@@ -425,12 +425,12 @@ def main():
         for i_ in rp.choice(np.arange(8, len(GENTE)-8), 46):             # publico do anel do miolo: grupos na cerca e em volta das barracas
             c0, n0, z0_, _ = GENTE[i_]; tn = np.array([-n0[1], n0[0]]); longe_ = rp.random() < .4
             for _ in range(int(rp.integers(2, 7))): p_ = c0+tn*rp.normal(0, 1.6)+n0*(rp.uniform(16, 20) if longe_ else rp.uniform(.4, 1.5)); pessoa_(p_, float(surf(p_[None])[0]) if longe_ else z0_-.06, p_+(rp.normal(0, 1, 2) if longe_ else -n0*30), int(rp.choice((0, 1, 2), p=(.65, .2, .15))))
-        np.array(GP, "<f4").tofile(os.path.join(R, "game/data/publico_tar.bin")); print("publico", len(GP))
+        np.array(GP, "<f4").tofile(os.path.join(R, "game/pistas/taruma/publico_tar.bin")); print("publico", len(GP))
         pr.append((X0+pf_*nd_, np.minimum(b0, hz(X0+pf_*nd_))-1.)); v = np.stack([np.c_[np.full(len(yy_), x_), yy_, z_] for x_, z_ in pr], 1); m_ = v.shape[1]; o = sum(len(a_) for a_ in AV); f_ = faces(len(yy_), m_); tampa = np.array([[o+r_*m_+3*k_, o+r_*m_+3*k_+1, o+r_*m_+3*k_+2, o+r_*m_+3*k_+2] for r_ in (0, len(yy_)-1) for k_ in range(nd_)])
         AV.append(v.reshape(-1, 3)); AF.append(np.vstack([f_, f_[:, ::-1]])+o); AU.append(np.stack([np.repeat((np.arange(len(yy_))/8.)[:, None], m_, 1), np.repeat((np.arange(m_)*.5/2)[None], len(yy_), 0)], -1).reshape(-1, 2)); print("arquibancada do Tala: base", b0.min().round(1), b0.max().round(1), "topo", pr[-2][1].max().round(1))
         mesh("arquibancada", np.vstack(AV), np.vstack(AF), M["white"], np.vstack(AU))
     if PISTA == "taruma": boxes(M, span)
-    mesh("paint", V, F, M["line"]); ne = entorno(M, W); nt = trees(M, W); print("casas, copa:", ne); out = os.path.join(R, "game/models/taruma.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)
+    mesh("paint", V, F, M["line"]); ne = entorno(M, W); nt = trees(M, W); print("casas, copa:", ne); out = os.path.join(R, "game/pistas/taruma/taruma.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True)
     print("arvores", nt, "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 
 

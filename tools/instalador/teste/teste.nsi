@@ -74,7 +74,7 @@ FunctionEnd
 Function SaiJogo
     ${NSD_GetText} $Campo $Jogo
     ${NSD_GetState} $Marca $Ajustes
-    ${IfNot} ${FileExists} "$Jogo\game\models\*.glb"
+    ${IfNot} ${FileExists} "$Jogo\game\pistas\taruma\*.glb"
         MessageBox MB_ICONEXCLAMATION "Não achei o Eckert Sim nessa pasta. Escolha a pasta que contém $\"game$\"."
         Abort
     ${EndIf}

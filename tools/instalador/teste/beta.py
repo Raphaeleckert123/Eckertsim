@@ -1,7 +1,7 @@
 """Monta o instalador completo da beta. Uso: beta.py <versao> <EckertSim.exe> <EckertServidor.exe> <pasta de saida>"""
 import os, shutil, subprocess, sys
 A = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirname(os.path.dirname(A))); V, EXE, SRV, OUT = sys.argv[1:5]; OUT = os.path.abspath(OUT); T = os.path.join(OUT, "conteudo")
-DIRS = ("engine/shaders/", "game/models/", "game/textures/", "game/data/", "game/sons/", "game/audio/", "game/arvores/"); FORA = (".import", ".uid", ".bc1", ".bc3", ".bc5", ".malha", ".gdignore")      # as mesmas do pacote.py
+DIRS = ("engine/shaders/", "game/carros/", "game/pistas/", "game/vegetacao/", "game/pessoas/", "game/sons/"); FORA = (".import", ".uid", ".bc1", ".bc3", ".bc5", ".malha", ".gdignore")      # as mesmas do pacote.py
 git = lambda *a: subprocess.run(["git", "-C", R, *a], capture_output=True, text=True, check=True).stdout
 if git("status", "--porcelain", "--", *DIRS).strip(): sys.exit("ha dados sem commit: o instalador sai do que esta no git")
 shutil.rmtree(T, ignore_errors=True); n = 0

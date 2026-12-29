@@ -17,7 +17,7 @@ def get(u):
 
 
 def pista():
-    b = open(os.path.join(ROOT, "game/data/ims.trk"), "rb").read(); n = struct.unpack("<i", b[4:8])[0]; org = np.array(struct.unpack("<3d", b[24:48])); return np.frombuffer(b, "<f4", n*4, 80).reshape(n, 4)[:, :2].astype(float), org
+    b = open(os.path.join(ROOT, "game/pistas/ims/ims.trk"), "rb").read(); n = struct.unpack("<i", b[4:8])[0]; org = np.array(struct.unpack("<3d", b[24:48])); return np.frombuffer(b, "<f4", n*4, 80).reshape(n, 4)[:, :2].astype(float), org
 
 
 def inv(x, y):                                                      # UTM 16N -> mercator, por Newton sobre a mesma formula do fetch

@@ -6,7 +6,7 @@ from alturas import nuvem
 
 
 def eixo():
-    b = open(os.path.join(ROOT, "game/data/ims.trk"), "rb").read(); N, M = struct.unpack("<ii", b[4:12]); ds, o0, do = struct.unpack("<3f", b[12:24]); C = np.frombuffer(b, "<f4", N*4, 80).reshape(N, 4).astype(float); Z = np.frombuffer(b, "<f4", N*M, 80+N*16).reshape(N, M).astype(float)
+    b = open(os.path.join(ROOT, "game/pistas/ims/ims.trk"), "rb").read(); N, M = struct.unpack("<ii", b[4:12]); ds, o0, do = struct.unpack("<3f", b[12:24]); C = np.frombuffer(b, "<f4", N*4, 80).reshape(N, 4).astype(float); Z = np.frombuffer(b, "<f4", N*M, 80+N*16).reshape(N, M).astype(float)
     k3 = lambda a: (np.roll(a, 1, 0)+4*a+np.roll(a, -1, 0))/6; P = k3(C); T = np.roll(C[:, :2], -1, 0)-np.roll(C[:, :2], 1, 0); T /= np.hypot(*T.T)[:, None]; return P, T, np.c_[-T[:, 1], T[:, 0]], ds, k3(Z), o0, do
 
 

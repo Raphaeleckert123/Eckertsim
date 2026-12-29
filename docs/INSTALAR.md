@@ -32,7 +32,7 @@ No menu escolha pista, carro, sessão, **Tempo**, **Temperatura do ar**, **Vento
 No controle valem os botões da parte 6, menos o painel de ajustes a bordo. Volante: ligue antes de abrir, mapeie em **Volante e FFB** e faça o teste de sentido com as mãos firmes.
 
 ## Descontinuado: projeto no Godot
-Fica só como histórico: não recebe mais correções nem testes.
+Fica só como histórico: não recebe mais correções nem testes. O código está em `legado/godot`, sem os modelos e as texturas; para abrir o projeto inteiro, baixe a versão [v0.5.3](https://github.com/Raphaeleckert123/Eckertsim/tree/v0.5.3) e siga os passos abaixo nela.
 
 As partes 1 a 3 são para quem quer abrir o projeto no Godot, e as partes 4 a 7 descrevem os comandos dele. A física já vem pronta em `game/bin/indysim.dll`.
 

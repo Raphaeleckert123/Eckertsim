@@ -1,4 +1,4 @@
-"""Especies de arvore de Taruma -> game/models/arvores_tar.glb. Doze plantas (duas de cada porte), tres niveis de detalhe: <especie>_<0|1|2>. Porte estimado pelas onboards.
+"""Especies de arvore de Taruma -> game/pistas/taruma/arvores_tar.glb. Doze plantas (duas de cada porte), tres niveis de detalhe: <especie>_<0|1|2>. Porte estimado pelas onboards.
 UV2.x = luz que chega na folha (miolo escuro), UV2.y = quanto balanca com o vento."""
 import os, sys, bpy, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(R, "tools/blender"))
@@ -48,7 +48,7 @@ def folhas(A, D, r, e, n, tam):
     U = np.stack([np.stack([e*.25+.25*((a*esp+1)/2*.99+.005), lin_*.5+.5*(b*.99+.005)], -1) for a, b in cant], 1); alt = np.clip(v[..., 2]/max(c1[2], 1), 0, 1); return v.reshape(-1, 3), np.arange(4*n).reshape(-1, 4), U.reshape(-1, 2), np.stack([luz, .25*alt**2+np.array([.35, .35, .7, .7])[None]*alt], -1).reshape(-1, 2), nn.reshape(-1, 3)
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True); im = lambda n: bpy.data.images.load(os.path.join(R, "game/textures", n)); MF, MC = mat("folha_tar"), mat("casca_tar"); tot = {}
+bpy.ops.wm.read_factory_settings(use_empty=True); im = lambda n: bpy.data.images.load(os.path.join(R, "game/pistas/taruma/texturas", n)); MF, MC = mat("folha_tar"), mat("casca_tar"); tot = {}
 for nome, e, H, s in (("euc_a", 0, 25, 1), ("euc_b", 0, 19, 2), ("pinus", 1, 17, 3), ("copa_a", 2, 11, 4), ("copa_b", 2, 8, 5), ("arbusto", 3, 3.2, 6), ("euc_c", 0, 24, 11), ("euc_d", 0, 20, 12), ("pinus_b", 1, 16, 13), ("copa_c", 2, 11.5, 14), ("copa_d", 2, 7.5, 15), ("arbusto_b", 3, 2.7, 16)):
     T, A, D, r = planta(e, H, s); t = H*(.088, .092, .150, .34)[e]
     for nv, (n, k) in enumerate((((620, 760, 820, 200)[e], 1.), ((190, 220, 230, 64)[e], 1.62), ((36, 40, 42, 14)[e], 3.2))):
@@ -63,4 +63,4 @@ for nome, e, H, s in (("euc_a", 0, 25, 1), ("euc_b", 0, 19, 2), ("pinus", 1, 17,
         tot[f"{nome}_{nv}"] = 2*(n+(sum(len(x) for x in F) if P_ else 0))
 for o_ in list(bpy.data.objects):      # tronco e galhos: a casca pesava mais que a copa
     if o_.type == "MESH" and o_.name.endswith("_c"): d_ = o_.modifiers.new("d", "DECIMATE"); d_.ratio = {"0": .42, "1": .36, "2": .22}[o_.name[-3]]
-print(tot); bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/models/arvores_tar.glb"), export_format="GLB", export_apply=True)
+print(tot); bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/pistas/taruma/arvores_tar.glb"), export_format="GLB", export_apply=True)

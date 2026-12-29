@@ -2,7 +2,7 @@
 import os, struct, sys
 import numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-b = open(os.path.join(R, "game/data/ims.trk"), "rb").read(); N, M = struct.unpack("<ii", b[4:12]); ds, o0, do = struct.unpack("<3f", b[12:24])
+b = open(os.path.join(R, "game/pistas/ims/ims.trk"), "rb").read(); N, M = struct.unpack("<ii", b[4:12]); ds, o0, do = struct.unpack("<3f", b[12:24])
 C = np.frombuffer(b, "<f4", N*4, 48).reshape(N, 4).astype(float); Z = np.frombuffer(b, "<f4", N*M, 48+N*16).reshape(N, M).astype(float); off = o0+do*np.arange(M)
 f = np.fft.rfftfreq(N, ds)
 band = lambda a, lo, hi: np.fft.irfft(np.fft.rfft(a, axis=0)*(((f > 1/hi) & (f <= 1/lo)).reshape(-1, *[1]*(a.ndim-1))), N, axis=0)

@@ -22,14 +22,18 @@ Em Ajustes, Gráficos e tela, há quatro qualidades prontas. Medido em Tarumã c
 São estimativas: o jogo só foi medido em uma RTX 4060 com Ryzen 7 5700X, onde faz 85 quadros/s em 1080p com 40 carros em Tarumã e usa cerca de 1,4 GB de vídeo e 1 GB de memória. O detalhe se ajusta sozinho para manter o ritmo.
 
 ## Pastas
-- `native/src`: física, pneus, corrida, direção de prova, som e FFB. `native/tests`: testes sem o Godot.
-- `engine`: motor próprio ([como funciona](docs/MOTOR.md)). `game`: modelos, texturas e dados dos dois, e o projeto do Godot. `tools/blender` e `tools/geo`: modelos e pistas a partir das medidas.
-- `docs`: [roadmap](docs/ROADMAP.md), [12 Horas de Tarumã online](docs/12h_taruma.md), medidas e fontes.
+- `game/carros`: uma pasta por carro, com o modelo e as pinturas; `apoio` tem o safety car e o resgate.
+- `game/pistas`: uma pasta por pista, com o cenário, o traçado, os dados e as texturas; `comum` tem o que serve a todas.
+- `game/vegetacao`, `game/pessoas`, `game/sons`: árvores, público e som de ambiente. `game/bin`: programas prontos.
+- `engine/src`: motor próprio ([como funciona](docs/MOTOR.md)), em `jogo`, `interface`, `pista`, `desenho` e `base`. `engine/shaders`: programas da placa de vídeo.
+- `native/src`: física e regras, em `carro`, `pista`, `corrida`, `rede`, `som`, `volante` e `base`. `native/tests`: testes. `native/servidor`: servidor dedicado.
+- `tools`: modelos (`blender`, `tripo`), pistas (`geo`), sons e instalador. `data`: medidas usadas por eles.
+- `docs`: [roadmap](docs/ROADMAP.md), [12 Horas de Tarumã online](docs/12h_taruma.md), medidas e fontes. `legado/godot`: a versão antiga, só como histórico.
 
 ## O que não vem no repositório
 Só faz falta para compilar ou refazer os modelos; para jogar não precisa.
 - `toolchain/`: compilador llvm-mingw para Windows x64.
-- `third_party/godot-cpp`: https://github.com/godotengine/godot-cpp, versão 10.0.1-stable.
+- Só para a versão antiga em Godot, `third_party/godot-cpp`: https://github.com/godotengine/godot-cpp, versão 10.0.1-stable.
 - `data/raw/`: laser, relevo e foto aérea; `python tools/geo/fetch.py` baixa de novo.
 - `tools/cad/venv/`: Python com build123d, numpy, scipy e Pillow.
 
@@ -37,11 +41,8 @@ Só faz falta para compilar ou refazer os modelos; para jogar não precisa.
 ```
 python build.py motor
 build/motor.exe game --prova
-python build.py godot
 python build.py test
-build/sim_test.exe game/data/ims.trk
-godot --headless --path game --import
-godot --headless --path game -s res://tests/smoke.gd
+build/sim_test.exe game/pistas/ims/ims.trk
 ```
 
 ## Dados

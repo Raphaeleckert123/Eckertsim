@@ -1,6 +1,6 @@
 """Volante de prototipo no formato do Lotse PRS e painel no formato da FuelTech FT700, para o cockpit do MC40.
 Contorno, botoes e seletores medidos na foto frontal do volante (escala: 290 mm de largura, ESTIMADA). Painel: 219 x 138 x 84 mm, tela de 7 pol.,
-12 leds em cima e 4 de cada lado (manual do fabricante). Sem logotipos. Textura da tela: game/ft_display.gd, 1066 x 860."""
+12 leds em cima e 4 de cada lado (manual do fabricante). Sem logotipos. Textura da tela: legado/godot/ft_display.gd, 1066 x 860."""
 import math
 import numpy as np
 import bpy

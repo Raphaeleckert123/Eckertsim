@@ -1,4 +1,4 @@
-"""Dallara IR-18 (kit de superspeedway) -> game/models/ir18.glb
+"""Dallara IR-18 (kit de superspeedway) -> game/carros/ir18/ir18.glb
 Coordenadas de projeto: f = metros a frente do eixo dianteiro, l = esquerda, z = altura do solo.
 Medidas da carroceria tiradas da vista lateral; 5000 x 2011 mm, entre-eixos 3050 mm."""
 import math, os, sys
@@ -311,7 +311,7 @@ def lados(o, meio=.16):
 
 def export(name, junta=False):
     """junta: une a carroceria parada num objeto so e o vidro em outro (menos chamadas de desenho)."""
-    out = os.path.join(R, f"game/models/{name}.glb")
+    out = os.path.join(R, f"game/carros/ir18/{name}.glb")
     if junta:
         import painel; ob = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and not o.name.startswith(SOLTOS)]; vd = [o for o in ob if o.data.materials and o.data.materials[0].name == "glass"]
         asas = [o for o in ob if o.name.startswith(("fw_", "endplate_", "foot_"))]; tras = [o for o in ob if o.name.startswith("rw_")]

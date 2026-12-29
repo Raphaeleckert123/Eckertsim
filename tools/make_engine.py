@@ -1,7 +1,7 @@
 """Bancos de motor por faixa de giro (abaixo da amostra de alta). Cada explosao e um pulso; as ressonancias do escape ficam fixas em Hz,
 por isso o timbre muda com o giro como no carro. Loops circulares exatos. Rodar com o Python do Blender (numpy)."""
 import os, wave, numpy as np
-D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "game/audio"); SR = 44100; rng = np.random.default_rng(5)
+D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "legado/godot/audio"); SR = 44100; rng = np.random.default_rng(5)
 
 
 def rms_of(n):

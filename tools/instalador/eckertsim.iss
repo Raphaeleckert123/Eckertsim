@@ -71,11 +71,6 @@ Name: "{autodesktop}\{#Nome}"; Filename: "{app}\EckertSim.exe"; Parameters: "gam
 [Run]
 Filename: "{app}\EckertSim.exe"; Parameters: "game"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#Nome}}"; Flags: nowait postinstall skipifsilent
 
-[UninstallDelete]
 ; so as texturas que o jogo preparou; a pasta config fica com os ajustes do jogador
-Type: files; Name: "{app}\game\textures\*.bc1"
-Type: files; Name: "{app}\game\textures\*.bc3"
-Type: files; Name: "{app}\game\textures\*.bc5"
-Type: files; Name: "{app}\game\arvores\*.bc1"
-Type: files; Name: "{app}\game\arvores\*.bc3"
-Type: files; Name: "{app}\game\arvores\*.bc5"
+; e, em quem atualiza, saem os arquivos das pastas antigas do jogo. Lista escrita por tools/pacote.py
+#include Saida + "\limpeza.iss"

@@ -1,4 +1,4 @@
-"""Publico das arquibancadas -> game/models/publico.glb: cinco poses do corpo CC0 (Human Base Meshes), com roupa comum, em malha leve e sem esqueleto.
+"""Publico das arquibancadas -> game/pessoas/publico.glb: cinco poses do corpo CC0 (Human Base Meshes), com roupa comum, em malha leve e sem esqueleto.
 Cor do vertice: R = peca (0 pele, .25 camisa, .5 calca, .75 cabelo ou bone, 1 tenis), G = sombra. A roupa de cada um e sorteada no jogo.
 Uso: blender -b --factory-startup -P tools/blender/publico.py"""
 import math, os
@@ -61,7 +61,7 @@ for nome, (qual, A) in POSES.items():
         o.data.materials.append(mt); saida.append(o); zs = [v.co.z for v in o.data.vertices]; print(o.name, "tris", sum(len(p.vertices)-2 for p in o.data.polygons), "z %.2f a %.2f" % (min(zs), max(zs)))
 bpy.ops.object.select_all(action="DESELECT")
 for o in saida: o.select_set(True)
-out = os.path.join(R, "game/models/publico.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_vertex_color="ACTIVE", export_all_vertex_colors=True); print("KB", os.path.getsize(out)//1024)
+out = os.path.join(R, "game/pessoas/publico.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_vertex_color="ACTIVE", export_all_vertex_colors=True); print("KB", os.path.getsize(out)//1024)
 sc = bpy.context.scene; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[1].default_value = .7; l = bpy.data.lights.new("s", "SUN"); l.energy = 3; lo = bpy.data.objects.new("s", l); lo.rotation_euler = (.8, .2, 2.6); sc.collection.objects.link(lo)
 nt = mt.node_tree; vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; rp = nt.nodes.new("ShaderNodeValToRGB"); sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(vc.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[0], rp.inputs[0]); e = rp.color_ramp; e.interpolation = "CONSTANT"; e.elements[0].color = (.55, .33, .22, 1); e.elements[1].position = .9; e.elements[1].color = (.6, .6, .6, 1)
 for p_, c_ in ((.12, (.1, .25, .6, 1)), (.37, (.05, .06, .1, 1)), (.62, (.03, .02, .015, 1))): e.elements.new(p_).color = c_

@@ -1,10 +1,10 @@
-"""Texturas de Taruma, todas sinteticas -> game/textures/tar_*.png. So a posicao das marcas (linha, freadas, brita) vem das medidas."""
+"""Texturas de Taruma, todas sinteticas -> game/pistas/taruma/texturas/tar_*.png. So a posicao das marcas (linha, freadas, brita) vem das medidas."""
 import os, sys, numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bake_taruma as T
-OUT = os.path.join(T.R, "game/textures"); rng = np.random.default_rng(11)
+OUT = os.path.join(T.R, "game/pistas/taruma/texturas"); rng = np.random.default_rng(11)
 def grava(n, a): Image.fromarray(np.clip(np.asarray(a)*255+.5, 0, 255).astype("u1")).save(os.path.join(OUT, n+".png"))
 def ruido(h, w, f, s=0):                                      # ruido ciclico com corte em f ciclos
     r = np.random.default_rng(s); q = np.hypot(np.fft.fftfreq(h)[:, None]*h, np.fft.rfftfreq(w)[None]*w*h/w); x = np.fft.irfft2(np.fft.rfft2(r.standard_normal((h, w)))*np.exp(-(q/f)**2), (h, w)); return x/x.std()

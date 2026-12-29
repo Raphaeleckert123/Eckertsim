@@ -1,4 +1,4 @@
-"""Gera game/data/taruma.trk (TRK2). Eixo, largura, zebras, barreiras e boxes medidos em foto aerea (taruma_tracado.py; a foto nao entra no jogo).
+"""Gera game/pistas/taruma/taruma.trk (TRK2). Eixo, largura, zebras, barreiras e boxes medidos em foto aerea (taruma_tracado.py; a foto nao entra no jogo).
 Relevo: tabela COTA/BARR sobre o terreno de 2,5 m da base cartografica 1:25.000 do RS (fetch_taruma_mdt.py), conferido com curvas de nivel, pontos cotados e carta do Exercito.
 ESTIMADOS: altura das zebras. Longe da pista: Copernicus GLO-30 e OpenStreetMap (ODbL)."""
 import json, os, struct, xml.etree.ElementTree as E
@@ -213,12 +213,12 @@ def main():
     pes, alv = np.zeros(N), np.zeros(N)
     for s_, sg in CORDA: j_ = np.abs((ss-s_+L/2) % L-L/2) < 9; pes[j_] = float(os.environ.get("CORDA", 1e-4)); alv[j_] = (hw-.94+ze)[j_] if sg > 0 else -(hw-.94+zd)[j_]
     a = racing(q, n, hw-.94+ze, lim_dir=hw-.94+zd, alvo=alv, peso=pes); lq = q+n*a[:, None]; lk = periodic(frame(lq)[2], 14, ds); slope = (np.roll(z, -1)-np.roll(z, 1))/(2*ds); v = speed(lk, ds, slope); org = np.array([*q.mean(0), Z.min()])
-    with open(os.path.join(R, "game/data/taruma.trk"), "wb") as f:
+    with open(os.path.join(R, "game/pistas/taruma/taruma.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", N, len(off), ds, off[0], 1., *org)); f.write(struct.pack("<8f", 13., 13., .9, .9, 1, 2, 0, 0))
         em = lambda z: np.any([(ss >= x0) & (ss <= x1) for x0, x1 in z], 0); PN = em(PNEUS_R)*1.+em(PNEUS_L)*2.+em(PNEUS4_R)*4.
         f.write(np.c_[q-org[:2], -hw, hw].astype("<f4").tobytes()); f.write((Z-org[2]).astype("<f4").tobytes()); f.write(np.c_[a, v, wr-hw, wl-hw, gr, gl, KB, mid, PN].astype("<f4").tobytes()); f.write(mask.astype("u1").tobytes())
     np.savez(os.path.join(D, "pista.npz"), q=q-org[:2], n=n, t=t, k=k, Z=Z-org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, CO=CO, asl=asl, asr=asr, mask=mask == 1, bri=mask == 2, var=mv, b=b, ds=ds, org=org); json.dump({"org": org.tolist()}, open(os.path.join(D, "org.json"), "w"))
-    json.dump(org.tolist(), open(os.path.join(R, "game/data/taruma_org.json"), "w")); open(os.path.join(R, "game/data/taruma.box"), "w", newline="\n").write("rug 2.0\nsorteio 1\nvia 0\ns_in 2570\ns_ent 2790\ns_volta 365\nlim0 2771\nlim1 86\nvlim 16.7\ngaragens 40\ngar_s0 2877\ngar_vao 4.85\ngar_lat 34.6\nvagas 20\nvaga0 2793\npasso 15.6\nlat_vaga 18.4\nlat_via 14.6\nsai_off 3.6\nresg_s 118\nresg_lat 16.6\nposto_s 1646\nposto_lat 12.5\n")
+    json.dump(org.tolist(), open(os.path.join(R, "game/pistas/taruma/taruma_org.json"), "w")); open(os.path.join(R, "game/pistas/taruma/taruma.box"), "w", newline="\n").write("rug 2.0\nsorteio 1\nvia 0\ns_in 2570\ns_ent 2790\ns_volta 365\nlim0 2771\nlim1 86\nvlim 16.7\ngaragens 40\ngar_s0 2877\ngar_vao 4.85\ngar_lat 34.6\nvagas 20\nvaga0 2793\npasso 15.6\nlat_vaga 18.4\nlat_via 14.6\nsai_off 3.6\nresg_s 118\nresg_lat 16.6\nposto_s 1646\nposto_lat 12.5\n")
     print(f"L {L:.0f} m (oficial 3016), desnivel {np.ptp(z):.1f} m, rampa {slope.min()*100:.1f}..{slope.max()*100:.1f}%, inclinacao {b.min()*100:.1f}..{b.max()*100:.1f}%, largura {2*hw.min():.1f}..{2*hw.max():.1f}, raio min {1/abs(k).max():.0f} m, muros {wr.min():.1f}/{wl.min():.1f}"); tl = np.hypot(*(np.roll(lq, -1, 0)-lq).T); print(f"volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h")
 
 

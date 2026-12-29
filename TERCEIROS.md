@@ -4,14 +4,14 @@ O arquivo [LICENSE](LICENSE) (MIT) cobre o que foi feito neste projeto: motor, f
 
 | Material | Onde está | Origem | Licença |
 |---|---|---|---|
-| Traçados, muros e prédios das pistas | `game/data`, `data`, modelos das pistas | © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0: quem redistribuir os dados do mapa, ou uma base derivada deles, mantém o crédito e a mesma licença |
+| Traçados, muros e prédios das pistas | `game/pistas`, `data`, modelos das pistas | © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0: quem redistribuir os dados do mapa, ou uma base derivada deles, mantém o crédito e a mesma licença |
 | Laser, relevo e foto aérea dos EUA | relevo de Indianápolis, St. Petersburg e Long Beach | USGS 3DEP, USDA NAIP | domínio público |
 | Relevo de Tarumã | relevo da pista e do entorno | ANA e IEDE-RS | dados públicos, com citação da fonte |
 | Relevo distante | horizonte de Tarumã | Copernicus GLO-30, © DLR e Airbus, fornecido pela União Europeia e pela ESA | licença do Copernicus DEM, com citação da fonte |
-| Corpos humanos | `game/models/pessoa*.glb`, `publico.glb`, equipes | Human Base Meshes, Blender Studio | CC0 |
+| Corpos humanos | `game/pessoas/pessoa*.glb`, `publico.glb`, equipes | Human Base Meshes, Blender Studio | CC0 |
 | Animações das equipes | modelos das equipes | Universal Animation Library, Quaternius | CC0 |
-| Árvores escaneadas e texturas de chão | `game/arvores`, `game/textures/real_*` | Poly Haven | CC0 |
-| Godot Engine e godot-cpp | versão Godot do jogo, `game/bin/indysim.dll` | Godot Engine | MIT, texto abaixo |
+| Árvores escaneadas e texturas de chão | `game/vegetacao`, `game/pistas/comum/texturas/real_*` | Poly Haven | CC0 |
+| Godot Engine e godot-cpp | versão Godot do jogo, `legado/godot/bin/indysim.dll` | Godot Engine | MIT, texto abaixo |
 
 ## Marcas
 A licença MIT não dá direito sobre marcas. IndyCar, Indianapolis Motor Speedway, Dallara, MC Tubarão e os demais nomes pertencem aos seus donos e aparecem só para identificar o que é representado. Este é um projeto de fã, gratuito e sem vínculo com eles.

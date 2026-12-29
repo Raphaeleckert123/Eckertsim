@@ -9,7 +9,7 @@ O repositório é público e o usuário quer o PC e o GitHub sempre iguais.
 
 ## 1. Antes de enviar
 
-1. Se o código nativo mudou, gere a DLL e inclua `game/bin/indysim.dll` no mesmo envio: quem baixa não compila.
+1. Se o código nativo mudou, gere a DLL e inclua `legado/godot/bin/indysim.dll` no mesmo envio: quem baixa não compila.
 2. Se o motor mudou, copie `build/motor.exe` para `game/bin/EckertSim.exe` e confirme com `git ls-files game/bin` que ele vai junto.
 2. Rode os testes do Godot sem janela: `smoke`, `jogador`, `jogador_rua`, `ffb`, `inicio`, `switch`, `spotter`.
 3. Atualize `docs/ROADMAP.md`, e `docs/INSTALAR.md` se mudou algo que o jogador vê.

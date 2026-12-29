@@ -1,7 +1,7 @@
 // Parada no box de cada modelo de carro, com pouco transito. Uso: parada_test <pasta/pista> <id do carro> [carros] [campeonato] [rastro do carro i]
 #include <cstdio>
 #include <cstdlib>
-#include "../src/grade.h"
+#include "grade.h"
 int main(int a, char **v) {
     Track t; std::string e; if (a < 3 || !t.load(std::string(v[1]) + ".trk", e)) return 2; const int n = a > 3 ? atoi(v[3]) : 1, camp = a > 4 ? atoi(v[4]) : 0, ras = a > 5 ? atoi(v[5]) : -1; if (!rede::modelo(v[2])) return 2;
     Race R; R.inscritos = rede::inscreve(camp, std::vector<std::string>(n, v[2])); Car me; me.c = R.inscritos[0].c; R.rule = 0; R.setup(t, &me, n, 0, 5); std::vector<int> v0(n, 0); double pior = 0, prox = 0; int feitas = 0;

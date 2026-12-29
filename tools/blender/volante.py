@@ -1,6 +1,6 @@
 """Volante da IndyCar (Cosworth CCW Mk3, 300 mm, aro de carbono nu) sobre as medidas de ccw3_data.py.
 x = direita do piloto, y = para cima, d = profundidade a partir do plano mais perto do piloto (mm). Montado reto; o jogo inclina e gira.
-Tudo que acende e uma celula da tela virtual do jogo (game/wheel_display.gd): mesma textura, sem malha por estado."""
+Tudo que acende e uma celula da tela virtual do jogo (legado/godot/wheel_display.gd): mesma textura, sem malha por estado."""
 import math
 import bpy, numpy as np
 from mathutils import Matrix, Vector

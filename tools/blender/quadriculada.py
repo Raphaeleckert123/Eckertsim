@@ -1,4 +1,4 @@
-"""Bandeira quadriculada -> game/models/quadriculada.glb. Oito quadros do pano ondulando (nos f0 a f7), mastro em cada um; o jogo mostra um por vez."""
+"""Bandeira quadriculada -> game/pistas/comum/quadriculada.glb. Oito quadros do pano ondulando (nos f0 a f7), mastro em cada um; o jogo mostra um por vez."""
 import bpy, math, os
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -21,4 +21,4 @@ for f in range(8):
         for k in range(8): V.append((.016 * math.cos(k * math.pi / 4) - .016, .016 * math.sin(k * math.pi / 4), z))
     for k in range(8): F.append([o + k, o + (k + 1) % 8, o + 8 + (k + 1) % 8, o + 8 + k]); G.append(2)
     me = bpy.data.meshes.new(f"f{f}"); me.from_pydata(V, [], F); [me.materials.append(m) for m in M]; me.polygons.foreach_set("material_index", G); me.polygons.foreach_set("use_smooth", [g < 2 for g in G]); me.update(); bpy.context.collection.objects.link(bpy.data.objects.new(f"f{f}", me))
-bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/models/quadriculada.glb"), export_format="GLB", export_yup=True); print("feito")
+bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/pistas/comum/quadriculada.glb"), export_format="GLB", export_yup=True); print("feito")

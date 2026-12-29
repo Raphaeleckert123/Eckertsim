@@ -1,4 +1,4 @@
-"""Modelo do Tripo (glb, fbx ou obj) -> game/models/<saida>.glb pronto para o jogo. Guia: docs/tripo.md.
+"""Modelo do Tripo (glb, fbx ou obj) -> game/carros/<saida>/<saida>.glb pronto para o jogo. Guia: docs/tripo.md.
 Uso: python tools/tripo/limpa.py carro.glb tools/tripo/carros/aldee118.json [--partes] [--saida arquivo.glb]
 --partes: so lista as partes e grava uma imagem numerada em build/shots, para preencher "partes" e "vidro" na ficha."""
 import json, math, os, sys
@@ -237,6 +237,6 @@ def limpa(arq, ficha, saida):
 
 
 if __name__ == "__main__":
-    a = [x for x in sys.argv[1:] if not x.startswith("--")]; ficha = K.le_ficha(a[1]); saida = sys.argv[sys.argv.index("--saida")+1] if "--saida" in sys.argv else os.path.join(R, "game/models", ficha["saida"]+".glb")
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]; ficha = K.le_ficha(a[1]); saida = sys.argv[sys.argv.index("--saida")+1] if "--saida" in sys.argv else os.path.join(R, "game/carros", ficha["saida"], ficha["saida"]+".glb")
     if "--partes" in sys.argv: ob = entra(a[0]); endireita(ob, ficha); partes(ob)
     else: limpa(a[0], ficha, saida)

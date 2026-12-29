@@ -1,4 +1,4 @@
-"""Obras de St. Petersburg que faltavam -> game/models/stpete_obras.glb e game/data/fiscais_stp.bin.
+"""Obras de St. Petersburg que faltavam -> game/pistas/stpete/stpete_obras.glb e game/pistas/stpete/fiscais_stp.bin.
 Medido (OSM): contorno do teatro Mahaffey, do estadio Al Lang e da torre do aeroporto. Estimado (E): postos, placas, passarelas, faixas, torres de TV, postes de luz, caminhoes.
 Uso: blender -b --factory-startup -P tools/blender/stpete_obras.py"""
 import json, os, sys
@@ -140,7 +140,7 @@ def torre():                                                         # torre do 
 
 
 def caminhoes():                                                     # carretas das equipes atras dos boxes, com toldo
-    PB, NB, TB = (BX[k] for k in ("P", "NN", "T")); SB = np.arange(len(PB), dtype=float); g0, g1 = (float(l.split()[1]) for l in open(os.path.join(R, "game/data/stpete.box")) if l.split()[0] in ("vaga0", "lim1")); n = 0
+    PB, NB, TB = (BX[k] for k in ("P", "NN", "T")); SB = np.arange(len(PB), dtype=float); g0, g1 = (float(l.split()[1]) for l in open(os.path.join(R, "game/pistas/stpete/stpete.box")) if l.split()[0] in ("vaga0", "lim1")); n = 0
     g0, g1 = min(g0, g1), max(g0, g1); FORA = float(os.environ.get("CARRETA", 38))
     for s in np.arange(g0-6, min(g1, SB[-1]-4), 8.6):
         i = int(np.abs(SB-s).argmin()); q = PB[i]-NB[i]*FORA; e = NB[i]; t = TB[i]; canto = np.array([q+e*a+t*b for a in (-11, 0, 11) for b in (-1.4, 4.6)]); k, l, r = near(canto)
@@ -152,10 +152,10 @@ def caminhoes():                                                     # carretas 
 
 
 def main():
-    bpy.ops.wm.read_factory_settings(use_empty=True); im = bpy.data.images.load(os.path.join(R, "game/textures/obras_faixas.png")); X["azul"] = Lote("obra_azul")
+    bpy.ops.wm.read_factory_settings(use_empty=True); im = bpy.data.images.load(os.path.join(R, "game/pistas/stpete/texturas/obras_faixas.png")); X["azul"] = Lote("obra_azul")
     postos(); placas(); faixas(); passarela(620); passarela(1455); tv(); luzes(); teatro(); estadio(); torre(); caminhoes()
     M = {"metal": mat("metal", (.42, .43, .45), .45, .7), "branco": mat("branco_obra", (.80, .80, .78), .6), "concreto": mat("cru", (.55, .53, .49), .9), "vidro_predio": mat("vidro_predio", (.05, .10, .13), .06), "preto": mat("preto_obra", (.02, .02, .022), .6), "faixas": mat("faixas", rough=.7, tex=im), "tela": mat("tela", rough=.4, tex=im), "amarelo": mat("amarelo_obra", (.75, .48, .03), .5), "pintado": mat("pintado", (.03, .10, .32), .4), "teto": mat("teto_obra", (.30, .29, .28), .9), "laranja": mat("laranja_obra", (.80, .20, .03), .5), "luz_poste": mat("luz_poste", (.85, .85, .80), .3), "azul": mat("arquib_azul", (.05, .16, .34), .7)}
-    [X[k].fecha(M[k]) for k in X]; np.array(FISCAL, "<f4").tofile(os.path.join(R, "game/data/fiscais_stp.bin")); bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/models/stpete_obras.glb"), export_format="GLB", export_apply=True, export_image_format="AUTO"); print("OBRAS tris", sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects))
+    [X[k].fecha(M[k]) for k in X]; np.array(FISCAL, "<f4").tofile(os.path.join(R, "game/pistas/stpete/fiscais_stp.bin")); bpy.ops.export_scene.gltf(filepath=os.path.join(R, "game/pistas/stpete/stpete_obras.glb"), export_format="GLB", export_apply=True, export_image_format="AUTO"); print("OBRAS tris", sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects))
 
 
 main()

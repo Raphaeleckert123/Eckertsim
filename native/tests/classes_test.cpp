@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
-#include "../src/grade.h"
+#include "grade.h"
 int main(int a, char **v) {
     if (a < 3) return 2; Track t; std::string e; if (!t.load(std::string(v[1]) + ".trk", e)) { std::printf("%s\n", e.c_str()); return 1; } const int camp = atoi(v[2]), n = a > 3 ? atoi(v[3]) : 20; const double mi = a > 4 ? atof(v[4]) : 10; const unsigned sem = a > 5 ? atoi(v[5]) : 3; int lug = a > 6 ? atoi(v[6]) : n / 2;
     const auto ok = rede::aceitos(camp); if (ok.empty()) return 1; const auto ids = rede::monta_grade(camp, t, n, {ok[0]}, lug); if (lug < 0) lug = (int)(std::find(ids.begin(), ids.end(), ok[0]) - ids.begin()); Race R; R.camp = camp; R.inscritos = rede::inscreve(camp, ids); R.tempo_prova = mi * 60; R.janelas = a > 7 ? atoi(v[7]) : 2; R.laps = 0; R.azar = 0;

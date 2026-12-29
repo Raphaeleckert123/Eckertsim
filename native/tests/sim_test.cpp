@@ -1,11 +1,11 @@
-// Testes da fisica sem Godot. Uso: sim_test game/data/ims.trk
+// Testes da fisica sem Godot. Uso: sim_test game/pistas/ims/ims.trk
 #include <chrono>
 #include <cstdio>
 #include "autopilot.h"
 static int bad = 0;
 #define CHECK(ok, ...) do { bool k_ = (ok); bad += !k_; std::printf(k_ ? "  ok   " : "  FALHA "); std::printf(__VA_ARGS__); std::printf("\n"); } while (0)
 int main(int n, char **a) {
-    Track t; std::string e; if (!t.load(n > 1 ? a[1] : "game/data/ims.trk", e)) { std::printf("%s\n", e.c_str()); return 1; }
+    Track t; std::string e; if (!t.load(n > 1 ? a[1] : "game/pistas/ims/ims.trk", e)) { std::printf("%s\n", e.c_str()); return 1; }
     const double dt = .0005; std::printf("pista %.1f m\n", t.length());
     {   double mx = 0, jn = 0, h = -1, h2 = -1; V3 pn{};
         for (double s = 0; s < t.length(); s += .37) for (double l : {-6., 0., 5.}) { V3 p = t.at(s, l); h = -1; if (l == -6.) h = s; else h = h2; TrackPoint q = t.query(p.x, p.y, h); h2 = h; mx = std::max({mx, std::fabs(q.lat - l), std::fabs(q.z - p.z)}); if (l == 0.) { if (s > 0) jn = std::max(jn, len(q.n - pn)); pn = q.n; } }

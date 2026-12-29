@@ -1,5 +1,5 @@
 # Campeonatos gauchos no jogo
-O que o jogo segue dos regulamentos, de que ano, e o que e estimativa nossa (E). O codigo esta em `native/src/campeonato.h` (tabela), `grade.h` (grid) e `janela.inc` (prova por tempo e paradas).
+O que o jogo segue dos regulamentos, de que ano, e o que e estimativa nossa (E). O codigo esta em `native/src/corrida/campeonato.h` (tabela), `grade.h` (grid) e `janela.inc` (prova por tempo e paradas).
 
 ## Fontes
 - Super Turismo RS (CGST), regulamento de 2021 da FGA: https://www.fgars.org/wp-content/uploads/2021/09/SUPER-TURISMO-2021-FINAL.pdf

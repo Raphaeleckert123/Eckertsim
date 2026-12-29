@@ -1,8 +1,8 @@
-"""Entorno de Indianapolis: terreno de 7,2 km com foto NAIP, copa das arvores, casas, predios e o centro da cidade. Saida: game/models/ims_longe.glb
+"""Entorno de Indianapolis: terreno de 7,2 km com foto NAIP, copa das arvores, casas, predios e o centro da cidade. Saida: game/pistas/ims/ims_longe.glb
 Uso: blender -b --factory-startup -P tools/blender/entorno_ims.py"""
 import bpy, os, struct, numpy as np
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); rng = np.random.default_rng(5)
-b = open(os.path.join(R, "game/data/ims.trk"), "rb").read(); N, M_ = struct.unpack("<ii", b[4:12]); ORG = np.array(struct.unpack("<3d", b[24:48])); P = np.frombuffer(b, "<f4", N*4, 80).reshape(N, 4)[:, :2].astype(float)
+b = open(os.path.join(R, "game/pistas/ims/ims.trk"), "rb").read(); N, M_ = struct.unpack("<ii", b[4:12]); ORG = np.array(struct.unpack("<3d", b[24:48])); P = np.frombuffer(b, "<f4", N*4, 80).reshape(N, 4)[:, :2].astype(float)
 e = np.load(os.path.join(R, "data/ims_entorno.npz")); CX, CY, L = e["centro"]; Z = e["z"].astype(float)-ORG[2]; n = len(Z); PX = 2*L/n; O = np.array([CX, CY])-ORG[:2]; bb = e["bb"]-np.r_[ORG[:2], ORG[:2]]
 
 
@@ -57,7 +57,7 @@ def main():
         if fora: G.append(tuple(range(o_+k, o_+2*k)))
         else: o_ = len(TV); TV += [(*a, zz+alt) for a in p]; TF.append(tuple(range(o_, o_+k)))
     mesh("predios", V, F, mat("predio", (.46, .44, .41), .8)); mesh("altos", AV, AF, mat("alto", (.24, .27, .31), .35)); mesh("lajes", TV, TF, foto, uv_em(np.array(TV)))
-    out = os.path.join(R, "game/models/ims_longe.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="AUTO", export_apply=True)
+    out = os.path.join(R, "game/pistas/ims/ims_longe.glb"); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="AUTO", export_apply=True)
     print("ENTORNO casas", len(K), "predios", len(e["alt"]), "tris", sum(len(p.vertices)-2 for o in bpy.data.objects for p in o.data.polygons), "MB", round(os.path.getsize(out)/1e6, 1))
 
 

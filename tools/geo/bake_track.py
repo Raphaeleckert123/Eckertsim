@@ -1,4 +1,4 @@
-"""Gera game/data/ims.trk e data/ims_medidas.json a partir das medidas do laser (medidas2.npz, pontos.npz). Roda no Python do venv, sem Blender.
+"""Gera game/pistas/ims/ims.trk e data/ims_medidas.json a partir das medidas do laser (medidas2.npz, pontos.npz). Roda no Python do venv, sem Blender.
 Formato (little endian): 'TRK2', int32 n, m; f32 ds, off0, doff; f64 origem x,y,z; 8 f32 (espessura do muro da reta, -, -, -, kit, mapa de pavimento, recuo da zebra, ranhura);
 n x (x, y, muro, linha branca) f32; n x m alturas f32; n x 12 colunas f32; n x m pavimento u1. Afastamento + = lado interno (esquerda)."""
 import json, os, struct
@@ -57,10 +57,10 @@ def main():
     R, lat = alturas(N, d["a"], d["b"], ext, n); e = lat[None]-ext[:, None]; k0 = np.abs(e-.7).argmin(1); borda = R[np.arange(n), k0][:, None]; R = np.where(e < .7, borda, R)            # junto do muro o laser mistura topo e chao
     Z = np.stack([np.interp(OFF, lat, R[i]) for i in range(n)])+d["a"][:, None]+d["b"][:, None]*OFF; g = (N.c == 2) & (N.l > -5) & (N.l < 7); print("residuo na pista (mm): rms %.1f, max %.1f" % tuple(1000*f(np.abs(R[:, (lat > -6) & (lat < 6.5)])) for f in (lambda v: np.sqrt((v**2).mean()), np.max)))
     pave = np.ones((n, len(OFF)), bool); el = OFF[None]-ext[:, None]; k = (el/.1-.5).clip(0, A.shape[1]-2); i = k.astype(int); w = k-i; r = np.arange(n)[:, None]; I = A[r, i]*(1-w)+A[r, i+1]*w; pit = span(S, (PITLANE,)); pave = (I < 15500) | (el < lin[:, None]+.75) | (pit[:, None] & (el < 34)); kb = span(S, KERBS); pave |= kb[:, None] & (el < lin[:, None]+KERB0+KERB_W)
-    tex, li = borracha(A, lin, S, ds, n); li = li+afasta(S, L); lr = ext+li; Image.fromarray((np.clip((tex-.5)/.75, 0, 1)*255).astype("u1").T).save(os.path.join(ROOT, "game/textures/borracha.png"))
+    tex, li = borracha(A, lin, S, ds, n); li = li+afasta(S, L); lr = ext+li; Image.fromarray((np.clip((tex-.5)/.75, 0, 1)*255).astype("u1").T).save(os.path.join(ROOT, "game/pistas/ims/texturas/borracha.png"))
     print("linha de corrida, distancia do muro por 100 m:", " ".join("%d:%.1f/%.1f" % (S[i], li[i], lin[i]) for i in range(0, n, 50)))
     esp = float(np.nanmedian((m2-m1)[mw])); mid = np.where(mw, m1, 0); soft = suave(span(S, SAFER).astype(float), 3); z0 = np.zeros(n); pw = np.where(pit, ext+PIT_E, 28.5)
-    with open(os.path.join(ROOT, "game/data/ims.trk"), "wb") as f:
+    with open(os.path.join(ROOT, "game/pistas/ims/ims.trk"), "wb") as f:
         f.write(b"TRK2"+struct.pack("<ii3f3d", n, len(OFF), ds, O0, DO, *ORG)+struct.pack("<8f", esp, 28, .5, 12.7, 0, 1, KERB0, KERB_RIB)); f.write(np.c_[q, ext, inn].astype("<f4").tobytes()); f.write(Z.astype("<f4").tobytes())
         f.write(np.c_[lr, z0, z0-.28, pw-inn-.3, z0+.5, z0+.4, z0, kb*KERB_H, z0+.3, z0+KERB_W, mid, soft].astype("<f4").tobytes()); f.write(pave.astype("u1").tobytes())
     t = trechos(mw, ds, 8)[0]; aux = {k[4:]: d[k].round(3).tolist() for k in d.files if k[:4] == "aux_"}

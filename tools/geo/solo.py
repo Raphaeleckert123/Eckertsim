@@ -1,6 +1,6 @@
 """Mascaras limpas do chao, para a grama nao herdar manchas da foto e do laser.
-game/textures/solo.png  (mesmo quadro da foto aerea): R = piso duro, G = agua, B = areia dos bunkers
-game/textures/faixa.png (volta x afastamento 4-30 m): R = brilho do asfalto sem contaminacao da grama, G = grama
+game/pistas/ims/texturas/solo.png  (mesmo quadro da foto aerea): R = piso duro, G = agua, B = areia dos bunkers
+game/pistas/ims/texturas/faixa.png (volta x afastamento 4-30 m): R = brilho do asfalto sem contaminacao da grama, G = grama
 Uso: python tools/geo/solo.py  (depois de linhas_internas.py)"""
 import json, os, struct
 import numpy as np
@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from fetch import RAW, utm16
 
-R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); T = os.path.join(R, "game/textures")
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); T = os.path.join(R, "game/pistas/ims/texturas")
 
 
 def tira(m, menor):                                               # apaga manchas menores que 'menor' pixels, nos dois sentidos
@@ -21,7 +21,7 @@ def tira(m, menor):                                               # apaga mancha
 o = Image.open(os.path.join(T, "ortho.jpg")).convert("RGB"); W, H = 1700, 2241; a = np.asarray(o.resize((W, H), Image.BOX)).astype(float)/255
 g = np.stack([nd.gaussian_filter(a[..., k], 1.2) for k in range(3)], -1); exg = 2*g[..., 1]-g[..., 0]-g[..., 2]; lum = g.mean(2)
 duro = (exg < .018) & (lum > .33); duro = nd.binary_closing(nd.binary_opening(duro, iterations=1), iterations=1); duro = tira(duro, 130)
-bb = json.load(open(os.path.join(RAW, "extent.json")))["bbox"]; org = np.array(struct.unpack("<3d", open(os.path.join(R, "game/data/ims.trk"), "rb").read()[24:48]))
+bb = json.load(open(os.path.join(RAW, "extent.json")))["bbox"]; org = np.array(struct.unpack("<3d", open(os.path.join(R, "game/pistas/ims/ims.trk"), "rb").read()[24:48]))
 def px(p): u = np.c_[(p[:, 0]+.79-bb[0])/(bb[2]-bb[0]), (p[:, 1]-.17-bb[1])/(bb[3]-bb[1])]; return [(float(x*W), float((1-y)*H)) for x, y in u]
 ag, ar = Image.new("L", (W, H)), Image.new("L", (W, H)); da, ds = ImageDraw.Draw(ag), ImageDraw.Draw(ar); na = ns = 0
 for e in json.load(open(os.path.join(RAW, "osm.json"), encoding="utf-8"))["elements"]:

@@ -8,6 +8,6 @@ for layer in range(4):                                             # de baixo pa
         an = a+bend*L*t; px = (x+np.cos(an)*L*t); py = (y+np.sin(an)*L*t); c = np.clip(base*(.65+.5*t), 0, 1)
         for w in ((0, 0), (1, 0)) if t < .7 else ((0, 0),): i, j = (py+w[1]).astype(int) % n, (px+w[0]).astype(int) % n; col[i, j] = c; h[i, j] = layer+t
 def save(name, a):
-    im = bpy.data.images.new(name, n, n, alpha=False); im.pixels.foreach_set(np.dstack([a, np.ones((n, n))]).astype("f4").ravel()); im.filepath_raw = os.path.join(R, "game/textures", name+".png"); im.file_format = "PNG"; im.save()
+    im = bpy.data.images.new(name, n, n, alpha=False); im.pixels.foreach_set(np.dstack([a, np.ones((n, n))]).astype("f4").ravel()); im.filepath_raw = os.path.join(R, "legado/godot/textures", name+".png"); im.file_format = "PNG"; im.save()
 g = (h+np.roll(h, 1, 0)+np.roll(h, -1, 0)+np.roll(h, 1, 1)+np.roll(h, -1, 1))/5; dx, dy = (np.roll(g, -1, 1)-np.roll(g, 1, 1))*.45, (np.roll(g, -1, 0)-np.roll(g, 1, 0))*.45; N = np.dstack([-dx, -dy, np.ones_like(g)]); N /= np.linalg.norm(N, axis=2, keepdims=True)
 save("grass_blades", col); save("grass_normal", N*.5+.5); print("media", col.mean((0, 1)))
