@@ -18,5 +18,15 @@ inline bool cambio_pode_engatar(double pedal, double thr, bool subindo, double d
     return dif_giro < .06;                           // reducao so com giro casado no heel-and-toe (E)
 }
 inline double cambio_tempo_troca(bool subindo) { return subindo ? .26 : .30; }   // s, mao na alavanca em H (E)
+// O pe esquerdo de quem nao tem pedal: robos, piloto automatico e jogador com cambio
+// automatico, controle ou teclado. Abre na troca, casa o giro na reducao e patina na saida.
+struct PeEsquerdo {
+    double t = 0; bool reduz = false;
+    void passo(bool sobe, bool desce, int marcha, double v, double dt, double &embreagem, double &acelerador) {
+        if (sobe || desce) { t = .38; reduz = desce; }
+        if (t > 0) { t -= dt; embreagem = 1; acelerador = reduz ? std::max(acelerador, .55) : std::min(acelerador, .15); }
+        else if (marcha == 1 && v < 8) embreagem = std::max(embreagem, std::clamp(1 - v / 8, 0., .85) * (acelerador > .05 ? .55 : 1));
+    }
+};
 // Dano de uma raspada forcada, conforme a carga no cambio (0..1). (E)
 inline double cambio_dano_erro(double carga) { return .03 + .10 * std::clamp(carga, 0., 1.); }

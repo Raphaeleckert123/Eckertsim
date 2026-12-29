@@ -81,8 +81,10 @@ void Sim::passo() {                                      // 1 ms
         bool b[4]; for (int i = 0; i < 4; i++) { const auto d = vol_.state(bt_[i].ap); b[i] = d.connected && d.buttons[bt_[i].b]; } u.up |= b[0]; u.down |= b[1]; u.boost |= b[2]; if (b[3] && !blim_) liga_ = !liga_; blim_ = b[3];
     }
     const bool ia = prova_.on() ? robo_ || !prova_.manual() : robo_;
-    if (prova_.on() && ia) {} else if (robo_) { const double pc = ap_.pace; ap_.pace *= std::sqrt(pista_.confia(carro_.s, carro_.lat, carro_.speed(), carro_.composto)); u = ap_.drive(pista_, carro_, .001); ap_.pace = pc; } else if (cambio_ && carro_.gear > 0 && !(u.down && carro_.gear == 1)) { u.up = sobe_ = !sobe_ && carro_.rpm > carro_.c.rpm_max * .98 && carro_.gear < carro_.c.marchas; u.down = desce_ = !desce_ && want_down(carro_.c, carro_.rpm, carro_.gear); }
-    if (ks_ > 0) { u.up = ks_ > 4; ks_--; } if (kd_ > 0) { u.down = kd_ > 4; kd_--; } if (!ia) aj_.aplica(pista_, carro_, ap_, u, .001); else aj_.zera();
+    if (prova_.on() && ia) {} else if (robo_) { const double pc = ap_.pace; ap_.pace *= std::sqrt(pista_.confia(carro_.s, carro_.lat, carro_.speed(), carro_.composto)); u = ap_.drive(pista_, carro_, .001); ap_.pace = pc; } else if (cambio_ && carro_.gear > 0 && !(u.down && carro_.gear == 1)) { u.up = sobe_ = !sobe_ && giro_troca(carro_) > carro_.c.rpm_max * .98 && carro_.gear < carro_.c.marchas; u.down = desce_ = !desce_ && want_down(carro_); }
+    if (ks_ > 0) { u.up = ks_ > 4; ks_--; } if (kd_ > 0) { u.down = kd_ > 4; kd_--; }
+    if (!ia && carro_.c.cambio == 1 && (cambio_ || pad_ || ex_[3].ap < 0)) pe_.passo(u.up && !pe_up_, u.down && !pe_dn_, carro_.gear, carro_.speed(), .001, u.clutch, u.throttle); pe_up_ = u.up; pe_dn_ = u.down;      // cambio em H sem pedal de embreagem: o jogo pisa por voce
+    if (!ia) aj_.aplica(pista_, carro_, ap_, u, .001); else aj_.zera();
     if (!ia) {                                           // box: limitador corta o motor; passar do limite por meio segundo da multa; no treino, parar na propria vaga abastece, troca pneu e conserta
         const int bx = carro_.no_box(pista_); const double v = carro_.speed(), lm = pista_.box["vlim"]; if (lm > 0 && (liga_ || (bx == 2 && limita_))) { u.throttle *= lim(lm - v, 0, 1); u.boost = false; }
         if (!bx) { multado_ = false; excesso_ = 0; servico_ = -1; } else if (bx == 2 && !multado_) { excesso_ = v > lm + 1.4 ? excesso_ + .001 : 0; if (excesso_ > .5) { multado_ = true; multas_++; if (prova_.on()) prova_.drv[0].pen += 10; } }

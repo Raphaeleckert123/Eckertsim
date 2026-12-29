@@ -468,7 +468,7 @@ private:
         d.thr += std::clamp(thr - d.thr, -dt * 9, dt * 5); u.throttle = d.thr; u.brake = std::clamp((-a - drag - 1.5) / 26, 0., .9) * std::clamp(2.2 - 1.2 * std::max(sf, sr), .15, 1.); u.boost = false; u.clutch = 0;
         if (d.crash == 2 && c.lat < at(hi_, c.s) + (misto ? -.6 : 2.4)) u.throttle = v > 30 ? u.throttle * .7 : misto ? 0 : .3 * std::clamp((26 - v) / 4, 0., 1.); else if (d.crash == 1 || d.crash == 2) { u.throttle = 0; u.brake = d.crash == 1 ? .5 : v < 45 ? .25 : 0; if (d.crash == 1) u.steer = 0; }
         if (rodando(c)) { u.throttle = d.thr = 0; u.brake = 1; u.clutch = 1; }
-        d.up = !d.up && c.rpm > c.c.rpm_max * (u.throttle > .8 ? .957 : .98) && c.gear < 6 && sr < 1.3; u.up = d.up; d.dn = !d.dn && c.gear > 1 && c.rpm * c.c.gear[c.gear - 2] / c.c.gear[c.gear - 1] < c.c.rpm_max * .938; u.down = d.dn;      // trocas de corrida: 4a na curva, 5a e 6a na reta conforme o vacuo
+        d.up = !d.up && c.rpm > c.c.rpm_max * (u.throttle > .8 ? .957 : .98) && c.gear < c.c.marchas && sr < 1.3; u.up = d.up; d.dn = !d.dn && c.gear > 1 && c.rpm * c.c.gear[c.gear - 2] / c.c.gear[c.gear - 1] < c.c.rpm_max * .938; u.down = d.dn;      // trocas de corrida: 4a na curva, 5a e 6a na reta conforme o vacuo
     }
 
     static bool roda(double x) { return (x > 1.18 && x < 1.88) || (x < -1.15 && x > -1.92); }

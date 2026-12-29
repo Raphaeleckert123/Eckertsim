@@ -101,7 +101,7 @@ private:
         if (phase == GREEN && c.speed() > 6) d.cede = std::clamp(d.cede + (std::max(c.wh[FL].slip, c.wh[FR].slip) > 1.3 && std::fabs(d.off) < 1 ? .03 : -.002) * .001, 0., .08);
         if (d.crash == 4 && dist(d.bate, c.s) > 0 && dist(d.bate, c.s) < 60) { u.throttle = 1; u.brake = 0; u.steer += 2.4; } if (d.crash == 1 || (d.crash == 4 && c.hit > .3)) { d.crash = 1; u.throttle = 0; u.brake = .5; }
         if (rodando(c)) { u = Controls(); u.brake = 1; u.clutch = 1; return; }
-        d.up = !d.up && c.rpm > c.c.rpm_max * .98 && c.gear < 6 && k < 1.3; u.up = d.up; d.dn = !d.dn && want_down(c.c, c.rpm, c.gear); u.down = d.dn;
+        d.up = !d.up && giro_troca(c) > c.c.rpm_max * .98 && c.gear < c.c.marchas && k < 1.3; u.up = d.up; d.dn = !d.dn && want_down(c); u.down = d.dn; if (c.c.cambio == 1) d.ap.pe.passo(u.up, u.down, c.gear, c.speed(), .01, u.clutch, u.throttle);
     }
     void controla_misto(const Track &t, bool human) {
         if (phase != FORM && rule) { control(t, human); return; } const double T = .01; const int n = (int)car.size(); int lead = 0; for (int i = 0; i < n; i++) if (place[i] == 0) lead = i;

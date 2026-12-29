@@ -8,7 +8,7 @@
 #include <thread>
 #include "sala.h"
 namespace rede {
-struct OpServidor { std::string dados = "game/data", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, hora = 10, passa = 1; bool so_aqui = false; double perda = 0, atraso = 0; };
+struct OpServidor { std::string dados = "game/data", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, vdir = -1, hora = 10, passa = 1; bool so_aqui = false; double perda = 0, atraso = 0; };
 class Servidor {
 public:
     ~Servidor() { fecha(); }
@@ -45,7 +45,7 @@ private:
     // Fim de semana: treino, classificacao, corrida. Cada pessoa fica com o mesmo carro; a pista e o tempo continuam de onde estavam
     void proxima() { grid_ = r_.ordem(); etapa_ = etapa_ == 1 && op_.r.classifica > 0 ? 2 : 0; inicia(false); }
     void inicia(bool nova) {
-        semente_ = (uint32_t)(sorteia() % 100000); const Regras &q = op_.r; if (nova) { t_.emborracha(t_.has_groove() ? std::max(q.borracha, .85) : q.borracha, q.evolui); Clima c; c.comeca(op_.tempo, op_.temp, op_.vento, op_.hora, pi_->lat, !pi_->oval, (unsigned)sorteia()); t_.faz_tempo(c); if (t_.clima) t_.clima->ritmo = op_.passa; }
+        semente_ = (uint32_t)(sorteia() % 100000); const Regras &q = op_.r; if (nova) { t_.emborracha(t_.has_groove() ? std::max(q.borracha, .85) : q.borracha, q.evolui); Clima c; c.comeca(op_.tempo, op_.temp, op_.vento, op_.hora, pi_->lat, !pi_->oval, (unsigned)sorteia(), op_.vdir); t_.faz_tempo(c); if (t_.clima) t_.clima->ritmo = op_.passa; }
         if (nova) { for (Gente *g : todos()) g->lugar = -1; vaga_.clear(); } correndo_ = false; std::set<int> uso; for (Gente *g : todos()) { g->pronto = false; if (g->lugar >= 0) uso.insert(g->lugar); } std::vector<int> ks; for (int k = 0; k < n_; k++) if (!uso.count(k)) ks.push_back(k); for (int i = (int)ks.size() - 1; i > 0; i--) std::swap(ks[i], ks[sorteia() % (i + 1)]); int i = 0; for (Gente *g : todos()) if (g->lugar < 0 && i < (int)ks.size()) g->lugar = ks[i++];
         sinal_ = q.mans && !etapa_ ? 20 : 0; r_.stop(); r_.tipo = etapa_; r_.prazo = etapa_ == 1 ? q.treino * 60 : etapa_ == 2 ? q.classifica * 60 : 0; if (!etapa_) r_.grid = grid_; else { r_.reserva.assign(n_, 0); for (Gente *g : todos()) if (g->lugar >= 0) r_.reserva[g->lugar] = 1; } r_.laps = q.voltas; r_.rule = q.regra; r_.full = q.regra; r_.azar = q.azar; r_.nivel = q.nivel; r_.mans = q.mans && !etapa_; if (r_.mans) r_.sinal = sinal_; eu_.reset(t_, 0, 0, 0); eu_.c = spec_; r_.setup(t_, &eu_, n_, 0, semente_);
         const bool mol = t_.has_line() && (t_.clima ? t_.clima->chuva > .8 : t_.agua > .35); for (Car *k : r_.car) { k->danos = q.danos; k->consumo = q.consumo; k->desgaste = q.desgaste; k->tanque = std::clamp(q.litros * .01, .05, 1.) * k->c.tanque; k->pneus_novos(mol ? 2 : 0, mol ? 55 : 80); } r_.rede(1, 0); correndo_ = true; fim_ = -1; vazio_ = 0; t0_ = agora(); feitos_ = 0; for (Gente *g : todos()) larga(*g); fala(std::string(etapa_ == 1 ? "TREINO" : etapa_ == 2 ? "CLASSIFICAÇÃO" : "LARGADA") + " com " + std::to_string(todos().size()) + " pessoas");

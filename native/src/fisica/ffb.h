@@ -17,19 +17,21 @@ inline double ffb_caster_vivo(double caster, double u) { return caster + .30 * u
 inline double ffb_trail_mech_vivo(double trail, double u) { return trail * (1 + 1.5 * u); }
 // Canal de textura completo: zebra (diferenca de velocidade vertical dianteira),
 // grama/brita/terra vibrando com a velocidade e flat spot batendo uma vez por giro.
+// giro: angulo da roda; giro_plat: o mesmo angulo contado a partir do ponto gasto.
 // Devolve Nm na coluna, ja com o ganho do carro.
-inline double ffb_textura(double zebra_vu, double superficie, double velocidade, double plat, double giro, double ganho) {
+inline double ffb_textura(double zebra_vu, double superficie, double velocidade, double plat, double giro, double giro_plat, double ganho) {
     const double v = std::clamp(velocidade / 30, 0., 1.5);
-    const double sup = superficie * v * std::sin(giro * 7.3) * 1.6;          // (E) vibracao da superficie
-    const double flat = plat * 900 * std::exp(-std::pow(std::remainder(giro, 6.283185307) / .24, 2)) * v;
+    const double sup = superficie * v * std::sin(giro * 7) * 1.6;            // (E) vibracao da superficie; ciclos inteiros por volta da roda, senao da um tranco a cada giro
+    const double flat = plat * 900 * std::exp(-std::pow(std::remainder(giro_plat, 6.283185307) / .24, 2)) * v;
     return ganho * (zebra_vu * .55 + sup + flat);
 }
 // Elasticidade da coluna: mola-amortecedor entre o torque do pneu e o volante.
-// rigidez alta = comportamento antigo (quase identidade); baixar amacia o tranco.
+// rigidez em Nm/rad, sobre a inercia do volante com a base (.02 kg.m2, E): 6000 da 87 Hz e
+// 3 ms de atraso, quase identidade; baixar amacia o tranco.
 struct ColunaElastica {
     double x = 0, v = 0;
     double passo(double alvo, double dt, double rigidez) {
-        const double k = std::clamp(rigidez, 200., 20000.), c = 2 * std::sqrt(k) * .85;
+        const double k = std::clamp(rigidez, 200., 20000.) / .02, c = 2 * std::sqrt(k) * .85;
         v += ((alvo - x) * k - c * v) * dt; x += v * dt; return x;
     }
 };

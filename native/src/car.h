@@ -17,7 +17,7 @@ enum { FL, FR, RL, RR };
 
 // Valores marcados (E) sao ESTIMATIVAS de engenharia, nao dados oficiais da Dallara/IndyCar.
 struct CarSpec {
-    double ffb_ref = 45;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
+    double ffb_ref = 51;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
     double margem = 1.3;       // do centro do carro ate a borda que o piloto automatico respeita no misto (m); menor = ataca a zebra
     double mass = 900;                       // manual IR-18 da iRacing: com piloto e fluidos
     double mu_f = 18, mu_r = 21;             // (E) massa nao suspensa por roda
@@ -144,3 +144,6 @@ private:
     double engine(double rpm, double thr) const;
     double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
 };
+// Giro que decide a troca. No cambio em H o motor fica solto com a embreagem no fundo e o giro dele sobe ou cai a toa: vale o que as rodas pedem, senao vem outra troca logo atras e estoura o cambio.
+inline double giro_troca(const Car &c) { return c.c.cambio == 1 && c.gear > 0 ? .5 * (c.wh[RL].w + c.wh[RR].w) * c.c.gear[c.gear - 1] * 60 / (2 * 3.14159265) : c.rpm; }
+inline bool want_down(const Car &c) { return want_down(c.c, giro_troca(c), c.gear); }

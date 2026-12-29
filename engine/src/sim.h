@@ -30,6 +30,7 @@ public:
     void eixo(int papel, int ap, int eixo, double solto, double fundo); void botao(int papel, int ap, int b);
     std::string ffb_liga(int ap); void ffb_desliga() { vol_.stop_ffb(); } bool ffb_ligado() const { return vol_.ffb_active(); } void ffb(double ganho, double teto, double amort, bool inverte, double detalhe); void ffb_testa(double t); void curso(double graus);
     void teclado(double ester, double ace, double fre, bool hib); void controle(bool on, double x, double ace, double fre, bool hib); void marcha(int d); bool engata(int m);
+    double tanque_cheio() const { return base_.tanque; }      // litros da ficha do carro carregado
     void ajudas(double abs, double tc, double est, double freio, bool re, bool cambio); void eletronica(double abs, double tc); void acerto(double asa_f, double asa_t, double mola_f, double mola_t, double amort, double marchas, double freio); void acerto_valores(const double *v, int n);   // ordem de ACERTOS (fiscal.h)
     void robo(bool on, double ritmo = 1); bool limite(const std::string &arq);      // limite: volta de classificacao aprendida por native/tests/aprende_volta
     void parado(bool p) { parado_ = p; } void manual(bool m) { manual_ = m; } void anda(int ms); void resto(double r) { resto_ = r; }
@@ -46,6 +47,6 @@ private:
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
     std::atomic<int> amostra_{-1}; double tam_ = 0;      // menu de som: canal tocado como exemplo com o jogo parado
     double acerto_[std::size(ACERTOS)]; WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[4]; bool blim_ = false; std::atomic<bool> liga_{false}; std::vector<Car *> eu_; Tela tela_;
-    std::thread fio_; mutable std::mutex mx_; std::mutex mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int s_tipo_ = 0; double s_prazo_ = 0; std::vector<int> s_grid_; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0;
+    std::thread fio_; mutable std::mutex mx_; std::mutex mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; PeEsquerdo pe_; bool pe_up_ = false, pe_dn_ = false; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int s_tipo_ = 0; double s_prazo_ = 0; std::vector<int> s_grid_; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0;
     double padx_ = 0, curso_ = 540, teto_ = .3, ganho_ = .5, amort_ = .15, det_ = 1, teste_ = 0, liso_ = 0, fx_ = 0, ue_ = 0, vel_ = 0, danos_ = 1, ms_ = 0, uso_[4] = {-1, 0, 1, 1}, resto_ = 1; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;
 };

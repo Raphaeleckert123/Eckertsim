@@ -10,7 +10,7 @@
 #ifndef FISICA
 #define FISICA "ensaio"
 #endif
-static constexpr const char *VERSAO_JOGO = "0.5.3";      // versao do jogo online: a mesma da etiqueta publicada
+static constexpr const char *VERSAO_JOGO = "0.5.5";      // versao do jogo online: a mesma da etiqueta publicada
 namespace rede {
 static constexpr int PROTOCOLO = 4, PORTA = 24680;
 // Recados certos. Jogador: O oi, P pronto, G entrei na pista, F ficha, M mala, E encerrei. Servidor: N nao, S sala, L largada, Z fim, I piso. Soltos: e meu carro; t todos, p prova, c clima, i piso.
@@ -29,7 +29,7 @@ struct FimRede { int lugar = 0, voltas = 0; double tempo = 0, pena = 0; bool for
 // Clima: a conta e a mesma em todo lugar; o servidor manda o estado inteiro e cada um segue sozinho dali
 static_assert(std::is_trivially_copyable<Clima>::value);
 inline Bytes faz_clima(const Clima &c) { Bytes b(sizeof(Clima)); std::memcpy(b.data(), (const void *)&c, sizeof c); return b; }
-inline bool abre_clima(const uint8_t *d, size_t n, Clima &o) { if (n != sizeof(Clima)) return false; Clima c; std::memcpy((void *)&c, d, n); if (c.tipo < 0 || c.tipo > Clima::PANCADAS) return false; for (double x : {c.base, c.vbase, c.hora, c.lat, c.ritmo, c.ar, c.umid, c.vento, c.vdir, c.nuvem, c.chuva, c.press, c.t, c.cx, c.cy, c.raio}) if (!std::isfinite(x)) return false; for (auto &p : c.p) for (double x : {p.x, p.y, p.r, p.pico, p.id, p.vida, p.larga}) if (!std::isfinite(x)) return false; o = c; return true; }
+inline bool abre_clima(const uint8_t *d, size_t n, Clima &o) { if (n != sizeof(Clima)) return false; Clima c; std::memcpy((void *)&c, d, n); if (c.tipo < 0 || c.tipo > Clima::PANCADAS || c.destino < -1 || c.destino > Clima::PANCADAS) return false; for (double x : {c.mistura, c.base, c.vbase, c.hora, c.lat, c.ritmo, c.ar, c.umid, c.vento, c.vdir, c.nuvem, c.chuva, c.press, c.t, c.cx, c.cy, c.raio}) if (!std::isfinite(x)) return false; for (auto &p : c.p) for (double x : {p.x, p.y, p.r, p.pico, p.id, p.vida, p.larga}) if (!std::isfinite(x)) return false; o = c; return true; }
 // Piso: borracha, bolinhas, agua e temperatura, em fatias da volta
 static constexpr int FATIAS = 3;
 inline void poe_piso(Bytes &b, const Piso &p, int i0) { Linha::poe32(b, (uint32_t)i0); for (int i = i0 * Piso::M; i < std::min(i0 + FATIAS, Piso::N) * Piso::M; i++) { auto u = [&](double x, double k) { b.push_back((uint8_t)std::lround(std::clamp(x * k, 0., 255.))); }; u(p.b[i], 255); u(p.m[i], 255); const int a = (int)std::lround(std::clamp((double)p.a[i] * 500, 0., 65535.)); b.push_back(a & 255); b.push_back((uint8_t)(a >> 8)); u(p.T[i] + 25, 2.5); } }

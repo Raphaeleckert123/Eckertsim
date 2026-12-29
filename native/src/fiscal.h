@@ -18,7 +18,9 @@ template <class G> void acerta(CarSpec &c, const CarSpec &b, G g) {
 }
 // Todos os numeros do carro em fila (aderencia, massa, potencia, asa, suspensao, pneu...): nada fica de fora se um campo novo entrar em CarSpec
 inline std::vector<double> ficha(const CarSpec &c) {
-    static_assert(sizeof(CarSpec) % 8 == 0); const size_t n = sizeof(CarSpec) / 8, fs = offsetof(CarSpec, spool) / 8, fc = offsetof(CarSpec, cyl) / 8; std::vector<double> r(n); std::memcpy(r.data(), (const void *)&c, n * 8); r[fs] = c.spool; r[fc] = c.cyl; return r;
+    static_assert(sizeof(CarSpec) % 8 == 0); const size_t n = sizeof(CarSpec) / 8, fs = offsetof(CarSpec, spool) / 8, fc = offsetof(CarSpec, cyl) / 8; std::vector<double> r(n); std::memcpy(r.data(), (const void *)&c, n * 8); r[fs] = c.spool; r[fc] = c.cyl;
+    r[offsetof(CarSpec, cambio) / 8] = c.cambio * 100 + c.marchas; r[offsetof(CarSpec, pneu_rua) / 8] = c.pneu_rua;      // inteiros dividem a casa com outro inteiro ou com enchimento sem valor: vao por extenso, senao carro honesto cai
+    return r;
 }
 template <class G> std::string confere_carro(const std::vector<double> &veio, const CarSpec &fabrica, G g) {
     for (const auto &a : ACERTOS) { const double x = g(a.nome, a.fabrica); if (!std::isfinite(x) || x < a.min - 1e-6 || x > a.max + 1e-6) return std::string("Acerto fora do permitido: ") + a.nome; }

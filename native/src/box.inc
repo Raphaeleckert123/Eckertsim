@@ -81,5 +81,5 @@ private:
         }
         const V3 g = R.t(alvo - c.pos); u = Controls(); u.steer = 2 * g.y / std::max(4., g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0009 * v * v) * c.c.steer_ratio;
         const double e = vt - c.speed(), k = std::max(c.wh[RL].slip, c.wh[RR].slip); u.throttle = vt < .3 ? 0 : std::clamp(.12 + e * .35, 0., 1.) * std::clamp(1.7 - k, .1, 1.); u.brake = vt < .3 ? .5 : std::clamp(-e * .16 - .03, 0., .9) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.); if (c.speed() < 8 && vt < 8 && vt > .3) u.throttle = std::min(u.throttle, .25);
-        d.up = !d.up && c.rpm > c.c.rpm_max * .97 && c.gear < 6; u.up = d.up; d.dn = !d.dn && want_down(c.c, c.rpm, c.gear); u.down = d.dn;
+        d.up = !d.up && giro_troca(c) > c.c.rpm_max * .97 && c.gear < c.c.marchas; u.up = d.up; d.dn = !d.dn && want_down(c); u.down = d.dn; if (c.c.cambio == 1) d.ap.pe.passo(u.up, u.down, c.gear, c.speed(), .01, u.clutch, u.throttle);
     }

@@ -8,8 +8,8 @@
 // corte 7.200 sao (E) pelo ritmo P2. Massa/aero (E) a partir do G5 (asa P2 mais baixa, sem DRS).
 inline CarSpec sigma_spec() {
     CarSpec c = mc40_spec(); c.mass = 980; c.front = .44; c.wheelbase = 2.98; c.track_f = 1.71; c.track_r = 1.69; c.cg = .30;   // base do MC40: chassi de turismo e prototipo daqui, nao o do IR-18 de oval
-    c.ixx = 190; c.iyy = 1120; c.izz = 1240; c.rf = .302; c.rr = .303; c.mu_f = 17; c.mu_r = 19; c.kf = 135e3; c.kr = 150e3; c.cf = 6800; c.cr = 7200; c.arb_f = 70e3; c.arb_r = 20e3; c.iw_f = .85; c.iw_r = 1.0; c.brake = 8200; c.brake_front = .58; c.q_ref = 1600; c.uso = .77; c.freia = .74; c.traciona = .62;   // molas, rodas, inercias e freio (E)
-    c.mu = 1.55; c.fz0 = 4200; c.peak_a = .085; c.peak_k = .075; c.cla = 4.20; c.cda = 1.10; c.aero_front = .44;
+    c.ixx = 190; c.iyy = 1120; c.izz = 1240; c.rf = .302; c.rr = .303; c.mu_f = 17; c.mu_r = 19; c.kf = 135e3; c.kr = 150e3; c.cf = 6800; c.cr = 7200; c.arb_f = 40e3; c.arb_r = 20e3; c.iw_f = .85; c.iw_r = 1.0; c.brake = 8200; c.brake_front = .58; c.q_ref = 1600; c.margem = .7; c.uso = .77; c.ffb_ref = 45; c.freia = .74; c.traciona = .62;   // molas, rodas, inercias e freio (E)
+    c.mu = 1.55; c.fz0 = 4200; c.peak_a = .085; c.peak_k = .075; c.cla = 4.20; c.cda = 1.10; c.aero_front = .41;
     c.cyl = 4; c.som = SOM_SIGMA; c.power = 295e3; c.hybrid = 0; c.torque_max = 520; c.rpm_max = 7200; c.rpm_idle = 1400; c.tanque = 100;
     c.t_bom = 95; c.janela = 16; c.queda = 40; c.esquenta = .9; c.gasta = .8;
     c.abs = .8; c.tc = .7;   // Sigma tem ABS e TC (Raphael, 2026-12-28); intensidade (E), sem dado publicado

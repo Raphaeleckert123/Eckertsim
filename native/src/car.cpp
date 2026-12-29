@@ -9,7 +9,7 @@ void Car::reset(const Track &t, double s0, double l0, double v) {
     double ratio = v / c.rr * 60 / (2 * PI); gear = 1;
     while (gear < c.marchas && ratio * c.gear[gear - 1] > c.rpm_max * .93) gear++;
     rpm = std::clamp(ratio * c.gear[gear - 1], c.rpm_idle, c.rpm_max);
-    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; pendente_ativo_ = false; cambio_dano = 0; cambio_erros = 0; drive = Drivetrain{}; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
+    hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; pendente_ativo_ = false; cambio_dano = 0; cambio_erros = 0; drive = Drivetrain{}; coluna_ = {}; tq_textura = 0; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
 }
 
 void Car::bate(double x, double y, double v) {
@@ -206,9 +206,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
        
         F += Fb; M += cross(arm, Fb); fn[i] = hubF[i].z;
         if (f) {
-            const double tp_ = c.trail_pneu * std::max(-.1, 1 - rho * .95);         // some antes do limite: o volante "alivia"
-            trq -= w.fy * (c.trail_mech + tp_); tqp -= w.fy * tp_;
-            trq += (right ? 1 : -1) * c.raio_scrub * (w.fx + std::sin(c.caster) * w.fz);      // uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
+            const double tp_ = ffb_mz_trail(c.trail_pneu, rho, w.kappa) * c.ffb_mz;         // some antes do limite: o volante "alivia"
+            trq -= w.fy * (ffb_trail_mech_vivo(c.trail_mech, w.u) + tp_); tqp -= w.fy * tp_;
+            trq += (right ? 1 : -1) * ffb_scrub_vivo(c.raio_scrub, w.u, cam_ef) * (w.fx + std::sin(ffb_caster_vivo(c.caster, w.u)) * w.fz);      // o curso muda a geometria; uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? c.brake_front : 1 - c.brake_front) / 2 * abs_fator(w.kappa, c.peak_k, std::fabs(vx), c.abs * elet_abs);   // ABS solta a roda que trava
@@ -297,7 +297,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     vel += (R * acc + V3{0, 0, -G}) * dt; omg += al * dt; pos += vel * dt; q.spin(omg, dt);
     if (v.x < 1.5 && in.throttle < .02 && std::fabs(v.y) < .5) { double k = std::exp(-dt * 4); vel = vel * k; }
     tq_pneu = tqp / c.steer_ratio; tq_geo = (trq - tqp) / c.steer_ratio; { const double e = .5 * (wh[FL].vu - wh[FR].vu); zebra += (e - zebra) * std::min(1., dt * 400); }
-    col_torque = trq / c.steer_ratio;                         // Nm no volante, sem direcao assistida
+    { const double sup = wh[FL].brita || wh[FR].brita ? 1. : wh[FL].terra || wh[FR].terra ? .7 : wh[FL].grass || wh[FR].grass ? .45 : 0; const int g = plat[FL] > plat[FR] ? FL : FR;
+      tq_textura = ffb_textura(zebra, sup, std::fabs(v.x), plat[g], wh[FL].spin, wh[g].spin - platg[g], c.ffb_textura);
+      col_torque = coluna_.passo(trq / c.steer_ratio * ffb_assistencia(c.ffb_assist, std::fabs(v.x)) + tq_textura, dt, c.ffb_coluna); }      // Nm no volante, pela coluna
 
     // Cronometro
     const double L = pista.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
