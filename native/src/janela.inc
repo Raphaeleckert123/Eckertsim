@@ -7,7 +7,7 @@ public:
     double parada_minima() const { const Campeonato *c = campeonato(camp); return c ? c->jan_min * std::min(1., escala_prova()) : 0; }
     double janela_abre(int k) const { return inicio_ + tempo_prova * (k + 1) / (janelas + 1) - .5 * dura_janela(); }
     double janela_fecha(int k) const { return janela_abre(k) + dura_janela() + jan_mais_[k]; }
-    double dura_janela() const { const Campeonato *c = campeonato(camp); return c ? c->jan_dur * std::min(1., escala_prova()) : 0; }
+    double dura_janela() const { const Campeonato *c = campeonato(camp); return c ? std::max(c->jan_dur * std::min(1., escala_prova()), std::min(1.7 * L_ / 40, .85 * tempo_prova / (janelas + 1))) : 0; }      // prova curta: a janela dura pelo menos uma volta e meia, senao ha quem nao passe pela entrada do box com ela aberta
     int janela_aberta() const { for (int k = 0; k < num_janelas(); k++) if (clock >= janela_abre(k) && clock < janela_fecha(k)) return k; return -1; }
     double resta_prova() const { return tempo_prova <= 0 ? 0 : inicio_ < 0 ? tempo_prova : std::max(0., tempo_prova - (clock - inicio_)); }
     bool no_pit(int i) const { return fora(i) && pista_->via ? rem[i].via : car[i]->no_box(*pista_) == 2; }
