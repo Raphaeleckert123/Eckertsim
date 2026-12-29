@@ -104,7 +104,7 @@ private:
         }
         if (d.box == 3) {
             vt = 0; const double k = std::clamp((clock - d.serv0 - .9) / std::max(.1, d.tserv - d.serv0 - 1.2), 0., 1.); c.tanque = std::max(c.tanque, c.tanque + (d.enche - c.tanque) * std::min(1., dt * 1.2 * k + (k >= 1 ? 1 : 0)));
-            bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20))) livre = false; }
+            bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20 && clock < drv[j].tserv + 3))) livre = false; }
             if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
         }
         if (d.box == 4) {
