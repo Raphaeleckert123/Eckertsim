@@ -4,11 +4,13 @@
 #include "glb.h"
 struct Material { float cor[4]; float metal, aspero, verniz, corte; float brilho[3]; int tex; int tipo, normal; float sobra[2]; };      // igual ao Mat do shader
 struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // faixa de indices, material e caixa
+struct Suporte { float y = 0, z = 0, passo = .25f, pe = 0, pex = 0, recuo = 0, ponta = 0; static constexpr float RAIO = .082f; bool ha() const { return y > 0; } };      // farois no bico, no eixo do modelo: altura e z das lentes, distancia entre elas, onde as hastes pousam (altura, x, recuo) e meia largura da travessa (0: so ate os farois)
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
     std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3], sombras[4];      // leves: tres niveis de detalhe; sombras: por nivel (0 e a malha inteira), os opacos de cada peca num desenho so; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
    
+    std::vector<int> lanterna[4]; int suporte[3] = {-1, -1, -1}; F3 freio{}; void acende(bool freia, bool noite, bool rack, bool farol);      // lanterna: nos por estado (apagada, lanterna, freio de dia, freio de noite); suporte: ferragem, lentes apagadas, acesas; freio: centro da luz do lado direito
     std::vector<M4> mundo() const { std::vector<M4> r; mundo(r); return r; } void mundo(std::vector<M4> &r) const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };
 struct Planta { float troca[2] = {70, 260}, raio = 0, alto = 0, longe = 1e9f; std::vector<Malha> nivel[3]; std::vector<M4> lugar; };      // arvores: mesma malha em muitos lugares
@@ -24,6 +26,7 @@ public:
     void enxuga(Modelo &m, const Reducao &r, const std::string &guarda);      // tira pontos que nao mudam forma, brilho nem pintura; logo depois de modelo() ou junta(), antes de copiar; guarda: onde fica a copia pronta
     void niveis(Modelo &m, std::initializer_list<Reducao> rs, const std::string &guarda);      // niveis de longe pelo erro da superficie, cada um a partir do anterior
     std::vector<std::vector<Malha>> menor(const std::string &g, const std::vector<std::vector<Malha>> &de, const Reducao &r, bool troca);
+    void luzes(Modelo &m, const Suporte &s);      // depois de reduzir a malha e antes de copiar
     void fecha();                                       // manda tudo para a placa
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
     Malha poe(const Parte &p, int mat); void fatia(const Parte &p, int mat, float lado, std::vector<Malha> &saida);      // fatia: a mesma malha em pedacos de terreno, para so desenhar os que aparecem
