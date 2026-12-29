@@ -46,23 +46,57 @@ sample, áudio de terceiro continua fora do repo:
 Ordem de brilho que o ouvido deve perceber: Aldee K20 > MRX Duratec >
 Vettore Duratec > Sigma turbo (escuro+sopro) > Spyder AP (grave+rouco).
 
+## O que mudou — receita harmônica por motor (`native/src/som/sound.h`)
+
+Raphael mandou fazer o som de verdade ("faz o som cara pqp") e depois
+"nao precisa compilar eu baixo aqui": **nada foi compilado nem rodado aqui,
+sem prévias geradas aqui — ele baixa a branch, compila e valida de ouvido
+no PC dele.** Níveis todos (E).
+
+Função `receita()` no `RaceSound`, aplicada onboard (`saida()`) e externo
+(`voice()`), sobre a fase `v.ph` (ordem 4 = fundamental das explosões).
+MC40, Vettore Hayabusa e IR18 não passam por ela (default devolve x):
+
+- **Sigma Audi 1.9 turbo**: passa-baixa de turbina que fecha com boost
+  (`v.pres`); sopro/alívio em `sopro()` reforçados ×(1,5+0,7·pres),
+  modulados por boost.
+- **MRX Duratec**: harmônicos ordens 8/12/16 rastreando o giro + whine
+  Hewland na fase do virabrequim (dentes da marcha, como `mesh()`),
+  reforçado em redução (`blip`/`over`).
+- **Vettore Duratec**: abafamento de cockpit fechado só onboard
+  (passa-baixa forte dentro, leve fora); sem whine forte — diferencia
+  do MRX por instalação/caixa.
+- **Spyder AP**: sub-harmônicos ímpares (ordens 2/6), rouquidão por
+  ciclo (modulação ordens 3/7), admissão Weber (ruído passa-alta com
+  o pé) e estalo ×1,35 só em alívio/redução.
+- **Aldee K20**: degrau tipo VTEC 5.800–6.200 rpm abrindo harmônicos
+  12/16/20 + ênfase de agudo, sobre o perfil calibrado pelo short.
+
+**Rollback procedural reaplicado nesta branch:** a junção 0.6.1+0.5.5
+tinha trazido de volta o caminho gravado (MRX/Aldee por loops .wav).
+`gravado_pronto()` agora devolve sempre `false` e o bloco de loops em
+`board()` não entra — MRX/Aldee soam só pelo sintetizador, mesmo com
+.wav local presente. O código de `mrx_gravado.h` continua no repo,
+morto; remover é limpeza opcional do Claude. Dinamômetro/onboard segue
+só referência de construção, nenhum sample no repo.
+
 ## O que falta (bancada Claude)
 
 1. **Conferir volta em Tarumã** de cada carro contra o alvo, um por vez;
    ajustar um parâmetro por vez. Compilação/teste só no GitHub/Windows —
    esta intervenção não compilou nada (só constantes e comentários).
-2. **Receita harmônica por motor** no gerador: escalar de EQ sobre a mesma
-   onda-base K20 é a causa do "todos iguais". Assinaturas registradas nos
-   comentários de cada perfil: sopro/whistle por boost + pssh de alívio no
-   Sigma; whine Hewland ∝ velocidade no MRX; Weber+rouquidão no AP; degrau
-   tipo VTEC ~5.800–6.000 no Aldee; abafamento de cockpit no Vettore.
+2. **Validar a receita harmônica de ouvido** (acima): não compilada aqui
+   por ordem do Raphael — ele compila/valida no PC. Se dois vizinhos
+   ainda soarem iguais, mexer nos níveis (E) da `receita()` um motor
+   por vez; ordem de brilho alvo na seção de som.
 3. Massas Aldee/Spyder (acima) e potência do Aldee se a reta ficar curta.
 4. Onboard com telemetria de pedal segue inexistente público pros 5; se
    aparecer onboard de equipe, recalibrar comportamento por ele.
 
 ## Testes
 
-Só os necessários, e só do que mudou: nenhum teste novo criado (mudança é
-constante de ficha/perfil). Se algum assert de teste compara mu/cla/perfil
-antigo (ex.: som_carros_test), atualizar o assert pro valor novo — não
-rodar bateria fora do escopo, não testar IA.
+Só os necessários, e só do que mudou: nenhum teste novo criado. A receita
+harmônica não foi compilada/testada aqui (ordem do Raphael: ele baixa e
+compila no PC); rodar só o teste de som existente se ele quiser. Se algum
+assert compara mu/cla/perfil antigo (ex.: som_carros_test), atualizar o
+assert pro valor novo — não rodar bateria fora do escopo, não testar IA.
