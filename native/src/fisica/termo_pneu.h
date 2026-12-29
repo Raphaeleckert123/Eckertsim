@@ -1,8 +1,8 @@
 // Termodinamica do pneu por setor (interno/centro/externo) e camada (borracha/carcaca).
 // O calor do escorregamento entra repartido pela cambagem e pela forca lateral; os
 // setores conduzem entre si e para a carcaca. Com reparticao uniforme a media dos
-// setores segue a equacao antiga de tb/tc (calibracao intacta); o que muda e que a
-// aderencia passa a sentir o setor mais quente/frio, nao so a media.
+// setores segue a equacao antiga de tb/tc (calibracao intacta). A aderencia usa so a media:
+// os setores ainda nao mudam o carro, servem para mostrar como a cambagem distribui o calor.
 #pragma once
 #include <algorithm>
 #include <cmath>

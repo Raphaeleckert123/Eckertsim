@@ -34,7 +34,7 @@ class SomGravado {   // generico por carro (MRX, Aldee K20): prefixo do arquivo 
         if (b.size() < 44 || std::memcmp(b.data(), "RIFF", 4) || std::memcmp(b.data() + 8, "WAVE", 4)) return false;
         int formato = 0, canais = 0, bits = 0; unsigned taxa = 0; const unsigned char *dados = nullptr; size_t tam = 0;
         for (size_t i = 12; i + 8 <= b.size();) {
-            const unsigned sz = u32(&b[i + 4]);
+            const size_t sz = u32(&b[i + 4]);      // 64 bits: tamanho mentiroso no arquivo nao da a volta na conta
             if (!std::memcmp(&b[i], "fmt ", 4) && i + 8 + 16 <= b.size()) {
                 formato = (int)u16(&b[i + 8]); canais = (int)u16(&b[i + 10]); taxa = u32(&b[i + 12]); bits = (int)u16(&b[i + 22]);
                 if (formato == 0xFFFE && i + 8 + 40 <= b.size()) formato = (int)u16(&b[i + 8 + 24]);   // extensivel: subformato
@@ -42,9 +42,9 @@ class SomGravado {   // generico por carro (MRX, Aldee K20): prefixo do arquivo 
             i += 8 + sz + (sz & 1);
         }
         if (!dados || canais < 1 || !taxa || (formato != 1 && formato != 3)) return false;
-        const int bytes = bits / 8; if (bytes < 2 || bytes > 4) return false;
+        const int bytes = bits / 8; if (bytes < 2 || bytes > 4 || (formato == 3 && bits != 32)) return false;
         const size_t quadros = tam / (bytes * canais);
-        std::vector<float> mono(quadros);
+        if (quadros < 2) return false; std::vector<float> mono(quadros);
         for (size_t q = 0; q < quadros; q++) {
             double soma = 0;
             for (int c = 0; c < canais; c++) {

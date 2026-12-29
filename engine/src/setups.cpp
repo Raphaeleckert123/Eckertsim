@@ -4,13 +4,13 @@
 #include <filesystem>
 #include <sstream>
 using namespace cores; namespace fs = std::filesystem;
-struct Faixa { const char *k, *nome; double a, b, passo, padrao; };
+struct Faixa { const char *k, *nome; double a, b, passo, padrao, escala = 100; const char *un = "%"; };
 static const Faixa ACERTO_[] = {{"asa_f", "Asa dianteira", .85, 1.2, .01, 1}, {"asa_t", "Asa traseira", .85, 1.2, .01, 1},
     {"mola_f", "Molas dianteiras", .7, 1.4, .02, 1}, {"mola_t", "Molas traseiras", .7, 1.4, .02, 1}, {"amort", "Amortecedores", .6, 1.6, .05, 1},
     {"barra_f", "Barra dianteira", .5, 1.5, .05, 1}, {"barra_t", "Barra traseira", .5, 1.5, .05, 1},
-    {"camb_f", "Cambagem dianteira (rad)", -.05, .02, .005, 0}, {"camb_t", "Cambagem traseira (rad)", -.05, .02, .005, 0},
-    {"conv_f", "Convergência dianteira (rad)", -.012, .012, .002, 0}, {"conv_t", "Convergência traseira (rad)", -.012, .012, .002, 0},
-    {"alt_f", "Altura dianteira (m)", -.025, .025, .005, 0}, {"alt_t", "Altura traseira (m)", -.025, .025, .005, 0},
+    {"camb_f", "Cambagem dianteira", -.05, .02, .005, 0, 57.29578, "°"}, {"camb_t", "Cambagem traseira", -.05, .02, .005, 0, 57.29578, "°"},
+    {"conv_f", "Convergência dianteira", -.012, .012, .002, 0, 57.29578, "°"}, {"conv_t", "Convergência traseira", -.012, .012, .002, 0, 57.29578, "°"},
+    {"alt_f", "Altura dianteira", -.025, .025, .005, 0, 1000, " mm"}, {"alt_t", "Altura traseira", -.025, .025, .005, 0, 1000, " mm"},
     {"psi_f", "Pressão dianteira", .88, 1.12, .01, 1}, {"psi_t", "Pressão traseira", .88, 1.12, .01, 1},
     {"freio", "Freio na dianteira", -.05, .05, .005, 0}, {"dif", "Diferencial (trava)", .4, 1.8, .05, 1},
     {"marchas", "Marchas (maior = mais curtas)", .92, 1.08, .01, 1}, {"mapa", "Mapa do motor", .84, 1, .01, 1}};
@@ -31,9 +31,9 @@ void Menu::pag_som(bool em_pista) {
 void Menu::pag_acerto() { garante(); titulo("Acerto do carro", std::string(carro_info(cfg_.texto("inicio.carro")).nome) + " em " + pista_info(cfg_.texto("inicio.pista")).nome + ": 100% = fábrica");
     separa("PRESETS"); static const char *PR[4] = {"Fábrica", "Chuva", "Classificação", "Endurance"};
     for (int i = 0; i < 4; i++) if (botao(std::string("Preset: ") + PR[i])) { for (auto &f : ACERTO_) cfg_[chave(false, f.k)] = std::clamp(valor_preset(i, f.k), f.a, f.b); mudou_ = true; estado = std::string("Preset ") + PR[i] + " aplicado (ponto de partida)."; }
-    separa("AERO"); for (auto &f : ACERTO_) if (!std::strncmp(f.k, "asa", 3)) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo);
-    separa("SUSPENSÃO E GEOMETRIA"); for (auto &f : ACERTO_) if (std::strstr("mola amort barra camb conv alt", f.k) || !std::strncmp(f.k, "mola", 4) || !std::strncmp(f.k, "barra", 5) || !std::strncmp(f.k, "camb", 4) || !std::strncmp(f.k, "conv", 4) || !std::strncmp(f.k, "alt", 3) || !std::strcmp(f.k, "amort")) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo);
-    separa("PNEU, FREIO, DIFERENCIAL E MOTOR"); for (auto &f : ACERTO_) if (!std::strncmp(f.k, "psi", 3) || !std::strcmp(f.k, "freio") || !std::strcmp(f.k, "dif") || !std::strcmp(f.k, "marchas") || !std::strcmp(f.k, "mapa")) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo);
+    separa("AERO"); for (auto &f : ACERTO_) if (!std::strncmp(f.k, "asa", 3)) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo, f.escala, f.un);
+    separa("SUSPENSÃO E GEOMETRIA"); for (auto &f : ACERTO_) if (std::strstr("mola amort barra camb conv alt", f.k) || !std::strncmp(f.k, "mola", 4) || !std::strncmp(f.k, "barra", 5) || !std::strncmp(f.k, "camb", 4) || !std::strncmp(f.k, "conv", 4) || !std::strncmp(f.k, "alt", 3) || !std::strcmp(f.k, "amort")) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo, f.escala, f.un);
+    separa("PNEU, FREIO, DIFERENCIAL E MOTOR"); for (auto &f : ACERTO_) if (!std::strncmp(f.k, "psi", 3) || !std::strcmp(f.k, "freio") || !std::strcmp(f.k, "dif") || !std::strcmp(f.k, "marchas") || !std::strcmp(f.k, "mapa")) regua(f.nome, chave(false, f.k), f.a, f.b, f.passo, f.escala, f.un);
     y_ += 8; if (botoes_setup(false)) return; if (botao("Voltar ao de fábrica")) fabrica(false); }
 
 // --- Salvar e carregar ---

@@ -2,7 +2,7 @@
 name: Compilacao e fisica
 on:
   push:
-    branches: ["organizacao/**"]
+    branches: ["organizacao/**", "claude/**"]
   pull_request:
 jobs:
   fisica:
@@ -11,22 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compilar nucleo da fisica
-        run: g++ -std=c++17 -O2 -I native/src -c native/src/car.cpp native/src/track.cpp -o /dev/null || g++ -std=c++17 -O2 -I native/src -fsyntax-only native/src/car.cpp native/src/track.cpp
+        run: g++ -std=c++17 -O2 -include cstring -I native/src -fsyntax-only native/src/car.cpp native/src/track.cpp && python3 tools/engolido.py
       - name: Testes das camadas novas (Pacejka, aero, suspensao, termo, drivetrain)
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/fisica_test.cpp -o /tmp/fisica_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/fisica_test.cpp -o /tmp/fisica_test
           /tmp/fisica_test
       - name: Teste do clima (direcao do vento e clima aleatorio)
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/clima_test.cpp -o /tmp/clima_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/clima_test.cpp -o /tmp/clima_test
           /tmp/clima_test
       - name: Teste do som por carro e danos 0-100
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/som_danos_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/som_danos_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/som_danos_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/som_danos_test
           /tmp/som_danos_test
       - name: Teste do cambio manual, pneu de rua P4 e ABS/TC do Sigma
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/cambio_rua_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/cambio_rua_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/cambio_rua_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/cambio_rua_test
           /tmp/cambio_rua_test
       - name: Teste do cockpit por carro (registro de conteudo)
         run: |
@@ -34,17 +34,22 @@ jobs:
           /tmp/cockpit_test
       - name: Teste do FFB (Mz, geometria viva, textura, coluna, assistencia, perfis)
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/ffb_test.cpp -o /tmp/ffb_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/ffb_test.cpp -o /tmp/ffb_test
           /tmp/ffb_test
       - name: Teste do setup (limites, acerta, presets)
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/setup_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/setup_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/setup_test.cpp native/src/car.cpp native/src/track.cpp -o /tmp/setup_test
           /tmp/setup_test
       - name: Teste do som separado por carro
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/som_carros_test.cpp -o /tmp/som_carros_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/som_carros_test.cpp -o /tmp/som_carros_test
           /tmp/som_carros_test
       - name: Teste do som do MRX por gravacao (loops .wav, fallback)
         run: |
-          g++ -std=c++17 -O2 -I native/src native/tests/mrx_gravado_test.cpp -o /tmp/mrx_gravado_test
+          g++ -std=c++17 -O2 -include cstring -I native/src native/tests/mrx_gravado_test.cpp -o /tmp/mrx_gravado_test
           /tmp/mrx_gravado_test
+      - name: Carros andando de verdade (carros novos em Taruma, IR-18 a 240 mph, ajudas)
+        run: |
+          for t in "carros_novos taruma" "sim ims" "ajudas taruma"; do set -- $t
+            g++ -std=c++17 -O2 -include cstring -I native/src native/tests/$1_test.cpp native/src/car.cpp native/src/track.cpp -lpthread -o /tmp/$1
+            /tmp/$1 game/data/$2.trk; done

@@ -1,17 +1,15 @@
-# Demo Aldee em Taruma: compila o motor no Windows, empacota e monta o instalador.
+# Pacote 0.5.5: compila o motor no Windows, empacota e monta o instalador.
 # Pedido do Raphael (2026-12-28): "Faz no Github".
 # Este arquivo nasce em docs/ porque a integracao nao tem permissao de workflows (403).
 # Para ligar: um commit movendo docs/demo-aldee.yml -> .github/workflows/demo-aldee.yml
-# (com docs/registro-aldee.py junto, que registra o Aldee no menu antes de compilar).
-# Depois: Actions > Release 0.5.5 > Run workflow, ou enviar a etiqueta demo-aldee-v1.
-# O resultado fica em Artifacts (zip + instalador); com etiqueta, tambem vira Release.
+# Depois: Actions > Release 0.5.5 > Run workflow. O resultado fica em Artifacts (zip + instalador).
+# Nao publica nada: a etiqueta v* ja dispara o pacote.yml, que cria a Release com os exes de game/bin;
+# com os dois ligados na mesma etiqueta um derrubava o outro.
 name: Release 0.5.5
 on:
   workflow_dispatch:
-  push:
-    tags: ["v0.5.5"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   demo:
     runs-on: windows-latest
@@ -21,12 +19,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: organizacao/carros-fisica-som
-      - name: Registrar o Aldee no menu
-        run: |
-          python docs/registro-aldee.py
-          grep -n '"aldee"' engine/src/menu.cpp | head -3
       - name: Baixar o compilador (llvm-mingw, o mesmo que o build.py espera)
         run: |
           # build.py procura toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe
@@ -84,8 +76,3 @@ jobs:
           path: |
             build/pacote/*.zip
             build/pacote/*-instalador.exe
-      - name: Publicar em Releases (so com etiqueta v0.5.5)
-        if: startsWith(github.ref, 'refs/tags/v0.5.5')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/pacote/*.zip build/pacote/*-instalador.exe --title "Eckert Sim 0.5.5 (Windows)" --notes-file docs/RELEASE-0.5.5.md

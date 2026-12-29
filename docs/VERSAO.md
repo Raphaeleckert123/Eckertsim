@@ -2,13 +2,21 @@
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
+Novidades da 0.5.5:
+- **Física nova:** pneu Pacejka completo, aerodinâmica que muda com altura e inclinação, geometria de suspensão e eixo elástico
+- **Volante:** FFB novo com zebra, grama e pneu gasto, e perfil pronto por marca de base. O perfil nunca aumenta o teto de segurança
+- **Acerto completo:** barras, cambagem, convergência, altura, pressão, diferencial e mapa do motor, com quatro acertos prontos e gravação por carro e pista
+- **Aldee K20 em Tarumã**, ainda com o modelo 3D do MC40
+- **Clima:** direção do vento e tempo aleatório que muda durante a sessão. Tinta e zebra molhadas escorregam muito mais
+- **Danos de 0 a 100%** e MC40 sem ABS e sem controle de tração, como o carro real
+
+**Online: todos precisam da 0.5.5**, porque a física mudou.
+
 Novidades da 0.5.3:
 - **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
 - **Menos água na pista:** a chuva comum molha sem encharcar
 - **Poças e veios de água sorteados em Tarumã**, que não tem medição a laser. Mudam a cada sessão e são iguais para todos no online
 - **Jogo mais leve, sem mudar a imagem.** Na RTX 4060 em Full HD, detalhe fixo no máximo: temporal em Tarumã com 20 carros de 42 para 64 quadros por segundo; Long Beach com 24 carros de 61 para 85; St. Pete de 58 para 75; Indianápolis com 33 carros de 68 para 86. A paisagem distante de Indianápolis também pede menos do processador
-
-**Online: todos precisam da 0.5.3**, porque a água da pista mudou.
 
 Já estava na 0.5.1:
 - **Gráficos no menu:** qualidade baixa, média, alta ou máxima, e ajuste separado de resolução, sombras, grama, retrovisor e quadros por segundo a manter. Troca na hora

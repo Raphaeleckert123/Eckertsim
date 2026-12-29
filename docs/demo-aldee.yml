@@ -2,7 +2,6 @@
 # Pedido do Raphael (2026-12-28): "Faz no Github".
 # Este arquivo nasce em docs/ porque a integracao nao tem permissao de workflows (403).
 # Para ligar: um commit movendo docs/demo-aldee.yml -> .github/workflows/demo-aldee.yml
-# (com docs/registro-aldee.py junto, que registra o Aldee no menu antes de compilar).
 # Depois: Actions > Demo Aldee Taruma > Run workflow, ou enviar a etiqueta demo-aldee-v1.
 # O resultado fica em Artifacts (zip + instalador); com etiqueta, tambem vira Release.
 name: Demo Aldee Taruma
@@ -21,12 +20,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: organizacao/carros-fisica-som
-      - name: Registrar o Aldee no menu
-        run: |
-          python docs/registro-aldee.py
-          grep -n '"aldee"' engine/src/menu.cpp | head -3
       - name: Baixar o compilador (llvm-mingw, o mesmo que o build.py espera)
         run: |
           # build.py procura toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe
