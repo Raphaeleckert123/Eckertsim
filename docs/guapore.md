@@ -92,3 +92,4 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Linhas do box pela foto: a de entrada sai da borda em s 2813 e volta em 2898; a saida e uma faixa entre duas linhas continuas, que entra na pista entre s 394 e 515. O chao da faixa e plano com a pista (acabou o desnivel).
 - Reta, lado direito: arbustos e panos no muro, camping colado nele. Mata ate a borda da foto (15,5 mil arvores).
 - Jardim (usuario): hortensias, agapantos, touceiras, vasos e flores do gramado, feitos no gerador, no clube, predio, casas, lagos, camping e pe dos muros. Posicoes ESTIMADAS. Barranco do Radiador sobe devagar atras do muro.
+- Entrada do box refeita pela foto ampliada: uma linha so, do traco atravessado (s 2812) ate 2896, com 3 a 5 m de asfalto por fora; sem pintura na borda ate o canteiro.

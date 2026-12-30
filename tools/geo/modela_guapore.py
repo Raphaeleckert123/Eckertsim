@@ -43,18 +43,21 @@ te = np.array([.66, .41, .235])[None, None] * (1 + ruido(256, .16, (.8, 2., 7, 1
 fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = np.array([.33, .27, .22]) * (1 + .3 * gaussian_filter(rng.standard_normal((128, 128)), 4, mode='wrap')[..., None] * 8); tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
 # pista
 fr = np.linspace(-1, 1, 15); tira('asphalt', [HW * f for f in fr], [0] * 15, abs_=1); zb_ = lambda e: np.where(KB[:, e] > .003, KB[:, 2 + e], 0.)
-for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2862, 2899)) & ~span((394, 440)))
-# Linhas do box lidas na foto. Entrada: a linha que separa sai da borda na 8 (s 2813), avanca na pista e volta a borda em 2898; a borda da pista vira a borda de fora da faixa de entrada.
+for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2797, 2911)) & ~span((394, 440)))
+# Linhas do box lidas na foto. Entrada: a linha que separa nasce no traco atravessado em s 2812 e acaba em 2896; e a unica pintura ali, com 3 a 5 m de asfalto por fora dela.
 # Saida: faixa entre duas linhas continuas; a de fora vira a borda da pista em 445, a de dentro segue pela pista ate 515.
 su_ = lambda pts, g=5: gaussian_filter(np.interp(SM, *zip(*pts)), g / DS); traco = lambda l_, on, e=.13, z=.03: tira('line', [l_ - e, l_ + e], [z, z], on)
-traco(su_([(2795, 7.2), (2813, 7.), (2840, 4.4), (2855, 3.2), (2868, 2.7), (2884, 4.), (2898, 5.6), (2915, 5.75)]), span((2813, 2899)))
+le = su_([(2795, 5.8), (2812, 5.1), (2824, 4.6), (2839, 3.8), (2852, 3.2), (2867, 2.9), (2880, 3.5), (2896, 5.4), (2915, 7.)], 2.5); traco(le, span((2812, 2896)), .10)
+from bake_guapore import ALARGA
+EB = np.interp(SM, *zip(*ALARGA)); tira('asphalt2', [HW - .1 + np.maximum(EB - HW + .1, .02) * f for f in np.linspace(0, 1, 6)], [.012] * 6, span((2793, 2905)), abs_=1)
 SR = su_([(222, 15.), (250, 14.6), (290, 13.8), (320, 12.6), (350, 10.), (374, 7.4), (400, 4.9), (430, 2.6), (480, 2.1), (515, 2.6), (560, 3.)]); SL = su_([(222, 21.), (290, 20.4), (332, 19.), (355, 16.6), (380, 13.6), (405, 9.5), (426, 6.3), (445, 5.4), (500, 5.4)])
 ew_ = np.interp(SM, [2855, 2900], [1.7, 3.5]); e0, e1 = SE - ew_, SE + ew_
 for lo, hi, z_ in ((e0, e1, span((2862, 3016))), (SR, SL, span((238, 442)))):
-    lo = np.maximum(lo, HW - .1); hi = np.maximum(hi, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.015] * 7, z_, abs_=1); traco(np.maximum(hi - .2, HW - .17), z_)
-traco(e0 + .2, span((2900, 3016)) & (e0 > HW + .2)); traco(SR + .1, span((228, 515)))
+    lo = np.maximum(lo, HW - .1); hi = np.maximum(hi, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.015] * 7, z_, abs_=1)
+    if hi[int(np.argmin(abs(SM - 300)))] > 19: traco(np.maximum(hi - .2, HW - .17), z_)
+traco(SR + .1, span((228, 515)))
 pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (21.2 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
-for s_, a_, b_ in ((2925, None, None), (228, 14.9, 21.)):      # limite de velocidade: comeca e acaba
+for s_, a_, b_ in ((2925, None, None), (228, 14.9, 21.), (2812, 5.1, 9.2)):      # limite de velocidade: comeca e acaba
     i_ = int(np.argmin(abs(SM - s_))); a_, b_ = (e0[i_], e1[i_]) if a_ is None else (a_, b_); lx = np.linspace(a_, b_, 9); V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(9, i_), lx) + .035] for q_ in (0, .35)]); poe('line', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))])
 al = ASL > HW + .3; tira('asphalt2', [HW + (ASL - HW) * f for f in np.linspace(0, 1, 13)], [0] * 13, al, abs_=1)
 for e, sg in ((0, -1), (1, 1)):
