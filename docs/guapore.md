@@ -51,3 +51,13 @@ Asfalto: recape total em 2010 e nova obra em 2014, com mudancas em varios pontos
 
 - Na foto: faixa clara larga por fora da 1 (2270-2480), terra clara por fora da 2 (2700-2950), caixa marrom por fora do Radiador (620-800). No Tunel nada aparece: escape nova a estimar.
 - Usuario: caprichar no que vem **depois da zebra** (grama, terra, brita, desnivel).
+
+- Zebras: **verde, branco e vermelho**, bandeira da Italia (usuario, 30/12/2026).
+
+## Feito em 30/12/2026: pista da fisica
+- `tools/geo/guapore_eixo.py` (eixo e faixa retificada) e `tools/geo/bake_guapore.py` -> `game/pistas/guapore/guapore.trk` e `.box`. Nao aberta no jogo ainda.
+- 3.039 m no centro do asfalto da foto (oficial 3.080; o OSM passava por fora nas curvas), desnivel 9,0 m, largura 12,0 a 16,6 m, volta prevista de 61,9 s com o carro generico do script.
+- Zebras, brita da 1, da 2 e do Radiador, muros e boxes lidos na faixa. ESTIMADOS: inclinacao (1 e Tunel 10,5 graus; 2, 8; Vitoria 7,5; Radiador 6; Esses 1,5), alturas de zebra, brita do Tunel, pista de box.
+- s agora comeca na largada: curva 1 em 590-850, 2 em 920-1080, Tunel 1405-1630, Radiador 1905-2045, Esses 2310-2560, Vitoria 2615-2840.
+
+Falta: malha visual (asfalto, zebra verde-branco-vermelho, brita, muro, pneu, guard-rail, tunel, boxes do projeto, mata), registro no menu e na lista de pistas da rede, abrir uma vez no jogo.
