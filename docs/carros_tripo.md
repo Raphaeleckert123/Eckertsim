@@ -75,6 +75,17 @@ Tudo sai dos scripts de cada carro; nada foi retocado à mão no GLB.
 
 As cintas e os suportes dos abafadores, o defletor do Spyder e as peças de cabine são **estimados**: nenhuma foto mostra essas peças de perto.
 
+## Volantes
+
+Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `piloto(..., vol=...)` escolhe). O lado do aro onde ficam as mãos é igual em todos, para luvas e braços continuarem encaixando.
+
+| Carro | Forma | Origem |
+|---|---|---|
+| MRX | redondo, preto em cima e vermelho embaixo | M, foto da cabine do nº 28 |
+| Aldee 118 | redondo, todo preto, três raios largos em T | forma lida na foto de outro Aldee cupê de corrida, de 1995 (blogdocarelli.blogspot.com, 2023/04) |
+| Aldee Spyder | base reta, raios de alumínio furados, marca azul no topo | E: nenhuma foto da cabine achada |
+| Vettore | aberto em cima, base reta, placa de fibra com botões | E: nenhuma foto da cabine achada |
+
 ## Metalmoro MR18 (`mr18`): só por fora, ainda não está no jogo
 
 Forma bruta do Tripo a partir de três fotos do carro #4 (2013/14): frente, lado direito e traseira. **Todas as medidas são estimadas.**

@@ -16,6 +16,70 @@ def materiais():
     m("suit", (.42, .012, .016), .85); m("suit_az", (.020, .075, .36), .85); m("luva", (.012, .040, .26), .85); m("luva2", (.010, .012, .030), .85); m("preto", (.012, .012, .013), .6); m("b_green", (.02, .42, .10), .42); m("b_red", (.72, .02, .02), .42); m("b_blue", (.03, .10, .55), .42); m("b_yellow", (.80, .62, .03), .42)
 
 
+# Um volante por carro. topo e base: onde o aro e cortado reto (m, None = redondo); aro: cor de cada trecho (graus, 90 = topo).
+# 118: tres raios largos, todo preto, aro redondo, lido na foto de um Aldee cupe de corrida de 1995 (docs/carros_tripo.md). Spyder e Vettore: ESTIMADOS, sem foto da cabine.
+ESTILO = {"mrx": dict(topo=None, base=None, couro=("couro", "couro_v"), faixa=4.2, baixo=True), "118": dict(topo=None, base=None, couro=("couro", "couro"), faixa=0, baixo=False),
+          "spyder": dict(topo=None, base=-.108, couro=("camurca", "couro_az"), faixa=5., baixo=False), "vettore": dict(topo=None, base=-.104, abre=40., couro=("camurca", "couro"), faixa=0, baixo=False)}
+
+
+def forma(t, e):
+    """Ponto do eixo do aro no angulo t, com os cortes retos arredondados; as laterais, onde ficam as maos, nao mudam."""
+    x, y = R*math.cos(t), R*math.sin(t); q = .010
+    if e["topo"] is not None: y = -q*math.log(math.exp(-y/q)+math.exp(-e["topo"]/q))
+    if e["base"] is not None: y = q*math.log(math.exp(y/q)+math.exp(e["base"]/q))
+    return x, y
+
+
+def aro_de(p, e):
+    """Aro dos outros carros: secao redonda ao longo de forma(), com o apoio de polegar e a costura do MRX."""
+    N, k = 132, 16; g = np.arange(N)*360/N; d = lambda c: np.abs((g-c+180) % 360-180); gordo = 1+.17*np.exp(-(d(8)/13)**4)+.17*np.exp(-(d(172)/13)**4); C = np.array([forma(math.radians(a), e) for a in g]); T = np.roll(C, -1, 0)-np.roll(C, 1, 0); T /= np.linalg.norm(T, axis=1)[:, None]; F = np.c_[T[:, 1], -T[:, 0]]; mat = (d(90) < e["faixa"]).astype(int); V = []; ab = e.get("abre", 0); mat = np.where(d(90) < ab, 9, mat); gordo = gordo*(np.sqrt(np.clip((d(90)-ab+2.8)/9, .02, 1)) if ab else 1)      # abre: graus sem aro para cada lado do topo, com a ponta fechada
+    for c, f, q, b in zip(C, F, gordo, mat):
+        a = r0*q+(.0006 if b else 0)
+        for u in np.linspace(0, 2*math.pi, k, endpoint=False): w = a*math.cos(u); V.append(p.pt(c[0]+f[0]*w, c[1]+f[1]*w, a*1.04*math.sin(u)))
+    for m, nome in enumerate(e["couro"]):
+        if (mat == m).any(): p.add(V, [(i*k+j, i*k+(j+1) % k, (i+1) % N*k+(j+1) % k, (i+1) % N*k+j) for i in range(N) if mat[i] == m for j in range(k)], nome)
+    for i in range(0, N, 2):
+        if ab and g[i] > 80-ab and g[i] < 100+ab: continue
+        x, y = C[i]-F[i]*(r0*gordo[i]-.0012); p.disco(x, y, [(.0008, -.0045), (.0011, -.0036)], "costura", 5)
+
+
+def cubo(p, engate="b_yellow", parafuso="metal"):
+    for k in range(6): t = math.radians(60*k+30); p.disco(.035*math.cos(t), .035*math.sin(t), [(.0024, .0008), (.0024, .0004)], "borracha", 6); p.disco(.035*math.cos(t), .035*math.sin(t), [(.0044, .0006), (.0052, .0014), (.0052, .004)], parafuso, 18)
+    p.disco(0, 0, [(.034, .0085), (.034, .020)], "aluminio", 40); p.disco(0, 0, [(.030, .020), (.030, .032)], "metal", 40); p.disco(0, 0, [(.037, .032), (.039, .034), (.039, .040), (.037, .042)], engate, 48, 12); p.disco(0, 0, [(.026, .042), (.026, .060)], "metal", 32)
+
+
+def botao(p, x, y, cor, r=.0062): p.disco(x, y, [(r+.0016, -.0020), (r+.0026, -.0008), (r+.0026, .004)], "borracha", 24); p.disco(x, y, [(r-.001, -.0058), (r, -.0046), (r, -.001)], cor, 22)
+
+
+def volante_de(o, qual):
+    e = ESTILO[qual]; m = I.mat; m("camurca", (.022, .022, .024), .95); m("couro_az", (.02, .09, .50), .8); m("raio_al", (.46, .47, .49), .32, .9); m("fibra_v", (.020, .021, .024), .22, .1, .8); m("b_white", (.75, .76, .78), .42)
+    p = Peca(o, ["couro", "couro_v", "placa_p", "costura", "aluminio", "metal", "borracha", "b_green", "b_yellow", "b_red", "camurca", "couro_az", "raio_al", "fibra_v", "b_blue", "b_white"]); aro_de(p, e)
+    esp = lambda Q: Q+[(-x, y) for x, y in Q[::-1] if x > 1e-6]
+    if qual == "118":                                      # raios largos em T, com ressalto no centro e dois rasgos por raio
+        p.chapa(esp([(0, .042), (.030, .042), (.052, .034), (.086, .024), (.126, .024), (.129, 0), (.126, -.020), (.092, -.022), (.060, -.034), (.040, -.056), (.030, -.086), (.030, -.128), (0, -.128)]), .003, .0085, "placa_p", .0014)
+        for s in (1, -1):
+            p.chapa([(s*x, y) for x, y in ((.062, -.012), (.108, -.010), (.108, .010), (.062, .014))][::s], .0022, .0034, "borracha", .003)
+            for x in (.054, .116): p.disco(s*x, .001, [(.0030, .0005), (.0036, .0012), (.0036, .004)], "metal", 14)
+        p.chapa([(-.013, -.116), (.013, -.116), (.013, -.066), (-.013, -.066)], .0022, .0034, "borracha", .003); p.disco(0, 0, [(.016, -.010), (.024, -.0085), (.027, -.004), (.027, .004)], "borracha", 40); botao(p, -.046, .024, "b_red", .0075); botao(p, .046, .024, "b_yellow", .0055); cubo(p, "b_red")
+    elif qual == "spyder":                                 # tres raios de aluminio furados, camurca e marca azul no topo
+        for s in (1, -1):
+            p.chapa([(s*x, y) for x, y in ((.030, -.013), (.127, -.010), (.129, .016), (.090, .018), (.030, .024))][::s], .003, .0075, "raio_al", .001)
+            for x, r in ((.054, .0085), (.077, .0075), (.098, .0065)): p.disco(s*x, .0035, [(r, .0024), (r+.0008, .0030)], "borracha", 26)
+        p.chapa([(-.016, -.110), (.016, -.110), (.020, -.028), (-.020, -.028)], .003, .0075, "raio_al", .001)
+        for y, r in ((-.054, .0085), (-.076, .0075), (-.095, .0062)): p.disco(0, y, [(r, .0024), (r+.0008, .0030)], "borracha", 26)
+        p.disco(0, 0, [(.040, .0026), (.0425, .0036), (.0425, .008)], "raio_al", 48); p.disco(0, 0, [(.018, .0004), (.021, .0020), (.021, .004)], "placa_p", 40); cubo(p, "b_blue"); botao(p, -.040, -.044, "b_red", .0070); botao(p, .040, -.044, "b_green", .0070)
+        for s in (1, -1): p.chapa([(s*x, y) for x, y in ((.028, -.058), (.052, -.056), (.052, -.032), (.028, -.028))][::s], .0042, .0075, "placa_p", .003)
+    else:                                                  # GT: placa de fibra larga embaixo, aro aberto em cima para ver a tela, seis botoes e dois seletores
+        p.chapa(esp([(0, .012), (.044, .014), (.070, .030), (.100, .040), (.123, .034), (.129, 0), (.124, -.030), (.100, -.046), (.078, -.070), (.056, -.100), (0, -.100)]), .002, .0085, "fibra_v", .0012)
+        for s in (1, -1):
+            for (x, y), c in zip(((.092, .024), (.104, .002), (.096, -.022)), ("b_red", "b_yellow", "b_white") if s > 0 else ("b_green", "b_blue", "b_white")): botao(p, s*x, y, c)
+            p.disco(s*.040, -.064, [(.006, -.0165), (.0095, -.0155), (.0105, -.0135), (.0115, -.002), (.0115, .003)], "borracha", 28); p.chapa([(s*.040-.0008, -.062), (s*.040+.0008, -.062), (s*.040+.0008, -.055), (s*.040-.0008, -.055)], -.0172, -.0160, "b_white", .0002)
+            for x, y in ((.070, .010), (.070, -.046)): p.disco(s*x, y, [(.0024, .0002), (.0032, .0008), (.0032, .003)], "metal", 12)
+            p.chapa([(s*x, y) for x, y in ((.066, -.018), (.104, -.026), (.112, .026), (.070, .020))][::s], .022, .025, "placa_p", .003)      # borboletas do cambio
+        cubo(p, "b_yellow")
+    rim = p.fim("steering_rim"); a = math.radians(18); I.tube("column", [(o[0]+d*math.cos(a), o[1], o[2]-d*math.sin(a)) for d in (.058, .36)], .016, "metal"); return rim
+
+
 def aro(p):
     """Couro preto em cima, vermelho embaixo, faixa vermelha no topo e apoio de polegar mais grosso junto dos raios."""
     N, k = 132, 16; T = np.linspace(0, 2*math.pi, N, endpoint=False); g = np.degrees(T)
@@ -29,7 +93,8 @@ def aro(p):
         t = math.radians(i+2); q = np.interp(i+2, g, gordo); x = R-r0*q*(1+.35*(q-1)/.17)+.0012; p.disco(x*math.cos(t), x*math.sin(t), [(.0008, -.0045), (.0011, -.0036)], "costura", 5)
 
 
-def volante(o):
+def volante(o, qual="mrx"):
+    if qual != "mrx": return volante_de(o, qual)
     p = Peca(o, ["couro", "couro_v", "placa_p", "costura", "aluminio", "metal", "borracha", "b_green", "b_yellow", "b_red"]); aro(p)
     q = surf.curve(np.array([(x*1000, 0, y*1000) for x, y in PLACA]), 60)[:, [0, 2]]/1000; Q = [tuple(a) for a in q]+[(-x, y) for x, y in q[-2:0:-1]]; p.chapa(Q, .004, .0085, "placa_p", .0012)
     for s in (1, -1):                                       # couro vermelho que abraca o raio, do lado de baixo

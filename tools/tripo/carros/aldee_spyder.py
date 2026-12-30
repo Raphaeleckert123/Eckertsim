@@ -10,7 +10,7 @@ V,F,cor=T.corta(V,F,cl,7)
 m=I.mat; m('livery',(.40,.003,.004),.30,0,1.); m('escuro',(.014,.014,.015),.62); m('escape',(.018,.030,.12),.24,.55); m('lanterna',(.10,.002,.003),.35); m('haste',(.05,.05,.052),.45,.4)
 co=corpo(V,F,cor,['escuro','livery','metal','escape','lampada','lanterna','haste'],alvo); placa('placa',co,(.190,.002,.55),.196,.150,os.path.join(os.path.dirname(os.path.abspath(__file__)),'aldee_spyder_placa.png'))
 rodas(.265,.283,1.49,1.52,.190,.230,.178,'furos')
-o=(-.815,S,.650); piloto(o,(-1.215,.365),(-1.345,.715),(-1.350,.905),(-.830,.430),(-.575,.300),apoio=(-1.500,.80))
+o=(-.815,S,.650); piloto(o,(-1.215,.365),(-1.345,.715),(-1.350,.905),(-.830,.430),(-.575,.300),apoio=(-1.500,.80),vol='spyder')
 pedais(-.590,S,.27); alavanca(-.93,-.005,.47); chaves(-.682,-.175,.045,.630,.715); C.extras([('radio',-.664,-.262,.690),('fusiveis',-.662,-.262,.605),('freio',-.665,.375,.690),('luzes',-.661,-.065,.748),('extintor',-.90,-.24,chao(V1,F1,-.90,-.24))])
 tube('coluna_f',[(-.655,S,.606),(-.690,S,.612)],.045,'dark',28)
 for l0,z0,s in ((.249,.467,1),(-.238,.474,1)):            # farois novos por cima da lente enrugada
