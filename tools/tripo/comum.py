@@ -62,9 +62,9 @@ def rodas(rf, rr, tf, tr, wf, wr, aro, estilo, li=.50):
         roda(t, o, r, w, s, aro, estilo); tube("cubo_"+t, [(o[0], s*li, r), (o[0], s*(abs(o[1])-w*.05), r)], .045, "dark", 14); plate("pinca_"+t, [(o[0]-.145, r-.05), (o[0]-.145, r+.06), (o[0]-.092, r+.05), (o[0]-.092, r-.04)], "l", *sorted((s*(abs(o[1])-.045), s*(abs(o[1])+.012))), "caliper", .005)
 
 
-def piloto(o, quadril, ombro, cabeca, joelho, pe, dirz=1., cor="suit_az", apoio=None):
+def piloto(o, quadril, ombro, cabeca, joelho, pe, dirz=1., cor="suit_az", apoio=None, vol="mrx"):
     """o: centro do volante. Os demais: (f, z) no plano do banco. Bracos e maos do MRX, que o jogo move."""
-    l0 = o[1]; rim = VM.volante(o); VM.mostrador((o[0]+.097, l0, o[2]+.052)); C.F0, C.Z0 = o[0]*1000, o[2]*1000
+    l0 = o[1]; rim = VM.volante(o, vol); VM.mostrador((o[0]+.097, l0, o[2]+.052)); C.F0, C.Z0 = o[0]*1000, o[2]*1000
     C.OMB, C.COT = np.array([ombro[0]*1000+15, 172., ombro[1]*1000-25]), np.array([(ombro[0]*.42+o[0]*.58)*1000-45, 224., (min(o[2], ombro[1])-.115)*1000]); C.PUL = (160., -40., -66.); C.bracos(rim)
     for n in ("manga_L", "manga_R", "ante_L", "ante_R"): bpy.data.objects[n].location.x -= l0
     for n, q in (("luva_L", .5), ("luva_R", .5), ("manga_L", .5), ("manga_R", .5), ("ante_L", .5), ("ante_R", .5)): reduz(bpy.data.objects[n], q)

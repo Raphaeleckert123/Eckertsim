@@ -16,7 +16,7 @@ vidro('vidro_frente',V0,F0,(o0,(0,1,0),up,128,56),n,10,c0,4)
 for s,t in ((1,'L'),(-1,'R')): vidro('vidro_'+t,V0,F0,(np.array([-1560,s*1400,790]),(1,0,0),(0,0,1),110,36),(0,-s,0),10,lambda O,E:(E>1400-430)&(O[...,2]>835)&(O[...,2]<1100),3)
 rodas(.305,.315,1.56,1.655,.218,.250,.222,('raios',10),.62)
 for t,f,r in (('FL',0,.305),('FR',0,.305),('RL',-2.36,.315),('RR',-2.36,.315)): poco(t,f,r,.62,.86,.355,.15)
-o=(-.800,S,.690); piloto(o,(-1.150,.445),(-1.262,.775),(-1.215,.945),(-.835,.470),(-.515,.330),cor='suit_az')
+o=(-.800,S,.690); piloto(o,(-1.150,.445),(-1.262,.775),(-1.215,.945),(-.835,.470),(-.515,.330),cor='suit_az',vol='vettore')
 pedais(-.515,S,.265); alavanca(-.86,0,.455); tube('coluna_f',[(-.60,S,.655),(-.672,S,.665)],.045,'dark',28); chaves(-.655,-.185,.035,.655,.735); C.extras([('radio',-.608,-.300,.700),('fusiveis',-.612,-.440,.690),('freio',-.606,.455,.700),('luzes',-.596,-.075,.768),('extintor',-.80,-.30,chao(V0,F0,-.80,-.30))])
 # acabamento por dentro da faixa do para-brisa e gaiola
 P=np.array([v.co[:] for v in bpy.data.objects['vidro_frente'].data.vertices]); fv,lv,hv=P[:,1]-I.A,-P[:,0],P[:,2]; X=lambda l,h:np.stack([1+0*l,h,h*h,l*l,l*l*h,l**4],1); cc=np.linalg.lstsq(X(lv,hv),fv,rcond=None)[0]; l=np.linspace(-.47,.47,48); B=[]
