@@ -1,4 +1,4 @@
-"""Minelli M3 (Formula 1.6) feito por medida, sem Tripo: python3 minelli_m3.py <saida.glb> [azul]. Corpo em minelli_m3_corpo.py; medidas em docs/minelli_m3.md."""
+"""Minelli M3 (Formula 1.6) feito por medida, sem Tripo: python3 minelli_m3.py <saida.glb> [azul] [simples]. Corpo em minelli_m3_corpo.py; medidas em docs/minelli_m3.md."""
 import math, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(os.path.dirname(AQUI), "tripo")]
 import comum as Q; from comum import *; import bmesh
@@ -16,10 +16,18 @@ def asa(nome, S, w, mat="livery"):
     k = len(S); return obj(nome, [(p[0], l, p[1]) for l in (-w, w) for p in S], [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)]+[tuple(range(k)), tuple(range(k, 2*k))], mat)
 
 
+def cantos(P, R, n=8):
+    """Contorno fechado com cada canto arredondado; R: recuo de cada canto, em m."""
+    P = [np.array(p, float) for p in P]; S = []
+    for i, c in enumerate(P):
+        a, d = P[i-1]-c, P[(i+1) % len(P)]-c; la, ld = np.linalg.norm(a), np.linalg.norm(d); r = min(R[i], .45*la, .45*ld); a, d = c+a/la*r, c+d/ld*r; S += [tuple((1-t)**2*a+2*t*(1-t)*c+t*t*d) for t in np.linspace(0, 1, n)]
+    return S
+
+
 def lamina(nome, a, b, r=.013, m="braco"): return tube(nome, [a, b], r, m, 14, .55)      # braco em perfil achatado
 
 
-AZUL = "azul" in sys.argv; ASA = "preto_b" if AZUL else "livery"      # pintura do carro azul no 2: asas e rodas pretas
+SIMPLES = "simples" in sys.argv; AZUL = "azul" in sys.argv; ASA = "preto_b" if AZUL else "livery"      # pintura do carro azul no 2: asas e rodas pretas
 
 
 def decalque(nome, alvo, faces, c, r, u, e, mat="branco", passo=.012, alt=.0015):
@@ -77,12 +85,17 @@ def pecas():
         plate("t_manga"+e, [(z-.05, .125), (z+.05, .125), (z+.06, .27), (z+.045, .40), (z-.02, .40), (z-.06, .27)], "l", *sorted((s*.600, s*.632)), "caixa", .006)
     # caixa seca de aluminio, cambio e suporte da asa (forma E)
     z = -WB; tube("caixa_seca", [(z+.33, 0, .245), (z+.12, 0, .250), (z+.06, 0, .255)], [.185, .165, .135], "caixa", 28); plate("cambio", [(z+.08, .13), (z-.33, .15), (z-.36, .20), (z-.36, .32), (z-.10, .385), (z+.08, .39)], "l", -.115, .115, "caixa", .018)
-    for s in (1, -1): plate("pilar%d" % s, [(z-.24, .33), (z-.35, .30), (z-.565, .485), (z-.500, .530)], "l", s*.060-.004, s*.060+.004, "escuro", .001)
     plate("macaco", [(z-.36, .19), (z-.42, .19), (z-.42, .23), (z-.36, .23)], "l", -.05, .05, "metal", .004)
-    # asa traseira: placas pelo contorno da foto; perfil (E) dentro da altura e do comprimento medidos
-    P = K.rnd([(-2.900, .800), (-3.137, .821), (-3.157, .673), (-3.176, .398), (-3.008, .380), (-2.862, .364), (-2.843, .392), (-2.850, .457), (-2.890, .587), (-2.915, .722)], .016, 5)
-    for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, ASA, .001)
-    asa("asa_t1", perfil((-2.900, .430), (-3.150, .630), .15, .20), .455, ASA); asa("asa_t2", perfil((-2.985, .675), (-3.143, .790), .13, .13), .455, ASA)
+    if SIMPLES:      # leitura nao confirmada: um plano so, dois apoios finos no centro, placas pequenas, sem o plano de baixo nem as placas grandes. Medidas estimadas
+        asa("asa_t2", perfil((-2.910, .762), (-3.135, .800), .10, .07), .455, ASA)
+        for s in (1, -1):
+            plate("placa_t%d" % s, [tuple(p) for p in cantos([(-2.895, .735), (-2.895, .800), (-3.150, .835), (-3.150, .745)], [.025]*4)], "l", s*.456-.002, s*.456+.002, ASA, .001)
+            plate("apoio%d" % s, [(z-.27, .36), (z-.36, .34), (z-.600, .775), (z-.490, .765)], "l", s*.070-.003, s*.070+.003, "escuro", .001)
+    else:            # placas pelo contorno da foto; planos finos e quase deitados, com vao grande: o de cima em f -2,91 e z 0,77 (foto azul), o de baixo e angulos estimados
+        for s in (1, -1): plate("pilar%d" % s, [(z-.24, .33), (z-.35, .30), (z-.565, .440), (z-.470, .440)], "l", s*.060-.004, s*.060+.004, "escuro", .001)
+        P = cantos([(-2.900, .800), (-3.137, .821), (-3.157, .673), (-3.176, .398), (-3.008, .380), (-2.862, .364), (-2.843, .392), (-2.850, .457), (-2.890, .587), (-2.915, .722)], [.035, .045, .06, .06, .04, .04, .02, .04, .06, .04])
+        for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, ASA, .001)
+        asa("asa_t1", perfil((-2.885, .440), (-3.130, .474), .10, .07), .455, ASA); asa("asa_t2", perfil((-2.912, .768), (-3.070, .800), .09, .07), .455, ASA)
     o = (-1.000, 0, .565); piloto(o, (-1.17, .19), (-1.420, .545), (-1.318, .785), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.478, .70)); pedais(-.16, 0, .17)
 
 

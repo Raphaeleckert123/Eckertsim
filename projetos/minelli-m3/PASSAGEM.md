@@ -44,10 +44,13 @@ Não estão no repositório porque são de terceiros.
 - Vermelha, 3/4 traseira: copiada na conversa; o link direto não ficou registrado. Fonte consultada sobre o carro: https://amigosvelozes.blogspot.com (31/03/2012).
 
 ## Falta
-1. **Asa traseira:** ele disse que parece virada. Nas fotos azuis os dois planos são finos, quase de perfil, com um vão grande; no modelo estão largos e inclinados demais. Conferir curvatura, bordo de ataque, cordas e altura do plano de baixo. No vermelho os cantos das placas são arredondados. Código: `asa_t1`, `asa_t2` e `placa_t` em `pecas()`.
-2. **Segunda versão da asa traseira:** simplificada, com apoio central e sem a base retangular.
+1. **Asa traseira:** refeita sem as fotos, pelas medidas acima. Nao estava invertida: os planos tinham 39 e 36 graus. Agora 8 e 11 graus, finos, vao de 33 cm, placas de cantos arredondados. Angulos, cordas e plano de baixo ESTIMADOS: conferir nas fotos.
+2. **Asa simplificada:** `minelli_m3.py <saida.glb> [azul] simples`. Um plano, dois apoios finos no centro, placas pequenas. Leitura nao confirmada pelo Raphael.
 3. **Tampa do motor:** vinco em S visível no carro vermelho.
 4. Aprovação da forma em cinza pelo Raphael.
 5. **Pintura** vermelha e azul nº 2, sem logotipos. `pintura_azul()` foi medida no bico antigo; na foto, a faixa da frente vai de f 0,04 a 0,10 e o 2 fica entre ela e f 0,43.
 6. Trocar os dois GLB do jogo, abrir no jogo e refazer os testes.
 7. Conferir no PC com placa de vídeo, o som de ouvido e o online.
+
+## No PC do Raphael
+Blender 5.3 sem scipy: `blender -b --factory-startup -P tools/blender/roda.py -- tools/blender/minelli_m3.py saida.glb [simples]` (`curvas_np.py` faz as duas curvas do scipy, diferenca abaixo de 1e-14). `vistas.py modelo.glb saida_%s.png` tira quatro vistas em cinza.
