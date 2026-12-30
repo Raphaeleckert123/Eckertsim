@@ -10,7 +10,7 @@ int main() {
     assert(aldee118_spec().som == SOM_ALDEE && mrx_p3_spec().som == SOM_MRX && CarSpec().som == SOM_IR18);
     assert(som_motor(SOM_MC40).turbo && som_motor(SOM_IR18).turbo);
     assert(som_motor(SOM_SIGMA).turbo);      // Sigma do Gaucho: Audi 1.9 turbo, nao V8
-    for (int i = SOM_VETTORE; i < SOM_N; i++) assert(!som_motor(i).turbo);
+    for (int i = SOM_VETTORE; i < SOM_N; i++) assert(som_motor(i).turbo == (i == SOM_MR18));
     assert(som_motor(SOM_VETTORE_HAYABUSA).grito > som_motor(SOM_SIGMA).grito);
     assert(som_motor(SOM_SIGMA).grave > som_motor(SOM_VETTORE_HAYABUSA).grave);
     // Regulamento/categoria: MRX P3 aspirado de slick (sem composto de rua), Spyder P4 8V com rua

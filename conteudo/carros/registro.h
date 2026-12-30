@@ -13,6 +13,7 @@
 #include "aldee/cockpit.h"
 #include "mrx/cockpit.h"
 #include "minelli_m3/cockpit.h"
+#include "mr18/cockpit.h"
 struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
 inline const CarroConteudo *carros_conteudo(int &n) {
     static const CarroConteudo C[] = {
@@ -27,6 +28,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"mrx", "mrx", "native/src/carros/mrx.h", "SOM_SIGMA", nullptr, &cockpit_mrx()},
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
         {"minelli_m3", "minelli_m3", "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},
+        {"mr18", "mr18", "native/src/carros/mr18.h", "SOM_MR18", nullptr, &cockpit_mr18()},
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }
