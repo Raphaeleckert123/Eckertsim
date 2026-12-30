@@ -42,4 +42,10 @@ struct PneuRua {
     double molhado = .34;     // perda no molhado: slick .50, chuva ~.20 (E)
     double lamina = .55;      // aquaplanagem contra o slick (E)
 };
-inline PneuRua pneu_rua_fatores() { return PneuRua{}; }
+// Radial da Formula RS (tipo 2, c.pneu_rua = 2; Raphael, 2026-12-30): semi-slick
+// radial na mesma roda e medida do slick. Carcaca radial firme: perto do slick na
+// resposta, pico um pouco mais largo, trabalha mais frio e dura mais. Tudo (E).
+inline PneuRua pneu_rua_fatores(int tipo = 1) {
+    PneuRua p; if (tipo != 2) return p;
+    p.mu = .90; p.pico_lat = 1.22; p.pico_lon = 1.18; p.relax = 1.20; p.t_bom = 70; p.janela = 22; p.queda = 50; p.esquenta = .85; p.gasta = .60; p.molhado = .36; p.lamina = .60; return p;
+}

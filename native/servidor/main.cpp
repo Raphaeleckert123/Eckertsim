@@ -1,7 +1,7 @@
 // Servidor dedicado do Eckert Sim. Uso: servidor [--dados=game/pistas] [--pista=taruma] [--carro=mc40] [--carros=20] [--voltas=20] [--treino=minutos] [--classifica=minutos] [--mans] [--farois] [--porta=24680] [--espera=60] [--horas=30]
 //   [--endereco=host:porta] [--tempo=0-8] [--temp=24] [--vento=2] [--vdir=1-8: norte, nordeste...] [--hora=10] [--passa=1] [--nivel=1] [--litros=100] [--consumo=1] [--desgaste=1] [--danos=1] [--sem-amarela] [--cobertores=0|1] [--cobertor-classeN=0|1] [--carros-por-box=1-4] [--parada-minima=segundos] [--ghost-box=0|1] [--troca-disco=0|1] [--aquecimento=voltas] [--diz]
 //   Servidor reserva: nos dois, a mesma --par=chave (16 letras ou mais) e --endereco=principal:porta,reserva:porta; no principal --reserva=host:porta; no segundo --sou-reserva
-//   [--campeonato=cgst|endurance] [--minutos=duracao] [--paradas=obrigatorias]: grid com carros diferentes, por classe
+//   [--campeonato=cgst|endurance|formula_rs] [--minutos=duracao] [--paradas=obrigatorias]: grid com carros diferentes, por classe
 #include <csignal>
 #include "servidor.h"
 static std::atomic<bool> segue{true};

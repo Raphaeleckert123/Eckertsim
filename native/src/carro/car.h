@@ -127,7 +127,7 @@ struct CarSpec {
     Pacejka pacejka_f, pacejka_r; AeroMapa aero; Geometria geo;   // camadas novas: padrao = comportamento calibrado antigo
     int cambio = 0, marchas = 6;    // 0 sequencial/paddle (comportamento antigo), 1 manual em H com embreagem de pedal
     double emb_ponto = .45, emb_faixa = .18, emb_cap = 900;   // ponto de acoplamento do pedal, faixa e capacidade da embreagem Nm (E)
-    int pneu_rua = 0;               // 1 = composto 3 (rua) disponivel, P4
+    int pneu_rua = 0;               // composto 3 disponivel: 1 = rua (P4), 2 = radial (Formula RS)
     double ffb_assist = 0, ffb_textura = 1, ffb_coluna = 6000, ffb_mz = 1;   // FFB por carro (E): assistencia 0..1, ganho de textura, rigidez da coluna, escala do Mz
     double jack = 0;
     double larg_f = .254, larg_r = .368, perfil_f = .55, perfil_r = .50;   // IR-18 (10"/14,5"); nominal neutro das contas e .28/.45   // dimensoes do pneu (m, fracao da largura): nominal .28/.45 = neutro na calibracao; por carro (E) onde nao ha fonte                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
@@ -217,6 +217,8 @@ public:
     bool freio_critico() const { return desgaste_freio() >= FreioTermico::CRITICO; }
     void troca_discos() { for (int i = 0; i < 4; i++) freio[i].troca(); }                 // os quatro discos novos (servico de 10 min no box)
     FreioTermico freio[4]; DanoPneu dano_pneu[4]; MotorTermico motor; AeroStall stall_aero; CicloPneu ciclo[4]; RecuperaTraseira recupera[4];   // freio termico, dano da borracha, motor/turbo termico, stall aero (estado, nao ficha)
+    double inteiro_ = 1;   // aderencia que sobra na roda pior por desgaste, sujeira, plano e ciclo termico (1 = pneu novo e limpo)
+    double seco_fator() const { return composto == 3 && c.pneu_rua ? pneu_rua_fatores(c.pneu_rua).mu : 1; }      // aderencia do composto montado contra o slick em que o piloto aprendeu
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
     int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
     double cambio_dano = 0; int cambio_erros = 0;   // dano acumulado do cambio manual (1 = quebrado) e raspadas

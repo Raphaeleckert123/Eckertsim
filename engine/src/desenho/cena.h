@@ -8,7 +8,7 @@ struct Suporte { float y = 0, z = 0, passo = .25f, pe = 0, pex = 0, recuo = 0, p
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
-    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::map<int, float> disco; float dano[4] = {};      // dano: amassado visual por regiao (dano_visual.h); disco: temperatura/1000 por no de roda
+    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::map<int, float> disco; bool radial = false;      /* mostra o pneu radial em vez do slick */ float dano[4] = {};      // dano: amassado visual por regiao (dano_visual.h); disco: temperatura/1000 por no de roda
     std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3], sombras[4];      // leves: tres niveis de detalhe; sombras: por nivel (0 e a malha inteira), os opacos de cada peca num desenho so; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
     float fantasma = 0;      // 0 opaco; senao o alfa do modelo inteiro (ghost no pit), por desenho e nao pelo material, que e compartilhado
     std::vector<int> lanterna[4]; int suporte[3] = {-1, -1, -1}; F3 freio{}, farol{}; std::vector<int> chuva[3]; F3 luzc{}; void acende(bool freia, bool noite, bool rack, bool farol, bool pisca = false);      // chuva: luz de chuva apagada, de dia, de noite; luzc: centro dela
@@ -28,6 +28,7 @@ public:
     void enxuga(Modelo &m, const Reducao &r, const std::string &guarda);      // tira pontos que nao mudam forma, brilho nem pintura; logo depois de modelo() ou junta(), antes de copiar; guarda: onde fica a copia pronta
     void niveis(Modelo &m, std::initializer_list<Reducao> rs, const std::string &guarda);      // niveis de longe pelo erro da superficie, cada um a partir do anterior
     std::vector<std::vector<Malha>> menor(const std::string &g, const std::vector<std::vector<Malha>> &de, const Reducao &r, bool troca);
+    void radial(Modelo &m);      // junta o pneu radial as rodas, em todos os niveis; depois de reduzir a malha e antes de copiar
     void luzes(Modelo &m, const Suporte &s);      // depois de reduzir a malha e antes de copiar
     void fecha();                                       // manda tudo para a placa
     Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;

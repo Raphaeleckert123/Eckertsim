@@ -13,12 +13,13 @@ struct Campeonato {
 inline const std::vector<Campeonato> &campeonatos() {
     static const std::vector<Campeonato> C = {
         {"cgst", "Super Turismo RS (CGST)", "CGST", 2021, {"GT", "PROT", "TS", "T1", "T2", "TR", "TL"}, 120, 900, 240, 2, 6, 2, {100, 80, 65, 55, 45, 40, 35, 30, 25, 20}},
-        {"endurance", "Gaúcho de Endurance", "ENDURANCE", 2022, {"P1", "P2", "P3", "GT1", "P4", "GT2", "GT"}, 120, 900, 240, 2, 15, 1, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}}};      // duracao da janela de Endurance: o regulamento deixa para cada etapa, usamos os 15 min do CGST (E)
+        {"endurance", "Gaúcho de Endurance", "ENDURANCE", 2022, {"P1", "P2", "P3", "GT1", "P4", "GT2", "GT"}, 120, 900, 240, 2, 15, 1, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}},
+        {"formula_rs", "Fórmula RS (slick e radial)", "FÓRMULA RS", 2026, {"SLICK", "RADIAL"}, 25, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}}};      // duracao da janela de Endurance: o regulamento deixa para cada etapa, usamos os 15 min do CGST (E)
     return C;
 }
 inline const Campeonato *campeonato(int k) { const auto &c = campeonatos(); return k > 0 && k <= (int)c.size() ? &c[k - 1] : nullptr; }      // 0: corrida comum
 // classe[k]: classe no campeonato k (nulo: o regulamento nao aceita); proposta: bit k ligado = classe sugerida por nos, sem caso real achado
-struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[2] = {0, 0}, folego[2] = {1, 1}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo. folego: parte da potencia que sobra com o ajuste de equilibrio (o regulamento de 2022 permite para qualquer carro; o valor e nosso) (E)
+struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[3] = {0, 0, 0}, folego[3] = {1, 1, 1}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo. folego: parte da potencia que sobra com o ajuste de equilibrio (o regulamento de 2022 permite para qualquer carro; o valor e nosso) (E)
 inline const std::vector<CarroProva> &carros_prova() {
     static const std::vector<CarroProva> C = {
         {"mc40", {"GT", "P2"}, 2, {2.68, 2.31, .975, false}},
@@ -43,6 +44,9 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"techspeed_77", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}}};      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
     return C;
 }
+inline int camp_livre() { return (int)campeonatos().size() + 1; }      // "customizado" vem depois do ultimo campeonato
+inline constexpr int CAMP_FORMULA = 3;
+inline bool formula_rs(const std::string &id) { return id.rfind("minelli_m3", 0) == 0 || id.rfind("techspeed", 0) == 0; }
 inline const CarroProva *carro_prova(const std::string &id) { for (auto &c : carros_prova()) if (id == c.id) return &c; return nullptr; }
 inline Medida medida_de(const std::string &id) { if (const CarroProva *c = carro_prova(id)) return c->m; Medida m; if (id.rfind("ir18", 0)) { m.aberto = false; m.frente = 2.3; m.tras = 2.1; } return m; }      // carro sem ficha: um prototipo de tamanho medio
 // Peso minimo da classe: 80 kg de piloto (E) e meio tanque entram na conta, porque o peso de CarSpec ja os inclui. So engorda; ninguem fica mais leve que o carro do jogo
@@ -56,6 +60,7 @@ inline bool pneu_define_classe(const std::string &id) { return id == "aldee_spyd
 inline int classe_de(int k, const std::string &id, int composto = -1) {
     const Campeonato *c = campeonato(k); if (!c) return -1;
     if (k == 2 && pneu_define_classe(id) && composto >= 0 && composto != 2) return c->classe(composto == 3 ? "P4" : "P3");
+    if (k == CAMP_FORMULA) return formula_rs(id) ? c->classe(composto == 3 ? "RADIAL" : "SLICK") : -1;      // quem escolhe a categoria e o pneu de cada piloto
     const CarroProva *p = carro_prova(id); return p ? c->classe(p->classe[k - 1]) : -1;
 }
 // Trava da corrida: escolhida a categoria pelo pneu seco, na prova so troca
@@ -66,6 +71,6 @@ inline bool sem_macio(int camp) { return campeonato(camp) != nullptr; }
 inline int composto_do_regulamento(int camp, int composto) { return sem_macio(camp) && composto == 1 ? 0 : composto; }
 inline bool composto_liberado(const std::string &id, bool categoria_rua, int pedido, int camp = 0) {
     if (sem_macio(camp) && pedido == 1) return false;
-    if (!pneu_define_classe(id)) return pedido >= 0 && pedido <= 3;
+    if (!pneu_define_classe(id) && !(camp == CAMP_FORMULA && formula_rs(id))) return pedido >= 0 && pedido <= 3;
     return categoria_rua ? pedido == 2 || pedido == 3 : pedido >= 0 && pedido <= 2;
 }

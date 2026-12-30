@@ -1,4 +1,5 @@
 #include "cena.h"
+#include "pneu_radial.h"
 #include "reduz.h"
 #include <algorithm>
 #include <array>
@@ -88,6 +89,15 @@ bool Cena::arvores_reais(const std::string &pasta, const std::string &lugares) {
     const auto d = le_arquivo(lugares); std::vector<float> f(d.size() / 4); std::memcpy(f.data(), d.data(), f.size() * 4); const size_t b0 = plantas.size(); for (auto &l : N) for (const char *n : l) plantas.push_back(feita[n]);
     for (size_t i = 0; i + 5 < f.size(); i += 6) { const int e = (int)f[i + 5]; if (e < 0 || e > 5) continue; M4 m = M4::gira({0, 1, 0}, f[i + 3]); for (int a = 0; a < 3; a++) for (int c = 0; c < 3; c++) m.m[a][c] *= f[i + 4]; m.m[3][0] = f[i]; m.m[3][1] = f[i + 1]; m.m[3][2] = f[i + 2]; plantas[b0 + e * 2 + (i / 6 * 7 / 3) % 2].lugar.push_back(m); }
     return true;
+}
+void Cena::radial(Modelo &m) {
+    int liso = -1, rad = -1; for (const char *nome : {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"}) {
+        const int no = m.no(nome); if (no < 0 || m.nos[no].malha < 0) continue; const int k = m.nos[no].malha; auto borracha = [&](const Malha &p) { return p.mat < (int)nomes.size() && nomes[p.mat] == "rubber"; };
+        PneuRadial q{0, 0, 1e9f, m.nos[no].local.linha(3).x > 0 ? -1.f : 1.f, {}}; int mat = -1; for (const Malha &p : m.malhas[k]) if (borracha(p)) { mat = p.mat; for (uint32_t i = 0; i < p.n; i++) { const F3 v = v_[p.base + i_[p.ini + i]].p; const float r = std::hypot(v.y, v.z); q.R = std::max(q.R, r); q.aro = std::min(q.aro, r); q.h = std::max(q.h, std::fabs(v.x)); } } if (mat < 0) continue;
+        if (rad < 0) for (int tipo : {20, 19}) { Material x = mats[mat]; x.tipo = tipo; if (tipo == 19) { x.tex = x.normal = -1; x.cor[0] = x.cor[1] = x.cor[2] = .026f; x.cor[3] = 1; x.aspero = .86f; x.verniz = 0; } nomes.resize(mats.size()); mats.push_back(x); passe.push_back(Passe::OPACO); nomes.push_back(tipo == 19 ? "radial" : "rubber"); (tipo == 19 ? rad : liso) = (int)mats.size() - 1; }
+        const Malha perto = poe(q.perto(), rad), medio = poe(q.longe(40), rad), longe = poe(q.longe(20), rad); auto troca = [&](std::vector<std::vector<Malha>> &l, const Malha &novo) { if (k >= (int)l.size()) return; for (Malha &p : l[k]) if (borracha(p)) p.mat = liso; l[k].push_back(novo); };
+        troca(m.malhas, perto); for (int n = 0; n < 3; n++) troca(m.leves[n], n ? longe : medio);
+    }
 }
 Modelo *Cena::copia(const Modelo &o, const std::map<std::string, std::function<void(Material &)>> &muda) {
     auto m = std::make_unique<Modelo>(o); std::map<int, int> novo; auto troca = [&](std::vector<std::vector<Malha>> &l) { for (auto &a : l) for (Malha &p : a) { auto q = muda.find(nomes[p.mat]); if (q == muda.end()) continue; auto it = novo.find(p.mat); if (it == novo.end()) { Material x = mats[p.mat]; q->second(x); mats.push_back(x); passe.push_back(passe[p.mat]); nomes.push_back(nomes[p.mat]); it = novo.emplace(p.mat, (int)mats.size() - 1).first; } p.mat = it->second; } };

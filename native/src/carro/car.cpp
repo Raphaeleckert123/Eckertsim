@@ -210,7 +210,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     // suspensao de cada roda para a integracao; hubF/fn, a forca no cubo.
     double fs[4], trq = 0, tqp = 0, aqua_frente = 0; const double bias_vivo = std::clamp(c.brake_front + migracao_bias(.5*(freio[FL].fator()+freio[FR].fator()), .5*(freio[RL].fator()+freio[RR].fator())), .35, .75); V3 hubF[4]; double fn[4];
     const Piso *const chao = t.piso && !via ? t.piso.get() : nullptr;
-    const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua = pneu_rua_fatores(); const double tbom_ = pneu_rua_ ? prua.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua.queda : c.queda * (composto == 2 ? 1.7 : 1);
+    const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua = pneu_rua_fatores(c.pneu_rua); const double tbom_ = pneu_rua_ ? prua.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua.queda : c.queda * (composto == 2 ? 1.7 : 1);
     // --- Rodas/pneu (uma por vez, FL/FR/RL/RR): geometria viva e raio
     // efetivo, chao e superficie sob a roda, carga vertical do pneu,
     // aderencia (temperatura, desgaste, sujeira, pressao, cambagem, agua,
@@ -240,7 +240,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = (1 - .07 * (.5 * gasto[i] + .5 * dano_pneu[i].pior()) - .30 * std::max(0., dano_pneu[i].pior() - .85)) * dano_pneu[i].fator(), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 - 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
         const double lamina = filme > .12 ? std::sqrt(dim) * ( std::clamp((filme - .12) / 1.35, 0., 1.) * std::clamp((std::fabs(vx) - 12) / 26, 0., 1.) * (composto == 2 ? .38 : pneu_rua_ ? prua.lamina : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4)) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
-        if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt);
+        if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt); { const double g = gd * (1 - .16 * sujo[i]) * (1 - 12 * plat[i]) * ciclo[i].fator(); inteiro_ = i == 0 ? g : std::min(inteiro_, g); }
         double sup[5] = {1, 1, 1, 1, 1}; if (f) zebra_roda_[i] = !via && t.liso(tp) == 2 ? (right ? -1 : 1) : 0;   // dianteira na zebra, p/ o FFB vivo   // superficie por ponto do patch: tinta/zebra molhada so derruba quem esta nela
         if (t.clima && !via && !w.terra && (t.agua > .003 || filme > .01)) { auto liso_em = [&](const TrackPoint &q) { const int k = t.liso(q); return k ? 1 - (k == 1 ? .64 : .72) * std::min(1., std::max(filme / .045, t.agua * 9)) : 1.; };
             sup[0] = sup[3] = sup[4] = liso_em(tp);
