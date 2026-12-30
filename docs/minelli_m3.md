@@ -2,6 +2,12 @@
 
 Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajustando. Bico, asas, rodas, suspensão e cockpit são feitos por medida. Ramo `carros/minelli-m3`; quem junta é o Claude Code.
 
+## Refeito à mão (30/12/2026)
+
+O Raphael achou ruim o corpo do Tripo e pediu para refazer sem ele. `tools/blender/minelli_m3.py <saida.glb> [azul]` monta o carro; as seções da carroceria estão em `minelli_m3_corpo.py`. As câmeras das três fotos azuis foram resolvidas juntas (`minelli_fotos/feixe.py`, erro típico de 1 a 2 px; pior ponto perto de 10 px) e a vermelha pelos aros.
+O bico anterior estava baixo: o topo passa a 47 cm em f 0,33 e a 57 cm em f 0,09. Azul e vermelho não coincidem no comprimento por cerca de 10 cm no santantônio; o modelo segue o azul na frente e fica no meio atrás.
+**Falta:** aprovação da forma em cinza, pintura e troca dos GLB em `game/carros/minelli_m3/`, que ainda são os do Tripo. O texto abaixo descreve a versão antiga.
+
 ## Situação
 
 - Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 12), oponente customizado e modelo em `game/carros/minelli_m3/`. Duas pinturas no menu: vermelha (`minelli_m3`) e azul nº 2 (`minelli_m3_azul`, mesma ficha e mesmo corpo).

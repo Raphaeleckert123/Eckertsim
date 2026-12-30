@@ -1,9 +1,8 @@
-"""Minelli M3: pecas feitas por medida (rodas, suspensao, cambio, asa traseira, piloto). O corpo do Tripo entra por cima quando chegar.
-Medidas e o que e estimado: docs/minelli_m3.md. f = 0 no eixo dianteiro, metros.
-Uso: minelli_m3.py <pasta com g.npz de minelli_m3_limpa.py> <saida.glb> [foto.jpg minelli_cam.npy previa.png]   (com a foto: renderiza pela camera dela)"""
+"""Minelli M3 (Formula 1.6) feito por medida, sem Tripo: python3 minelli_m3.py <saida.glb> [azul]. Corpo em minelli_m3_corpo.py; medidas em docs/minelli_m3.md."""
 import math, os, sys
-AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(AQUI)]
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(os.path.dirname(AQUI), "tripo")]
 import comum as Q; from comum import *; import bmesh
+from minelli_m3_corpo import *; from ir18 import loft
 WB, T, RF, RR = 2.49, 1.47, .2475, .2665
 
 
@@ -54,8 +53,13 @@ def pintura_azul():
     for s in (1, -1): decalque("num_t%d" % s, bpy.data.objects["placa_t%d" % s], numero("2", .13, .19), (-3.02, s*.456, .69), (-s, 0, 0), (0, 0, 1), (0, -s, 0))
 
 
+_bracos = Q.C.bracos
+def bracos_justos(rim): Q.C.COT[1] = 186.; return _bracos(rim)      # cotovelo por dentro da parede: o cockpit tem 50 cm
+Q.C.bracos = bracos_justos
+
+
 def pecas():
-    comeca(WB, .40); m = I.mat; m("livery", (.006, .045, .52) if AZUL else (.42, .006, .010), .28, 0, 1.); m("rim", *(((.02, .02, .022), .35) if AZUL else ((.78, .78, .79), .38))); m("branco", (.86, .87, .88), .32, 0, 1.); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.02, .02, .025) if AZUL else (.30, .02, .02), .85); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
+    comeca(WB, .40); m = I.mat; m("livery", (.006, .045, .52) if AZUL else (.42, .006, .010), .28, 0, 1.); m("rim", *(((.02, .02, .022), .35) if AZUL else ((.78, .78, .79), .38))); m("branco", (.86, .87, .88), .32, 0, 1.); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.02, .02, .025) if AZUL else (.30, .02, .02), .85); m("gap", (.01, .01, .012), .6); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
     rodas(RF, RR, T, T, .200, .228, .1745, "furos", li=.60)
     for t in ("FL", "FR", "RL", "RR"):                      # porca central vermelha, como na foto
         o = bpy.data.objects["wheel_"+t]; me = o.data; me.materials.append(I.MAT["accent"]); k = len(me.materials)-1
@@ -69,7 +73,7 @@ def pecas():
         plate("f_manga"+e, [(-.035, .115), (.035, .115), (.045, .24), (.03, .365), (-.03, .365), (-.045, .24)], "l", *sorted((s*.615, s*.650)), "caixa", .006); L("f_manga_b"+e, (0, .64, .200), (.085, .64, .200), .012, "caixa")
         # traseira: pontas de fora e de dentro medidas na foto (roda direita, planos l = 0,58 e 0,25)
         z = -WB; L("t_sup", (z+.124, .215, .432), (z+.045, .600, .385), .015); L("t_esc", (z-.075, .205, .400), (z+.012, .600, .368), .017); L("t_push", (z-.185, .205, .372), (z-.090, .595, .200), .012)
-        L("t_inf_f", (z+.380, .235, .125), (z+.030, .615, .140)); L("t_inf_t", (z-.150, .150, .120), (z-.030, .615, .140)); tube("semieixo"+e, [(z, s*.13, RR+.005), (z, s*.62, RR)], .014, "metal", 14); tube("coifa"+e, [(z, s*.125, RR+.005), (z, s*.165, RR+.005), (z, s*.205, RR+.004)], [.050, .042, .026], "rubber", 18)
+        L("t_inf_f", (z+.380, .235, .125), (z+.030, .615, .140)); L("t_inf_t", (z-.150, .100, .165), (z-.030, .615, .140)); tube("semieixo"+e, [(z, s*.13, RR+.005), (z, s*.62, RR)], .014, "metal", 14); tube("coifa"+e, [(z, s*.125, RR+.005), (z, s*.165, RR+.005), (z, s*.205, RR+.004)], [.050, .042, .026], "rubber", 18)
         plate("t_manga"+e, [(z-.05, .125), (z+.05, .125), (z+.06, .27), (z+.045, .40), (z-.02, .40), (z-.06, .27)], "l", *sorted((s*.600, s*.632)), "caixa", .006)
     # caixa seca de aluminio, cambio e suporte da asa (forma E)
     z = -WB; tube("caixa_seca", [(z+.33, 0, .245), (z+.12, 0, .250), (z+.06, 0, .255)], [.185, .165, .135], "caixa", 28); plate("cambio", [(z+.08, .13), (z-.33, .15), (z-.36, .20), (z-.36, .32), (z-.10, .385), (z+.08, .39)], "l", -.115, .115, "caixa", .018)
@@ -79,39 +83,60 @@ def pecas():
     P = K.rnd([(-2.900, .800), (-3.137, .821), (-3.157, .673), (-3.176, .398), (-3.008, .380), (-2.862, .364), (-2.843, .392), (-2.850, .457), (-2.890, .587), (-2.915, .722)], .016, 5)
     for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, ASA, .001)
     asa("asa_t1", perfil((-2.900, .430), (-3.150, .630), .15, .20), .455, ASA); asa("asa_t2", perfil((-2.985, .675), (-3.143, .790), .13, .13), .455, ASA)
-    o = (-1.000, 0, .565); piloto(o, (-1.17, .19), (-1.420, .545), (-1.365, .790), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.510, .72)); pedais(-.16, 0, .17)
+    o = (-1.000, 0, .565); piloto(o, (-1.17, .19), (-1.420, .545), (-1.318, .785), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.478, .70)); pedais(-.16, 0, .17)
 
 
-def frente(D):
-    """Bico, asa dianteira e casulo. Medidas do carro azul no 2 (fotos do Raphael), pela camera da foto de frente resolvida pelos quatro pneus (minelli_azul_cam.py); meia largura do bico 12 a 13 cm. As alturas de baixo sao (E)."""
-    f0 = np.load(D+"g.npz")["V"][:, 0].max()/1000; topo, base = .658, .310; c = np.array([0, (topo+base)/2]); n = 160; t = np.linspace(-math.pi, math.pi, n, endpoint=False); cs, sn = np.cos(t), np.sin(t)
-    p = [(.208+.026*math.cos(a), .625+.030*math.sin(a)) for a in np.linspace(0, math.pi/2, 9)]+[(x, .655+.003*(1-(x/.208)**2)) for x in np.linspace(.19, 0, 9)]; p = [(.10, base), (.18, base), (.216, .318), (.234, .345)]+[(.234, z) for z in np.linspace(.37, .62, 9)]+p; p = np.array([(-x, z) for x, z in p[::-1]]+[(0, base)]+p)-c      # secao do casco no corte, a mesma da parede do cockpit
-    an = np.arctan2(p[:, 1], p[:, 0]); o = np.argsort(an); S0 = c+np.stack([cs, sn], 1)*np.interp(t, an[o], np.hypot(*p.T)[o], period=2*math.pi)[:, None]
-    #      f, meia largura em cima, embaixo, topo, base
-    M = np.array([(f0, .190, .212, topo, base), (-.50, .172, .196, .590, .345), (-.25, .155, .172, .540, .315), (0, .142, .153, .474, .275), (.35, .126, .133, .376, .195), (.60, .118, .123, .272, .140), (.725, .112, .117, .215, .118)]); x = -np.linspace(-M[0, 0], -M[-1, 0], 70); T = I.pchip(M[:, 0], M, x); U = []
-    def secao(wt, wb, zt, zb, e=6.5): q = (abs(cs)**e+abs(sn)**e)**(-1/e); u = q*sn; return np.stack([q*cs*(wb+(wt-wb)*(u+1)/2), (zt+zb)/2+u*(zt-zb)/2+.010*(1-(q*cs)**2)*(u > 0)*u], 1)      # caixa de cantos redondos com o topo levemente abaulado
-    for k, (a, wt, wb, zt, zb) in enumerate(T): w = np.clip((a-f0)/.26, 0, 1); w = w*w*(3-2*w); U.append(np.c_[np.full(n, a), S0*(1-w)+secao(wt, wb, zt, zb)*w])
-    _, wt, wb, zt, zb = T[-1]
-    for u in np.linspace(.12, 1, 9): h = 1-(1-math.sqrt(1-u*u*.98)); s = secao(wt*(.80+.20*h), wb*(.80+.20*h), zb+(zt-zb)*(.30+.70*h), zb+(zt-zb)*.10*(1-h), 6.5-2*u); U.append(np.c_[np.full(n, T[-1, 0]+.030*u), s])
-    m = len(U); obj("bico", [tuple(v) for s in U for v in s], [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(m-1) for j in range(n)]+[tuple(range((m-1)*n, m*n))], "livery")
-    c = lambda x, *y: I.pchip(-np.array(x), np.array(y).T, -a); a = np.linspace(f0, -1.63, 60); k = 14      # parede lisa do cockpit por fora do corpo do Tripo, com a borda da boca arredondada
-    pa = c([-.70, -.85, -1.0, -1.2, -1.40, -1.46, -1.52, -1.58, -1.63], [.234, .258, .277, .288, .298, .306, .318, .329, .333])[:, 0]; zb = c([-.70, -.90, -1.0, -1.15, -1.3, -1.45, -1.66], [.45, .45, .44, .41, .375, .34, .31])[:, 0]; rim = c([-.70, -.80, -.90, -1.0, -1.15, -1.3, -1.45, -1.66], [.655, .650, .642, .636, .628, .626, .615, .590])[:, 0]
-    for s in (1, -1):
-        V = [(f, s*y, z) for f, w, b, r in zip(a, pa, zb, rim) for y, z in [(w, b+(r-.030-b)*u) for u in np.linspace(0, 1, 6)]+[(w-.026+.026*math.cos(t), r-.030+.030*math.sin(t)) for t in np.linspace(.25, math.pi/2, 6)]+[(w-.046, r-.003), (w-.056, r-.014)]]
-        obj("parede_%d" % s, V, [(i*k+j, i*k+j+1, (i+1)*k+j+1, (i+1)*k+j)[::s] for i in range(59) for j in range(k-1)], "livery")
-        F = [(-.70, .234), (-.76, .243), (-.81, .270), (-.86, .330)]; obj("painel_%d" % s, [(f, s*y, z) for f, y in F for z in (.32, .38, .44, .497)], [(i*4+j, i*4+j+1, i*4+j+5, i*4+j+4)[::s] for i in range(3) for j in range(3)], "livery")      # fecha o vao entre o casco e a frente da lateral, onde sairam as chapas do Tripo
-    asa("asa_d1", perfil((.750, .098), (.505, .138), .10, .09), .562, "preto_b")
-    for s in (1, -1): plate("placa_d%d" % s, [(.765, .046), (.765, .108), (.640, .120), (.470, .140), (.410, .195), (.330, .205), (.305, .060), (.335, .046)], "l", *sorted((s*.562, s*.568)), "preto_b", .001)
-    plate("quilha", [(.700, .100), (.700, .135), (.560, .185), (.380, .215), (.420, .115)], "l", -.108, .108, "casulo", .010)      # bloco preto que apoia a asa no bico
-    N = [(.30, .080, .115, .235), (.12, .112, .065, .285), (-.05, .134, .052, .330), (-.30, .160, .048, .370), (-.60, .186, .046, .400), (-.97, .225, .045, .400)]; N = np.array(N); x = np.linspace(.30, -.97, 40); N = np.c_[x, [np.interp(-x, -N[:, 0], N[:, k]) for k in (1, 2, 3)][0], np.interp(-x, -N[:, 0], N[:, 2]), np.interp(-x, -N[:, 0], N[:, 3])]; N[:, 1:] = np.apply_along_axis(lambda c: np.convolve(np.pad(c, 3, "edge"), np.ones(7)/7, "valid"), 0, N[:, 1:]); V = []; k = 64      # casulo: tubo de cantos redondos entre o corpo e o chao
+def frente():
+    """Asa dianteira, bloco que a prende ao bico, casulo e assoalho. Placas medidas no feixe das tres fotos do carro azul."""
+    asa("asa_d1", perfil((.770, .112), (.525, .160), .10, .09), .556, "preto_b")
+    for s in (1, -1): plate("placa_d%d" % s, [(.786, .062), (.786, .124), (.660, .138), (.545, .165), (.490, .240), (.430, .252), (.400, .085), (.430, .062)], "l", *sorted((s*.556, s*.562)), "preto_b", .001)
+    plate("quilha", [(.700, .125), (.700, .225), (.560, .262), (.360, .320), (.400, .130), (.520, .120)], "l", -.090, .090, "casulo", .010)
+    N = np.array([(.42, .080, .170, .300), (.12, .112, .085, .385), (-.05, .134, .058, .395), (-.30, .160, .050, .370), (-.60, .195, .046, .320), (-.97, .225, .045, .300), (-1.60, .230, .045, .300)]); x = np.linspace(.42, -1.60, 50); N = I.pchip(-N[:, 0], N, -x); V = []; k = 64
     for a, w, b, h in N:
         for y in np.linspace(0, 2*math.pi, k, endpoint=False): cy, sy = math.cos(y), math.sin(y); V.append((a, w*math.copysign(abs(cy)**.30, cy), (b+h)/2+(h-b)/2*math.copysign(abs(sy)**.42, sy)))
     obj("casulo", V, [(i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j) for i in range(len(N)-1) for j in range(k)]+[tuple(range(k)), tuple(range(len(V)-k, len(V)))], "casulo")
-    plate("assoalho", [(-.60, .30), (-.52, .655), (-1.50, .640), (-2.08, .625), (-2.08, -.625), (-1.50, -.640), (-.52, -.655), (-.60, -.30)], "z", .036, .046, "escuro", .001)
 
 
-def tripo(D, alvo=140000):
-    import tintas as TT; g = np.load(D+"g.npz"); V, F, cor = TT.corta(g["V"].astype(float), g["F"], g["cls"], 2); return corpo(V, F, cor, ["escuro", "livery"], alvo)
+def carroceria():
+    P = passo
+    def peca(n, sec, fs, mat="livery", esp=True):
+        V, F = malha(sec, fs, esp); return obj(n, V, F, mat)
+    A = casco(CASCO[0][0]); T = bico_ponta(); V, F = [], []; k = len(A)      # ponta
+    for s in (1, -1):
+        o = len(V); V += [(f, s*p[0], p[1]) for f, q in T for p in q]; F += [tuple(o+x for x in ((i*k+j, (i+1)*k+j, (i+1)*k+j+1, i*k+j+1)[::s])) for i in range(len(T)-1) for j in range(k-1)]
+    n = len(T)-1; F.append(tuple([n*k+j for j in range(k)]+[len(V)-1-j for j in range(k)]))
+    fs = P(CASCO[0][0], F_FIM, .020, BOCA_FS); V2, F2 = malha(casco, fs); o = len(V); bico = obj("bico", V+V2, F+[tuple(o+x for x in f) for f in F2], "livery")
+    peca("tampa", tampa, P(F_FIM-.003, -2.79, .022)); f = -2.79; q = tampa(f); obj("tampa_fim", [(f, x, z) for x, z in q]+[(f, -x, z) for x, z in q[::-1]], [tuple(range(2*len(q)))], "escuro")
+    fr = [F_POD-R_POD*(1-math.cos(t)) for t in np.linspace(0, math.pi/2, 16)]; peca("laterais", lateral, np.array(sorted(set(np.round(fr+list(np.linspace(F_POD-R_POD, -2.08, 56)), 5)), reverse=True)))
+    q = lateral(-2.08); [obj("lateral_fim%d" % s, [(-2.08, s*x, z) for x, z in q], [tuple(range(len(q)))], "escuro") for s in (1, -1)]
+    # por dentro: banheira do cockpit, encosto e fundo atras do piloto
+    def dentro(f): c = casco_c(f); o = float(boca(f)); w = c[2]-.022; h = float(aba(f)); return secao([(o+.012*min(1, o/.05) if f < F_BOCA else 0, c[1]-.046+(.76-c[1])*h), (min(w, .235), .52), (min(w, .225), .20), (0, .150)], [.05, .06])
+    peca("banheira", dentro, P(.05, -1.47, .03, BOCA_FS), "dark"); plate("fundo", [(-1.46, .15), (-1.47, .15), (-1.50, .79), (-1.49, .79)], "l", -.215, .215, "dark", .002)
+    # santantonio de chapa larga, como nas duas cores
+    t = np.linspace(0, 1, 40); H = []
+    for u in t: a = math.pi*u; x = .142*math.copysign(abs(math.cos(a))**1.05, math.cos(a)); z = .715+.235*math.sin(a)**.80; H.append((-1.475+.0*z, x, z))
+    H = np.array(H); d = np.gradient(H, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; m = np.stack([0*d[:, 0], -d[:, 2], d[:, 1]], 1); V = []
+    for p, q in zip(H, m):
+        w = .024+.032*np.clip((.95-p[2])/.20, 0, 1)
+        for a, b in ((1, .4), (1, -.4), (.8, -1), (-.8, -1), (-1, -.4), (-1, .4), (-.8, 1), (.8, 1)): V.append(tuple(p+np.array([a*w, 0, 0])+q*b*.013))
+    obj("santantonio", V, [(i*8+j, i*8+(j+1) % 8, (i+1)*8+(j+1) % 8, (i+1)*8+j) for i in range(39) for j in range(8)], "preto_b")
+    # tomada de ar oval do ombro direito (l < 0), bolha das laterais, assoalho
+    loft("tomada", [(-1.560, .165, .300, .655, .795, 2.4, 0), (-1.64, .160, .312, .640, .806, 2.4, 0), (-1.80, .140, .306, .600, .800, 2.4, 0), (-2.00, .110, .262, .580, .745, 2.3, 0), (-2.16, .08, .190, .570, .66, 2.2, 0)], 30, 40, "livery", side=-1, cap=False); loft("tomada_boca", [(-1.562, .180, .285, .670, .780, 2.3, 0), (-1.60, .185, .280, .675, .775, 2.3, 0)], 6, 36, "escuro", side=-1)
+    for s in (1, -1): loft("bolha%d" % s, [(-.915, .515, .525, .325, .335, 2.2, 0), (-.96, .480, .558, .29, .362, 2.2, 0), (-1.08, .465, .572, .27, .380, 2.2, 0), (-1.24, .478, .560, .27, .356, 2.2, 0), (-1.42, .505, .530, .27, .312, 2.2, 0)], 28, 36, "livery", side=s)
+    A_ = [(-.54, .690), (-.62, .690), (-.90, .640), (-1.50, .632), (-2.00, .625), (-2.10, .560), (-2.42, .420), (-2.42, 0)]; plate("assoalho", A_+[(f, -l) for f, l in A_[::-1][1:]], "z", .038, .048, "escuro", .002)
+    baixo = curva([(-.70, .44, .30, .25), (-1.0, .515, .20, .22), (-1.6, .50, .19, .21), (-2.15, .40, .22, .23)]); peca("baixo_lateral", lambda f: secao([(.20, baixo(f)[1]), (baixo(f)[0]-.03, baixo(f)[1]), (baixo(f)[0], .10), (baixo(f)[0]+.045, .047)], [.02, .08]), P(-.70, -2.15, .05), "escuro")
+    # emendas, parafusos e a fenda preta entre a tampa e a lateral
+    tp = bpy.data.objects["tampa"]; S = casco(-.615); e = [(-.615, x, z) for x, z in S if z > .30 and x >= boca(-.615)+.002]
+    for s in (1, -1): I.seam(bico, [(f+.10*(1-(x/.236)**2)*0, s*x, z) for f, x, z in e[::3]+[e[-1]]])
+    S = casco(-.40); e = [(-.40, x, z) for x, z in S]; I.seam(bico, [(f, x, z) for f, x, z in e[::-3]]+[(f, -x, z) for f, x, z in e[::3]]) if 0 else None
+    for s in (1, -1):
+        for f, z, sc in ((-1.475, .735, casco), (-1.470, .640, casco), (-1.525, .560, tampa), (-1.525, .470, tampa), (-1.475, .400, casco)): l = na_altura(sc(f), z, -1); tube("parafuso", [(f, s*(l-.004), z), (f, s*(l+.0025), z)], .0085, "metal", 14)
+        V = []; n = 14
+        for i in range(n+1):
+            f = -1.80-.255*i/n; T = lateral(f); w = np.interp(i/n, (0, .06, .94, 1), (.030, .052, .052, .046)); a = tampa_c(f)[7]+.006
+            for l in (a, a+w): q = T[(T[:, 0] > a-.02)]; q = q[:np.argmax(q[:, 0])+1]; V.append((f, s*l, np.interp(l, q[:, 0], q[:, 1])+.0015))
+        obj("fenda%d" % s, V, [(2*i, 2*i+1, 2*i+3, 2*i+2)[::s] for i in range(n)], "escuro")
+    return bico
 
 
 def previa(foto, cam, saida, n=16):
@@ -126,6 +151,6 @@ def previa(foto, cam, saida, n=16):
 
 
 if __name__ == "__main__":
-    D = sys.argv[1].rstrip("/")+"/"; pecas(); frente(D); AZUL and pintura_azul(); tripo(D); saida = os.path.abspath(sys.argv[2])
-    if len(sys.argv) > 5 and not AZUL: previa(*map(os.path.abspath, sys.argv[3:6]))
+    saida = os.path.abspath(sys.argv[1]); pecas(); frente(); carroceria(); AZUL and pintura_azul()
+    if len(sys.argv) > 4 and not AZUL: previa(*map(os.path.abspath, sys.argv[2:5]))
     grava(saida)
