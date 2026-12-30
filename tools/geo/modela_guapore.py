@@ -63,8 +63,9 @@ for e, sg, w in ((0, -1, WR), (1, 1, WL)):
 # largada, portico e boxes do projeto
 i0 = int(np.argmin(np.minimum(SM, SM.max() - SM + 1))); lx = np.linspace(-HW[i0] + .3, HW[i0] - .3, 9); a = P[i0] + np.outer(lx, NN[i0]); b = a + T[i0] * 1.2; ha = h_at(np.full(9, i0), lx) + .012; V = np.vstack([np.c_[a, ha], np.c_[b, ha]]); poe('xadrez', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))], np.vstack([np.c_[lx / 1.2, 0 * lx], np.c_[lx / 1.2, 0 * lx + 1]]))
 pt = lambda s, l: (lambda i: P[i] + NN[i] * l)(int(round((s % L) / DS)) % N); hz = lambda s, l: float(h_at(np.array([int(round((s % L) / DS)) % N]), np.array([float(l)]))[0])
-for l in (-HW[i0] - 1.6, MID[i0] + .9): caixa('steel', pt(6, l), T[i0], .35, .35, hz(6, l) - .3, hz(6, l) + 6.6)
-c = (pt(6, -HW[i0] - 1.6) + pt(6, MID[i0] + .9)) / 2; caixa('dark', c, T[i0], .5, HW[i0] + MID[i0] + 3., hz(6, 0) + 5.6, hz(6, 0) + 6.6)
+# sem portico na reta (usuario)
+#, pt(6, l), T[i0], .35, .35, hz(6, l) - .3, hz(6, l) + 6.6)
+#c = (pt(6, -HW[i0] - 1.6) + pt(6, MID[i0] + .9)) / 2; caixa('dark', c, T[i0], .5, HW[i0] + MID[i0] + 3., hz(6, 0) + 5.6, hz(6, 0) + 6.6)
 A0, NB, W1 = L - 60., 40, 5.75; zb0 = max(hz(A0 + k * 10, l) for k in range(24) for l in (28.5, 42)) + .06; ax = pt(A0 + 230, 28.4) - pt(A0, 28.4); comp = float(np.hypot(*ax)); ax /= comp; ay = np.array([-ax[1], ax[0]]); o = pt(A0, 28.4); q = lambda a, b: o + ax * a + ay * b
 caixa('concreto', q(comp / 2, 8), ax, comp + 1, 17, zb0 - 2.5, zb0); caixa('white', q(comp / 2, 15.9), ax, comp, .2, zb0, zb0 + 8.2); caixa('concreto', q(comp / 2, 8), ax, comp + .6, 16.6, zb0 + 3.6, zb0 + 4.); caixa('concreto', q(comp / 2, 9.8), ax, comp + .6, 13.4, zb0 + 7.8, zb0 + 8.2); caixa('vidro', q(comp / 2, 4.6), ax, comp - .4, .1, zb0 + 4., zb0 + 7.8)
 W1 = comp / NB
@@ -73,12 +74,12 @@ for k in range(NB): caixa('dark', q((k + .5) * W1, 9.), ax, W1 - .3, .1, zb0, zb
 for z in (.55, 1.05): caixa('steel', q(comp / 2, .1), ax, comp, .06, zb0 + 4 + z - .04, zb0 + 4 + z)
 caixa('white', q(-6, 8), ax, 9, 9, zb0 - 1, zb0 + 12); caixa('vidro', q(-6, 8), ax, 9.3, 9.3, zb0 + 12, zb0 + 14.6); caixa('white', q(-6, 8), ax, 10, 10, zb0 + 14.6, zb0 + 15)
 # terreno em volta (relevo publico) e serra ao fundo (estimada)
-M = np.load(os.path.join(D, 'mdt5.npy')).astype(float) - ORG[2]; M = gaussian_filter(M, 1); gx = np.arange(-950, 951, 5.); X, Y = np.meshgrid(gx - ORG[0], gx - ORG[1]); tr = cKDTree(P); r, kk = tr.query(np.c_[X.ravel(), Y.ravel()]); r = r.reshape(X.shape); kk = kk.reshape(X.shape); lat = ((np.c_[X.ravel(), Y.ravel()] - P[kk.ravel()]) * NN[kk.ravel()]).sum(1).reshape(X.shape); hb = h_at(kk.ravel(), np.clip(lat.ravel(), -43.4, 43.4)).reshape(X.shape); w = np.clip((r - 43) / 45, 0, 1); w = w * w * (3 - 2 * w); H = hb * (1 - w) + M * w; H = np.where(r < 43, H - .9 * np.clip((43 - r) / 5, 0, 1), H)
+M = np.load(os.path.join(D, 'mdt5.npy')).astype(float) - ORG[2]; M = gaussian_filter(M, 1); gx = np.arange(-950, 951, 5.); X, Y = np.meshgrid(gx - ORG[0], gx - ORG[1]); tr = cKDTree(P); r, kk = tr.query(np.c_[X.ravel(), Y.ravel()]); r = r.reshape(X.shape); kk = kk.reshape(X.shape); lat = ((np.c_[X.ravel(), Y.ravel()] - P[kk.ravel()]) * NN[kk.ravel()]).sum(1).reshape(X.shape); hb = h_at(kk.ravel(), np.clip(lat.ravel(), -43.4, 43.4)).reshape(X.shape); CAMP = ((SM[kk] > 2860) | (SM[kk] < 470)) & (lat < 0); w = np.clip((r - np.where(CAMP, 85, 43)) / 45, 0, 1); w = w * w * (3 - 2 * w); H = hb * (1 - w) + M * w; H = np.where(r < 43, H - .9 * np.clip((43 - r) / 5, 0, 1), H)
 n = len(gx); i = np.arange(n - 1)[:, None] * n + np.arange(n - 1)[None]; perto = np.minimum.reduce([r[:-1, :-1], r[1:, :-1], r[:-1, 1:], r[1:, 1:]]) < 30; f = np.stack([i, i + 1, i + n + 1, i, i + n + 1, i + n], -1)[~perto].reshape(-1, 3); V = np.dstack([X, Y, H]).reshape(-1, 3); poe('grass', V, f, V[:, :2] / 8)
 bd = np.r_[np.arange(n), np.arange(1, n) * n + n - 1, (n - 1) * n + np.arange(n - 2, -1, -1), np.arange(n - 2, 0, -1) * n]; B0 = V[bd]; ce = V[:, :2].mean(0); dr = B0[:, :2] - ce; an = np.arctan2(dr[:, 1], dr[:, 0]); mo = sum(np.sin(an * k + p) / k for k, p in ((3, .4), (5, 2.), (9, 1.), (17, 4.))); an_ = [(1., 0.), (1.35, .35), (1.9, .8), (2.8, 1.), (4.2, 1.15)]; md = B0[:, 2].mean(); RR = [np.c_[ce + dr * a, B0[:, 2] * (1 - b) + (md + 55 + 45 * mo) * b] for a, b in an_]; m = len(bd); i = np.arange(m)
 poe('mata', np.vstack(RR), np.vstack([np.c_[np.r_[a * m + i, a * m + i], np.r_[(a + 1) * m + i, (a + 1) * m + (i + 1) % m], np.r_[(a + 1) * m + (i + 1) % m, a * m + (i + 1) % m]] for a in range(len(RR) - 1)]))
 # mata: verde escuro e rugoso na foto; so as posicoes
-F = np.asarray(Image.open(os.path.join(R, 'data/raw/guapore/foto.jpg'))).astype(float); lu = gaussian_filter(F.mean(-1), 6); ve = gaussian_filter(F[..., 1] - F[..., 0], 6); rg = np.sqrt(gaussian_filter((F.mean(-1) - lu) ** 2, 6)); mm = (lu < 78) & (ve > 6) & (rg > 6); q = rng.uniform(-630, 630, (60000, 2)); ok = mm[np.clip((1600 - q[:, 1] / .4).astype(int), 0, 3199), np.clip((1600 + q[:, 0] / .4).astype(int), 0, 3199)]; q = q[ok] - ORG[:2]; r, kk = tr.query(q); lt = ((q - P[kk]) * NN[kk]).sum(1); li = np.where(lt > 0, WL[kk], WR[kk]); ok = (r > np.minimum(li, 40) + 4) & (r > 14); ok &= ~((SM[kk] > 2850) | (SM[kk] < 260)) | (lt < 0) | (r > 60); q, r, kk, lt = q[ok], r[ok], kk[ok], lt[ok]
+F = np.asarray(Image.open(os.path.join(R, 'data/raw/guapore/foto.jpg'))).astype(float); lu = gaussian_filter(F.mean(-1), 6); ve = gaussian_filter(F[..., 1] - F[..., 0], 6); rg = np.sqrt(gaussian_filter((F.mean(-1) - lu) ** 2, 6)); mm = (lu < 78) & (ve > 6) & (rg > 6); q = rng.uniform(-630, 630, (60000, 2)); ok = mm[np.clip((1600 - q[:, 1] / .4).astype(int), 0, 3199), np.clip((1600 + q[:, 0] / .4).astype(int), 0, 3199)]; q = q[ok] - ORG[:2]; r, kk = tr.query(q); lt = ((q - P[kk]) * NN[kk]).sum(1); li = np.where(lt > 0, WL[kk], WR[kk]); ok = (r > np.minimum(li, 40) + 4) & (r > 14); ok &= ~((SM[kk] > 2850) | (SM[kk] < 260)) | (lt < 0) | (r > 60); ok &= ~(((SM[kk] > 2850) | (SM[kk] < 480)) & (lt < 0) & (r < 82)); q, r, kk, lt = q[ok], r[ok], kk[ok], lt[ok]
 o = np.argsort(r + rng.uniform(0, 260, len(r))); fica = []; ce_ = set()
 for k in o:
     c = (int(q[k, 0] // 6), int(q[k, 1] // 6))
@@ -86,6 +87,18 @@ for k in o:
     ce_.add(c); fica.append(k)
     if len(fica) >= 7500: break
 q, r, kk, lt = q[fica], r[fica], kk[fica], lt[fica]; hT = mc(H, [(q[:, 1] + ORG[1] + 950) / 5, (q[:, 0] + ORG[0] + 950) / 5], order=1); hz_ = np.where(r < 43, h_at(kk, lt), hT); u = rng.random(len(q)); sp = np.where(u < .30, 0, np.where(u < .58, 1, np.where(u < .80, 2, np.where(u < .93, 5, 3)))); np.c_[q[:, 0], hz_ - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.75, 1.2, len(q)), sp].astype('<f4').tofile(os.path.join(G, 'mato_gua.bin'))
+# camping plano a direita da reta: carros, barracas, churrasqueiras, mesas, mastros e tendas do jogo (x, y, z, giro, tipo, sorteio) e gente
+AM, GE = [], []; ra = np.random.default_rng(9)
+for s_ in np.arange(-150, 200, 11.):
+    for fil in (31., 45., 60.):
+        if ra.random() < .18: continue
+        i_ = int(round((s_ + ra.uniform(-2, 2)) / DS)) % N; g_ = float(np.arctan2(T[i_, 1], T[i_, 0]))
+        def bota(ds_, l_, tp, giro=0., lst=AM): i2 = int(round((i_ * DS + ds_) / DS)) % N; l2 = -max(l_, WR[i2] + 3.); p_ = P[i2] + NN[i2] * l2; z_ = float(h_at(np.array([i2]), np.array([max(l2, -43.)]))[0]); lst.append((p_[0], z_, -p_[1], g_ + giro, tp, ra.random()))
+        bota(0, fil, ra.integers(0, 3), np.pi / 2 + ra.uniform(-.15, .15)); bota(4., fil + 1, 3 if ra.random() < .7 else 10, ra.uniform(-.3, .3))
+        if ra.random() < .55: bota(2., fil - 4.5, 4); bota(3.6, fil - 4.8, 5)
+        if ra.random() < .2: bota(5.5, fil - 3, 6)
+        for _ in range(ra.integers(1, 4)): bota(ra.uniform(0, 6), fil - ra.uniform(3, 6.5), ra.integers(0, 3), ra.uniform(0, 6.28), GE)
+np.array(AM, '<f4').tofile(os.path.join(G, 'ambiente_gua.bin')); np.array(GE, '<f4').tofile(os.path.join(G, 'publico_gua.bin'))
 # GLB
 B = bytearray(); bv, ac, pr, mj = [], [], [], []
 def grava(a, ct, ty, alvo): B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=a.nbytes, target=alvo)); B.extend(a.tobytes()); x = dict(bufferView=len(bv) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty); x.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if ty == 'VEC3' else {}); ac.append(x); return len(ac) - 1
