@@ -24,6 +24,8 @@ struct TrackPoint {
 // Box: numeros lidos de <pista>.box. Com via, o box e outra superficie (rua); sem via, corre ao lado da pista (oval), e as posicoes sao medidas a partir de s0.
 struct Box {
     std::map<std::string, double, std::less<>> v; double operator[](const char *k) const { auto i = v.find(k); return i == v.end() ? 0 : i->second; }
+    std::vector<std::pair<double, double>> ent; void le_entrada() { ent.clear(); for (int k = 0; k < 24; k++) { const auto i = v.find("ent_s" + std::to_string(k)), j = v.find("ent_l" + std::to_string(k)); if (i == v.end() || j == v.end()) break; ent.push_back({i->second, j->second}); } }      // caminho medido da entrada do box (chicane): s e lateral
+    bool entrada(double s, double &y) const { if (ent.size() < 2 || s < ent.front().first || s > ent.back().first) return false; size_t k = 1; while (k + 1 < ent.size() && s > ent[k].first) k++; const auto &a = ent[k - 1], &c = ent[k]; y = a.second + (c.second - a.second) * (s - a.first) / (c.first - a.first); return true; }
     bool ok() const { return !v.empty(); } double vaga(int k) const { return (*this)["vaga0"] + (*this)["passo"] * k; }
     static int garagem(int k, int n) { return n <= 20 ? 2 * k : k; }      // ate 20 carros, um por garagem; mais que isso, dois lado a lado
     double vaga_gar(int k) const { const double v = (*this)["gar_vao"]; return v * (k / 2) + v * (k % 2 ? .75 : .25); }      // metros desde o comeco do predio

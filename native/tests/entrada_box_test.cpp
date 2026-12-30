@@ -1,0 +1,11 @@
+// Acompanha os robos na entrada, na vaga e na saida do box: entrada_box_test <trk> <mc40|road> <carros> <litros> [ver] -> 0 se todos param e voltam a pista
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include "race.h"
+int main(int a, char **v) {
+    if (a < 5) return 2; Track t; std::string e; if (!t.load(v[1], e)) { puts(e.c_str()); return 1; } const int n = atoi(v[3]); const bool ver = a > 5; Car me; me.c = !std::strcmp(v[2], "mc40") ? mc40_spec() : road_spec(); Race R; R.laps = 9; R.rule = 0; R.setup(t, &me, n, n - 1, 7); R.abastece_robos(atof(v[4]));
+    std::vector<int> ant(n, 0); std::vector<double> ent(n, 0), pior(n, 0); int voltou = 0, preso = 0; for (long k = 0; R.clock < 420; k++) { R.step(t, nullptr); if (k % 500) continue; for (int i = 0; i < n; i++) { const int b = R.drv[i].box; const Car &c = *R.car[i]; if (b != ant[i]) { if (ver) std::printf("%6.1f s carro %d box %d->%d s %.0f lat %.1f v %.0f dano %.2f tanque %.1f\n", R.clock, i, ant[i], b, c.s, c.lat, c.speed() * 3.6, c.avaria(), c.tanque); if (!ant[i]) ent[i] = R.clock; if (ant[i] == 4 && !b) voltou++; ant[i] = b; }
+            if (ver && i == atoi(v[5]) && b && b != 3 && k % 1000 == 0 && (c.s > 2800 || c.s < 520)) std::printf("   %d: s %.0f lat %.1f v %.0f\n", b, c.s, c.lat, c.speed() * 3.6); if (b > 1 && b != 3 && c.speed() < .5) { pior[i] += 500 / 2000.; if (pior[i] > 25 && pior[i] < 25.3) { preso++; const Controls &u = R.drv[i].u; std::printf("  acel %.2f freio %.2f volante %.2f; bate em:", u.throttle, u.brake, u.steer); for (int j = 0; j < n; j++) if (j != i) std::printf(" [%d s %.0f lat %.1f box %d]", j, R.car[j]->s, R.car[j]->lat, R.drv[j].box); for (const Official &o : R.crew) std::printf(" (oficial modo %d s %.0f lat %.1f)", (int)o.mode, o.s, o.lat); double r_, l_; t.walls(c.s, r_, l_); std::printf(" muro %.1f %.1f\n", r_, l_); std::printf("PRESO carro %d box %d s %.1f lat %.2f dano %.2f\n", i, b, c.s, c.lat, c.avaria()); } } } }
+    double dano = 0; int fora = 0; for (int i = 0; i < n; i++) { dano = std::max(dano, R.car[i]->avaria()); fora += R.drv[i].out; } std::printf("%s: voltaram do box %d, presos %d, fora %d, pior dano %.2f\n", v[2], voltou, preso, fora, dano); return preso || !voltou;
+}

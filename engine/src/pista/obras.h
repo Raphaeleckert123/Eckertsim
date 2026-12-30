@@ -7,26 +7,28 @@
 #include "sim.h"
 class Obras {
 public:
-    void monta(Cena &c, Sim &s, Modelo *pista, const std::string &postos) {
+    void monta(Cena &c, Sim &s, Modelo *pista, const std::string &postos, bool capa = false) {
+        capa_ = capa; led_ = 0; aceso_ = -1; antes_ = 0; verde_ = -1;
         base_ = c.plantas.size(); postos_.clear(); gente.clear(); borda_.clear(); suja_ = true; vp_ = vs_ = -1; for (size_t i = 0; i < pista->nos.size(); i++) if (pista->nos[i].nome.rfind("tyres", 0) == 0) pista->some[i] = 1;      // a parede pintada da lugar aos pneus de verdade
         const int ver = mat(c, "pneu_v", {.46f, .05f, .035f}, .82f), bra = mat(c, "pneu_b", {.66f, .65f, .61f}, .82f), fita = mat(c, "fita", {.045f, .045f, .05f}, .55f), carb = mat(c, "caco", {.02f, .02f, .022f}, .35f);
         for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 4)); for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 1));
         { Planta p; Parte q; for (float y : {.30f, .62f}) for (float z : {-.318f, .318f}) caixa(q, {.5f, y, z}, {.5f, .032f, .004f}); const Malha m = c.poe(q, fita); for (auto &n : p.nivel) n = {m}; p.longe = 260; c.plantas.push_back(p); }
         { Planta p; Parte q; for (float y : {.30f, .62f}) roda(q, {{.317f, -.032f}, {.319f, .032f}}, 14, y); const Malha m = c.poe(q, fita); for (auto &n : p.nivel) n = {m}; p.longe = 160; c.plantas.push_back(p); }
         static const F3 T[4] = {{.42f, .018f, .16f}, {.012f, .13f, .22f}, {.72f, .02f, .15f}, {.07f, .005f, .045f}}; for (const F3 &t : T) { Planta p; Parte q; caixa(q, {0, 0, 0}, t); const Malha m = c.poe(q, carb); for (auto &n : p.nivel) n = {m}; p.longe = 400; c.plantas.push_back(p); }
+        if (capa_) { const int az = mat(c, "pneu_a", {.03f, .09f, .30f}, .82f), pr = mat(c, "pneu_p", {.03f, .03f, .032f}, .9f), cv = mat(c, "capa_v", {.42f, .045f, .035f}, .62f), cb = mat(c, "capa_b", {.60f, .59f, .55f}, .62f); for (int k : {cv, cb}) { Planta p; Parte q; for (float z : {-.334f, .334f}) caixa(q, {.5f, .43f, z}, {.5f, .27f, .007f}); const Malha m = c.poe(q, k); for (auto &n : p.nivel) n = {m}; p.longe = 900; c.plantas.push_back(p); } for (int k : {pr, az}) c.plantas.push_back(pilha(c, k, 4)); }
         if (!postos.empty()) fiscais(c, s, postos);
     }
     void anda(Cena &c, Sim &s) {
         const int m = s.obras(pi_, so_, pe_, vp_, vs_); if (!m) return; Planta *p = &c.plantas[base_]; const F3 up{0, 1, 0};      // refaz so o grupo que mexeu; pneu parado no chao fica como esta
-        if (m & 1) for (int k : {0, 1, 4, 5}) p[k].lugar.clear(); if (m & 2) for (int k : {2, 3, 6, 7, 8, 9}) p[k].lugar.clear();
-        if (m & 1) for (size_t i = 0; i < pi_.size(); i++) { const PilhaTela &a = pi_[i]; if (!a.inteira) continue; const float g = (float)i * 1.7f, cs = std::cos(g), sn = std::sin(g); p[(i / 3) % 2].lugar.push_back(M4::de({cs, 0, sn}, up, {-sn, 0, cs}, a.p));
-            const bool dep = a.cinta && i + 1 < pi_.size() && pi_[i + 1].inteira, ant = i && pi_[i - 1].cinta && pi_[i - 1].inteira; if (dep || ant) p[5].lugar.push_back(M4::de({1, 0, 0}, up, {0, 0, 1}, a.p)); if (dep) { const F3 d = pi_[i + 1].p - a.p; const F3 h{d.x, 0, d.z}; const float m = std::sqrt(dot(h, h)); if (m > .05f) { const F3 z = cross(h * (1 / m), up); p[4].lugar.push_back(M4::de(d, up, z, a.p)); } } }
+        if (m & 1) { for (int k : {0, 1, 4, 5}) p[k].lugar.clear(); if (capa_) for (int k : {10, 11, 12, 13}) p[k].lugar.clear(); } if (m & 2) for (int k : {2, 3, 6, 7, 8, 9}) p[k].lugar.clear();
+        if (m & 1) for (size_t i = 0; i < pi_.size(); i++) { const PilhaTela &a = pi_[i]; if (!a.inteira) continue; const float g = (float)i * 1.7f, cs = std::cos(g), sn = std::sin(g); p[capa_ && (i * 7 + i / 5) % 9 < 4 ? (i % 4 ? 12 : 13) : (i / 3) % 2].lugar.push_back(M4::de({cs, 0, sn}, up, {-sn, 0, cs}, a.p));
+            const bool dep = a.cinta && i + 1 < pi_.size() && pi_[i + 1].inteira, ant = i && pi_[i - 1].cinta && pi_[i - 1].inteira; if (dep || ant) p[5].lugar.push_back(M4::de({1, 0, 0}, up, {0, 0, 1}, a.p)); if (dep) { const F3 d = pi_[i + 1].p - a.p; const F3 h{d.x, 0, d.z}; const float m = std::sqrt(dot(h, h)); if (m > .05f) { const F3 z = cross(h * (1 / m), up); p[4].lugar.push_back(M4::de(d, up, z, a.p)); if (capa_) p[10 + (i / 4) % 2].lugar.push_back(M4::de(d, up, z, a.p)); } } }
         if (!(m & 2)) return; for (size_t i = 0; i < so_.size(); i++) { const F3 e = unit(so_[i].eixo), x = unit(cross(e, std::fabs(e.x) < .8f ? F3{1, 0, 0} : F3{0, 0, 1})), z = cross(x, e); const float cs = std::cos(so_[i].giro), sn = std::sin(so_[i].giro); p[2 + (i / 4) % 2].lugar.push_back(M4::de(x * cs + z * sn, e, z * cs - x * sn, so_[i].p)); }
         for (const PecaTela &q : pe_) p[6 + std::clamp(q.tipo, 0, 3)].lugar.push_back(M4::gira({1, 0, 0}, q.ang[0]) * M4::gira({0, 0, 1}, q.ang[1]) * M4::gira({0, 1, 0}, q.ang[2]) * M4::move(q.p));
     }
     // Amarelo piscando nos postos enquanto durar a bandeira amarela
     void luzes(bool amarela, double t, F3 olho, float noite, std::vector<Fumo::Luz> &l, std::vector<Lampada> &lamp) const {
-        if (!amarela || std::fmod(t * 1.5, 1.) >= .5) return; for (const M4 &m : postos_) { const F3 p = m.ponto({1.35f, 3.55f, -1.05f}), v = olho - p; const float d = std::sqrt(dot(v, v)), z = dot(v, m.linha(2) * -1) / std::max(d, .1f); if (z > -.1f) { l.push_back({p, .20f + .0016f * d, 1, {9, 5.2f, .5f}}); l.push_back({p, .9f + .006f * d, .4f, {6, 3.3f, .3f}}); }
+        if (!amarela || std::fmod(t * 1.5, 1.) >= .5) return; for (const M4 &m : postos_) { const F3 p = m.ponto(capa_ ? F3{1.75f, 4.6f, -.2f} : F3{1.35f, 3.55f, -1.05f}), v = olho - p; const float d = std::sqrt(dot(v, v)), z = dot(v, m.linha(2) * -1) / std::max(d, .1f); if (z > -.1f) { l.push_back({p, .20f + .0016f * d, 1, {9, 5.2f, .5f}}); l.push_back({p, .9f + .006f * d, .4f, {6, 3.3f, .3f}}); }
             if (noite > .15f && d < 320) { Lampada q; q.p = p + m.linha(2) * -.3f; q.d = {0, -1, 0}; q.cor[0] = 2; q.cor[1] = 1.1f; q.cor[2] = .12f; q.alcance = 26; q.cone = -1; lamp.push_back(q); } }
     }
     // Placas da borda: voam com a pancada, ficam no chao e voltam 30 s depois, quando nao ha carro em cima do lugar. So visual: sao de espuma e nao mexem no carro
@@ -40,6 +42,11 @@ public:
             r = r * eixo(b.eixo, b.w * dt); for (int e = 0; e < 3; e++) r.m[3][e] = e == 0 ? p.x : e == 1 ? p.y : p.z; b.m = r;
         }
         if (!m) return; suja_ = false; for (const Borda &b : borda_) c.plantas[b.planta].lugar.clear(); for (const Borda &b : borda_) c.plantas[b.planta].lugar.push_back(b.m);
+    }
+    // Paineis eletronicos de bandeira (pista modernizada): 0 apagado, 1 amarela com SC alternando, 2 verde por 10 s depois dela, 3 quadriculada, 4 azul
+    void paineis(Cena &c, int e, double t) {
+        if (!led_) return; if (e == 1) verde_ = -1; else if (antes_ == 1) verde_ = t; antes_ = e; if (!e && verde_ >= 0 && t - verde_ < 10) e = 2; const bool a = std::fmod(t, .8) < .4; const int k = e == 1 ? (a ? 0 : 1) : e == 2 ? 2 : e == 3 ? 3 : e == 4 && a ? 4 : -1; if (k == aceso_) return; aceso_ = k;
+        for (int i = 0; i < 5; i++) { auto &l = c.plantas[led_ + i].lugar; l.clear(); if (i == k) l = postos_; }
     }
     int caidas() const { int n = 0; for (const Borda &b : borda_) n += b.t >= 0; return n; } M4 placa(size_t k) const { return k < borda_.size() ? borda_[k].pe : M4(); } size_t quantas() const { return borda_.size(); }
     size_t soltos() const { return so_.size(); }
@@ -60,9 +67,19 @@ private:
         Parte q[4]; for (float x : {-.9f, .9f}) for (float z : {-.9f, .9f}) caixa(q[2], {x, 1.95f, z}, {.045f, 2.0f, .045f});      // cabine escura sobre pernas altas, com poste ao lado, como a da onboard do MC40; medidas estimadas
         caixa(q[1], {0, 1.92f, 0}, {1.0f, .05f, 1.0f}); caixa(q[1], {0, 2.40f, -.96f}, {1.0f, .45f, .03f}); caixa(q[1], {0, 2.92f, .96f}, {1.0f, 1.0f, .03f}); for (float x : {-.97f, .97f}) caixa(q[1], {x, 2.45f, 0}, {.03f, .5f, .96f}); caixa(q[1], {0, 3.98f, 0}, {1.15f, .05f, 1.15f}); for (int k = 0; k < 7; k++) caixa(q[2], {0, .25f + .26f * k, 1.02f}, {.25f, .02f, .02f}); for (float x : {-.25f, .25f}) caixa(q[2], {x, 1.0f, 1.02f}, {.02f, 1.0f, .02f});
         caixa(q[0], {1.75f, 3.2f, .5f}, {.09f, 3.5f, .09f}); Parte cx; caixa(cx, {1.35f, 3.55f, -.88f}, {.26f, .26f, .10f}); caixa(cx, {1.12f, 3.55f, -.88f}, {.16f, .03f, .03f}); Planta farol; farol.nivel[0] = {c.poe(cx, pr)}; farol.nivel[1] = farol.nivel[2] = farol.nivel[0]; farol.raio = 1.7f; farol.alto = 4; farol.longe = 900;
-        Planta p; for (int k = 0; k < 4; k++) p.nivel[0].push_back(c.poe(q[k], k == 0 ? br : k == 1 ? pr : k == 2 ? fe : te)); p.nivel[1] = p.nivel[2] = p.nivel[0]; p.raio = 2.4f; p.alto = 6.7f; p.longe = 1500; for (size_t i = 0; i < j["postos"].l.size(); i++) { postos_.push_back(quadro(j["postos"][(int)i], .45f)); farol.lugar.push_back(postos_.back()); if (j["postos"][(int)i].l.size() > 5) continue; p.lugar.push_back(postos_.back()); const M4 &m = postos_.back(); const F3 o = m.ponto({-.3f, 1.97f, -.35f}), f = m.linha(2) * -1; for (float x : {o.x, o.y, o.z, std::atan2(f.x, f.z), 0.f, std::fmod(.37f * (i + 1), 1.f)}) gente.push_back(x); } c.plantas.push_back(p); c.plantas.push_back(farol);
+        Planta p; for (int k = 0; k < 4; k++) p.nivel[0].push_back(c.poe(q[k], k == 0 ? br : k == 1 ? pr : k == 2 ? fe : te)); p.nivel[1] = p.nivel[2] = p.nivel[0]; p.raio = 2.4f; p.alto = 6.7f; p.longe = 1500; for (size_t i = 0; i < j["postos"].l.size(); i++) { postos_.push_back(quadro(j["postos"][(int)i], .45f)); farol.lugar.push_back(postos_.back()); if (j["postos"][(int)i].l.size() > 5) continue; p.lugar.push_back(postos_.back()); const M4 &m = postos_.back(); const F3 o = m.ponto({-.3f, 1.97f, -.35f}), f = m.linha(2) * -1; for (float x : {o.x, o.y, o.z, std::atan2(f.x, f.z), 0.f, std::fmod(.37f * (i + 1), 1.f)}) gente.push_back(x); } c.plantas.push_back(p); if (!capa_) c.plantas.push_back(farol);
+        if (capa_) {      // poste, caixa preta e tela de led de 1,3 x 0,9 m virada para quem chega
+            Parte ps, cx2; caixa(ps, {1.75f, 2.f, .12f}, {.06f, 2.1f, .06f}); caixa(cx2, {1.75f, 4.6f, .06f}, {.72f, .52f, .09f}); caixa(cx2, {1.75f, 5.16f, -.10f}, {.74f, .02f, .22f}); Planta b; b.nivel[0] = {c.poe(ps, fe), c.poe(cx2, pr)}; b.nivel[1] = b.nivel[2] = b.nivel[0]; b.raio = 2.5f; b.alto = 5.3f; b.longe = 1200; b.lugar = postos_; c.plantas.push_back(b);
+            auto luz = [&](const char *n, F3 cor) { const int m = mat(c, n, cor * .2f, .5f); c.mats[m].brilho[0] = cor.x; c.mats[m].brilho[1] = cor.y; c.mats[m].brilho[2] = cor.z; return m; }; const int am = luz("led_am", {5, 3.1f, .05f}), vd = luz("led_vd", {.1f, 4, .5f}), br2 = luz("led_br", {3.6f, 3.6f, 3.6f}), az = luz("led_az", {.1f, .5f, 6}); led_ = c.plantas.size();
+            for (int k = 0; k < 5; k++) { Parte q2; auto px = [&](float x, float y, float hx, float hy) { caixa(q2, {1.75f - x, 4.6f + y, -.04f}, {hx, hy, .01f}); };      // quem le ve o x ao contrario
+                if (k == 1) { for (float y : {.30f, 0.f, -.30f}) px(-.30f, y, .20f, .05f); px(-.45f, .15f, .05f, .15f); px(-.15f, -.15f, .05f, .15f); for (float y : {.30f, -.30f}) px(.30f, y, .20f, .05f); px(.15f, 0, .05f, .30f); } else if (k == 3) { for (int i = 0; i < 6; i++) for (int j2 = 0; j2 < 4; j2++) if ((i + j2) % 2) px(-.54f + .216f * i, -.33f + .22f * j2, .108f, .11f); } else px(0, 0, .65f, .45f);
+                Planta l; l.nivel[0] = {c.poe(q2, k == 0 || k == 1 ? am : k == 2 ? vd : k == 3 ? br2 : az)}; l.nivel[1] = l.nivel[2] = l.nivel[0]; l.raio = 2.5f; l.alto = 5.3f; l.longe = 1500; c.plantas.push_back(l); }
+        }
         const int nu = mat(c, "placa_n", {.012f, .012f, .014f}, .7f); c.mats[nu].tex = c.textura(arq.substr(0, arq.rfind("/pistas/")) + "/pistas/comum/texturas/numeros.png", true); c.mats[nu].corte = .5f; c.passe[nu] = Passe::RECORTE;
         auto numero = [](Parte &d, int n, float y, float h) { const std::string tx = std::to_string(n); const float w = h * .62f, m = (tx.size() - 1) / 2.f; for (size_t k = 0; k < tx.size(); k++) { const uint32_t b = (uint32_t)d.v.size(); const float x0 = -((float)k - m) * w * 1.62f; for (int i = 0; i < 4; i++) { const float u = i == 1 || i == 2 ? 1.f : 0.f, v = i > 1 ? 1.f : 0.f; d.v.push_back({{x0 - (u * 2 - 1) * w, y + (v * 2 - 1) * h, -.034f}, {0, 0, -1}, ((tx[k] - '0') + u) / 10.f, 1 - v}); } for (uint32_t q : {0u, 1u, 2u, 0u, 2u, 3u}) d.i.push_back(b + q); } };      // a face olha para -z: quem le ve o x ao contrario
+        if (capa_) { for (int n : {150, 100, 50}) {      // placa de frenagem em pe, na lateral da pista, com os algarismos um embaixo do outro
+            Parte a[3]; caixa(a[0], {0, 1.35f, 0}, {.34f, .95f, .025f}); for (float x : {-.26f, .26f}) caixa(a[1], {x, .3f, .04f}, {.03f, .5f, .03f}); const std::string tx = std::to_string(n); for (size_t k = 0; k < tx.size(); k++) numero(a[2], tx[k] - '0', 1.35f + (((float)tx.size() - 1) / 2 - (float)k) * .60f, .27f); Planta b; b.nivel[0] = {c.poe(a[0], br), c.poe(a[1], fe), c.poe(a[2], nu)}; b.nivel[1] = b.nivel[2] = b.nivel[0]; b.raio = 1; b.alto = 2.4f; b.longe = 900;
+            for (size_t i = 0; i < j["placas"].l.size(); i++) if ((int)j["placas"][(int)i][5].num() == n) b.lugar.push_back(quadro(j["placas"][(int)i], .08f)); c.plantas.push_back(b); } return; }
         for (int n : {100, 50}) {
             Parte a[4]; for (float x : {-.78f, .78f}) caixa(a[0], {x, 1.22f, .05f}, {.035f, 1.32f, .035f}); caixa(a[0], {0, 2.5f, .05f}, {.84f, .035f, .035f}); for (float x : {-.45f, .45f}) caixa(a[2], {x, 2.33f, .02f}, {.018f, .14f, .006f}); caixa(a[1], {0, 1.75f, .01f}, {.68f, .45f, .025f}); numero(a[3], n, 1.75f, .30f);      // pendurada: travessa, duas cintas e a placa solta embaixo
             Planta b; b.nivel[0] = {c.poe(a[0], fe), c.poe(a[1], br), c.poe(a[2], pr), c.poe(a[3], nu)}; b.nivel[1] = b.nivel[2] = b.nivel[0]; b.raio = 1; b.alto = 2.6f; b.longe = 800;
@@ -71,5 +88,5 @@ private:
             c.plantas.push_back(b); c.plantas.push_back(g); }
     }
     struct Borda { M4 pe, m; F3 vel, eixo; float w; double t; size_t planta; }; std::vector<Borda> borda_; bool suja_ = true;      // t: segundos desde a pancada, -1 em pe
-    size_t base_ = 0; long vp_ = -1, vs_ = -1; std::vector<M4> postos_; std::vector<PilhaTela> pi_; std::vector<SoltoTela> so_; std::vector<PecaTela> pe_;
+    bool capa_ = false; size_t led_ = 0; int aceso_ = -1, antes_ = 0; double verde_ = -1; size_t base_ = 0; long vp_ = -1, vs_ = -1; std::vector<M4> postos_; std::vector<PilhaTela> pi_; std::vector<SoltoTela> so_; std::vector<PecaTela> pe_;
 };

@@ -337,6 +337,7 @@ private:
     // Aquecimento de pneu: esquenta_pneu liga/desliga o serpenteio; vale na amarela e nas voltas de formacao
     // (voltas_aquecimento), so em reta livre, sem carro ao lado e longe do acidente/resgate. Amplitude/periodo (E).
     // Amarela: serpenteia na reta para aquecer pneu, cada um no seu tempo e em rajadas. Para no acidente, com carro ao lado, na curva e quando o safety car apaga as luzes (amplitude e periodo estimados).
+    // REGRA DO USUARIO: ziguezague em corrida (fugir do vacuo) so existe no oval de Indianapolis. Aquecer pneu na formacao e na amarela vale em todas.
     bool esquenta_pneu = true;
     void aquece(int i, double T) {
         Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(); const bool form_aq = phase == FORM && voltas_aquecimento > 0; bool vai = esquenta_pneu && (phase == YELLOW || form_aq) && !d.crash && !d.out && !d.box && !d.volta && v > 14 && perto_resgate(c.s) < .01 && perto_resgate(c.s + 60) < .01 && !(phase == YELLOW && step_y == 2 && crew[0].mode != 1);      // amarela ou volta de aquecimento
@@ -371,7 +372,7 @@ private:
         }
     }
     // Faixa de rolagem do box de Taruma: da entrada ate a saida colada na zebra da curva 1
-    double faixa_box(double s) const { const Box &b = pista_->box; const double l0 = b["lat_via"], x0 = dist(b["lim1"], s), q = dist(s, b["s_ent"]); if (x0 > 0 && x0 < 400) { const double m = at(hi_, s) + 1.2 + b["sai_off"], y = l0 + (m - l0) * smooth((x0 + 5) / 55); return y + (at(hi_, s) - y) * smooth((x0 - 175) / 75); } return q > -10 && q < 400 ? at(hi_, s) + .3 + (l0 - at(hi_, s) - .3) * smooth((95 - q) / 85) : l0; }
+    double faixa_box(double s) const { const Box &b = pista_->box; const double l0 = b["lat_via"], x0 = dist(b["lim1"], s), q = dist(s, b["s_ent"]); double e_; if (b.entrada(s, e_)) return e_; if (b["sai_len"] > 0 && x0 > 0 && x0 < 400) return l0 + (at(hi_, s) - l0) * smooth((x0 - b["sai_ini"]) / b["sai_len"]); if (x0 > 0 && x0 < 400) { const double m = at(hi_, s) + 1.2 + b["sai_off"], y = l0 + (m - l0) * smooth((x0 + 5) / 55); return y + (at(hi_, s) - y) * smooth((x0 - 175) / 75); } return q > -10 && q < 400 ? at(hi_, s) + .3 + (l0 - at(hi_, s) - .3) * smooth((95 - q) / 85) : l0; }
     // Direcao de prova (a cada 10 ms): pace car, resgate, bandeiras, chegada.
     void control(const Track &t, bool human) {
         const double T = .01; const int n = (int)car.size(); Official &p = crew[0]; int lead = 0; for (int i = 0; i < n; i++) if (place[i] == 0) lead = i; Car &l = *car[lead]; const double lp = progress(lead);

@@ -7,6 +7,8 @@ Pedidos na ordem de execucao. Pedido novo entra aqui antes de comecar. Atualizad
 ### Agora
 Prioridade do usuario em 25/12/2026, nesta ordem:
 - [~] Autodromo de Guapore (usuario): construir do zero, sem asset de ninguem. Tracado publico (OSM, com credito) + posicao e altura medidas pela telemetria do AMS2 dirigindo (memoria compartilhada; pacotes do jogo nao sao abertos), mesmo metodo de Taruma. As versoes do Muse e do ChatGPT estao com defeito (usuario): refazer do zero. Reforma: areas de escape da 1, da 2, do Tunel e do Radiador sao novas (usuario), nao copiar de referencia antiga; boxes antigos. Eixo publico: 3077 m. O mod do Assetto difere dele em 5 m no meio da medida (ate 16 m) e so tem 4 m de desnivel contra cerca de 11 m do relevo publico: serve pouco, a altura vem das voltas no AMS2 (tools/geo/grava_ams2.py)
+- [x] Embreagem em botao, embreagem automatica, autoblip e autolift para carro de cambio em H (usuario, 30/12/2026). Falta guiar com volante para confirmar o tato
+- [ ] Paineis eletronicos de bandeira por setor (hoje a pista toda) e nas outras pistas
 - [ ] Taruma: a passarela do box para o PSDP foi demolida na pista real (usuario, 30/12/2026): tirar do modelo, confirmar antes que e a de Taruma
 - [ ] DTR-01 do Ian/Yan Ely (usuario): carro novo a partir do Tripo, polimento por medida; notas em docs/dtr01.md. Os tres carros do Tripo que ja estao no jogo (Aldee Spyder, Vettore e Aldee 118), o Sigma e o MRX estao em acabamento com o Duet no ramo carros/polimento-0612: nao mexer neles aqui
 - [x] Spray: conferir com pesquisas e medicoes publicadas e corrigir o exagero (usuario)

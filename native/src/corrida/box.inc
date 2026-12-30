@@ -98,11 +98,11 @@ private:
         else {                                                                // oval: desce para a parte de dentro depois da curva 3 e reduz ate a linha de velocidade
             const double e = b["s_ent"], fora = b["lim1"], aq = b["aquece"], x1 = dist(fora, c.s); bool sai = false;
             auto rota = [&](double s) { const double q = dist(s, e), x0 = dist(fora, s); double yy = y; sai = d.box == 4 && x0 > 0 && x0 < 1700;
-            if (s > b["s_in"] && q > -10) yy = (1 - smooth((95 - q) / 85)) * (at(hi_, s) - .2 + (q < 600 ? .5 : 0)) + smooth((95 - q) / 85) * (misto ? y : l0);
-            if (vai && misto) { const double y0 = at(base_, s) + d.lat0; yy = y0 + (yy - y0) * smooth((dist(d.sbox0, s) - 4) / 165); }      // deixa a linha de corrida aos poucos: o golpe de volante joga o carro na grama
+            if (s > b["s_in"] && q > -10) yy = (1 - smooth((95 - q) / 85)) * (at(hi_, s) - .2 + (q < 600 ? .5 : 0)) + smooth((95 - q) / 85) * (misto ? y : l0); if (double e_; b.entrada(s, e_)) yy = e_ + y - l0;
+            if (vai && misto) { const double y0 = at(base_, s) + d.lat0; yy = y0 + (yy - y0) * smooth((dist(d.sbox0, s) - 4) / (b.ent.empty() ? 165 : 45)); }      // deixa a linha de corrida aos poucos: o golpe de volante joga o carro na grama
             if (sai && aq > 0) { const double m = at(hi_, s) + 1.25 + b["aq_off"]; yy = l0 + (m - l0) * smooth((x0 - 50) / 70); yy += (at(hi_, s) - yy) * smooth((s - aq - 60) / 280); }      // faixa de aquecimento por dentro das curvas 1 e 2; entra na reta oposta
             else if (sai && b["sai_off"] > 0) { const double m = at(hi_, s) + 1.2 + b["sai_off"]; yy = l0 + (m - l0) * smooth((x0 + 5) / 55); yy += (at(hi_, s) - yy) * smooth((x0 - 175) / 75); }      // saida estreita: acompanha o asfalto colado na zebra
-            else if (sai) yy = l0 + (at(hi_, s) - l0) * smooth((x0 - 60) / 260);
+            else if (sai) yy = l0 + (at(hi_, s) - l0) * smooth(b["sai_len"] > 0 ? (x0 - b["sai_ini"]) / b["sai_len"] : (x0 - 60) / 260);
             return t.at(s, yy); };
             alvo = rota(Autopilot::wrap(c.s + la, L_)); const double x = dist(c.s, b["lim0"]); vt = x > 0 && x < 1500 && !sai ? std::sqrt(b["vlim"] * b["vlim"] + 2 * (misto ? 5.5 * gw : 8.5) * std::max(0., x - (misto ? 22 : 6))) : sai || (d.box == 4 && dist(fora, c.s) > 0 && dist(fora, c.s) < 1700) ? (aq > 0 && c.s < aq + 40 ? 58 : 95) : b["vlim"];
             if (d.box == 4 && x1 > -90 && x1 < 1700) {                       // na saida, a velocidade vem do raio do proprio caminho

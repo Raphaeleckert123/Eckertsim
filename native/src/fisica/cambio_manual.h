@@ -42,11 +42,12 @@ inline double cambio_tempo_troca(bool subindo) { return subindo ? .26 : .30; }  
 // O pe esquerdo de quem nao tem pedal: robos, piloto automatico e jogador com cambio
 // automatico, controle ou teclado. Abre na troca, casa o giro na reducao e patina na saida.
 struct PeEsquerdo {
-    double t = 0; bool reduz = false;
-    void passo(bool sobe, bool desce, int marcha, double v, double dt, double &embreagem, double &acelerador) {
-        if (sobe || desce) { t = .38; reduz = desce; }
-        if (t > 0) { t -= dt; embreagem = 1; acelerador = reduz ? std::max(acelerador, .55) : std::min(acelerador, .15); }
-        else if (marcha == 1 && v < 8) embreagem = std::max(embreagem, std::clamp(1 - v / 8, 0., .85) * (acelerador > .05 ? .55 : 1));
+    double t = 0; bool reduz = false; int alvo = 0;      // alvo: marcha pedida
+    bool pisa = true, blip = true, lift = true;          // ajudas do jogador: embreagem automatica, autoblip (casa o giro na reducao) e autolift (tira a carga na subida)
+    void passo(bool sobe, bool desce, int marcha, double v, double dt, double &embreagem, double &acelerador, double giro = 0, double giro_alvo = 0) {
+        if (sobe || desce) { t = .38; reduz = desce; alvo = marcha + (desce ? -1 : 1); }
+        if (t > 0) { t -= dt; if (pisa) embreagem = 1; if (reduz && blip) acelerador = giro_alvo > 0 ? (giro < giro_alvo * .98 ? 1. : giro > giro_alvo * 1.03 ? 0. : std::min(acelerador, .3)) : std::max(acelerador, .55); else if (!reduz && lift) acelerador = std::min(acelerador, .15); }
+        else if (pisa && marcha == 1 && v < 8) embreagem = std::max(embreagem, std::clamp(1 - v / 8, 0., .85) * (acelerador > .05 ? .55 : 1));
     }
 };
 // Dano de uma raspada forcada, conforme a carga no cambio (0..1). (E)

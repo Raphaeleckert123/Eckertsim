@@ -76,3 +76,12 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Sem portico na reta. O lado direito da reta e **plano**, com o **camping** ali.
 - Inclinacao pela velocidade de um onboard com telemetria (`guapore_onboard.py`), erro tipico de 3 graus: 1 = 8, 2 = 7, Tunel = 8, Radiador = 5, Esses = 5,5 e 2, Vitoria = 7,5. A volta pelo velocimetro (3.009 m) confere com a nossa linha (2.970 m).
 - Esses: a malha de referencia esta fora do satelite ali (+7,9 m em s 2300, -7,6 m em 2420), aviso do usuario confirmado. Aqui valem o satelite (posicao, largura 16 m) e a media entre ela e o relevo publico (altura).
+
+## Segunda versao (30/12/2026)
+- Reta dos boxes agora e reta de verdade: a borda lida da foto ondulava 2 m. A linha dos robos tambem segue reto nela.
+- Escape do Radiador acompanha a caixa de brita; barrancos rasteiros (0,5 m); saida do box so com guard-rail a esquerda e linha branca; entrada com chicane, linha comprida desde a curva 8 (foto) e travessa na boca.
+- Miolo so com as arvores soltas da foto. Zebra alargada na saida da 2 e na Vitoria. Clube da AGA, lagos, kartodromo, vias e agulhas pela foto e pelo OSM.
+- Predio novo: 24 boxes de 10 x 10 m (projeto de 7.450 m2 noticiado); torre com medidas ESTIMADAS pela imagem do projeto.
+- Placas de frenagem 150/100/50 em pe na lateral. Postos em s 572, 835, 1012, 1946 e 2933 vistos na foto; os outros ESTIMADOS. Painel eletronico em cada posto: amarela e SC alternando, verde por 10 s, quadriculada e azul (vale para a pista toda, ainda nao por setor).
+- Robos no box: `entrada_box_test <trk> <mc40|road> 5 <litros>`; os quatro param e voltam. Antes batiam num resgate estacionado dentro do box (a escolha do lugar ignorava o pit).
+- FALTA: passagem do tunel por baixo, colisao dos veiculos de servico, corrida completa e online.
