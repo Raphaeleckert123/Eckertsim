@@ -272,6 +272,16 @@ for k, (_, _, rx, ry, g_) in enumerate(LAGOS): c_ = planos[k][0]; CA += list(rod
 # predio dos boxes: vasos no terraco, nos fundos e na entrada da torre
 o_, ax_, ay_ = QB; qb = lambda a, b: o_ + ax_ * a + ay_ * b
 VZ += [(qb(a, .75), ZB + 5.) for a in np.arange(5, 240, 10.)] + [(qb(a, 17.1), ZB) for a in np.arange(0, 241, 10.)] + [(qb(a, b), ZB) for a in np.arange(247, 300, 6.) for b in (19.4,)]; AG += [qb(a, 20.) for a in np.arange(246, 311, 1.6)]
+# mastros altos de luz em petala, com um projetor menor a meia altura, como o da foto da saida dos boxes; patio, saida, publico da reta e morro do Radiador (usuario). Lugar exato, quantidade e altura ESTIMADOS
+mat('refletor', (.95, .95, .90), .4); LZ = []
+def mastro(c, alvo, z0, za, h=17.):
+    fr = (alvo - c) / np.hypot(*(alvo - c)); caixa('poste', c, fr, .24, .24, z0 - 1.5, z0 + h * .5); caixa('poste', c, fr, .16, .16, z0 + h * .5, z0 + h)
+    for k in range(6): t_ = k * np.pi / 3; d_ = fr * np.cos(t_) + np.array([-fr[1], fr[0]]) * np.sin(t_); caixa('dark', c + d_ * .62, d_, .95, .46, z0 + h - .10, z0 + h + .16); caixa('refletor', c + d_ * .66, d_, .74, .36, z0 + h - .15, z0 + h - .10)
+    caixa('dark', c + fr * .3, fr, .3, .5, z0 + h * .55, z0 + h * .55 + .4); LZ.append((c[0], z0 + h - .25, -c[1], alvo[0], za, -alvo[1]))
+for a, b, a2, b2 in ((40, 27, 40, 34), (120, 27, 120, 34), (200, 27, 200, 34), (290, 27, 290, 34), (322, 4, 332, -8)): mastro(qb(a, b), qb(a2, b2), hz(A0 + a, BL + b), hz(A0 + a2, BL + b2))
+for s_, f1, f2 in ((-90, 33, 10), (90, 33, 10)) + tuple((s, 25, 6) for s in (1925, 1985, 2045, 2105)):
+    i_ = int(np.argmin(abs(SM - s_))) if s_ > 1000 else int(round(s_ / DS)) % N; la = [-min(WR[i_] + f, 42.5) for f in (f1, f2)]; pz = [(P[i_] + NN[i_] * l, float(h_at(np.array([i_]), np.array([l]))[0])) for l in la]; mastro(pz[0][0], pz[1][0], pz[0][1], pz[1][1])
+np.array(LZ, '<f4').tofile(os.path.join(R, 'game/pistas/guapore/luzes_gua.bin'))
 # muro da direita da reta e do morro do Radiador: hortensias entre os arbustos, touceiras no pe do muro
 for a, b_, pas, de in ((-190, 612, 5.5, 1.1), (1900, 2150, 4., 2.4)):
     for s_ in np.arange(a, b_, pas):
