@@ -10,7 +10,7 @@
 #ifndef FISICA
 #define FISICA "ensaio"
 #endif
-static constexpr const char *VERSAO_JOGO = "0.6.1-beta";      // versao do jogo online: a mesma da etiqueta publicada
+static constexpr const char *VERSAO_JOGO = "0.6.1.2";      // versao do jogo online: a mesma da etiqueta publicada
 namespace rede {
 static constexpr int PROTOCOLO = 9, PORTA = 24680;   // 8: troca de disco em endurance; 7: pitbox compartilhado, parada minima, ghost no pit e voltas de aquecimento; 6: composto/categoria pelo pneu
 // Recados certos. Jogador: O oi, P pronto, K carro escolhido na sala (campeonato), G entrei na pista, F ficha, M mala, E encerrei. Servidor: N nao, S sala, L largada, Z fim, I piso. Soltos: e meu carro; t todos, p prova, c clima, i piso.

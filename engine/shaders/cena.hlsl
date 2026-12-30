@@ -117,7 +117,8 @@ float4 cor(Sai s, bool frente, bool mistura, int fam) {
 			poca = max(poca, smoothstep(.70, .87, fbm(s.w.xz * .07 + 13)) * smoothstep(.30, .65, amb_c.w) * .5);      // baixos sorteados pelo mundo: pitlane, apron e canto fora do mapa do piso
 			molha = mo * (1 - poca); c *= lerp(1, .44, mo); r = lerp(lerp(r, .40, mo), .07 + .10 * saturate(ceu_h.w / 40), poca); r *= 1 + molha * (fbm(q * 1.7 + 3) - .5) * .55; fosco = lerp(lerp(1, .40, mo), 1, poca);
 			float bor = saturate(k.r * 1.9) * mo * (1 - poca); [branch] if (bor > .02) {      // borracha acumulada fecha o grao: a agua nao entra, fica em pelicula quebrada em riscas no sentido da pista, mais lisa e com brilho gorduroso; o asfalto em volta segue fosco
-				float ri2 = smoothstep(.38, .66, ruido(float2(q.x * .55, q.y * 7)) * .6 + ruido(float2(q.x * 9, q.y * 22)) * .4); r = lerp(r, lerp(.22, .10, ri2), bor); fosco = lerp(fosco, .70 + .30 * ri2, bor); c *= 1 - .30 * bor + .22 * bor * (ri2 - .35);      // tracado molhado: pelicula escura e espelhada, le-se o sabao antes de pisar }
+				float ri2 = smoothstep(.38, .66, ruido(float2(q.x * .55, q.y * 7)) * .6 + ruido(float2(q.x * 9, q.y * 22)) * .4); r = lerp(r, lerp(.22, .10, ri2), bor); fosco = lerp(fosco, .70 + .30 * ri2, bor); c *= 1 - .30 * bor + .22 * bor * (ri2 - .35);      // tracado molhado: pelicula escura e espelhada, le-se o sabao antes de pisar
+		}
 			float pt = 1 - smoothstep(12, 45, dist); if (poca > .02 && pt > 0) {
 				float2 lado = float2(-ba.y, ba.x); float vz = .25 + 1.1 * corre, fa = tela.w * .55; float a0 = frac(fa), a1 = frac(fa + .5), p0 = 1 - abs(2 * a0 - 1);      // a textura anda com a agua em duas fases que se revezam: corre sem esticar
 				float2 u0 = p2 * float2(11, 4), g0 = rampa(u0 - float2(0, a0 * vz * 7)) * p0 + rampa(u0 + 5.3 - float2(0, a1 * vz * 7)) * (1 - p0); onda = (lado * g0.x + ba * g0.y) * .075 * saturate(corre * 1.6) * pt;
@@ -160,7 +161,8 @@ float4 cor(Sai s, bool frente, bool mistura, int fam) {
 	if (m.tipo == 0 && m.sobra.y != 0) a.rgb *= s.um;      // tronco da arvore real acompanha o tom da copa
 	if (amb_c.w > .001 && (m.tipo == 2 || m.tipo == 15 || m.tipo == 11 || m.tipo == 8)) {      // acumulo fora da pista: grama, terra, brita e zebra seguram poca nos baixos
 		float mo = smoothstep(.01, .35, amb_c.w); float baixo = smoothstep(.56, .78, fbm(s.w.xz * .07 + 13)) * smoothstep(.22, .60, amb_c.w);
-		poca = max(baixo * (m.tipo == 11 ? .9 : m.tipo == 2 ? .75 : .85), m.tipo == 11 ? smoothstep(.15, .55, amb_c.w) * .55 : 0);      // tinta da zebra molhada espelha mesmo sem poca molha = mo * (1 - poca);
+		poca = max(baixo * (m.tipo == 11 ? .9 : m.tipo == 2 ? .75 : .85), m.tipo == 11 ? smoothstep(.15, .55, amb_c.w) * .55 : 0);      // tinta da zebra molhada espelha mesmo sem poca
+		molha = mo * (1 - poca);
 		a.rgb *= lerp(1, .55, mo); a.rgb = lerp(a.rgb, a.rgb * .45, poca); r = lerp(lerp(r, .55, mo * .7), .10, poca); spec = lerp(spec, .045, poca); fosco = 1;
 		n = normalize(lerp(n, float3(0, 1, 0), poca * .85)); }
 	if (recorte) { float w = max(fwidth(a.a), m.tipo == 4 || m.tipo == 5 ? .25 : 1e-3); a.a = saturate((a.a - .4) / w + .5); if (a.a < .02) discard; }
