@@ -86,16 +86,19 @@ Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `pilot
 | Aldee Spyder | base reta, raios de alumínio furados, marca azul no topo | E: nenhuma foto da cabine achada |
 | Vettore | aberto em cima, base reta, placa de fibra com botões | E: nenhuma foto da cabine achada |
 
-## Metalmoro MR18 (`mr18`): só por fora, ainda não está no jogo
+## Metalmoro MR18 (`mr18`): pausado em 30/12/2026, roda no jogo, falta acabamento
 
-Forma bruta do Tripo a partir de três fotos do carro #4 (2013/14): frente, lado direito e traseira. **Todas as medidas são estimadas.**
+Forma bruta do Tripo a partir de três fotos do carro nº 4 (2013/14): frente, lado direito e traseira. **Medidas, peso e potência são estimados.** Publicados (Nivelando a Engenharia): Audi 20V turbo, Hewland FTR-200, push-rod, rodas de 18 polegadas.
 
 | Item | Valor | De onde vem |
 |---|---|---|
-| Pneus | raio 320 mm | palpite para slick de aro 18; é ele que dá a escala |
-| Entre-eixos | cerca de 2.550 mm | proporção do modelo |
+| Pneus | raio 317 e 331 mm | palpite de 320 mm para slick de aro 18; é ele que dá a escala |
+| Entre-eixos | 2.554 mm | proporção do modelo |
 | Comprimento, largura, altura | cerca de 4.110, 1.810 e 1.000 mm | proporção do modelo |
+| Peso com piloto, potência | 940 kg, 265 kW | palpite |
 
-O lado esquerdo é o direito espelhado. O script é `carros/mr18_limpa.py` e lê `p.npy` e `f.npy` (pontos e triângulos do GLB aberto, eixos do Tripo).
+O lado esquerdo é o direito espelhado. `carros/mr18_limpa.py` lê `p.npy` e `f.npy` (pontos e triângulos do GLB aberto, eixos do Tripo); `carros/mr18.py` monta o resto.
 
-Falta: topo dos para-lamas (o corte das rodas levou e a caixa de roda aparece no lugar), contorno dos vidros, restos no para-lama traseiro, número e faixas, vidro de verdade, cabine, piloto, luzes, ficha de física, som e registro em `conteudo/carros/registro.h`.
+Feito: carroceria, vidros, cabine, piloto, luzes, ficha, som (gerador do Sigma), menu e oponentes. `carros_novos_test`: 65,08 s em Tarumã, contra 63,81 s do Sigma. Compilou e abriu no jogo (Wine, nuvem) antes dos últimos ajustes de cabine e de posição do piloto, que não foram vistos no jogo.
+
+Falta: borda interna dos vidros laterais, restos no para-lama traseiro, ouvir o som, provar no PC.

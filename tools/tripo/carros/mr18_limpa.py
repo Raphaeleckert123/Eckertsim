@@ -43,10 +43,12 @@ def liso(k, x, y, eixo, grau):                         # troca limpador, rebites
     print('vidro', len(i), 'desvio', np.percentile(abs(r_), [50, 95]).round(1)); V[i, eixo] -= np.where(abs(r_) < 60, r_, 0)
 pil = lambda z: -905+(930-z)*.47                       # coluna da frente
 fora = ((V-[-1000, 0, 650])*N).sum(1) > 0
-pb = (h > 652+28*(al/420)**4) & (h < 905) & (f_ > pil(h)+12) & (f_ < -330) & (al < 500) & fora; liso(pb, l/400, (h-780)/130, 0, 5); cl[pb] = 2
-jan = [(-1450, 722), (-1469, 915), (-985, 915), (-865, 655), (-1312, 640)]; lat = N[:, 1]*l > 0; jl = T.dentro(jan, f_, h) & (al > 250) & (al < 560) & lat; liso(jl & (l > 0), (f_+1160)/300, (h-780)/130, 1, 4); liso(jl & (l < 0), (f_+1160)/300, (h-780)/130, 1, 4); cl[jl] = 2
+i = np.where((f_ > -400) & (f_ < -130) & (al < 240) & (h > 540) & fora)[0]; X = np.stack([(f_[i]/200)**p*(l[i]/200)**(2*q) for p in range(4) for q in range(3)], 1); w = np.ones(len(i)); d = V[i, 2].copy()      # some o motor do limpador na base do vidro
+for _ in range(25): c = np.linalg.lstsq(X*w[:, None], d*w, rcond=None)[0]; r_ = d-X@c; w = 1/(1+(r_/2)**2)*np.where(r_ > 0, .3, 1)
+print('limpador', len(i), np.percentile(r_, [5, 50, 95]).round(1)); V[i, 2] -= np.clip(r_, 0, None)*np.clip((240-al[i])/40, 0, 1); h = V[:, 2]
+pb = (h > 662+28*(al/420)**4) & (h < 905) & (f_ > pil(h)+12) & (f_ < -330) & (al < 500) & fora; liso(pb, l/400, (h-780)/130, 0, 5); cl[pb] = 2
+jan = [(-1450, 722), (-1469, 915), (-985, 915), (-865, 655), (-1312, 640)]; lat = ((V-[0, 0, 0])*N*[0, 1, 0]).sum(1) > 0; fj = ((V-[-1150, 0, 650])*N).sum(1) > 0; jl = T.dentro(jan, f_, h) & (al > 250) & (al < 560) & fj; liso(jl & (l > 0), (f_+1160)/300, (h-780)/130, 1, 4); liso(jl & (l < 0), (f_+1160)/300, (h-780)/130, 1, 4); cl[jl] = 2
 cunha = (al < np.interp(f_, [-420, 560], [195, 68])) & g(f_, -345, 600) & (N[:, 2] > .15) & (h > 200) & (cl == 1); cl[cunha] = 3
-cl[cunha & (al < 105) & g(f_, 20, 215)] = 4
 chama = [(-2246, 634), (-1760, 842), (-1690, 850), (-1585, 655), (-1720, 640)]; cl[T.dentro(chama, f_, h) & (al < 640) & (abs(N[:, 1]) > .25) & lat & (cl == 1)] = 4
 far = [(600, 300), (585, 440), (620, 505), (835, 465), (800, 285)]; cl[T.dentro(far, al, h) & (N[:, 0] > .25) & (f_ > 100)] = 5
 cl[(h < 75) | ((h > 800) & (f_ < -2500))] = 0
