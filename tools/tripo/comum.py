@@ -164,7 +164,8 @@ def friso(nome, V, F, vista, meia, larg=26., alt=3., mat="friso", n=260, grau=4)
     X = lambda x, y: np.stack([x**(2*i)*y**j for i in range(3) for j in range(3) if 2*i+j <= grau], 1); p = np.where(ok, 1., 0.); A = X(x, y)
     for _ in range(25): c = np.linalg.lstsq(A[ok]*p[ok, None], D[ok]*p[ok], rcond=None)[0]; r = np.where(ok, D-A@c, 1e9); p = 1/(1+(r/5)**2)
     d = A@c+np.where(abs(r) < 16, r, 0); d = gaussian_filter1d(d, 3, mode="wrap"); print(nome, "encosta em", int((abs(r) < 16).sum()), "de", n); h = 1e-3; gx, gy = [(X(x+a, y+b)@c-X(x-a, y-b)@c)/(2*h*700) for a, b in ((h, 0), (0, h))]; N = surf.unit(w-gx[:, None]*e-gy[:, None]*u); P = o+Q[:, :1]*e+Q[:, 1:]*u+d[:, None]*w; T = surf.unit(np.roll(P, -1, 0)-np.roll(P, 1, 0)); S = np.cross(N, T)
-    B = [(-.5, -9.), (-.5, alt*.5), (-.40, alt), (.40, alt), (.5, alt*.5), (.5, -9.)]; K = len(B); W = np.concatenate([P+S*larg*a+N*b for a, b in B])/1000; return obj(nome, W, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(K-1) for i in range(n)], mat)
+    B = [(-.5, -9.), (-.5, alt*.5), (-.40, alt), (.40, alt), (.5, alt*.5), (.5, -9.)]; K = len(B); W = np.concatenate([P+S*larg*a+N*b for a, b in B])/1000; q = obj(nome, W, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(K-1) for i in range(n)], mat)
+    k = sum(-w[1]*f.normal.x+w[0]*f.normal.y+w[2]*f.normal.z for f in q.data.polygons); k < 0 and q.data.flip_normals(); return q
 
 
 def letreiro(nome, alvo, texto, c, h, eixo, cima, mat, fonte="/usr/share/fonts/opentype/inter/InterDisplay-BoldItalic.otf", alt=.0014, passo=.018):

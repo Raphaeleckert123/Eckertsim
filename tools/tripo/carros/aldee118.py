@@ -6,7 +6,7 @@ A=lambda n:D+n
 g=np.load(D+'g2_.npz'); V0,F0=g['P'],g['F']; cl=np.load(D+'cor.npz')['cl']
 # abafadores laterais: tira os calombos e guarda eixo e raio para as cintas
 n=np.cross(V0[F0[:,1]]-V0[F0[:,0]],V0[F0[:,2]]-V0[F0[:,0]]); N0=np.zeros_like(V0); [np.add.at(N0,F0[:,i],n) for i in range(3)]; N0/=np.maximum(np.linalg.norm(N0,axis=1),1e-12)[:,None]; al=abs(V0[:,1])
-CANO=[T.tubo(V0,N0,(cl==7)&(V0[:,1]*s>450)&(V0[:,2]>800),a,b) for s,a,b in ((1,(-1500,775,945),(-2440,570,925)),(-1,(-2330,-600,930),(-2500,-600,925)))]
+CANO=[T.tubo(V0,N0,(cl==7)&(V0[:,1]*s>450)&(V0[:,2]>800),a,b,48.) for s,a,b in ((1,(-1500,775,945),(-2440,570,925)),(-1,(-2330,-600,930),(-2500,-600,925)))]
 V,F,cor=T.corta(V0,F0,cl,10,8,22)
 m=I.mat; m('livery',(.006,.015,.075),.24,0,1.); m('escuro',(.013,.013,.015),.55); m('verde',(.012,.42,.020),.35); m('branco',(.72,.72,.70),.35); m('lanterna',(.42,.008,.010),.22); m('pisca',(.75,.20,.010),.25); m('farol',(.30,.32,.34),.10,.5); m('escape',(.27,.25,.23),.42,.35); m('cinza',(.16,.17,.16),.45,.2); m('banco',(.045,.045,.05),.8)
 co=corpo(V,F,cor,['escuro','livery','verde','branco','lanterna','pisca','farol','escape','cinza','banco'],alvo,plana=True)
