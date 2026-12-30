@@ -213,6 +213,11 @@ void Jogo::ilumina(double dt) {
             k *= std::min(1.f, 1.6f * (1 - d / 220)); if (k > .02f) des_.fumo.push_back(Fumo::brilho(p, .055f + .0034f * d, std::min(1.f, k), {26, 25, 22})); } }
     if (pista_ == "taruma") for (Lampada q : refletores_) { for (float &x : q.cor) x *= f; des_.lampadas.push_back(q); const F3 d = cam_.linha(3) - q.p; const float z = std::clamp(dot(unit(d), q.d) * 1.4f, 0.f, 1.f); if (z > 0) des_.fumo.push_back(Fumo::brilho(q.p, 1.6f, .5f * z * f, {9, 8.8f, 8})); }
     if (pista_ == "taruma") for (int i = 0; i < 6; i++) des_.lampadas.push_back({g(sim_.pista().at(2885 + i * 16.5, 27.5)) + F3{0, 4.2f, 0}, F3{0, -1, 0}, {3.4f * f, 3.1f * f, 2.5f * f}, 34, 0});
+    if (pista_ == "guapore") { const Track &p = sim_.pista(); const int nv = (int)p.box["vagas"]; for (int i = 0; i < nv; i++) {      // luminarias na frente das garagens: uma por box a vista; a luz no chao sai de uma a cada tres, para caber nas 20 lampadas (altura e forca E)
+        const F3 q = g(p.at(p.box.vaga(i), p.box["lat_vaga"] + 1.6)) + F3{0, 3.7f, 0}, d = cam_.linha(3) - q; const float l = std::sqrt(dot(d, d)); des_.fumo.push_back(Fumo::brilho(q, .16f + .0022f * l, std::min(1.f, .8f * f), {9, 8.6f, 7.4f}));
+        if (i % 3 == 1) des_.lampadas.push_back({q, F3{0, -1, 0}, {13.f * f, 12.2f * f, 10.4f * f}, 48, 0}); }
+        for (int k = 0; k < 14; k++) { const F3 q = g(p.at(p.length() - 48 + (k < 12 ? k * 20 + 10 : 262 + (k - 12) * 26), k < 12 ? 27.5 : 18.6)) + F3{0, k < 12 ? 7.3f : 12.2f, 0}, d = cam_.linha(3) - q; const float l = std::sqrt(dot(d, d));      // terraco, uma por toldo, e topo da torre
+            des_.fumo.push_back(Fumo::brilho(q, .14f + .0018f * l, std::min(1.f, .6f * f), {9, 7.6f, 5.2f})); if (k % 2 == 0) des_.lampadas.push_back({q, F3{0, -1, 0}, {5.f * f, 4.2f * f, 2.9f * f}, 30, 0}); } }
 }
 void Jogo::bipa() { if (som_) { som_->vol_menu = (float)cfg_["volume_menu"]; som_->bipes.toca(menu_.toque); } else bipes_.toca(menu_.toque); }      // ao vivo sai na placa; gravando, entra no video
 void Jogo::graficos() {                                  // do menu para o desenho

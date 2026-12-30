@@ -207,6 +207,15 @@ for x_, y_, g_, tp, co in SERVICO:      # carros de servico nas agulhas, atras d
     c_ = mp([(x_, y_)])[0] - ORG[:2]; z_ = float(alt(c_)[0]); AM.append((c_[0], z_, -c_[1], np.radians(g_), tp, co)); r_i, k_i = tr.query(c_); e_ = P[k_i] - c_; e_ /= np.hypot(*e_); f_ = np.array([-e_[1], e_[0]])
     for k in (-1, 1): b_ = c_ + e_ * 3.6 + f_ * k * 1.6; h_ = float(alt(b_)[0]); caixa('metal_verm' if k < 0 else 'white', b_, f_, 3., .5, h_ - .2, h_ + .9)
     p_ = c_ - e_ * 2.2; GE.append((p_[0], float(alt(p_)[0]), -p_[1], np.arctan2(e_[1], e_[0]), 0, ra.random()))
+# gente no terraco dos boxes e nas duas sacadas da torre, quase todos na grade olhando a pista (usuario); quantidade ESTIMADA
+rt = np.random.default_rng(77); o_, ax_, ay_ = QB; gp = float(np.arctan2(-ay_[1], -ay_[0]))
+def sobe(a, b, z, giro): p_ = o_ + ax_ * a + ay_ * b; GE.append((p_[0], ZB + z, -p_[1], gp + giro, 0, rt.random()))
+for a_ in np.arange(1.5, 239, 1.15):
+    if rt.random() < .55: sobe(a_ + rt.uniform(-.3, .3), rt.uniform(.45, .8), 4.7, rt.uniform(-.35, .35))
+    if rt.random() < .22: sobe(a_, rt.uniform(2.5, 13), 4.7, rt.uniform(0, 6.28))
+for a_ in np.arange(301.5, 311, .9): sobe(a_, -.35, 5.5, rt.uniform(-.3, .3))
+for a_ in np.arange(248, 299, 1.6):
+    if rt.random() < .6: sobe(a_, -.35, 9.2, rt.uniform(-.3, .3))
 np.array(AM, '<f4').tofile(os.path.join(G, 'ambiente_gua.bin')); np.array(GE, '<f4').tofile(os.path.join(G, 'publico_gua.bin'))
 # postos de fiscais com painel eletronico (s 572, 835, 1012, 1946 e 2933: construcoes vistas na foto; os outros sao ESTIMADOS) e placas de frenagem
 def lugar_(s_, sd, l_): i_ = int(np.argmin(abs(SM - s_))); p_ = P[i_] + NN[i_] * sd * l_; return [round(float(S[i_]), 1), sd, round(float(p_[0]), 3), round(float(alt(p_)[0]), 3), round(float(-p_[1]), 3)]
