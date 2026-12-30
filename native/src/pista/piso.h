@@ -1,5 +1,5 @@
 // Piso vivo: borracha depositada no tracado e bolinhas de borracha soltas fora dele. Um mapa (distancia x afastamento) que os pneus escrevem e leem.
-// Valores (E): nao ha medida publica por pista; a ordem de grandeza e a que pilotos relatam (tracado emborrachado ~2% mais aderente; fora dele, com bolinhas, ate ~13% menos).
+// Valores (E): nao ha medida publica por pista; a ordem de grandeza e a que pilotos relatam (tracado emborrachado ~5% mais aderente que o asfalto limpo; fora dele, com bolinhas, ate ~17% menos; molhado o tracado perde ~44% e manda sair da linha).
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -9,11 +9,11 @@
 struct Piso {
     static constexpr int N = 1024, M = 64; static constexpr double DL = .5, GRAO = .08;      /* GRAO: mm que o asfalto segura sem escorrer; com ele a lamina fica perto da formula de Flintsch e outros (FHWA) */      // fatias na volta; faixas de meio metro, de -16 a +16 m
     double L, ds, ritmo = 1; std::vector<float> b, m;                            // b: borracha 0..1; m: bolinhas 0..1; ritmo: quantas vezes mais depressa a pista evolui
-    std::vector<float> a, T, z, fl; std::vector<char> fora; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa
+    std::vector<float> a, T, z, fl; std::vector<char> fora, solo; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa; solo: 0 asfalto, 1 grama/terra, 2 brita
     struct Nasce { int i, j; float area; }; std::vector<Nasce> nasc;      // onde a enxurrada do gramado entra na pista: fatia, faixa e quantas vezes a chuva que cai na celula
     static double enxurra(double ch) { return std::max(0., ch - 3); }      // chuva fraca a terra bebe
     int vez_ = 0; double media = 0, tmed = 37;      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
-    explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0) {}
+    explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0), solo(N * M, 0) {}
     static double faixa(double lat) { return std::clamp((lat + 16) / DL - .5, 0., M - 1.001); }
     struct Lugar { int a, b; double f, g; };      // a, b: celulas das duas fatias; f, g: quanto entre elas. O pneu le varias camadas no mesmo ponto
     Lugar lugar(double s, double lat) const { double x = s / ds - .5; x -= std::floor(x / N) * N; const int i = (int)x % N, k = (i + 1) % N; const double y = faixa(lat); const int j = (int)y; return {i * M + j, k * M + j, x - std::floor(x), y - j}; }
@@ -21,8 +21,8 @@ struct Piso {
     double le(const std::vector<float> &v, double s, double lat) const { return le(v, lugar(s, lat)); }
     int celula(double s) const { int i = (int)std::floor(s / ds) % N; return i < 0 ? i + N : i; }
     // Aderencia do lugar em relacao a pista usada de sempre (tracado com 0,5 de borracha = 1). No molhado a borracha vira sabao
-    // (Raphael, 2026-12-28: muito escorregadio): o tracado todo emborrachado perde uns 30% contra o asfalto molhado ao lado, por isso na chuva se corre fora dele; bolinha molhada tambem escorrega (E).
-    double adere(const Lugar &q, double agua) const { const double x = le(b, q), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.040 * (x - .5) - .13 * le(m, q)) - (1 - seco) * (.30 * x + .10 * le(m, q)); } double adere(double s, double lat, double agua) const { return adere(lugar(s, lat), agua); }
+    // (Raphael, 2026-12-28: muito escorregadio): o tracado todo emborrachado perde uns 44% contra o asfalto molhado ao lado, por isso na chuva se corre fora dele; bolinha molhada tambem escorrega (E).
+    double adere(const Lugar &q, double agua) const { const double x = le(b, q), seco = 1 - std::min(1., agua / .15); return 1 + seco * (.095 * (x - .5) - .17 * le(m, q)) - (1 - seco) * (.44 * x + .15 * le(m, q)); } double adere(double s, double lat, double agua) const { return adere(lugar(s, lat), agua); }
     // Um pneu passando: a energia do escorregamento gruda borracha e solta bolinhas, que saem para fora da curva; a passagem varre o que esta embaixo.
     void rola(double s, double lat, double energia, double anda, double fora, double sorte) {
         const int i = celula(s); const double y = faixa(lat); const int j = (int)y; const double g = y - j, e = energia * ritmo;
@@ -40,9 +40,9 @@ struct Piso {
     // Agua escorrendo: cada lugar passa para o vizinho mais baixo (altura do piso + lamina). Onde e fundo vira poca, onde inclina vira veio. Velocidade pela formula de Manning.
     void corre(int i, double dt) {
         const int n = ((i + 1) % N) * M, o = i * M; auto passa = [&](int x, int y, double dist) {
-            double H = (z[x] + a[x]) - (z[y] + a[y]); if (H < 0) { std::swap(x, y); H = -H; } const double h = a[x] - GRAO; if (h <= 0 || H < .02) return; const double S = H / (dist * 1000), v = std::pow(h * .001, .6667) * std::sqrt(S) / .016, q = std::min({h * std::min(.45, v * dt / dist), .25 * H});
+            double H = (z[x] + a[x]) - (z[y] + a[y]); if (H < 0) { std::swap(x, y); H = -H; } const double h = a[x] - GRAO; if (h <= 0 || H < .02) return; const double S = H / (dist * 1000), v = std::pow(h * .001, .6667) * std::sqrt(S) / .012 * (1 + std::min(1.5, fl[x] * 2.5)), q = std::min({h * std::min(.62, v * dt / dist), .38 * H});   // veio aberto puxa a agua vizinha: concentra em fios em vez de lamina uniforme (E)
             a[x] -= (float)q; a[y] += (float)q; fl[x] += (float)((h * v - fl[x]) * .15); };
-        for (int j = 0; j < M; j++) { if (j + 1 < M) passa(o + j, o + j + 1, DL); passa(o + j, n + j, ds); } for (int j = 0; j < M; j++) { if (fora[o + j] || a[o + j] < 0) a[o + j] *= .5f; if (a[o + j] <= GRAO + .01f) fl[o + j] *= .9f; }      // fora do asfalto a terra bebe
+        for (int j = 0; j < M; j++) { if (j + 1 < M) passa(o + j, o + j + 1, DL); passa(o + j, n + j, ds); } for (int j = 0; j < M; j++) { if (a[o + j] < 0) a[o + j] = 0; else if (fora[o + j]) a[o + j] *= (float)std::exp(-dt / (solo[o + j] == 2 ? 150. : 750.)); if (a[o + j] <= GRAO + .01f) fl[o + j] *= .9f; }      // fora do asfalto a terra bebe
     }
     // Chamar a cada 1 ms: atualiza uma fatia por vez, a volta inteira em ~1 s.
     void tempo(const Clima &c) {

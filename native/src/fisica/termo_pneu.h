@@ -13,13 +13,15 @@ struct TermoPneu {
     double media_c() const { return (tc[0] + tc[1] + tc[2]) / 3; }
     // calor: W de escorregamento+flexao ja ponderados; resfria: W/C p/ ambiente; amb: C
     // reparticao[3]: fracao do calor por setor (soma 1)
-    void passo(double dt, double calor, double calor_c, double resfria, double resfria_c, double amb, const double reparticao[3]) {
-        const double cap_b = 5200. / 3, cap_c = 16000. / 3;             // mesmas capacidades da equacao antiga, /3
+    void passo(double dt, double calor, double calor_c, double resfria, double resfria_c, double amb, const double reparticao[3], double escala = 1) {
+        // escala: area/massa termica do pneu pela dimensao (largura x diametro, nominal 1):
+        // pneu maior guarda mais calor e demora mais para esquentar/esfriar
+        const double cap_b = 5200. / 3 * escala, cap_c = 16000. / 3 * escala;             // mesmas capacidades da equacao antiga, /3
         double ntb[3], ntc[3];
         for (int i = 0; i < 3; i++) {
             const double viz = (tb[(i + 2) % 3] + tb[(i + 1) % 3]) / 2;
             ntb[i] = tb[i] + dt / cap_b * (calor * reparticao[i] - resfria / 3 * (tb[i] - amb)
-                                           - 55. / 3 * (tb[i] - tc[i]) + 26. * (viz - tb[i]));
+                                           - 55. / 3 * (tb[i] - tc[i]) + 26. * std::sqrt(escala) * (viz - tb[i]));
             ntc[i] = tc[i] + dt / cap_c * (55. / 3 * (tb[i] - tc[i]) + calor_c * reparticao[i] - resfria_c / 3 * (tc[i] - amb));
         }
         for (int i = 0; i < 3; i++) { tb[i] = std::clamp(ntb[i], 0., 260.); tc[i] = std::clamp(ntc[i], 0., 260.); }

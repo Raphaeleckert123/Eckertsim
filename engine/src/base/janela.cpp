@@ -15,6 +15,7 @@ bool Janela::eventos() { letras.clear(); clique = false; roda = 0; for (bool &a 
 bool Janela::tecla(int k) { return std::exchange(ap_[k & 255], false); }
 void Janela::titulo(const std::string &t) { SetWindowTextA(h_, t.c_str()); }
 bool Janela::segura(int k) const { return falso_[k & 255] || GetForegroundWindow() == h_ && (GetAsyncKeyState(k) & 0x8000); }
+void Janela::tamanho(int cw, int ch) { if (cheia_ || (cw == w && ch == h)) return; RECT r{0, 0, cw, ch}; AdjustWindowRect(&r, (DWORD)GetWindowLongW(h_, GWL_STYLE), FALSE); SetWindowPos(h_, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER); }   // area util no tamanho pedido; WM_SIZE avisa o desenho
 void Janela::cheia(bool on) {                            // sem borda, do tamanho do monitor
     if (on == cheia_) return; cheia_ = on; const LONG e = GetWindowLongW(h_, GWL_STYLE); if (on) { antes_.length = sizeof antes_; GetWindowPlacement(h_, &antes_); MONITORINFO m{}; m.cbSize = sizeof m; GetMonitorInfoW(MonitorFromWindow(h_, MONITOR_DEFAULTTONEAREST), &m); SetWindowLongW(h_, GWL_STYLE, e & ~WS_OVERLAPPEDWINDOW); SetWindowPos(h_, HWND_TOP, m.rcMonitor.left, m.rcMonitor.top, m.rcMonitor.right - m.rcMonitor.left, m.rcMonitor.bottom - m.rcMonitor.top, SWP_FRAMECHANGED); }
     else { SetWindowLongW(h_, GWL_STYLE, e | WS_OVERLAPPEDWINDOW); SetWindowPlacement(h_, &antes_); SetWindowPos(h_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED); }

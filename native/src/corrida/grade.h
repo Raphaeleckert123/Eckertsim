@@ -22,5 +22,23 @@ inline std::vector<std::string> monta_grade(int camp, const Track &t, int n, con
     const auto antes = [&](const std::string &a, const std::string &b) { return v[a] < v[b] - .05; }; if (lugar < 0 || gente.empty()) { std::stable_sort(r.begin(), r.end(), antes); return r; }
     std::stable_sort(r.begin() + 1, r.end(), antes); const std::string eu = r[0]; r.erase(r.begin()); r.insert(r.begin() + std::min(lugar, n - 1), eu); return r;
 }
-inline std::vector<Inscricao> inscreve(int camp, const std::vector<std::string> &ids) { std::vector<Inscricao> r; for (auto &id : ids) { Inscricao q; q.id = id; if (modelo(id)) q.c = spec_prova(camp, id); q.m = medida_de(id); q.classe = classe_de(camp, id); r.push_back(q); } return r; }
+// meu_composto/meu_lugar: pneu seco escolhido por quem joga e o lugar dele na
+// grade -- e ele que define P3 (slick) ou P4 (rua) do Spyder/Vettore dele.
+// Os robos de Spyder/Vettore/Aldee 118 correm de rua, na P4 da ficha.
+inline std::vector<Inscricao> inscreve(int camp, const std::vector<std::string> &ids, int meu_composto = -1, int meu_lugar = -1) { std::vector<Inscricao> r; for (size_t i = 0; i < ids.size(); i++) { const std::string &id = ids[i]; Inscricao q; q.id = id; if (modelo(id)) q.c = spec_prova(camp, id); q.m = medida_de(id); q.composto = composto_do_regulamento(camp, (int)i == meu_lugar ? meu_composto : q.c.pneu_rua ? 3 : 0); q.classe = classe_de(camp, id, q.composto); r.push_back(q); } return r; }
+// Como inscreve, mas com o composto seco de cada lugar (-1 = padrao da
+// ficha): e o caminho do online, onde cada pessoa escolhe o pneu que
+// define a categoria do Spyder/Vettore dela.
+inline std::vector<Inscricao> inscreve_compostos(int camp, const std::vector<std::string> &ids, const std::vector<int> &compostos) { std::vector<Inscricao> r; for (size_t i = 0; i < ids.size(); i++) { const std::string &id = ids[i]; Inscricao q; q.id = id; if (modelo(id)) q.c = spec_prova(camp, id); q.m = medida_de(id); const int pedido = i < compostos.size() ? compostos[i] : -1; q.composto = composto_do_regulamento(camp, pedido >= 0 ? pedido : q.c.pneu_rua ? 3 : 0); q.classe = classe_de(camp, id, q.composto); r.push_back(q); } return r; }
+// Oponentes customizados (Raphael, 2026-12-29): o usuario diz quantos de
+// cada modelo entram; o grid mistura em rodizio (sem bloco de um modelo so),
+// corta o que passa e completa com o carro dele se faltar. eu entra no lugar.
+inline const std::vector<const char *> &oponentes_customizados() { static const std::vector<const char *> M = {"mc40", "mrx", "sigma", "aldee_spyder", "vettore", "aldee118", "mrx_p3", "vettore_hayabusa", "ir18_road"}; return M; }
+inline std::vector<std::string> grade_customizada(int n, const std::string &eu, int lugar, const std::vector<std::pair<std::string, int>> &quantos) {
+    std::vector<std::string> op; std::vector<int> resta; for (auto &q : quantos) resta.push_back(std::max(0, q.second));
+    for (bool foi = true; foi && (int)op.size() < n - 1;) { foi = false; for (size_t i = 0; i < quantos.size() && (int)op.size() < n - 1; i++) if (resta[i] > 0) { op.push_back(quantos[i].first); resta[i]--; foi = true; } }
+    while ((int)op.size() < n - 1) op.push_back(eu);
+    op.insert(op.begin() + std::clamp(lugar, 0, std::max(0, n - 1)), eu); return op;
+}
+inline std::vector<Inscricao> inscreve_customizado(const std::vector<std::string> &ids, int meu_composto = -1, int meu_lugar = -1) { std::vector<Inscricao> r; for (size_t i = 0; i < ids.size(); i++) { const std::string &id = ids[i]; Inscricao q; q.id = id; if (const ModeloRede *m = modelo(id)) q.c = m->faz(); q.m = medida_de(id); q.composto = (int)i == meu_lugar ? meu_composto : q.c.pneu_rua ? 3 : 0; q.classe = -1; r.push_back(q); } return r; }
 }

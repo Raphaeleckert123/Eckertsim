@@ -36,5 +36,25 @@ inline const CarroProva *carro_prova(const std::string &id) { for (auto &c : car
 inline Medida medida_de(const std::string &id) { if (const CarroProva *c = carro_prova(id)) return c->m; Medida m; if (id.rfind("ir18", 0)) { m.aberto = false; m.frente = 2.3; m.tras = 2.1; } return m; }      // carro sem ficha: um prototipo de tamanho medio
 // Peso minimo da classe: 80 kg de piloto (E) e meio tanque entram na conta, porque o peso de CarSpec ja os inclui. So engorda; ninguem fica mais leve que o carro do jogo
 inline double peso_prova(int k, const std::string &id, double tanque) { const CarroProva *p = campeonato(k) ? carro_prova(id) : nullptr; return p && p->peso[k - 1] > 0 ? p->peso[k - 1] + 80 + .79 * .5 * tanque : 0; }
-// Classe do carro no campeonato k (1 = CGST, 2 = Endurance); -1: convidado, corre sem pontos
-inline int classe_de(int k, const std::string &id) { const Campeonato *c = campeonato(k); const CarroProva *p = carro_prova(id); return c && p ? c->classe(p->classe[k - 1]) : -1; }
+// Spyder e Vettore (Duratec): quem define a categoria e o pneu seco escolhido
+// pelo usuario antes da corrida -- slick = P3, rua = P4 (Raphael, 2026-12-29).
+// O pneu de chuva e pneu de tempo dentro da categoria, nao troca a classe.
+inline bool pneu_define_classe(const std::string &id) { return id == "aldee_spyder" || id == "vettore"; }
+// composto: -1 nao informado (vale a ficha, P4); 3 = rua; 0/1 = slick seco;
+// 2 = chuva, que sozinho nao define: sem a escolha seca, fica a ficha.
+inline int classe_de(int k, const std::string &id, int composto = -1) {
+    const Campeonato *c = campeonato(k); if (!c) return -1;
+    if (k == 2 && pneu_define_classe(id) && composto >= 0 && composto != 2) return c->classe(composto == 3 ? "P4" : "P3");
+    const CarroProva *p = carro_prova(id); return p ? c->classe(p->classe[k - 1]) : -1;
+}
+// Trava da corrida: escolhida a categoria pelo pneu seco, na prova so troca
+// dentro dela (chuva entra nas duas). categoria_rua: a escolha foi rua (P4).
+// Gaucho de Endurance e CGST nao tem pneu macio (Raphael, 2026-12-29):
+// so os compostos do regulamento -- duro, chuva e rua onde a ficha libera.
+inline bool sem_macio(int camp) { return campeonato(camp) != nullptr; }
+inline int composto_do_regulamento(int camp, int composto) { return sem_macio(camp) && composto == 1 ? 0 : composto; }
+inline bool composto_liberado(const std::string &id, bool categoria_rua, int pedido, int camp = 0) {
+    if (sem_macio(camp) && pedido == 1) return false;
+    if (!pneu_define_classe(id)) return pedido >= 0 && pedido <= 3;
+    return categoria_rua ? pedido == 2 || pedido == 3 : pedido >= 0 && pedido <= 2;
+}

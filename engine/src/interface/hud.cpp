@@ -33,16 +33,23 @@ void Hud::desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, doub
         const int lm = (int)std::lround(e.limite * (kmh ? 3.6 : 2.23694)); const bool alto = c.speed() > e.limite + 1.4, dentro = e.box == 2; const float x = t.larg - 404, y = 838; t.placa(x, y, 368, 58, dentro || e.limitador ? (alto ? VERMELHO : AZUL) : FUNDO, 12); const Cor k = CLARO;
         t.texto(x + 20, y + 39, e.servico > 0 ? "SERVIÇO " + std::to_string((int)std::ceil(e.servico)) + " s" : "BOX", 30, k, true); if (e.servico <= 0) { t.placa(x + 286, y + 7, 66, 44, CLARO, 10); t.texto(x + 322, y + 40, std::to_string(lm), 30, VERMELHO, true, Lado::MEIO); t.texto(x + 270, y + 38, e.limitador ? "LIMITADOR" : dentro ? "limite" : "limite adiante", 19, k, false, Lado::DIR); }
     }
-    if (corre && (painel || e.box)) parada(t, e); quadro(t, e, kmh, ffb); consumo(t, e);
+    if (corre && (painel || e.box)) parada(t, e); if (bordo) ajustes_bordo(t); quadro(t, e, kmh, ffb); consumo(t, e);
     if (p.on) torre(t, e, g, L); else { t.placa(28, 26, 276, 42, MARCA); t.texto(46, 56, "VOLTA " + std::to_string(c.laps + 1), 26, CLARO, true); t.ret(28, 68, 276, 118, FUNDO); const std::pair<const char *, double> q[3] = {{c.lap_valid ? "ATUAL" : "ATUAL (não vale)", c.lap_time}, {"ÚLTIMA", c.last_lap}, {"MELHOR", c.best_lap}}; for (int i = 0; i < 3; i++) { t.texto(44, 97.f + i * 36, q[i].first, 15, FRACO); t.texto(290, 98.f + i * 36, tempo(q[i].second), 26, i == 2 ? Cor{.80f, .55f, 1} : c.lap_valid || i ? CLARO : Cor{1, .55f, .4f}, true, Lado::DIR); } }
 }
 // Painel da parada: o que a equipe vai fazer. Aparece sozinho dentro do box; na pista, com B ou a seta do controle
 void Hud::parada(Tela2D &t, const Tela &e) {
     const Parada &q = e.parada; const Car &c = e.eu; const float w = 368, h = 206, x = t.larg - 404, y = 838 - 14 - h; const bool faz = e.servico > 0; t.placa(x, y, w, 40, faz ? AZUL : MARCA, 10); t.texto(x + 20, y + 29, faz ? "NA PARADA" : "PRÓXIMA PARADA", 23, CLARO, true); t.texto(x + w - 18, y + 28, faz ? f("%.1f s", e.servico) : q.prevista > 0 ? f("%.0f s", std::ceil(q.prevista)) : "0 s", 23, CLARO, true, Lado::DIR); t.ret(x, y + 40, w, h - 40, FUNDO);
-    static const char *P[4] = {"duro", "macio", "chuva", "não trocar"}; const double mais = q.alvo - c.tanque; std::string g = q.p.litros < 0 ? f("até o fim, +%.0f L", std::max(0., mais)) : mais < .5 ? "não abastecer" : f("+%.0f L, até %.0f L", mais, q.alvo); if (faz) g = f("%.0f L", c.tanque);
-    const std::string v[3] = {P[std::clamp(q.p.pneu, 0, 3)], g, !q.p.conserta ? "não" : c.avaria() > .1 ? "sim, há dano" : "sim, se precisar"}; static const char *N[3] = {"Pneus", "Combustível", "Conserto"}, *K[3] = {"1", "2 3", "4"};
+    static const char *P[5] = {"duro", "macio", "chuva", "rua", "não trocar"}; const double mais = q.alvo - c.tanque; std::string g = q.p.litros < 0 ? f("até o fim, +%.0f L", std::max(0., mais)) : mais < .5 ? "não abastecer" : f("+%.0f L, até %.0f L", mais, q.alvo); if (faz) g = f("%.0f L", c.tanque);
+    const std::string v[3] = {P[std::clamp(q.p.pneu, 0, 4)], g, !q.p.conserta ? "não" : c.avaria() > .1 ? "sim, há dano" : "sim, se precisar"}; static const char *N[3] = {"Pneus", "Combustível", "Conserto"}, *K[3] = {"1", "2 3", "4"};
     for (int i = 0; i < 3; i++) { const float yy = y + 46 + i * 36; const bool eu = pad && painel && i == linha; if (eu) t.ret(x, yy, w, 34, MARCA.com(.38f)); if (!pad) { t.placa(x + 14, yy + 6, i == 1 ? 42.f : 24.f, 23, {1, 1, 1, .14f}, 4); t.texto(x + (i == 1 ? 35 : 26), yy + 23, K[i], 16, CLARO, true, Lado::MEIO); } t.texto(x + (pad ? 18 : 64), yy + 24, N[i], 18, FRACO); t.texto(x + w - 16, yy + 24, v[i], 18, CLARO, true, Lado::DIR); }
     if (faz) t.barra(x + 16, y + h - 34, w - 32, 12, q.total > 0 ? 1 - e.servico / q.total : 0, VERDE); else t.texto(x + 18, y + h - 18, q.por_volta > .05 ? f("Sai com combustível para %.0f voltas", std::floor(q.alvo / q.por_volta)) : "", 16, FRACO);
+}
+// Ajustes a bordo: o painel que o Godot tinha e a engine nao herdou. Nao pausa
+// o mundo (online segue correndo); V abre/fecha, setas escolhem e ajustam.
+void Hud::ajustes_bordo(Tela2D &t) {
+    const int n = (int)bordo_itens.size(); if (!n) return; const float w = 400, h = 64 + n * 36.f, x = 28, y = 838 - h;
+    t.placa(x, y, w, 42, MARCA, 10); t.texto(x + 20, y + 30, "AJUSTES A BORDO", 23, CLARO, true); t.texto(x + w - 18, y + 29, "V fecha", 17, CLARO, false, Lado::DIR); t.ret(x, y + 42, w, h - 42, FUNDO);
+    for (int i = 0; i < n; i++) { const float yy = y + 48 + i * 36; if (i == linha_bordo) { t.ret(x, yy, w, 34, MARCA.com(.38f)); t.ret(x, yy, 5, 34, MARCA); } t.texto(x + 20, yy + 24, bordo_itens[i].first, 18, FRACO); t.texto(x + w - 20, yy + 24, bordo_itens[i].second, 18, CLARO, true, Lado::DIR); }
 }
 void Hud::bandeira(Tela2D &t) {
     if (abre_ < .01) return; const bool am = faixa_.rfind("AMARELA", 0) == 0, qd = faixa_.rfind("QUAD", 0) == 0; Cor c = faixa_.rfind("CONTRA", 0) == 0 ? VERMELHO : faixa_.rfind("BANDEIRA V", 0) == 0 ? VERDE : qd || faixa_.rfind("Ú", 0) == 0 ? CLARO : am ? AMARELO : MARCA; if (am) { const float k = .86f + .14f * (float)std::sin(t_ * 6); c = {c.r * k, c.g * k, c.b * k, 1}; }

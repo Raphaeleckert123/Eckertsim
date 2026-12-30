@@ -12,6 +12,12 @@
 #include "fisica/pneu_rua.h"
 #include "fisica/eletronica.h"
 #include "fisica/ffb.h"
+#include "fisica/freio_termico.h"
+#include "fisica/amortecedor.h"
+#include "fisica/pneu_dano.h"
+#include "fisica/motor_termico.h"
+#include "fisica/referencia.h"
+#include "fisica/patch5.h"
 #include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
@@ -24,7 +30,7 @@ struct CarSpec {
     double wheelbase = 3.05, front = 0.466;  // manual: 3023-3073 mm, 46,6% na frente
     double track_f = 1.72, track_r = 1.64, cg = 0.29;            // (E)
     double ixx = 110, iyy = 900, izz = 980;                      // (E)
-    double rf = 0.325, rr = 0.352, stagger = 0.0035;             // (E) raio; RR maior ajuda a virar
+    double rf = 0.325, rr = 0.352, stagger = 0.0035;   // IR-18: pneu 10.0/25.0-15 e 14.5/28.0-15 (largura/diametro em polegadas)             // (E) raio; RR maior ajuda a virar
     double kf = 260e3, kr = 230e3, cf = 7500, cr = 7500;         // (E) na roda, acerto rigido de superspeedway
     double arb_f = 120e3, arb_r = 40e3;                          // (E)
     double kt = 290e3, ct = 700;                                 // (E) pneu vertical
@@ -55,7 +61,8 @@ struct CarSpec {
     double emb_ponto = .45, emb_faixa = .18, emb_cap = 900;   // ponto de acoplamento do pedal, faixa e capacidade da embreagem Nm (E)
     int pneu_rua = 0;               // 1 = composto 3 (rua) disponivel, P4
     double ffb_assist = 0, ffb_textura = 1, ffb_coluna = 6000, ffb_mz = 1;   // FFB por carro (E): assistencia 0..1, ganho de textura, rigidez da coluna, escala do Mz
-    double jack = 0;                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
+    double jack = 0;
+    double larg_f = .254, larg_r = .368, perfil_f = .55, perfil_r = .50;   // IR-18 (10"/14,5"); nominal neutro das contas e .28/.45   // dimensoes do pneu (m, fracao da largura): nominal .28/.45 = neutro na calibracao; por carro (E) onde nao ha fonte                         // weight jacker: avanco do macaco hidraulico na mola traseira direita (m); oval, curso de meia polegada
 };
 // Fichas por carro (fisica): um arquivo por carro, como nos simuladores de mercado.
 #include "carros/ir18.h"
@@ -70,7 +77,8 @@ struct CarSpec {
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
 struct Controls { double steer = 0, throttle = 0, brake = 0, clutch = 0; bool up = false, down = false, boost = false; };
-struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1; bool grass = false, brita = false, terra = false, visto = false; double s = 0, lat = 0, outer = 0, inner = 0; };      // visto: s, lat e bordas sao do ultimo passo, na pista principal
+struct Wheel { double u = 0, vu = 0, w = 0, fz = 0, fx = 0, fy = 0, kappa = 0, tan_a = 0, slip = 0, spin = 0, hint = -1, cam = 0, toe = 0;   // cam/toe efetivos do passo, p/ animacao de suspensao
+    bool grass = false, brita = false, terra = false, visto = false; double s = 0, lat = 0, outer = 0, inner = 0; };      // visto: s, lat e bordas sao do ultimo passo, na pista principal
 
 // Ar que o carro encontra (E). def: fracao da velocidade do ar tirada pelo vacuo dos carros a frente; turb: intensidade das rajadas (fracao da velocidade). Quem preenche e a corrida.
 struct Air { double def = 0, turb = 0, df[3] = {1, 1, 1}; };       // df: vacuo em cada asa (dianteira esquerda, direita, traseira) dividido pelo do meio do carro
@@ -92,13 +100,14 @@ public:
     // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
     double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
     TermoPneu termo[4]; Drivetrain drive;   // setores do pneu e eixo elastico
+    FreioTermico freio[4]; DanoPneu dano_pneu[4]; MotorTermico motor; AeroStall stall_aero; CicloPneu ciclo[4]; RecuperaTraseira recupera[4];   // freio termico, dano da borracha, motor/turbo termico, stall aero (estado, nao ficha)
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
     int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
     double cambio_dano = 0; int cambio_erros = 0;   // dano acumulado do cambio manual (1 = quebrado) e raspadas
     bool sem_roda[4] = {false, false, false, false}; double amassado[4] = {0, 0, 0, 0};       // bico, lateral esquerda, lateral direita, traseira
-    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0; ColunaElastica coluna_;      // tq: partes do torque no volante
+    double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0, zebra_viva = 0, zebra_roda_[4] = {}, ffb_g_zebra = 1, ffb_g_textura = 1; ColunaElastica coluna_;   // ganhos do jogador (FFB/onboard)      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (comp == 3) t = std::min(t, 50.); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (comp == 3) t = std::min(t, 50.); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };

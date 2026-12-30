@@ -12,7 +12,7 @@ struct Ponte { virtual ~Ponte() {} virtual Bytes meu_estado() = 0; virtual void 
 class Cliente {
 public:
     enum Fase { LIVRE, LIGANDO, SALA, LARGA, PISTA }; explicit Cliente(Ponte &p) : p_(p) {} ~Cliente() { sai(); } double perda = 0, atraso = 0; uint64_t trapaca = 0;      // para ensaio
-    void carro(const std::string &id) { carro_ = id; if (vivo_) poe(Escreve('K').s(id).b); }      // carro que esta pessoa quer num campeonato; antes ou depois de entrar
+    void carro(const std::string &id, int composto = 0) { carro_ = id; composto_ = composto; if (vivo_) poe(Escreve('K').s(id).u8(composto).b); }   // composto seco: define P3/P4 do Spyder/Vettore      // carro que esta pessoa quer num campeonato; antes ou depois de entrar
     std::string entra(const std::string &url, const std::string &nome, const std::string &chave) {
         sai(); const Convite c = le_convite(url); if (!c.ok()) return "Isso não é um convite do Eckert Sim. Copie o endereço inteiro, que começa com eckertsim://"; con_ = c; nome_ = limpa_nome(nome); chave_ = chave; alvo_ = 0; volta_ = false; { std::lock_guard<std::mutex> l(m_); fase_ = LIGANDO; aviso_ = "Procurando o servidor"; sala_ = {}; fim_.clear(); } vivo_ = true; fio_ = std::thread([this] { roda(); }); return "";
     }
@@ -22,7 +22,7 @@ public:
     bool pega_fim(std::vector<FimRede> &f, std::vector<std::string> &n) { std::lock_guard<std::mutex> l(m_); if (fim_.empty()) return false; f = fim_; n = fimn_; fim_.clear(); return true; }
     void pronto(bool on) { poe(Escreve('P').u8(on).b); } void na_pista() { std::lock_guard<std::mutex> l(m_); if (fase_ == LARGA) { fase_ = PISTA; sai_.push_back(Escreve('G').u32(lar_.semente).b); } } void encerrei() { poe(Escreve('E').b); std::lock_guard<std::mutex> l(m_); quieto_ = true; } void corta(double s) { mudo_ = agora() + s; }      // corta: internet caida, para ensaio
 private:
-    Ponte &p_; std::thread fio_; std::atomic<bool> vivo_{false}; std::atomic<double> mudo_{0}; std::mutex m_; Fase fase_ = LIVRE; std::string aviso_, nome_, chave_, carro_; Convite con_; Sala sala_; Largada lar_; bool nova_ = false, volta_ = false, quieto_ = false; std::vector<FimRede> fim_; std::vector<std::string> fimn_; std::vector<Bytes> sai_; double iv_ = 0; size_t alvo_ = 0;
+    Ponte &p_; std::thread fio_; std::atomic<bool> vivo_{false}; std::atomic<double> mudo_{0}; std::mutex m_; Fase fase_ = LIVRE; std::string aviso_, nome_, chave_, carro_; int composto_ = 0; Convite con_; Sala sala_; Largada lar_; bool nova_ = false, volta_ = false, quieto_ = false; std::vector<FimRede> fim_; std::vector<std::string> fimn_; std::vector<Bytes> sai_; double iv_ = 0; size_t alvo_ = 0;
     void poe(Bytes b) { std::lock_guard<std::mutex> l(m_); sai_.push_back(std::move(b)); } void cai(const std::string &s) { std::lock_guard<std::mutex> l(m_); fase_ = LIVRE; volta_ = false; aviso_ = s; vivo_ = false; }
     void roda() {
 #ifdef _WIN32
@@ -34,7 +34,7 @@ private:
             l.id = sorteia() | 1; Bytes ola = l.cab(OLA); ola.resize(64, 0); Bytes abre; const double t1 = agora(); double tent = -1; bool ligou = false; uint8_t b[2048]; while (vivo_ && !ligou && agora() - t1 < 2.5) {
                 if (agora() - tent > .25) { tent = agora(); if (fora_do_ar()) {} else t.manda(l.para, abre.empty() ? ola : abre); } Lugar de; int n; while ((n = t.recebe(de, b, sizeof b)) >= 0) { uint8_t k; uint64_t id; if (!cabeca(b, n, k, id) || id != l.id || fora_do_ar()) continue; if (k == BISCOITO && n >= 18) { abre = l.cab(ABRE); abre.insert(abre.end(), b + 10, b + 18); tent = -1; } else if (k == ABERTO) { ligou = true; break; } } dorme(2); }
             if (!vivo_) return; if (!ligou) { if (!tenho) alvo_++; if (agora() > t_desiste) { cai(tenho ? "A ligação com o servidor caiu e não voltou." : "Não consegui chegar ao servidor. Quem abriu a sala precisa liberar a porta UDP " + std::to_string(con_.porta) + " ou usar um túnel."); return; } continue; }
-            bom = l.para; l.ouvi = agora(); l.certo(Escreve('O').u8(PROTOCOLO).s(VERSAO_JOGO).s(FISICA).s(con_.k).s(nome_).s(chave_).u64(0).s(carro_).b); { std::lock_guard<std::mutex> g(m_); if (fase_ == LIGANDO) aviso_ = "Ligado, esperando a sala"; }
+            bom = l.para; l.ouvi = agora(); l.certo(Escreve('O').u8(PROTOCOLO).s(VERSAO_JOGO).s(FISICA).s(con_.k).s(nome_).s(chave_).u64(0).s(carro_).u8(composto_).b); { std::lock_guard<std::mutex> g(m_); if (fase_ == LIGANDO) aviso_ = "Ligado, esperando a sala"; }
             const bool fim = conversa(t, l, tenho); if (fim || !vivo_) { l.curto(t, TCHAU); return; } t_desiste = agora() + 90; { std::lock_guard<std::mutex> g(m_); volta_ = true; aviso_ = "Sem sinal do servidor, religando"; sai_.clear(); }
         }
     }

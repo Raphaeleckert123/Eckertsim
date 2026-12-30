@@ -25,6 +25,17 @@ inline double ffb_textura(double zebra_vu, double superficie, double velocidade,
     const double flat = plat * 900 * std::exp(-std::pow(std::remainder(giro_plat, 6.283185307) / .24, 2)) * v;
     return ganho * (zebra_vu * .55 + sup + flat);
 }
+// Zebra viva: ranhura da zebra batendo na roda dianteira que esta nela --
+// impacto por altura da ranhura (rib) e velocidade, fase pela distancia
+// percorrida (passo da ranhura ~0,45 m, E), sinal pelo lado. Suavizado por
+// fora (filtro no carro) e com teto macio: sem clipping nem serrilha.
+inline double ffb_zebra(double rib, double velocidade, double distancia, double lado) {
+    if (rib <= 0 || velocidade < 3) return 0;
+    const double amp = std::clamp(rib / .006, .25, 1.6) * std::clamp(velocidade / 28, 0., 1.25);
+    const double fase = distancia / .45 * 6.283185307;
+    return lado * amp * (std::sin(fase) + .35 * std::sin(2 * fase + .7)) * 1.9;   // Nm na coluna (E)
+}
+inline double ffb_teto_macio(double x, double teto) { return teto * std::tanh(x / teto); }
 // Elasticidade da coluna: mola-amortecedor entre o torque do pneu e o volante.
 // rigidez em Nm/rad, sobre a inercia do volante com a base (.02 kg.m2, E): 6000 da 87 Hz e
 // 3 ms de atraso, quase identidade; baixar amacia o tranco.

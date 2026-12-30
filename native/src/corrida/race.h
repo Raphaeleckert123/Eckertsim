@@ -32,7 +32,7 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     double g[Preview::N + 2] = {}, s0 = 0; Autopilot ap; Controls u;
 };
 
-struct Inscricao { std::string id; CarSpec c; Medida m; int classe = -1; };      // um carro do grid; classe: posicao em Campeonato::classes (-1: sem classe ou convidado)
+struct Inscricao { std::string id; CarSpec c; Medida m; int classe = -1, composto = 0; };      // composto: pneu seco da inscricao (3 = rua nos P4); define a classe do Spyder/Vettore      // um carro do grid; classe: posicao em Campeonato::classes (-1: sem classe ou convidado)
 class Race {
 public:
     static constexpr int MAX = 40, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
@@ -44,7 +44,7 @@ public:
     int laps = 0, step_y = 0, yellows = 0, rule = 1; double nivel = 1;     // nivel: potencia e velocidade de curva dos outros pilotos
     bool full = false, over = false; double t_yellow = 0, inc_s = -1, inc_lat = 0, zone_a = 2760, zone_b = 3040, azar = 0;     // laps: 0 = sem fim; rule: 0 sem safety car, 1 por incidente; full: amarela completa (box abre antes); azar: 1 = frequencia real de incidentes; zona de aceleracao entre as curvas 3 e 4 (E)
     std::vector<int> queue; std::vector<Official> crew;       // queue: ordem congelada
-    bool mans = false;                                        // largada Le Mans (so em Taruma, vagas diagonais medidas na foto; pilotos ja nos carros, ninguem corre a pe); drv.sai_vaga: hora em que o carro anda
+    bool mans = false;                                        // largada Le Mans (vagas diagonais de Taruma medidas na foto, qualquer carro; pilotos ja nos carros, ninguem corre a pe); drv.sai_vaga: hora em que o carro anda
     static constexpr double MANS_S0 = 2867.35, MANS_PASSO = 6.05, MANS_LAT = -7.45, MANS_ANG = .507; static constexpr int MANS_N = 31;
     double sinal = 5;      // Le Mans: segundos ate a bandeira
     bool na_vaga(int i) const { return mans && clock < (i == 0 && pessoa_ ? sinal : drv[i].sai_vaga); } bool pessoa_ = false;      // quem joga sai quando quiser depois da bandeira
@@ -60,7 +60,7 @@ public:
 
     // me: carro do jogador (indice 0); slot: lugar dele no grid
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
-        n = std::clamp(n, 1, (int)MAX); slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
+        n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
         pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
         SEP = misto ? 2.65 : sep_oval; if (misto) t.margem = me->c.margem;
         for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(misto ? std::min(q.outer + 1.2, a) : q.outer + 2.1); hi_[i] = (float)(misto ? std::max(q.inner - 1.2, a) : q.inner - 1.25); k_[i] = (float)q.curv; }
