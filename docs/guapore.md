@@ -18,3 +18,36 @@ Fazer do zero na branch `0.6.1.2`. As versoes do Muse e do ChatGPT estao com def
 ## Proximo
 1. Uma olhada no satelite (escapes, pitlane) e uma na imagem do projeto. Uma so de cada.
 2. Voltas no AMS2 -> altura e inclinacao -> modelar.
+
+## Mudancas de rumo (usuario, 30/12/2026)
+- Sem voltas no AMS2: altura pelo relevo publico; inclinacao estimada por curva, para o usuario corrigir.
+- Zebras na posicao do satelite e na **cor atual**.
+
+## Volta descrita pelo Nobres do Grid (2016 e 2010)
+1. Reta: ~600 m da largada a curva 1, ~17 m de largura, grama larga a esquerda.
+2. Curva 1: mais de 180 graus, raio longo, inclinacao acima de 10 graus, pneu contra barranco de terra.
+3. Curva 2, Caetano Antinolfi: direita, bem inclinada; pneu em guard-rail do meio em diante, muro de concreto ate o fim da zebra de saida.
+4. Reta ate o Tunel: concreto do tunel avanca ~70 cm e estreita a lateral.
+5. Tunel: mais de 180 graus, freada forte, inclinacao acima de 10 graus.
+6. Radiador: rapida, muro de concreto e duas fileiras de pneu; segunda barreira recuada na saida; desnivel de mais de 2 m atras do muro; zebra pequena na saida.
+7. Esses: a menor inclinacao da pista, guard-rail e pneus, grama.
+8. Vitoria: 180 graus, raio longo, bem inclinada, barranco atras do guard-rail; zebra de saida mais larga que as outras.
+9. Box: entrada logo depois da Vitoria com um S suave, saida rapida antes da 1, pista de box estreita, muro sem alambrado. 40 boxes antigos.
+Asfalto: recape total em 2010 e nova obra em 2014, com mudancas em varios pontos. Em 2016 nao havia caixa de brita: as da 1, 2, Tunel e Radiador sao posteriores.
+
+## Medido em 30/12/2026
+- Relevo: a grade fina da ANA (a mesma de Taruma) cobre Guapore. `tools/geo/guapore_relevo.py` -> `data/guapore/relevo.npz`. Pista entre 461 e 477 m; ruido curto de 0,55 m, alisar antes de usar. Nao serve para inclinacao lateral.
+- Foto: `tools/geo/guapore_foto.py` (so em `data/raw`). Ja olhada; data da foto desconhecida.
+- Sentido anti-horario. s = 0 no tunel (ponte do OSM). O eixo do OSM sai do centro do asfalto em alguns trechos (visto perto de s 2100-2200): recentrar pela foto antes de assar.
+
+| Curva | s (m) | Lado | Giro | Raio minimo | Altura |
+|---|---|---|---|---|---|
+| 1 | 2295-2550 | esquerda | 188 | 61 | 468 -> 463 |
+| 2, Caetano | 2620-2780 | direita | 123 | 48 | sobe para 469 |
+| Tunel | 35-265 | esquerda | 189 | 50 | 468 -> 470 |
+| Radiador | 550-690 | direita | 62 | 98 | sobe, topo da volta em 750 (475) |
+| Esses | 955-1095 e 1135-1225 | esquerda e direita | 90 e 47 | 67 e 87 | desce para 468 |
+| Vitoria | 1265-1500 | esquerda | 156 | 68 | 469 -> 471 |
+
+- Na foto: faixa clara larga por fora da 1 (2270-2480), terra clara por fora da 2 (2700-2950), caixa marrom por fora do Radiador (620-800). No Tunel nada aparece: escape nova a estimar.
+- Usuario: caprichar no que vem **depois da zebra** (grama, terra, brita, desnivel).
