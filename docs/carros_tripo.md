@@ -74,3 +74,17 @@ Tudo sai dos scripts de cada carro; nada foi retocado à mão no GLB.
 | `cabine.extras` | `tools/blender/cabine.py` | rádio, fusíveis, regulagem de freio, luzes de aviso e extintor |
 
 As cintas e os suportes dos abafadores, o defletor do Spyder e as peças de cabine são **estimados**: nenhuma foto mostra essas peças de perto.
+
+## Metalmoro MR18 (`mr18`): só por fora, ainda não está no jogo
+
+Forma bruta do Tripo a partir de três fotos do carro #4 (2013/14): frente, lado direito e traseira. **Todas as medidas são estimadas.**
+
+| Item | Valor | De onde vem |
+|---|---|---|
+| Pneus | raio 320 mm | palpite para slick de aro 18; é ele que dá a escala |
+| Entre-eixos | cerca de 2.550 mm | proporção do modelo |
+| Comprimento, largura, altura | cerca de 4.110, 1.810 e 1.000 mm | proporção do modelo |
+
+O lado esquerdo é o direito espelhado. O script é `carros/mr18_limpa.py` e lê `p.npy` e `f.npy` (pontos e triângulos do GLB aberto, eixos do Tripo).
+
+Falta: topo dos para-lamas (o corte das rodas levou e a caixa de roda aparece no lugar), contorno dos vidros, restos no para-lama traseiro, número e faixas, vidro de verdade, cabine, piloto, luzes, ficha de física, som e registro em `conteudo/carros/registro.h`.

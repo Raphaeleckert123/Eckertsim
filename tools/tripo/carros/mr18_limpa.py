@@ -1,0 +1,39 @@
+"""Metalmoro MR18, passos 1 e 2: nivela, poe em mm, fica com o lado direito (o da foto) e espelha, corta rodas e marca as cores. Uso: mr18_limpa.py <pasta com p.npy e f.npy do Tripo>"""
+import numpy as np, sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import tintas as T
+from scipy.optimize import least_squares
+D = sys.argv[1].rstrip('/')+'/'; RAIO = 320.          # raio do slick de aro 18: estimado, e ele que da a escala
+p = np.load(D+'p.npy').astype(float); F = np.load(D+'f.npy').astype(int); V = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1); V -= [0, (V[:, 1].max()+V[:, 1].min())/2, V[:, 2].min()]; V *= 4500
+def nf(V, F): n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); return n/np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+def eixo(V, F, c):                                    # banda de rodagem: normal radial, na distancia certa do centro
+    N = nf(V, F); m = V[F].mean(1); c = np.array(c, float)
+    for tol in (.12, .06, .03):
+        d = m[:, [0, 2]]-c[:2]; r = np.hypot(*d.T); k = (abs(r-c[2]) < tol*c[2]) & (abs(N[:, 1]) < .3) & ((N[:, [0, 2]]*d).sum(1)/r > .97) & (abs(m[:, 1]) > 560); q = m[k]
+        c = least_squares(lambda w: np.hypot(q[:, 0]-w[0], q[:, 2]-w[1])-w[2], c, loss='soft_l1', f_scale=4).x
+    return c, q[:, 1], k.sum()
+for v in range(2):
+    e = {}
+    for s in (1, -1):
+        k = V[F].mean(1)[:, 1]*s > 0
+        for n, c in (('F', (1405, 337, 337)), ('R', (-1358, 337, 337))):
+            if v: c = (e0[n][0], RAIO, RAIO)
+            e[n, s] = eixo(V, F[k], c); print(n, s, e[n, s][0].round(1), np.percentile(abs(e[n, s][1]), [3, 97]).round(), e[n, s][2])
+    f, r = [(e[n, 1][0]+e[n, -1][0])/2 for n in 'FR']
+    if v == 0:                                        # arfagem pelos dois eixos, escala pelo pneu, origem no eixo dianteiro
+        a = np.arctan2((f[1]-f[2])-(r[1]-r[2]), f[0]-r[0]); R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); k = RAIO/((f[2]+r[2])/2)
+        V = (V-[f[0], 0, f[1]])@R.T*k+[0, 0, RAIO]; e0 = {'F': (0,), 'R': (-(f[0]-r[0])*k,)}; print('arfagem', np.degrees(a).round(2), 'escala', k)
+wb = f[0]-r[0]; V[:, 0] -= f[0]; print('entre-eixos', round(wb), 'caixa', V.min(0).round(), V.max(0).round())
+V, F, _, _ = T.solda(V, F); V, F = T.plano(V, F, -V[:, 1])[:2]
+m = V[F].mean(1); mata = np.zeros(len(F), bool)
+for x, w, dentro in ((0, f, e['F', -1][1]), (-wb, r, e['R', -1][1])): mata |= (np.hypot(m[:, 0]-x, m[:, 2]-w[1]) < w[2]+7) & (-m[:, 1] > np.percentile(abs(dentro), 3)-30)
+F = F[~mata]; u, i = np.unique(F, return_inverse=True); V, F = V[u], i.reshape(-1, 3)
+from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+E = np.r_[F[:, :2], F[:, 1:]]; k = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(V),)*2), False)[1]; n = np.bincount(k[F[:, 0]]); F = F[n[k[F[:, 0]]] > 400]; print('ilhas', sorted(n)[::-1][:8]); u, i = np.unique(F, return_inverse=True); V, F = V[u], i.reshape(-1, 3)
+V, F = T.espelha(V, F)[:2]; N = np.zeros_like(V); n = nf(V, F); [np.add.at(N, F[:, i], n) for i in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+# 0 escuro, 1 pintura, 2 vidro
+f_, l, h = V.T; al = abs(l); cl = np.ones(len(V), int); g = lambda x, a, b: (x > a) & (x < b)
+pil = lambda z: -905+(930-z)*.47                       # coluna da frente
+fora = N[:, 0]*.7+N[:, 2]*.4+N[:, 1]*np.sign(l)*.6 > .15
+cl[g(h, 655, 915) & (f_ > pil(h)) & (f_ < -330) & (al < 500) & fora] = 2
+jan = [(-1450, 722), (-1469, 925), (-985, 925), (-845, 652), (-1312, 640)]; cl[T.dentro(jan, f_, h) & (al > 250) & (al < 560) & (N[:, 1]*l > 0)] = 2
+cl[(h < 75) | ((h > 800) & (f_ < -2900+400))] = 0
+np.savez(D+'g.npz', P=V, F=F, cl=cl, wb=wb, rod=[f[2], r[2]], band=[np.percentile(abs(e[n, -1][1]), [3, 97]) for n in 'FR']); print('inteiro', len(F), 'cores', np.bincount(cl))
