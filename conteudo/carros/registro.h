@@ -36,5 +36,6 @@ inline const Cockpit *cockpit_do_carro(const char *id) {
     // variantes do menu herdam o cockpit do carro base
     if (!std::strncmp(id, "ir18", 4)) return &cockpit_ir18();
     if (!std::strncmp(id, "mc40", 4)) return &cockpit_mc40();
+    if (!std::strncmp(id, "minelli_m3", 10)) return &cockpit_minelli_m3();
     return nullptr;
 }

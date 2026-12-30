@@ -31,7 +31,8 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"aldee_spyder", {"PROT", "P4"}, 0, {2.30, 1.74, .957, false}, {650, 640}},
         {"vettore", {"PROT", "P4"}, 1, {2.15, 1.88, .98, false}, {650, 640}},
         {"aldee118", {"GT", "P4"}, 0, {2.30, 1.99, .98, false}, {730, 640}, {1, .97}},
-        {"minelli_m3", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}}};      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
+        {"minelli_m3", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
+        {"minelli_m3_azul", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}}};      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
     return C;
 }
 inline const CarroProva *carro_prova(const std::string &id) { for (auto &c : carros_prova()) if (id == c.id) return &c; return nullptr; }

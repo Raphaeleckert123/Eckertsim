@@ -3,7 +3,7 @@ Medidas e o que e estimado: docs/minelli_m3.md. f = 0 no eixo dianteiro, metros.
 Uso: minelli_m3.py <pasta com g.npz de minelli_m3_limpa.py> <saida.glb> [foto.jpg minelli_cam.npy previa.png]   (com a foto: renderiza pela camera dela)"""
 import math, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(AQUI)]
-import comum as Q; from comum import *
+import comum as Q; from comum import *; import bmesh
 WB, T, RF, RR = 2.49, 1.47, .2475, .2665
 
 
@@ -20,8 +20,42 @@ def asa(nome, S, w, mat="livery"):
 def lamina(nome, a, b, r=.013, m="braco"): return tube(nome, [a, b], r, m, 14, .55)      # braco em perfil achatado
 
 
+AZUL = "azul" in sys.argv; ASA = "preto_b" if AZUL else "livery"      # pintura do carro azul no 2: asas e rodas pretas
+
+
+def decalque(nome, alvo, faces, c, r, u, e, mat="branco", passo=.012, alt=.0015):
+    """Desenho chapado colado na carroceria. faces: poligonos 2D (x, y) em m; c centro, r direita e u para cima do desenho, e sentido da projecao, em (f, l, z)."""
+    from mathutils import Vector; from mathutils.bvhtree import BVHTree
+    c, r, u, e = [np.array(v, float) for v in (c, r, u, e)]; e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); B = BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); g = lambda p: Vector((-p[1], p[0], p[2])); bm = bmesh.new()
+    for F in faces: bm.faces.new([bm.verts.new((x, y, 0)) for x, y in F])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); a = [v.co[k] for v in bm.verts for k in (0, 1)]
+    for k in (0, 1):
+        for x in np.arange(math.ceil(min(a[k::2])/passo), max(a[k::2])/passo): n = [0, 0, 0]; n[k] = 1; bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=[x*passo*q for q in n], plane_no=n)
+    for v in bm.verts:
+        q = c+r*v.co.x+u*v.co.y-e*.15; h, n, _, _ = B.ray_cast(g(q)+Vector((0, I.A, 0)), g(e), .4)
+        if h is None: raise RuntimeError("decalque fora da carroceria: "+nome)
+        v.co = h+(n if n.dot(g(e)) < 0 else -n)*alt
+    me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free(); me.materials.append(I.MAT[mat]); me.shade_smooth()
+    if me.polygons[0].normal.dot(g(e)) > 0: me.flip_normals()
+    o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); return o
+
+
+def numero(txt, w, h):
+    """Contorno do numero em triangulos 2D, centrado, na caixa w x h."""
+    t = bpy.data.curves.new("n", "FONT"); t.body = txt; t.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"); t.resolution_u = 6; o = bpy.data.objects.new("n", t); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
+    me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = np.array([v.co[:2] for v in me.vertices]); a, b = V.min(0), V.max(0); V = (V-(a+b)/2)/(b-a)*[w, h]; F = [[tuple(V[k]) for k in q.vertices] for q in me.polygons]; bpy.data.objects.remove(o); return F
+
+
+def pintura_azul():
+    """Faixas e numero 2 medidos na foto de frente; marcas de patrocinio ficam de fora."""
+    bico = bpy.data.objects["bico"]; y = -.13; F = []
+    for k in range(8): e = .058-.0055*k; F.append([(-.078, -y-0), (.078, -y-0), (.078, -y+e), (-.078, -y+e)]); y -= e+.012+.001*k
+    decalque("faixas", bico, F, (0, 0, .6), (0, 1, 0), (-1, 0, 0), (0, 0, -1)); decalque("num", bico, numero("2", .150, .245), (.142, 0, .45), (0, 1, 0), (-1, 0, 0), (0, 0, -1))
+    for s in (1, -1): decalque("num_t%d" % s, bpy.data.objects["placa_t%d" % s], numero("2", .13, .19), (-3.02, s*.456, .69), (-s, 0, 0), (0, 0, 1), (0, -s, 0))
+
+
 def pecas():
-    comeca(WB, .40); m = I.mat; m("livery", (.42, .006, .010), .28, 0, 1.); m("rim", (.78, .78, .79), .38); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.30, .02, .02), .85); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
+    comeca(WB, .40); m = I.mat; m("livery", (.006, .045, .52) if AZUL else (.42, .006, .010), .28, 0, 1.); m("rim", *(((.02, .02, .022), .35) if AZUL else ((.78, .78, .79), .38))); m("branco", (.86, .87, .88), .32, 0, 1.); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.02, .02, .025) if AZUL else (.30, .02, .02), .85); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
     rodas(RF, RR, T, T, .200, .228, .1745, "furos", li=.60)
     for t in ("FL", "FR", "RL", "RR"):                      # porca central vermelha, como na foto
         o = bpy.data.objects["wheel_"+t]; me = o.data; me.materials.append(I.MAT["accent"]); k = len(me.materials)-1
@@ -43,8 +77,8 @@ def pecas():
     plate("macaco", [(z-.36, .19), (z-.42, .19), (z-.42, .23), (z-.36, .23)], "l", -.05, .05, "metal", .004)
     # asa traseira: placas pelo contorno da foto; perfil (E) dentro da altura e do comprimento medidos
     P = K.rnd([(-2.900, .800), (-3.137, .821), (-3.157, .673), (-3.176, .398), (-3.008, .380), (-2.862, .364), (-2.843, .392), (-2.850, .457), (-2.890, .587), (-2.915, .722)], .016, 5)
-    for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, "livery", .001)
-    asa("asa_t1", perfil((-2.900, .430), (-3.150, .630), .15, .20), .455); asa("asa_t2", perfil((-2.985, .675), (-3.143, .790), .13, .13), .455)
+    for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, ASA, .001)
+    asa("asa_t1", perfil((-2.900, .430), (-3.150, .630), .15, .20), .455, ASA); asa("asa_t2", perfil((-2.985, .675), (-3.143, .790), .13, .13), .455, ASA)
     o = (-1.000, 0, .565); piloto(o, (-1.17, .19), (-1.420, .545), (-1.365, .790), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.510, .72)); pedais(-.16, 0, .17)
 
 
@@ -92,6 +126,6 @@ def previa(foto, cam, saida, n=16):
 
 
 if __name__ == "__main__":
-    D = sys.argv[1].rstrip("/")+"/"; pecas(); frente(D); tripo(D); saida = os.path.abspath(sys.argv[2])
-    if len(sys.argv) > 5: previa(*map(os.path.abspath, sys.argv[3:6]))
+    D = sys.argv[1].rstrip("/")+"/"; pecas(); frente(D); AZUL and pintura_azul(); tripo(D); saida = os.path.abspath(sys.argv[2])
+    if len(sys.argv) > 5 and not AZUL: previa(*map(os.path.abspath, sys.argv[3:6]))
     grava(saida)
