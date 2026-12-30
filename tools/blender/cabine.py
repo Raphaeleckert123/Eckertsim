@@ -66,3 +66,30 @@ def bracos(rim):
             cx = np.interp(y, (-36, -12, 14, 40), (128.6, 134.6, 135.4, 131)); L.append(tubo("dedo", suave(X([(cx+19, y-2, 16), (cx+17, y, 34), (cx+2, y+1, 45), (cx-17, y+1, 40), (cx-24, y+1, 24), (cx-20, y, 11)]), 3, False), np.interp(np.linspace(0, 1, len(suave(X([(cx+19, y-2, 16), (cx+17, y, 34), (cx+2, y+1, 45), (cx-17, y+1, 40), (cx-24, y+1, 24), (cx-20, y, 11)]), 3, False))), (0, .5, .9, 1), (e+1, e, e-1, e*.45)), "luva", 18))
         q = suave(X([(152, -14, -14), (149, 12, -12), (139, 34, -8), (127, 50, -5), (119, 57, -2)]), 3, False); L.append(tubo("polegar", q, np.interp(np.linspace(0, 1, len(q)), (0, .3, .85, 1), (15, 13, 10.5, 5)), "luva", 20))
         g = junta_obj("luva_"+t, L); g.data.transform(Matrix.Translation(-o)); g.parent = rim; e = bpy.data.objects.new("punho_"+t, None); bpy.context.collection.objects.link(e); e.location = no(pu)-o; e.parent = rim
+
+
+def extras(itens, alvo=None):
+    """Pecas soltas da cabine de corrida, presas na face do painel: radio, caixa de fusiveis, regulagem de freio, luzes de aviso e extintor. Formas genericas, sem marca. itens = [(peca, f, l, z)], f = face do painel (m); chao do extintor: f, l, z da barriga do cilindro."""
+    import math, ir18 as I; from ir18 import tube, plate
+    for n_, a in (("aluminio", ((.42, .43, .45), .38, .85)), ("b_red", ((.75, .02, .02), .38)), ("b_green", ((.02, .50, .08), .38)), ("b_blue", ((.02, .16, .75), .38)), ("b_yellow", ((.85, .62, .02), .38)), ("caixa_p", ((.020, .020, .022), .48)), ("metal", ((.55, .56, .58), .28, 1.)), ("extintor", ((.55, .012, .012), .28, 0, 1.)), ("led_v", ((.05, .80, .12), .4, 0, 0, 1, .55)), ("led_a", ((.95, .42, .02), .4, 0, 0, 1, .55))):
+        if n_ not in I.MAT: I.mat(n_, *a)
+    bot = lambda f, l, z, r, a, m, k=20: tube("ext", [(f+.004, l, z), (f-a, l, z)], r, m, k)
+    def chapa(f, l, z, w, h, d, m="caixa_p"): plate("ext", [(f+.03, z-h/2), (f-d, z-h/2), (f-d, z+h/2), (f+.03, z+h/2)], "l", l-w/2, l+w/2, m, .003); [bot(f-d, l+a*(w/2-.007), z+b*(h/2-.007), .0028, .0016, "metal", 8) for a in (1, -1) for b in (1, -1)]
+    for p, f, l, z in itens:
+        if p == "radio":                                 # caixa com dois botoes, visor aceso e fio enrolado do microfone
+            chapa(f, l, z, .125, .058, .026); g = f-.026; bot(g, l+.040, z+.004, .0105, .013, "aluminio", 24); bot(g, l+.040, z+.004, .0065, .016, "caixa_p", 16); bot(g, l-.046, z+.012, .007, .009, "aluminio", 20); plate("ext", [(g+.002, z-.001), (g-.0012, z-.001), (g-.0012, z+.019), (g+.002, z+.019)], "l", l-.032, l+.020, "led_a", 0)
+            for i in range(4): bot(g, l-.027+i*.014, z-.015, .0042, .003, "aluminio", 10)
+            c = [(g-.010-.012*math.sin(a := i*.9)-.0*i, l-.046+.010*math.cos(a)-.0004*i, z-.022-.0016*i) for i in range(70)]; tube("ext", [(g, l-.046, z-.018)]+c, .0024, "caixa_p", 6)
+        elif p == "fusiveis":                            # tres fileiras de fusiveis coloridos e quatro reles
+            chapa(f, l, z, .115, .080, .016, "aluminio"); g = f-.016; cor = ("b_red", "b_yellow", "b_blue", "b_green", "b_red", "b_blue", "b_yellow")
+            for j in range(2):
+                for i in range(7): a, b = l-.042+i*.014, z+.024-j*.022; plate("ext", [(g+.002, b-.007), (g-.007, b-.007), (g-.007, b+.007), (g+.002, b+.007)], "l", a-.0045, a+.0045, cor[(i+3*j) % 7], .0008)
+            for i in range(4): a = l-.036+i*.024; plate("ext", [(g+.002, z-.033), (g-.014, z-.033), (g-.014, z-.013), (g+.002, z-.013)], "l", a-.010, a+.010, "caixa_p", .0015)
+        elif p == "freio":                               # botao que muda o freio entre a frente e a traseira, com o cabo
+            chapa(f, l, z, .050, .050, .006, "aluminio"); bot(f-.006, l, z, .0165, .022, "b_red", 10); bot(f-.028, l, z, .0060, .003, "metal", 14); tube("ext", [(f+.004, l, z-.016), (f-.014, l, z-.030), (f-.012, l+.004, z-.070), (f+.02, l+.012, z-.13)], .0042, "caixa_p", 10)
+        elif p == "luzes":                               # avisos de oleo, agua, carga, bomba e combustivel
+            chapa(f, l, z, .150, .030, .008)
+            for i, m in enumerate(("led_v", "led_v", "led_a", "led_v", "led_a")): a = l-.056+i*.028; bot(f-.008, a, z, .0085, .004, "aluminio", 20); bot(f-.008, a, z, .0060, .006, m, 16)
+        elif p == "extintor":                            # deitado de lado a lado, com duas cintas e o gatilho
+            r = .055; q = l; w = .15; z += r+.006; tube("extintor", [(f, q-w-.014, z), (f, q-w-.006, z), (f, q-w+.012, z), (f, q+w-.03, z), (f, q+w-.008, z), (f, q+w+.006, z)], [.030, .046, r, r, .040, .020], "extintor", 32); tube("ext", [(f, q+w, z), (f, q+w+.030, z)], .014, "metal", 18); plate("ext", [(f-.012, z+.008), (f+.055, z+.030), (f+.055, z+.038), (f-.012, z+.020)], "l", q+w+.010, q+w+.024, "caixa_p", .002); bot(f-.010, q+w+.017, z-.006, .010, .010, "aluminio", 18)
+            for a in (-.075, .06): tube("ext", [(f, q+a-.011, z), (f, q+a+.011, z)], r+.0025, "aluminio", 32); plate("ext", [(f-.045, z-r-.008), (f+.045, z-r-.008), (f+.040, z-r+.016), (f-.040, z-r+.016)], "l", q+a-.011, q+a+.011, "aluminio", .001)

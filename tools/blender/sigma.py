@@ -160,9 +160,10 @@ def carenagem():
     pb = molde("c_pb", mi, VIDRO); jan = [prisma("c_jan"+t, JANELA, "l", *q, [26, 26, 60, 60, 60, 40]) for t, q in (("E", (300, 700)), ("D", (-700, -300)))]
     vid = []
     for n, c in (("frente", pb), ("E", jan[0]), ("D", jan[1])):
-        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
+        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(molde("c_pb2", mi, VIDRO, 1.5) if n == "frente" else c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
         h = g.copia("moldura_"+n); h.__class__ = Chapa; h.cor = None; h.corta(d); h.fecha("dark", forro=True); g.corta(d, "INTERSECT"); g.fecha("vidro", forro=False)
     mi.corta([pb]+jan)
+    P_, N_ = contorno(mi, VIDRO); P_ = (P_-N_*9.)/1000; tube("borracha_vidro", [tuple(p) for p in P_]+[tuple(P_[0])], .0085, "dark", 8)      # por dentro, tampa o encontro da chapa com a moldura
     # dutos NACA ao lado do dorso e a boca de abastecimento
     for s, t in ((1, "E"), (-1, "D")): mi.corta(prisma("c_naca"+t, [(-2268, s*92), (-2300, s*196), (-2338, s*206), (-2318, s*120)][::s], "z", 560, 900, 8))
     for k, p in S.items(): FAIXA_[0] = k == "mi"; p.fecha(forro=True)
@@ -315,7 +316,7 @@ def traseira(S):
     loft("impacto", [(-3.43, -.075, .075, .255, .385, 5, 0), (-3.545, -.058, .058, .270, .370, 5, 0)], 6, 32, "carbon"); plate("chuva_c", [(-3.545, .282), (-3.545, .358), (-3.553, .358), (-3.553, .282)], "l", -.050, .050, "moldura", .002)
     for i in range(3):
         for j in range(5): giro(f"chuva_{i}{j}", [(.0078, 0), (.0070, -.004), (.0005, -.006)], (j-2)*.0185, .301+i*.019, "red_light", 10, -3.553)
-    tube("engate", [(-3.46, -.030, .238), (-3.555, -.030, .232), (-3.578, -.018, .230), (-3.583, 0, .230), (-3.578, .018, .230), (-3.555, .030, .232), (-3.46, .030, .238)], .007, "accent", 12); tube("macaco", [(-3.42, 0, .185), (-3.53, 0, .185)], .024, "aluminio", 24); tube("macaco_f", [(-3.525, 0, .185), (-3.532, 0, .185)], .017, "dark", 20)
+    tube("engate", [(-3.46, -.030, .262), (-3.555, -.030, .232), (-3.578, -.018, .230), (-3.583, 0, .230), (-3.578, .018, .230), (-3.555, .030, .232), (-3.46, .030, .262)], .007, "accent", 12); tube("macaco", [(-3.42, 0, .185), (-3.53, 0, .185)], .024, "aluminio", 24); tube("macaco_f", [(-3.525, 0, .185), (-3.532, 0, .185)], .017, "dark", 20)
 
 
 def mecanica():
@@ -370,6 +371,7 @@ def cabine():
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.125, .148, .132); h.location = I.B3((-1.385, SEAT, .765)); h.data.materials.append(I.MAT["white"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
     for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
     import volante_sigma as VS; VS.monta(SEAT)
+    import cabine as CB; CB.extras([("freio", -.655, -.390, .560), ("luzes", -.650, .285, .634), ("luzes", -.650, -.285, .634), ("radio", -.655, .285, .458), ("fusiveis", -.655, -.285, .450)])
 
 
 def build():

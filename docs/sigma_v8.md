@@ -23,7 +23,7 @@ Fotos: 1ª etapa de 2025 em Tarumã [2] e o retrato do chassi [1].
 
 ## Física e som
 Publicado: só o motor. **Estimado:** 450 cv, 600 Nm, 6.800 rpm, 1.010 kg com piloto, carga, arrasto e marchas.
-Alvo: o ritmo do nº 12, porque em Tarumã, em 16/08/2025, os dois andaram muito próximos, com 1:01,237 na melhor do 12 e 215 a 220 km/h de reta [3]. No teste de volta (`carros_novos_test`) o V8 faz 1:03,9 e o 12 faz 1:03,8, com 218 e 214 km/h. Em prova de 8 carros: 1:01,87 e 1:01,58.
+Alvo: o ritmo do nº 12, porque em Tarumã, em 16/08/2025, os dois andaram muito próximos, com 1:01,237 na melhor do 12 e 215 a 220 km/h de reta [3]. No teste de volta (`carros_novos_test`) o V8 faz 1:03,9 e o 12 faz 1:03,8, com 218 e 214 km/h. Em prova de 8 carros: 1:01,87 e 1:01,58. Em Guaporé, com o robô: 1:10,2 e 1:11,1.
 Carga aerodinâmica 37% na frente: com 41%, a do 12, ele rodava ao aliviar na curva 1.
 Som: V8 de virabrequim em cruz, tirado da simulação de gases que o jogo já tem. Sem gravação.
 

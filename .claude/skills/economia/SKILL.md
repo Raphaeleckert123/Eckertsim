@@ -8,7 +8,7 @@ description: Regras do dono do projeto para gastar poucos tokens no Eckert Sim. 
 ## Modelo
 - Opus só na modelagem 3D (carro, pista, peça, pintura).
 - Código, testes, notas e publicação: Sonnet em esforço baixo, com instrução curta (arquivo, o que mudar, como saber que terminou).
-- IA de 3D por MCP: só o necessário, para a forma bruta, uma vez por peça. O polimento é do Claude.
+- IA de 3D por MCP: só o necessário, para a forma bruta, uma vez por peça. A limpeza da malha é do Duet enquanto ele tiver saldo (`docs/duet-limpeza-3d.md`); conferência e encaixe no jogo são do Claude.
 
 ## Testes
 - Testar só o recurso novo, uma vez. Passou, entrega.
