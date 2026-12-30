@@ -1,6 +1,6 @@
 // Cena: chao, carro, arvores. Luz do sol com sombra em 4 faixas, ceu como luz ambiente, GGX e verniz.
 #pragma pack_matrix(row_major)
-cbuffer Peca : register(b0) { uint inst, mat, faixa, recorte; };
+cbuffer Peca : register(b0) { uint inst, mat, faixa, recorte; float alfa; };      // alfa: do desenho, nao do material (compartilhado); 1 = solido, ghost do pit usa menos
 cbuffer Quadro : register(b1) { float4x4 vp, luz[4]; float4 olho, sol, corsol, solo, faixas, tela; uint4 tx, tx2, tx3; float4 mapa, relva, ceu_z, ceu_h, amb_c, amb_b, nf; struct { float4 p, d, c; } farois[20]; float4x4 vp0; uint4 refl; float4 frente, vidro, bafo, rastro[6]; uint4 telha[36]; float4 cabine[4]; float4 taa; };      // taa: tremida subponto em NDC, indice do historico acumulado (-1 desligado), historico anterior vale      // telha: que lampadas alcancam cada um dos 16 x 9 pedacos da tela      // vidro: agua, quanto ja correu (m), velocidade, forca do vento. bafo: embacado por dentro, vento x e z (m/s). rastro: carros perto (posicao x e z, velocidade x e z)      // frente: para que lado esta a pancada mais forte, quanto escurece e de que largura      // nf: quantas lampadas, forca das luzes acesas, telas, noite
 struct Mat { float4 cor; float metal, aspero, verniz, corte; float3 brilho; int tex; int tipo; int normal; float2 sobra; };
 struct Lugar { row_major float4x4 m; }; StructuredBuffer<Lugar> mundos : register(t0, space1); StructuredBuffer<Mat> mats : register(t1, space1);
@@ -95,8 +95,8 @@ float3 ar(float3 c, float dist, float3 d) { c = lerp(c, veu(), 1 - exp(-dist * m
 float3 ar(float3 c, float dist) { return lerp(c, veu(), 1 - exp(-dist * max(amb_b.w, .0001))); }
 float4 cor(Sai s, bool frente, bool mistura, int fam) {
 	Mat m = mats[mat]; if (fam >= 0) m.tipo = fam; if (s.troca >= 0) { float g = frac(52.9829189 * frac(dot(floor(s.pos.xy), float2(.06711056, .00583715)))) * .998 + .001; if (m.sobra.y > 0 ? g < s.troca : g >= s.troca) discard; }      // a arvore de perto some pontinho a pontinho enquanto a de longe aparece
-	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x * nf.z, 1); }      // telas e leds do carro
-	if (m.tipo == 7) { bool e = s.uv.x < 0; float u = saturate((e ? s.uv.x + m.cor.y : s.uv.x - m.cor.x) / (m.cor.y - m.cor.x)), x = e ? lerp(0, .62, u) : lerp(.38, 1, u); return float4(T[tx3.y].SampleLevel(borda, float2(1 - x, 1 - saturate((s.uv.y - m.cor.z) / (m.cor.w - m.cor.z))), 0).rgb * .85, 1); }      // retrovisor
+	if (m.tipo == 6) { float3 t = T[tx3.x].SampleBias(liso, s.uv, -.6).rgb; return float4(pow(t, 2.2) * m.sobra.x * nf.z, alfa > 0 ? alfa : 1); }      // telas e leds do carro
+	if (m.tipo == 7) { bool e = s.uv.x < 0; float u = saturate((e ? s.uv.x + m.cor.y : s.uv.x - m.cor.x) / (m.cor.y - m.cor.x)), x = e ? lerp(0, .62, u) : lerp(.38, 1, u); return float4(T[tx3.y].SampleLevel(borda, float2(1 - x, 1 - saturate((s.uv.y - m.cor.z) / (m.cor.w - m.cor.z))), 0).rgb * .85, alfa > 0 ? alfa : 1); }      // retrovisor
 	g_px = s.pos.xy / tela.xy; float3 n = normalize(s.n), v = olho.xyz - s.w; float dist = length(v); g_lod = max(0, log2(max(dist, 1) * .014)); v /= dist; if (dot(n, v) < 0 && !(m.tipo == 1 || m.tipo == 2 || (m.tipo >= 8 && m.tipo < 12) || m.tipo == 15)) n = -n;
 	float4 a = m.cor; float r = m.aspero, spec = .04, folha = 0, fosco = 1, poca = 0, molha = 0; float2 onda = 0; if (m.tex >= 0) { float4 t = T[m.tex].Sample(liso, s.uv); a *= t; } const float perto = 1 - smoothstep(20, 70, dist);
 	if (m.tipo == 1 || m.tipo == 9 || m.tipo == 10) {                      // asfalto: metros ao longo e para o lado; 9 e 10: Indianapolis, medido no laser
@@ -188,8 +188,8 @@ float4 cor(Sai s, bool frente, bool mistura, int fam) {
 		float t = s.disco * 1000, g = smoothstep(420, 700, t); float3 cor_disco = lerp(float3(.45, .04, .005), float3(2.6, .55, .06), smoothstep(520, 780, t));
 		c += cor_disco * g * g * (.25 + .75 * nf.w) * (.85 + .3 * fbm(s.w.xz * 30)); }
 	if (mistura && bafo.x > .01 && dist < 2.6) {      // embacado: comeca nas bordas e em cima; o ar do desembacador segura o meio embaixo
-		float2 e = float2(abs(s.loc.x) / .62, saturate((s.loc.y - .72) / .42)); float b = saturate(e.x * e.x * .75 + e.y * .45 + (fbm(s.loc.xy * 9) - .5) * .5), m2 = smoothstep(1.05 - bafo.x * 1.25, 1.45 - bafo.x * .9, b + .25) * .72; float3 bc = amb_c.rgb * .62; float af = m2 + a.a * (1 - m2); return float4((bc * m2 + ar(c, dist, s.w - olho.xyz) * a.a * (1 - m2)) / max(af, .001), af); }
-	return float4(ar(c, dist, s.w - olho.xyz), a.a);
+		float2 e = float2(abs(s.loc.x) / .62, saturate((s.loc.y - .72) / .42)); float b = saturate(e.x * e.x * .75 + e.y * .45 + (fbm(s.loc.xy * 9) - .5) * .5), m2 = smoothstep(1.05 - bafo.x * 1.25, 1.45 - bafo.x * .9, b + .25) * .72; float3 bc = amb_c.rgb * .62; float af = m2 + a.a * (1 - m2); return float4((bc * m2 + ar(c, dist, s.w - olho.xyz) * a.a * (1 - m2)) / max(af, .001), af * (alfa > 0 ? alfa : 1)); }
+	return float4(ar(c, dist, s.w - olho.xyz), a.a * (alfa > 0 ? alfa : 1));      // ghost do pit: o alfa do desenho multiplica o do material
 }
 float4 ps(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, false, -1); }
 float4 ps_vidro(Sai s, bool f : SV_IsFrontFace) : SV_Target { return cor(s, f, true, -1); }

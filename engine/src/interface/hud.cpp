@@ -24,6 +24,7 @@ void Hud::desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, doub
     if (pa.perto && !p.garagem && !(p.on && p.chegada > 0)) {      // dentro do box: onde fica a vaga
         if (e.servico > 0) dica_ = ""; else if (pa.feita) dica_ = corre && c.speed() < 1 ? "Pronto: pode sair" : dica_; else if (pa.ocupada) dica_ = "Pitbox ocupado: espere o outro carro sair"; else if (pa.na_vaga) dica_ = "Pare aqui"; else if (pa.falta > 0) dica_ = std::string(p.tipo && c.lat < 27 ? "Sua garagem em " : "Sua vaga em ") + std::to_string((int)pa.falta) + " m" + (std::fabs(pa.lado) < 1 ? "" : pa.lado > 0 ? ", à esquerda" : ", à direita"); else if (pa.falta > -25) dica_ = "Passou da vaga: dê a volta ou volte de ré, devagar";
     }
+    if (corre && p.azul) { b = "BANDEIRA AZUL"; dica_ = p.azul == 1 ? "Carro mais rápido atrás: facilite a passagem" : "Carro mais rápido atrás: mantenha sua linha"; }
     if (corre && c.freio_critico()) { b = "FREIO CRÍTICO"; dica_ = "Desgaste excessivo de freios: troque os discos no box (10 min, endurance)"; } else if (corre && c.alerta_freio()) { b = "ALERTA DE FREIO"; dica_ = "Desgaste excessivo de freios a caminho: planeje a troca de discos"; }
     if (e.contra) { b = "CONTRAMÃO"; dica_ = corre ? "Pare e vire o carro: cada punição soma 20 s" : "Pare e vire o carro: esta volta não vale"; }
     if (contras_ >= 0 && e.contras > contras_) aviso(corre ? "Contramão: +20 s" : p.tipo == 2 ? "Contramão: melhor tempo anulado" : "Contramão: volta anulada"); contras_ = e.contras;
@@ -53,7 +54,7 @@ void Hud::ajustes_bordo(Tela2D &t) {
     for (int i = 0; i < n; i++) { const float yy = y + 48 + i * 36; if (i == linha_bordo) { t.ret(x, yy, w, 34, MARCA.com(.38f)); t.ret(x, yy, 5, 34, MARCA); } t.texto(x + 20, yy + 24, bordo_itens[i].first, 18, FRACO); t.texto(x + w - 20, yy + 24, bordo_itens[i].second, 18, CLARO, true, Lado::DIR); }
 }
 void Hud::bandeira(Tela2D &t) {
-    if (abre_ < .01) return; const bool am = faixa_.rfind("AMARELA", 0) == 0, qd = faixa_.rfind("QUAD", 0) == 0; Cor c = faixa_.rfind("CONTRA", 0) == 0 ? VERMELHO : faixa_.rfind("BANDEIRA V", 0) == 0 ? VERDE : qd || faixa_.rfind("Ú", 0) == 0 ? CLARO : am ? AMARELO : MARCA; if (am) { const float k = .86f + .14f * (float)std::sin(t_ * 6); c = {c.r * k, c.g * k, c.b * k, 1}; }
+    if (abre_ < .01) return; const bool am = faixa_.rfind("AMARELA", 0) == 0, qd = faixa_.rfind("QUAD", 0) == 0; Cor c = faixa_.rfind("BANDEIRA AZUL", 0) == 0 ? AZUL : faixa_.rfind("CONTRA", 0) == 0 ? VERMELHO : faixa_.rfind("BANDEIRA V", 0) == 0 ? VERDE : qd || faixa_.rfind("Ú", 0) == 0 ? CLARO : am ? AMARELO : MARCA; if (am) { const float k = .86f + .14f * (float)std::sin(t_ * 6); c = {c.r * k, c.g * k, c.b * k, 1}; }
     const float w = std::max(360.f, t.mede(faixa_, 28, true) + 72), a = (float)abre_, x = t.larg / 2 - w / 2; t.placa(x + w * (1 - a) / 2, 26, w * a, 48, c, 14); if (qd) for (int k = 0; k < 12; k++) for (int j = 0; j < 2; j++) t.ret(t.larg / 2 - 84 + k * 14, 77.f + j * 7, 14, 7, (k + j) % 2 ? Cor{1, 1, 1, a} : ESCURO.com(a)); if (a > .9f) t.texto(t.larg / 2 + 6, 60, faixa_, 28, am || qd || c.r > .9f && c.b > .9f ? ESCURO : CLARO, true, Lado::MEIO);
 }
 void Hud::torre(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, double L) {

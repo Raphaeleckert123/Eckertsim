@@ -35,10 +35,11 @@ int main() {
       R.carros_por_box = 2; R.drv[1].box = 3;                                        // outro em servico na mesma vaga
       assert(R.ocupante_box(0) == 1 && !R.vaga_livre(0)); R.drv[1].box = 0; assert(R.vaga_livre(0));
       me.na_vaga(tr, R.vaga_de(0)); R.car[1]->na_vaga(tr, R.vaga_de(1));
-      R.ghost_box = true; assert(!R.fantasma_box(0, 1));                             // local: sem ghost
+      R.ghost_box = true; assert(!R.fantasma_box(0, 1) && !R.fantasma_visual(1));    // local: sem ghost, solido na tela
       R.rede(1, 0); R.rem[1].on = true; assert(R.fantasma_box(0, 1));                // multiplayer no pit: ghost
-      R.ghost_box = false; assert(!R.fantasma_box(0, 1));
-      R.ghost_box = true; R.car[1]->reset(tr, 1200, 0, 20); assert(!R.fantasma_box(0, 1)); }      // na pista: contato normal
+      assert(R.fantasma_visual(1) && !R.fantasma_visual(0));                         // o outro translucido, o nosso solido
+      R.ghost_box = false; assert(!R.fantasma_box(0, 1) && !R.fantasma_visual(1));
+      R.ghost_box = true; R.car[1]->reset(tr, 1200, 0, 20); assert(!R.fantasma_box(0, 1) && !R.fantasma_visual(1)); }      // na pista: contato normal, solido
     // ---- Voltas de aquecimento (lancada): verde so depois da volta, sem contar no progresso ----
     { Car me; me.c = mc40_spec(); Race R; R.laps = 5; R.rule = 0; R.voltas_aquecimento = 1; R.setup(tr, &me, 4, 0, 5);
       for (Car *c : R.car) { c->cobertor = false; c->ambiente = 24; c->pneus_novos(0, 80); }      // pneu frio de verdade

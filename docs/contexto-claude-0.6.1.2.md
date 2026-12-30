@@ -624,3 +624,27 @@ selecionado, "Suporte múltiplas telas e VR". Detalhe em
   3 viewports e submissão OpenXR ao compositor são bancada
   Claude/Windows com hardware; não afirmar VR rodando sem headset.
 - Teste `native/tests/replay_analise_test.cpp` → REPLAY_ANALISE_OK.
+
+## Toca ficha: fichas, equipe/espectador, azul, ghost e engolidos (29/12/2026, noite)
+
+- **Fichas Sigma/Aldee/MRX P3** descomentadas e recalibradas por delta contra o
+  MC40 no piloto do `carros_novos_test` (Tarumã): Sigma mu 1,66, cla 3,0,
+  abs/tc 0,8/0,7, som/tanque certos, 63,81 e reta 214; MRX P3 mu 1,45,
+  cla 1,70, cda 1,12, 69,10; Aldee mu 1,45, cla 2,00, potência 202 kW (E),
+  69,85. `CARROS_NOVOS OK`. Régua é delta no teste, validar no volante.
+- **Equipe/espectador no servidor** (protocolo 9): cliente declara equipe e
+  papel (0 piloto, 1 espectador inscrito, 2 visitante); admissão por papel
+  (pilotos até o grid, total até 1.200), sala com contagem u16 e equipe/papel
+  por pessoa; espectador inscrito assume com recado `A` só carro da própria
+  equipe parado no box, piloto anterior vira espectador inscrito. Sem teste
+  entre casas; menu de inscrição ainda não expõe equipe/papel.
+- **Bandeira azul ligada**: detecção em `Race::think` (mais rápido atrás com
+  volta de vantagem ou classe mais rápida, `ia::decide_azul` testado); Sprint
+  cede (abre linha, alivia na reta), Endurance mantém linha sem atacar;
+  HUD mostra BANDEIRA AZUL com a instrução certa.
+- **Ghost translúcido**: alfa 0,4 por desenho no passe de mistura, só quando
+  a regra de contato atravessa; sombra sólida. Validar no Windows/DX12.
+- **`tools/engolido.py` zerado**: todos os códigos engolidos por comentário
+  foram desenterrados (desenho, menu, online, sim, race, servidor etc.) —
+  comportamento pretendido voltou; conferir no Windows, em especial menu e
+  desenho, que ganharam linhas que não executavam.

@@ -988,14 +988,17 @@ completa; só empurram quem bate neles.
 - **Números (E) são o teto de honestidade:** onde não há dado publicado do
   carro/pista, o valor é estimativa calibrada por volta/ritmo. Trocar (E) por
   fonte é melhoria; fingir precisão é regressão.
-- **Alerta de leitura — código engolido por comentário (achado em 29/12/2026):**
-  nas fichas do Sigma, do Aldee e do MRX P3, a linha do `c.mu` tem `//` no
-  meio e tudo depois dele é comentário, não executa. No Sigma não valem
-  `fz0/cla/cda/uso/freia/traciona/aero_front/q_ref/abs/tc/som/ffb_ref/
-  ffb_assist/tanque` daquela linha (valem os da base); no Aldee, idem para
-  `fz0/cla/cda/abs/tc/brake/brake_front`; no MRX P3, `cla/cda` valem os do
-  MRX turbo. Não foi corrigido nesta passada de legibilidade porque
-  descomentar muda comportamento e pede recalibração contra a volta real.
+- **Código engolido por comentário (achado e corrigido em 29/12/2026):**
+  nas fichas do Sigma, do Aldee e do MRX P3, a linha do `c.mu` tinha `//` no
+  meio e tudo depois dele era comentário, não executava (no Sigma valiam
+  `fz0/cla/cda/abs/tc/som/tanque` da base; no Aldee, `fz0/cla/cda/freio`; no
+  MRX P3, `cla/cda` do MRX turbo). Corrigido na mesma noite: descomentado o
+  pretendido e recalibrado contra as réguas reais de Tarumã por delta contra
+  o MC40 no mesmo piloto do `carros_novos_test` (pace 0,92; MC40 70,48 ali,
+  1:07,13 real, intocado) — Sigma 63,81 (real ~1:00,5), MRX P3 69,10 (real
+  ~1:05,8), Aldee 69,85 (real ~1:06,5). O que mudou além de descomentar está
+  nos comentários de calibração de cada ficha. `tools/engolido.py` acusa esse
+  padrão e roda no `build.py`.
 
 ## 23. Receitas seguras de ajuste e calibração (réguas)
 

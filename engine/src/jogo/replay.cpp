@@ -101,7 +101,7 @@ void Jogo::replay_poe() {
         c.m = M4::de({r.base[0], r.base[1], r.base[2]}, {r.base[3], r.base[4], r.base[5]},
                      {r.base[6], r.base[7], r.base[8]}, {r.x, r.y, r.z});
         for (int q = 0; q < 4; q++) c.dano[q] = r.dano[q];
-        c.ester = r.ester;
+        c.ester = r.ester; c.fantasma = false;      // replay nao e ghost: quem atravessou no pit aparece solido na revisao
         if (i == 0) poe_carro(eu_, c, r.ester, t_.eu.c.cg);
         else if (i < corpo_.size() && corpo_[i] >= 0) {
             Corpo &b = riv_[corpo_[i]]; b.m->fora = false; poe_carro(b, c, 0, c.cg);

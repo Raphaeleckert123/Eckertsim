@@ -9,7 +9,7 @@ enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
     std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::map<int, float> disco; float dano[4] = {};      // amassado visual por regiao (dano_visual.h)      // disco: temperatura/1000 por no de roda std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3], sombras[4];      // leves: tres niveis de detalhe; sombras: por nivel (0 e a malha inteira), os opacos de cada peca num desenho so; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
-   
+    float fantasma = 0;      // 0 opaco; senao o alfa do modelo inteiro (ghost no pit), por desenho e nao pelo material, que e compartilhado
     std::vector<int> lanterna[4]; int suporte[3] = {-1, -1, -1}; F3 freio{}; void acende(bool freia, bool noite, bool rack, bool farol);      // lanterna: nos por estado (apagada, lanterna, freio de dia, freio de noite); suporte: ferragem, lentes apagadas, acesas; freio: centro da luz do lado direito
     std::vector<M4> mundo() const { std::vector<M4> r; mundo(r); return r; } void mundo(std::vector<M4> &r) const; int no(const std::string &n) const { for (size_t i = 0; i < nos.size(); i++) if (nos[i].nome == n) return (int)i; return -1; }
 };

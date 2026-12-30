@@ -39,6 +39,7 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double sai = 0, cam = 0, vcam = 0, es = 0, el = 0, er = 0, melhor = 0, ultima = 0, tv = 0, preso = 0; int plano = 3, giros = 0, giros0 = 0; bool limpa = false;      // sessao: hora de sair da garagem; metros no caminho dela; melhor e ultima volta; hora em que abriu a volta; voltas
     double fome = .6; ia::Personalidade pers{.5, .7, .5, .4}; bool start = true, attack = false, reta = false, up = false, dn = false;
+    int azul = 0, azul_para = -1;   // bandeira azul: 0 nenhuma, 1 cede (sprint), 2 mantem linha (endurance); azul_para: quem vem
     double g[Preview::N + 2] = {}, s0 = 0; Autopilot ap; Controls u;
 };
 
@@ -83,7 +84,8 @@ public:
 
     // me: carro do jogador (indice 0); slot: lugar dele no grid
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
-        n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
+        n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas
+slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
         aqueceu_ = false; pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
         SEP = misto ? 2.65 : sep_oval; if (misto) t.margem = me->c.margem;
         for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(misto ? std::min(q.outer + 1.2, a) : q.outer + 2.1); hi_[i] = (float)(misto ? std::max(q.inner - 1.2, a) : q.inner - 1.25); k_[i] = (float)q.curv; }
@@ -251,6 +253,10 @@ private:
             }
             chased |= x < 0 && x > -34 && std::fabs(r) < 1.5;
         }
+        d.azul = 0; d.azul_para = -1;
+        if (go && phase == GREEN && !d.box) for (int j : near_[i]) { const double x = dist(s, car[j]->s); if (x >= 0 || x < -60 || drv[j].out || no_box(j)) continue; const bool volta_vant = progress(j) - r0 > L_ - 80; const bool classe_rap = ficha_[j].classe >= 0 && ficha_[i].classe >= 0 && ficha_[j].classe < ficha_[i].classe; const int az = ia::decide_azul(tempo_prova >= 3600 || laps >= 80 ? ia::Formato::Endurance : ia::Formato::Sprint, -x, car[j]->speed() - v, volta_vant, classe_rap); if (az) { d.azul = az; d.azul_para = j; break; } }
+        if (d.azul == 1 && i) { d.pass = -1; d.attack = false; if (reta) d.vlim = std::min(d.vlim, std::max(12., v - 3)); }   // sprint: facilita, alivia na reta
+        if (d.azul == 2 && i) { d.attack = false; }   // endurance: linha previsivel, sem defender nem atacar
         if (go) {                                         // ar sujo tira a frente: alivia antes de virar, para conseguir descer ate a linha branca
             double fr = 200, tr = 200; if (!misto && i && !d.start) for (int j : near_[i]) if (!drv[j].crash) { const double x = dist(s, car[j]->s); if (x > LEN) fr = std::min(fr, x); else if (x < -LEN) tr = std::min(tr, -x); }
             const double cabeca = misto || !i || d.start ? 1 : place[i] == 0 && tr > 25 ? poupa : fr > 22 && fr < 170 ? caca : 1;      // lider folgado poupa combustivel; quem perdeu o vacuo da frente aperta para voltar (E)
@@ -317,6 +323,7 @@ private:
             const double q = s + (k + 1) * H, lo = at(lo_, q), hi = at(hi_, q); double y;
             if (d.start) { const double m = misto ? smooth((r0 + (k + 1) * H - d.solta) / 230) : 0; y = d.lane * (1 - m) + (hi - .8 - SEP * d.col) * m + (misto || phase == GREEN ? 0 : (1 - m) * std::min(.6, .25 * d.vagueia) * (std::sin(clock * d.balanca * 1.3 + 3 * d.fase) + .4 * std::sin(clock * d.balanca * 3.1 + d.fase))); } else y = want(q) + d.off;       // largada: cada coluna guarda a sua faixa ate o meio da curva 1
             if (d.meio > 0) y = std::clamp(y, lo + 4 * d.meio, hi - 4 * d.meio) + serpente(i, (k + 1) * H);      // abre espaco dos dois lados: ninguem serpenteia encostado no muro
+            if (d.azul == 1 && i) y = .45 * y + .55 * (lo + 1.3);   // sprint: abre a linha pro mais rapido
             if (phase == YELLOW && !d.crash) { const double w = perto_resgate(q); y = (1 - w) * y + w * lado_livre(q); }     // passa pelo lado livre do acidente, atras do safety car
             const bool desvia = perto_ < 1e8; if (desvia) { const double x = (k + 1) * H, w = x < perto_ ? smooth(1 - (perto_ - 14 - x) / std::max(20., 1.1 * v)) : smooth(1 - (x - longe - 9) / 40); y = (1 - w) * y + w * vao; }
             if (d.crash == 2) y = hi + (misto ? 2.6 : at(enc_, q)) * smooth((k * H + 20) / 150);

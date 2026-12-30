@@ -34,6 +34,13 @@ inline Azul bandeira_azul(Padrao padrao, Formato formato) {
     return formato == Formato::Sprint ? Azul::CedeLinha : Azul::MantemLinha;
 }
 // Branca: FIA/CBA = carro lento a frente; EUA = ultima volta.
+// Deteccao: azul quando carro mais rapido chega atras com volta de vantagem
+// ou de classe mais rapida. Retorna 0 sem azul, 1 cede (sprint), 2 mantem (endurance).
+inline int decide_azul(Formato formato, double gap_atras_m, double vantagem_ms, bool volta_vantagem, bool classe_mais_rapida) {
+    if (gap_atras_m < 0 || gap_atras_m > 60 || vantagem_ms < 2) return 0;
+    if (!volta_vantagem && !classe_mais_rapida) return 0;
+    return bandeira_azul(Padrao::BrasilEuropa, formato) == Azul::CedeLinha ? 1 : 2;
+}
 inline const char *bandeira_branca(Padrao p) { return p == Padrao::EUA ? "ultima volta" : "carro lento a frente"; }
 // Neutralizacao: FIA usa VSC/safety car; endurance europeu usa FCY/slow zone; EUA, full course yellow.
 inline const char *neutralizacao(Padrao p, Formato f) {

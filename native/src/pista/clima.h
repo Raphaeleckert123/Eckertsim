@@ -30,7 +30,7 @@ struct Clima {
     double ar = 22, umid = .55, vento = 2.5, vdir = .8, nuvem = .1, chuva = 0, press = 1013, t = 0;      // nuvem e chuva (mm/h): media na area da pista
     double cx = 0, cy = 0, raio = 600; Pancada p[6];
     int mes = 0, regime = REG_NENHUM, fonte = 0;      // mes 1..12 (0 = sem regime, cadeia antiga); fonte: 0 procedural, 1 Open-Meteo, 2 Open-Meteo + radar, 3 cache
-    Pancada pend[3]; int npend = 0; double umid0 = -1;      // celulas semeadas relativas a pista (x leste, y norte, id = segundos ate a borda chegar), materializadas no onde(); umid0: umidade semeada
+    Pancada pend[3]; int npend = 0; double umid0 = -1;      // celulas semeadas relativas a pista (x leste, y norte, id = segundos ate a borda chegar), materializadas depois; umidade semeada em umid0
     // dir: direcao de onde o vento vem, em radianos no mapa (x leste, y norte); -1 sorteia. Com k == ALEATORIO sorteia tipo, temperatura e vento (pesos e
     // faixas sao ordem de grandeza (E)); com mes e latitude sul o sorteio e por regime climatico da regiao; desconto: pista mais fria que a normal de
     // Porto Alegre (Guapore, ~2,5 C). Com k == REAL o comeco e o mesmo sorteio por regime (fallback offline) ate semeia() por o estado real por cima.

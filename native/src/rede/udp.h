@@ -39,12 +39,12 @@ inline uint64_t sorteia() { static thread_local std::random_device r; return (ui
 // Monta e le recados. A leitura nunca passa do fim: um pacote cortado ou forjado so deixa ok falso.
 struct Escreve {
     Bytes b; Escreve() {} explicit Escreve(char tipo) { u8((uint8_t)tipo); }
-    Escreve &u8(int v) { b.push_back((uint8_t)v); return *this; } Escreve &u32(uint32_t v) { for (int i = 0; i < 4; i++) u8(v >> (8 * i) & 255); return *this; } Escreve &u64(uint64_t v) { return u32((uint32_t)v).u32((uint32_t)(v >> 32)); }
+    Escreve &u8(int v) { b.push_back((uint8_t)v); return *this; } Escreve &u16(int v) { return u8(v & 255).u8(v >> 8 & 255); } Escreve &u32(uint32_t v) { for (int i = 0; i < 4; i++) u8(v >> (8 * i) & 255); return *this; } Escreve &u64(uint64_t v) { return u32((uint32_t)v).u32((uint32_t)(v >> 32)); }
     Escreve &f(double d) { uint64_t x; std::memcpy(&x, &d, 8); return u64(x); } Escreve &s(const std::string &x) { const size_t n = std::min<size_t>(x.size(), 65535); u8(n & 255).u8((int)(n >> 8)); b.insert(b.end(), x.begin(), x.begin() + n); return *this; } Escreve &bs(const Bytes &x) { u32((uint32_t)x.size()); b.insert(b.end(), x.begin(), x.end()); return *this; }
 };
 struct Leitor {
     const uint8_t *d; size_t n, i = 0; bool ok = true; Leitor(const uint8_t *p, size_t q) : d(p), n(q) {} explicit Leitor(const Bytes &x) : d(x.data()), n(x.size()) {}
-    int u8() { if (i >= n) { ok = false; return 0; } return d[i++]; } uint32_t u32() { uint32_t v = 0; for (int k = 0; k < 4; k++) v |= (uint32_t)u8() << (8 * k); return v; } uint64_t u64() { const uint64_t a = u32(); return a | (uint64_t)u32() << 32; }
+    int u8() { if (i >= n) { ok = false; return 0; } return d[i++]; } int u16() { return u8() | u8() << 8; } uint32_t u32() { uint32_t v = 0; for (int k = 0; k < 4; k++) v |= (uint32_t)u8() << (8 * k); return v; } uint64_t u64() { const uint64_t a = u32(); return a | (uint64_t)u32() << 32; }
     double f() { const uint64_t x = u64(); double r; std::memcpy(&r, &x, 8); if (!std::isfinite(r)) { ok = false; return 0; } return r; } std::string s(size_t max = 4096) { size_t q = u8(); q |= (size_t)u8() << 8; if (!ok || q > n - i || q > max) { ok = false; return ""; } std::string r((const char *)d + i, q); i += q; return r; }
     Bytes bs(size_t max = 1 << 20) { const size_t q = u32(); if (!ok || q > n - i || q > max) { ok = false; return {}; } Bytes r(d + i, d + i + q); i += q; return r; }
 };

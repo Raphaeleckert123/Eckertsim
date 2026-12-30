@@ -12,6 +12,9 @@ public:
     // os dois estao na via/vaga do box e pelo menos um veio da rede. Na pista, contato normal.
     bool no_pit_lane(int i) const { return pista_ && pista_->box.ok() && (estado_box(i) >= 2 || car[i]->no_box(*pista_) >= 1); }
     bool fantasma_box(int i, int j) const { return ghost_box && papel != 0 && (fora(i) || fora(j)) && no_pit_lane(i) && no_pit_lane(j); }
+    // O que a tela mostra: o outro carro translucido quando ele atravessa o nosso sem contato
+    // (os dois no pit, ghost ligado, multiplayer). O nosso carro (0) nunca fica translucido.
+    bool fantasma_visual(int i) const { return i != 0 && fantasma_box(0, i); }
     // Voltas de aquecimento: na verde, desconta as voltas de formacao do progresso de todos
     // (a volta da corrida comeca do zero; o pneu aqueceu de verdade, pela fisica).
     void fecha_aquecimento() { if (aqueceu_ || voltas_aquecimento <= 0) return; aqueceu_ = true; for (auto &d : drv) d.turns -= voltas_aquecimento; }
