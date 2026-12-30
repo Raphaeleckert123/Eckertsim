@@ -7,6 +7,7 @@ q = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "minelli_m3
 V = np.stack([(f*np.cos(a)-h*np.sin(a))*q[0]+q[3]-2.49, l*q[1], (f*np.sin(a)+h*np.cos(a))*q[2]+q[4]+.2665], 1)
 s = np.clip((-1.9-V[:, 0])/.85, 0, 1); V[:, 2] += .065*s*s*(3-2*s)*np.clip((V[:, 2]-.25)/.12, 0, 1)      # a ponta da tampa fica mais alta na foto
 k = V[:, 2] < .25; V[k, 2] = .045+(V[k, 2]+.037)*(.205/.287)                                       # assoalho a 45 mm do chao (E)
+k = (V[:, 0] > -.50) & (V[:, 0] < -.12) & (abs(V[:, 1]) > .212) & (V[:, 2] > .45); V[k, 1] = np.sign(V[k, 1])*.208      # pino torto ao lado do bico, so de um lado
 f, l, h = V.T; al = abs(l); BICO = .40
 chapa = (f > -.93) & (f < -.14) & (h < .455) & (al > .165) & (al < .26) & (h > .13)                                  # as duas chapas das manchas da imagem
 fundo = (f > -1.60) & (f < -.86) & (al < .165) & (h < .50) & (h > .17)                                   # piso raso do cockpit: atravessava o piloto

@@ -9,7 +9,9 @@ Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajust
 - Por medida: rodas, suspensão, câmbio, asas, ponta do bico, casulo, assoalho, volante e piloto.
 - **Estimado (E):** ponta do bico, asa dianteira, suspensão da frente, perfil das asas, câmbio, casulo, altura do assoalho e posição do piloto. Bico e asa dianteira seguem um carro da mesma categoria fotografado no grid (nobresdogrid.com.br, 2014), que não está identificado como M3.
 - Fora dos campeonatos CGST e Endurance. Sem farol: não corre à noite.
-- Não conferido: dentro do jogo no Windows, câmera do piloto, som de ouvido e online entre duas máquinas.
+- Conferido: jogo compilado (zig) e aberto no Wine com desenho por software, em Tarumã, por fora e pela vista do piloto.
+- Não conferido: Windows com placa de vídeo, som de ouvido e online entre duas máquinas.
+- Visto no caminho: nesse teste as quatro rodas sumiram em parte das fotos. O Aldee Spyder perdeu as dele igual, então não é deste carro; olhar no PC.
 
 Refazer: `descomprime.mjs` e `abre.py` (docs/carros_tripo.md), depois `tools/tripo/carros/minelli_m3_limpa.py <pasta>` e `minelli_m3.py <pasta> <saida.glb>`. O GLB do Tripo fica fora do repositório.
 
