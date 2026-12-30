@@ -97,3 +97,4 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Video multiclasse: --misto --carros 18 --vista 3 (camera de TV troca de carro a cada 8 s; sem o IR-18).
 - Reta (usuario): linha esquerda a 9,02 m junto do muro, sem quebra na chegada (s 2912 a 3012); no meio da reta ESTREITA de 9 para 5,5 m entre s 206 e 236, com canteiro: existe no real, nao tirar. Pista alarga so depois de s 580. Inclinacao pela metade (max 4 graus).
 - Escape (usuario): segue o plano da pista ate o muro; so atras dele desce para o terreno. Brita afunda e sobe em 5 m. Conferir com `escape_test`.
+- Resgate (usuario): safety car, duas caminhonetes e ambulancia ficam no fim do box, atras do muro (`resg_s` no .box). Conferir com `resgate_test`.

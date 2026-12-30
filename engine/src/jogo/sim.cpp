@@ -55,7 +55,7 @@ int Sim::obras(std::vector<PilhaTela> &a, std::vector<SoltoTela> &b, std::vector
     return m;
 }
 void Sim::quebra(int i, int como, double onde) { Trava l(mx_); if (como == 5) { prova_.rule = true; return; }
-    if (como == 6) { Race &r = prova_; r.rule = false; r.phase = Race::GREEN; r.green = r.clock; r.barr.refaz(); r.dest.limpa(); for (int k = 1; k < (int)r.drv.size(); k++) if (r.drv[k].crash && !r.drv[k].out) { r.drv[k].out = true; r.car[k]->pos.z -= 60; } for (Official &o : r.crew) { o.s = o.home; o.lat = o.vl; o.v = o.rumo = 0; o.mode = 0; o.lights = false; o.sai = pista_.box["posto_s"] > 0 && !o.agulha ? 1 : -1; } return; }
+    if (como == 6) { Race &r = prova_; r.rule = false; r.phase = Race::GREEN; r.green = r.clock; r.barr.refaz(); r.dest.limpa(); for (int k = 1; k < (int)r.drv.size(); k++) if (r.drv[k].crash && !r.drv[k].out) { r.drv[k].out = true; r.car[k]->pos.z -= 60; } for (Official &o : r.crew) { o.s = o.home; o.lat = o.vl; o.v = o.rumo = 0; o.mode = 0; o.lights = false; o.sai = pista_.box["resg_s"] > 0 && !o.agulha ? 1 : -1; } return; }
     if (i > 0 && i < (int)prova_.drv.size()) { prova_.drv[i].crash = como; prova_.drv[i].bate = onde; prova_.drv[i].pass = -1; if (como == 2) prova_.rule = true; } }      // para filmar: 3 perde o motor e anda devagar, 2 encosta, 4 roda na curva, 5 liga a amarela, 6 pista limpa e bandeira verde
 void Sim::ultima_volta() { Trava l(mx_); prova_.laps = (int)std::floor(prova_.progress(prova_.leader()) / pista_.length()) + 1; }
 std::vector<int> Sim::encerra_sessao() { Trava l(mx_); prova_.encerra_sessao(); return prova_.ordem(); }
