@@ -87,7 +87,7 @@ private:
         Driver &d = drv[i]; Car &c = *car[i]; Controls &u = d.u; const Box &b = t.box; const bool via = b["via"] > 0; const double v = std::max(3., c.speed()); double la = 3.5 + v * .24; const double gw = piso_box(c, v); const double lv = b["lat_vaga"], l0 = b["lat_via"]; const M3 R = c.q.m(); V3 alvo; double vt;
         if (via) { double h = c.via ? c.sp : d.hbox; const TrackPoint k = t.via->query(c.pos.x, c.pos.y, h); d.hbox = h; c.sp = k.s; }
         const double f = na_vaga(i, via);                                     // positivo: ainda nao chegou
-        const bool vai = d.box == 2; bool viz = false; for (int j : near_[i]) if (const int e = vai ? estado_box(j) : 0; e >= 2 && e < 4) { const double g = f - na_vaga(j, via) + (via ? c.sp - car[j]->sp : -dist(c.s, car[j]->s)); viz |= std::fabs(g) > 1 && g > 0 && g < 16; }      // vizinho de tras ocupado: entra mais fechado e devagar
+        const bool vai = d.box == 2; bool viz = false; for (int j : near_[i]) if (const int e = vai ? estado_box(j) : 0; e >= 2 && e < 4) { const double g = f - na_vaga(j, via) + (via ? c.sp - car[j]->sp : -dist(c.s, car[j]->s)); viz |= std::fabs(g) > 1 && g > 0 && g < (b["passo"] < 11 ? 27 : 16); }      // vizinho de tras ocupado: entra mais fechado e devagar
         bool frente = false; if (d.box == 4) for (int j : near_[i]) if (const int e = estado_box(j); (e == 3 || e == 5) && std::fabs(car[j]->lat - c.lat) < 6) { const double x = via ? car[j]->sp - c.sp : dist(c.s, car[j]->s); frente |= x > 1 && x < 16; }      // vizinho parado na frente: sai esterçando, devagar
         if (frente) la = 3.2 + v * .1;
         const double sl = frente ? 6 : std::max(12., 1.15 * b["passo"]);          // sai da vaga dentro do espaco ate o vizinho da frente
@@ -100,7 +100,7 @@ private:
             auto rota = [&](double s) { const double q = dist(s, e), x0 = dist(fora, s); double yy = y; sai = d.box == 4 && x0 > 0 && x0 < 1700;
             if (s > b["s_in"] && q > -10) yy = (1 - smooth((95 - q) / 85)) * (at(hi_, s) - .2 + (q < 600 ? .5 : 0)) + smooth((95 - q) / 85) * (misto ? y : l0); if (double e_; b.entrada(s, e_)) yy = e_ + y - l0;
             if (vai && misto) { const double y0 = at(base_, s) + d.lat0; yy = y0 + (yy - y0) * smooth((dist(d.sbox0, s) - 4) / (b.ent.empty() ? 165 : 45)); }      // deixa a linha de corrida aos poucos: o golpe de volante joga o carro na grama
-            if (sai && aq > 0) { const double m = at(hi_, s) + 1.25 + b["aq_off"]; yy = l0 + (m - l0) * smooth((x0 - 50) / 70); yy += (at(hi_, s) - yy) * smooth((s - aq - 60) / 280); }      // faixa de aquecimento por dentro das curvas 1 e 2; entra na reta oposta
+            if (double e_; d.box == 4 && b.saida(s, e_)) yy = e_ + y - l0; else if (sai && aq > 0) { const double m = at(hi_, s) + 1.25 + b["aq_off"]; yy = l0 + (m - l0) * smooth((x0 - 50) / 70); yy += (at(hi_, s) - yy) * smooth((s - aq - 60) / 280); }      // faixa de aquecimento por dentro das curvas 1 e 2; entra na reta oposta
             else if (sai && b["sai_off"] > 0) { const double m = at(hi_, s) + 1.2 + b["sai_off"]; yy = l0 + (m - l0) * smooth((x0 + 5) / 55); yy += (at(hi_, s) - yy) * smooth((x0 - 175) / 75); }      // saida estreita: acompanha o asfalto colado na zebra
             else if (sai) yy = l0 + (at(hi_, s) - l0) * smooth(b["sai_len"] > 0 ? (x0 - b["sai_ini"]) / b["sai_len"] : (x0 - 60) / 260);
             return t.at(s, yy); };

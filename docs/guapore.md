@@ -93,3 +93,5 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Reta, lado direito: arbustos e panos no muro, camping colado nele. Mata ate a borda da foto (15,5 mil arvores).
 - Jardim (usuario): hortensias, agapantos, touceiras, vasos e flores do gramado, feitos no gerador, no clube, predio, casas, lagos, camping e pe dos muros. Posicoes ESTIMADAS. Barranco do Radiador sobe devagar atras do muro.
 - Entrada do box refeita pela foto ampliada: uma linha so, do traco atravessado (s 2812) ate 2896, com 3 a 5 m de asfalto por fora; sem pintura na borda ate o canteiro.
+- Boxes (usuario): muro colado na pista com linha rente, sem folga; pitlane estreito (muro 9,3 m, faixa rapida ate 13,75, vagas de 10 m riscadas ate 19,4, garagens em 20); equipamento dentro das garagens (chave garagem no .box, vagas.h). Robo olha 27 m de vagas ocupadas quando o passo e menor que 11 m.
+- Video multiclasse: --misto --carros 18 --vista 3 (camera de TV troca de carro a cada 8 s; sem o IR-18).

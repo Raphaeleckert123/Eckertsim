@@ -43,22 +43,28 @@ te = np.array([.66, .41, .235])[None, None] * (1 + ruido(256, .16, (.8, 2., 7, 1
 fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = np.array([.33, .27, .22]) * (1 + .3 * gaussian_filter(rng.standard_normal((128, 128)), 4, mode='wrap')[..., None] * 8); tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
 # pista
 fr = np.linspace(-1, 1, 15); tira('asphalt', [HW * f for f in fr], [0] * 15, abs_=1); zb_ = lambda e: np.where(KB[:, e] > .003, KB[:, 2 + e], 0.)
-for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2797, 2911)) & ~span((394, 440)))
+for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2797, 236)) & ~span((394, 440)))
 # Linhas do box lidas na foto. Entrada: a linha que separa nasce no traco atravessado em s 2812 e acaba em 2896; e a unica pintura ali, com 3 a 5 m de asfalto por fora dela.
 # Saida: faixa entre duas linhas continuas; a de fora vira a borda da pista em 445, a de dentro segue pela pista ate 515.
 su_ = lambda pts, g=5: gaussian_filter(np.interp(SM, *zip(*pts)), g / DS); traco = lambda l_, on, e=.13, z=.03: tira('line', [l_ - e, l_ + e], [z, z], on)
 le = su_([(2795, 5.8), (2812, 5.1), (2824, 4.6), (2839, 3.8), (2852, 3.2), (2867, 2.9), (2880, 3.5), (2896, 5.4), (2915, 7.)], 2.5); traco(le, span((2812, 2896)), .10)
-from bake_guapore import ALARGA
+from bake_guapore import ALARGA, RENTE
+RE = np.interp(SM, *zip(*RENTE)); traco(RE, span((2911, 236)), .09, .035); tira('asphalt2', [HW - .1 + np.maximum(RE + .15 - HW + .1, .02) * f for f in np.linspace(0, 1, 6)], [.012] * 6, span((2908, 3014)), abs_=1)      # reta: pista colada no muro dos boxes, linha rente a ele
 EB = np.interp(SM, *zip(*ALARGA)); tira('asphalt2', [HW - .1 + np.maximum(EB - HW + .1, .02) * f for f in np.linspace(0, 1, 6)], [.012] * 6, span((2793, 2905)), abs_=1)
-SR = su_([(222, 15.), (250, 14.6), (290, 13.8), (320, 12.6), (350, 10.), (374, 7.4), (400, 4.9), (430, 2.6), (480, 2.1), (515, 2.6), (560, 3.)]); SL = su_([(222, 21.), (290, 20.4), (332, 19.), (355, 16.6), (380, 13.6), (405, 9.5), (426, 6.3), (445, 5.4), (500, 5.4)])
+SR = su_([(222, 9.8), (238, 10.6), (264, 12.4), (290, 13.4), (320, 12.6), (350, 10.), (374, 7.4), (400, 4.9), (430, 2.6), (480, 2.1), (515, 2.6), (560, 3.)]); SL = su_([(222, 17.), (264, 19.2), (290, 20.), (332, 19.), (355, 16.6), (380, 13.6), (405, 9.5), (426, 6.3), (445, 5.4), (500, 5.4)])
 ew_ = np.interp(SM, [2855, 2900], [1.7, 3.5]); e0, e1 = SE - ew_, SE + ew_
 for lo, hi, z_ in ((e0, e1, span((2862, 3016))), (SR, SL, span((238, 442)))):
     lo = np.maximum(lo, HW - .1); hi = np.maximum(hi, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.015] * 7, z_, abs_=1)
     if hi[int(np.argmin(abs(SM - 300)))] > 19: traco(np.maximum(hi - .2, HW - .17), z_)
 traco(SR + .1, span((228, 515)))
-pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (21.2 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
-for s_, a_, b_ in ((2925, None, None), (228, 14.9, 21.), (2812, 5.1, 9.2)):      # limite de velocidade: comeca e acaba
+pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (17.6 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
+for s_, a_, b_ in ((2925, None, None), (228, 9.9, 17.2), (2812, 5.1, 9.2)):      # limite de velocidade: comeca e acaba
     i_ = int(np.argmin(abs(SM - s_))); a_, b_ = (e0[i_], e1[i_]) if a_ is None else (a_, b_); lx = np.linspace(a_, b_, 9); V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(9, i_), lx) + .035] for q_ in (0, .35)]); poe('line', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))])
+# boxes: linha rente ao muro, faixa rapida (4 m) e uma vaga riscada na frente de cada garagem
+fx_ = span((3014, 222)); traco(np.full(N, 9.72), span((3016, 206)), .07, .04); traco(np.full(N, 13.75), fx_, .08, .04)
+for k in range(25):
+    i_ = int(round((L - 48. + k * 10) / DS)) % N; lx = np.linspace(13.9, 19.4, 7)
+    if SM[i_] > 3014 or SM[i_] < 222: V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(7, i_), lx) + .035] for q_ in (-.06, .06)]); poe('line', V, [t for j in range(6) for t in ((j, j + 7, j + 8), (j, j + 8, j + 1))])
 al = ASL > HW + .3; tira('asphalt2', [HW + (ASL - HW) * f for f in np.linspace(0, 1, 13)], [0] * 13, al, abs_=1)
 for e, sg in ((0, -1), (1, 1)):
     on = KB[:, e] > .003; w, h = KB[:, 2 + e], KB[:, e]; q = [0, .15, .4, .7, 1., 1.03]; al_ = [0, .45, .85, 1., .9, -3.]; ls = [sg * (HW + w * f) for f in q]; hs = [h * f + .004 for f in al_]
@@ -96,7 +102,7 @@ lt_ = [WR + 2.7 + sua(3, .25), WR + 2.1 + sua(2, .1), WR + 1.5, WR + 1.1, WR + .
 for w_, sg, on in ((WR, -1, mr), (WL, 1, ml)):      # terra batida no pe do muro
     a_ = sg * w_; b_ = sg * np.maximum(w_ - .55 - np.abs(sua(4, .5)), HW + .5); q = (a_, b_) if sg < 0 else (b_, a_); tira('terra', list(q), [.014, .014], on, (6, 6))
 # lado de dentro do box: muro alto e trechos de guard-rail pintado
-box = MID > .1; reto = span((3012, 190)) & box; muro('white', MID, 1.55, .3, reto); guard(MID, box & ~reto); guard(WL, l_ & span((238, 370)));      # saida: so guard-rail a esquerda (usuario)
+box = MID > .1; reto = span((3012, 190)) & box; muro('white', MID, 1.55, .3, reto); guard(MID, box & ~reto); guard(WL, l_ & span((270, 370)));      # saida: so guard-rail a esquerda (usuario)
 guard(WL - .1, span((2912, 2950))); muro('white', WL, 1.7, .25, span((2950, 3004)))
 # largada, portico e boxes do projeto
 i0 = int(np.argmin(np.minimum(SM, SM.max() - SM + 1))); lx = np.linspace(-HW[i0] + .3, HW[i0] - .3, 9); a = P[i0] + np.outer(lx, NN[i0]); b = a + T[i0] * 1.2; ha = h_at(np.full(9, i0), lx) + .012; V = np.vstack([np.c_[a, ha], np.c_[b, ha]]); poe('xadrez', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))], np.vstack([np.c_[lx / 1.2, 0 * lx], np.c_[lx / 1.2, 0 * lx + 1]]))
@@ -105,10 +111,10 @@ pt = lambda s, l: (lambda i: P[i] + NN[i] * l)(int(round((s % L) / DS)) % N); hz
 #, pt(6, l), T[i0], .35, .35, hz(6, l) - .3, hz(6, l) + 6.6)
 #c = (pt(6, -HW[i0] - 1.6) + pt(6, MID[i0] + .9)) / 2; caixa('dark', c, T[i0], .5, HW[i0] + MID[i0] + 3., hz(6, 0) + 5.6, hz(6, 0) + 6.6)
 # predio do projeto (imagem publicada em 02/2026): 24 boxes de 10 x 10 m com terraco e toldos; na ponta da saida, base envidracada sobre pilares e torre de dois andares em balanco. Alturas ESTIMADAS
-A0 = L - 78.; zb0 = max(hz(A0 + k * 10, l) for k in range(30) for l in (28.5, 42)) + .06; ax = pt(A0 + 300, 28.4) - pt(A0, 28.4); ax /= np.hypot(*ax); ay = np.array([-ax[1], ax[0]]); o = pt(A0, 28.4); q = lambda a, b: o + ax * a + ay * b; K = lambda m, a0, a1, b0, b1, z0, z1: caixa(m, q((a0 + a1) / 2, (b0 + b1) / 2), ax, a1 - a0, b1 - b0, zb0 + z0, zb0 + z1)
-K('concreto', -1, 312, -.4, 18.5, -2.5, 0); K('concreto', 0, 240, 0, 16, 4.5, 4.7); K('white', 0, 240, -.25, 0, 4.2, 5.0); K('white', 0, 240, 16, 16.2, 0, 5.)
-for k in range(25): K('concreto', k * 10 - .25, k * 10 + .25, 0, .6, 0, 4.5); K('white', k * 10 - .1, k * 10 + .1, .6, 10, 0, 4.5); K('dark', k * 10 - .04, k * 10 + .04, -.1, -.02, 5., 6.1)
-K('concreto', 0, 240, 10, 10.2, 0, 4.5)
+A0 = L - 48.; BL = 20.; zb0 = max(hz(A0 + k * 10, l) for k in range(30) for l in (BL + .1, BL + 9)) + .03; ax = pt(A0 + 300, BL) - pt(A0, BL); ax /= np.hypot(*ax); ay = np.array([-ax[1], ax[0]]); o = pt(A0, BL); q = lambda a, b: o + ax * a + ay * b; K = lambda m, a0, a1, b0, b1, z0, z1: caixa(m, q((a0 + a1) / 2, (b0 + b1) / 2), ax, a1 - a0, b1 - b0, zb0 + z0, zb0 + z1)
+K('concreto', 240, 312, -.4, 18.5, -2.5, 0); K('concreto', -1, 312, 9.8, 18.5, -2.5, 0); [caixa('concreto', q(k * 10 + 5, 4.8), ax, 10.02, 10.2, zb0 - 2.5, hz(A0 + k * 10 + 5, BL + 4) + .02) for k in range(24)]; K('concreto', 0, 240, 0, 16, 4.5, 4.7); K('white', 0, 240, -.25, 0, 4.2, 5.0); K('white', 0, 240, 16, 16.2, 0, 5.)
+for k in range(25): K('concreto', k * 10 - .25, k * 10 + .25, 0, .6, -1, 4.5); K('white', k * 10 - .1, k * 10 + .1, .6, 10, -1, 4.5); K('dark', k * 10 - .04, k * 10 + .04, -.1, -.02, 5., 6.1)
+K('concreto', 0, 240, 10, 10.2, -1, 4.5)
 for k in range(24): K('dark', k * 10 + 1.2, k * 10 + 8.8, 9.9, 10, 0, 3.4)
 for z in (.35, .7, 1.05): K('dark', 0, 240, -.09, -.03, 5 + z - .025, 5 + z)
 for k in range(12):      # toldos brancos em ponta e bandeiras
