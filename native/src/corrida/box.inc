@@ -1,7 +1,21 @@
     // ---- Paradas: pilotos entram, param na vaga, trocam pneus, abastecem e saem. Serve para o box ao lado da pista (oval) e para o box em via propria (rua).
     const Track *pista_ = nullptr;
 public:
-    int vaga_de(int i) const { i = lugar(i); const int n = std::max(1, (int)pista_->box["vagas"]); if ((int)car.size() * 2 <= n) return (2 * i + 1) % n; return ((i == 0 ? n / 2 : i <= n / 2 ? i - 1 : i) + (n > (int)car.size() ? 1 : 0)) % n; }       // o jogador fica no meio
+    // Pitbox compartilhado: carros_por_box carros do grid dividem a mesma vaga (1 = individual,
+    // como antes). So na corrida: treino/classificacao cada um tem sua garagem/vaga. Se faltam
+    // vagas para os grupos, os grupos seguintes reusam vagas (compartilha mais, nunca trava).
+    int vaga_de(int i) const { const int k = lugar(i), n = std::max(1, (int)pista_->box["vagas"]), g = tipo ? 1 : std::clamp(carros_por_box, 1, 4), grupos = std::max(1, ((int)car.size() + g - 1) / g), b = k / g; if (grupos * 2 <= n) return (2 * b + 1) % n; return ((b == 0 ? n / 2 : b <= n / 2 ? b - 1 : b) + (n > grupos ? 1 : 0)) % n; }       // o primeiro grupo fica no meio
+    // Quem esta em servico na vaga de i (outro carro): so um por vez, o resto espera atras.
+    int ocupante_box(int i) const { if (!pista_ || !pista_->box.ok() || tipo) return -1; const int v = vaga_de(i); for (int j = 0; j < (int)car.size(); j++) if (j != i && !drv[j].out && vaga_de(j) == v && estado_box(j) == 3) return j; return -1; }
+    bool vaga_livre(int i) const { return ocupante_box(i) < 0; }
+    // Ghost dentro do pit (estilo iRacing), opcional e so no multiplayer: sem contato quando
+    // os dois estao na via/vaga do box e pelo menos um veio da rede. Na pista, contato normal.
+    bool no_pit_lane(int i) const { return pista_ && pista_->box.ok() && (estado_box(i) >= 2 || car[i]->no_box(*pista_) >= 1); }
+    bool fantasma_box(int i, int j) const { return ghost_box && papel != 0 && (fora(i) || fora(j)) && no_pit_lane(i) && no_pit_lane(j); }
+    // Voltas de aquecimento: na verde, desconta as voltas de formacao do progresso de todos
+    // (a volta da corrida comeca do zero; o pneu aqueceu de verdade, pela fisica).
+    void fecha_aquecimento() { if (aqueceu_ || voltas_aquecimento <= 0) return; aqueceu_ = true; for (auto &d : drv) d.turns -= voltas_aquecimento; }
+    int aquecimento_restam() const { if (phase != FORM || voltas_aquecimento <= 0 || aqueceu_ || car.empty()) return 0; int lead = 0; for (int i = 0; i < (int)car.size(); i++) if (place[i] == 0) lead = i; const double alvo = voltas_aquecimento * L_ - 40; return std::clamp((int)std::ceil((alvo - progress(lead)) / std::max(1., L_)), 0, voltas_aquecimento); }
     double falta_vaga(int i) const { return na_vaga(i, pista_->via != nullptr); }      // metros ate o ponto de parar; negativo: passou
     // Gente guia o proprio carro e nao tem roteiro de box: o estado sai de onde o carro esta. Assim os robos respeitam a fila, e parar no box nao vira amarela
     bool pessoa(int i) const { return papel == 1 ? fora(i) : i == 0 && pessoa_; }
@@ -9,8 +23,16 @@ public:
         const Driver &d = drv[i]; if (d.box || !pessoa(i) || !pista_->box.ok()) return d.box; const Car &c = *car[i]; if (!c.no_box(*pista_)) return 0;
         const Box &b = pista_->box; if (c.speed() < 1.5 && std::fabs((c.via ? c.lp : c.lat) - b["lat_vaga"]) < 2.2) return 3; return falta_vaga(i) < -3 ? 4 : 2;
     }
-    // Tempo parado (E): quatro pneus 7 s, combustivel 9,5 L/s, conserto 14 s. Tudo ao mesmo tempo, vale o mais demorado. Igual ao dos robos
-    static double tempo_parada(const Car &c, double enche, bool pneus, bool conserta) { return std::max({2., pneus ? 7. : 0., enche > c.tanque + .5 ? 1.2 + (enche - c.tanque) / 9.5 : 0., conserta && c.avaria() > .1 ? 14. : 0.}); }
+    // Tempo parado no box, em segundos (E): quatro pneus 7 s, combustivel
+    // 9,5 L/s, conserto 14 s, troca dos discos de freio 600 s (10 min).
+    // Tudo ao mesmo tempo, vale o servico mais demorado; o minimo
+    // estacionario configurado entra na mesma conta. Igual ao dos robos.
+    static constexpr double TEMPO_DISCOS = 600;   // 10 min de pit para trocar os discos (endurance)
+    static double tempo_parada(const Car &c, double enche, bool pneus, bool conserta, double minimo = 0, bool discos = false) { return std::max({2., pneus ? 7. : 0., enche > c.tanque + .5 ? 1.2 + (enche - c.tanque) / 9.5 : 0., conserta && c.avaria() > .1 ? 14. : 0., discos ? TEMPO_DISCOS : 0., std::clamp(minimo, 0., 600.)}); }
+    // Endurance de verdade: prova longa por tempo (1 h ou mais) ou por voltas.
+    // So nela a troca de disco faz sentido e pode ser pedida.
+    bool endurance() const { return !tipo && (tempo_prova >= 3600 || laps >= 80); }
+    bool pode_trocar_disco() const { return troca_disco && endurance(); }
     // Gasto de uma volta em ritmo de corrida (L), para quem ainda nao completou nenhuma (E): potencia cheia por uma parte do tempo de volta
     double litros_volta(double consumo, int i = 0) const { double t = 0; if (misto) for (int k = 0; k < cells_; k++) t += ds_ / std::max(8., ref(i).planned(k * ds_)); else t = L_ / vcurva; const CarSpec &c = car[i]->c; return c.queima * c.power * t * (!misto ? .80 : pista_->via ? .45 : .58) * consumo; }
     // Robos largam com o mesmo combustivel de quem joga, e nunca com menos de 3 voltas
@@ -40,7 +62,8 @@ private:
         Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->box.ok() || d.box || d.out || d.crash) return; if (d.lit0 > 0) { const double g = d.lit0 - c.tanque; if (g > 0) d.volta_l = d.volta_l > 0 ? .5 * (d.volta_l + g) : g; } d.lit0 = c.tanque; if (!bot(i)) return; if (d.fin > 0) { if (misto && (int)car.size() <= (int)pista_->box["vagas"]) d.box = 1; return; }      // depois da bandeirada: recolhe para o box
         const double faltam = voltas_que_faltam(i); if (faltam < 2) return; double g = 0; for (double x : c.gasto) g = std::max(g, x); if (g > d.gasto0 && d.gasto0 >= 0) d.volta_g = std::max(.6 * d.volta_g, g - d.gasto0); d.gasto0 = g;
         const bool seco = d.volta_l > 0 && c.tanque < d.volta_l * (1.7 + .6 * d.fome + 1.25 * (1 + d.mao)) && c.tanque < d.volta_l * (faltam + (misto ? .8 : 0)), gasto = (g > .74 + .1 * d.fome && faltam > 4) || (d.volta_g > 0 && g + d.volta_g * (2.2 + .3 * d.fome) > 1 && g + d.volta_g * faltam > 1), dano = c.avaria() > .3, chuva = misto && de_chuva(c.composto) != (c.composto == 2), janela = phase == YELLOW && c.tanque < .55 * c.c.tanque && c.tanque < d.volta_l * faltam;
-        if (seco || gasto || dano || chuva || janela) d.box = 1;
+        const bool freio = pode_trocar_disco() && c.freio_critico() && faltam > 10;   // disco no fim em endurance: para para trocar (10 min)
+        if (seco || gasto || dano || chuva || janela || freio) d.box = 1;
     }
     double agua = 0;
     // Pneu de chuva ou liso? Olha a agua na pista, a chuva de agora e a que chega em poucos minutos; so troca com folga, para nao ficar entrando e saindo
@@ -103,15 +126,16 @@ private:
             const Car &o = *car[j]; const double x = dist(c.s, o.s), g = x - (guiado(j) && o.lat < 27 && drv[j].box > 5 ? 14. : LEN + 1.5); if (x <= 0 || x > std::max(60., c.speed() * 1.9)) continue; const double yo = c.via && pessoa(j) ? o.lp : c.via ? l0 + (lv - l0) * std::clamp(drv[j].box == 3 || drv[j].box == 5 ? 1. : drv[j].box == 6 ? .5 : drv[j].box == 2 ? smooth((30 - na_vaga(j, via)) / 22) : 0., 0., 1.) : o.lat, ym = l0 + (lv - l0) * std::clamp(lado(f - x + 1.5), 0., 1.); const double larg = drv[j].box > 5 ? 4.4 : 2.15; const bool livre = std::fabs(ym - yo) > larg && std::fabs(c.via ? (o.via && estado_box(j) != 3 ? o.lp - c.lp : 9) : o.lat - c.lat) > 2.15; if (livre && !(estado_box(j) == 4 && x < 14)) continue;      // cruza o meu caminho ate a vaga?
             vt = std::min(vt, misto ? (g > .22 * v ? std::sqrt(o.speed() * o.speed() + 2 * 4.5 * (g - .22 * v)) : std::max(0., o.speed() + 1.2 * (g - .22 * v))) : g > 0 ? std::sqrt(o.speed() * o.speed() + 2 * 6 * g) : std::max(0., o.speed() - 1.));
         }
+        if (d.box == 2 && !tipo && ocupante_box(i) >= 0) vt = std::min(vt, std::sqrt(2 * 6. * std::max(0., f - (LEN + 2.5))));      // vaga compartilhada ocupada: espera atras, sem entrar no servico
         if (tipo && d.box == 2 && f < .7 && c.speed() < .8) { parou_no_box(i); return; }
-        if (d.box == 2 && f < .7 && c.speed() < .8) {
+        if (d.box == 2 && f < .7 && c.speed() < .8 && vaga_livre(i)) {
             d.box = 3; d.paradas++; const bool ultimo = (laps || tempo_prova > 0) && d.volta_l > 0; const double precisa = ultimo ? std::min(c.c.tanque, d.volta_l * (voltas_que_faltam(i) + 1.5)) : c.c.tanque; d.preso_box = 0; d.enche = std::max(c.tanque, precisa); const bool dano = c.avaria() > .1;
-            d.tserv = clock + std::max(dano ? 14. : 6.6 + .9 * std::fabs(rnd()), 1.2 + (d.enche - c.tanque) / 9.5); d.serv0 = clock; if (d.jent >= 0 && d.jk >= 0) d.tserv = std::max(d.tserv, d.jent + parada_minima() - ((via ? b["lim1"] - c.sp : dist(c.s, b["lim1"])) / b["vlim"] + .5));      /* parada obrigatoria: espera o tempo minimo, contando o caminho ate a saida */       // (E) ~7 s para quatro pneus e tanque cheio; asa nova leva o dobro
+            d.tserv = clock + std::max({dano ? 14. : 6.6 + .9 * std::fabs(rnd()), 1.2 + (d.enche - c.tanque) / 9.5, std::clamp(tempo_min_parada, 0., 600.), pode_trocar_disco() && c.freio_critico() ? TEMPO_DISCOS : 0.}); d.serv0 = clock; if (d.jent >= 0 && d.jk >= 0) d.tserv = std::max(d.tserv, d.jent + parada_minima() - ((via ? b["lim1"] - c.sp : dist(c.s, b["lim1"])) / b["vlim"] + .5));      /* parada obrigatoria: espera o tempo minimo, contando o caminho ate a saida */       // (E) ~7 s para quatro pneus e tanque cheio; asa nova leva o dobro
         }
         if (d.box == 3) {
             vt = 0; const double k = std::clamp((clock - d.serv0 - .9) / std::max(.1, d.tserv - d.serv0 - 1.2), 0., 1.); c.tanque = std::max(c.tanque, c.tanque + (d.enche - c.tanque) * std::min(1., dt * 1.2 * k + (k >= 1 ? 1 : 0)));
             bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20 && clock < drv[j].tserv + 3))) livre = false; }
-            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
+            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); if (pode_trocar_disco() && c.alerta_freio()) c.troca_discos(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
         }
         if (d.box == 4) {
             const bool fim = via ? !c.via && c.sp > b["p_volta"] - 5 && dist(b["s_volta"], c.s) > 4 : dist(b["s_volta"], c.s) > 0 && dist(b["s_volta"], c.s) < 300;

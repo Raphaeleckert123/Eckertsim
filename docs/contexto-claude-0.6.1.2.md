@@ -478,3 +478,66 @@ Relatórios: `docs/netcode-online-escala.md` e `docs/ia-e-bandeiras.md` (fontes 
 - Correções: comentários engolindo código em `servidor.h` que impediam compilar.
 - Testes: `NETCODE_OK`, `IA_OK`, `DANO_VISUAL_OK`, `rede_test` ok no cenário acima.
 - Auditoria de escala: cliente só desenhava 40 corpos (menu corrigido p/ 100, FPS com 99 não medido); bots 100 a 1 kHz = 1,810 ms/passo nesta VM (40 = 0,716); admissão ainda 1 pessoa/carro, sala u8 estoura em 255, prova/piso unicast p/ 500 ≈ 195 Mbit/s. Detalhe em docs/netcode-online-escala.md.
+
+## Pitbox, parada mínima, ghost, aquecimento, térmico, freio e leitura humana (29/12/2026, noite)
+
+Pedidos do Raphael nesta ordem: pitbox compartilhado + tempo mínimo de parada +
+ghost no pit multiplayer opcional estilo iRacing; voltas de aquecimento;
+simulação de interno e carcaça ("poupamos o Claudinho" — feito aqui);
+física/declarações humanamente compreensíveis; troca de disco de freio de
+10 min de pit opcional em endurance + alerta de desgaste excessivo.
+
+Regras implementadas (padrões entre parênteses):
+- **Pitbox compartilhado** `carros_por_box` 1–4 (2): carros consecutivos do grid
+  dividem a vaga (`Race::vaga_de` em `box.inc`); só corrida, treino/classificação
+  mantém vaga individual; um em serviço por vaga, robô espera atrás e jogador
+  não inicia serviço com a vaga ocupada (HUD avisa). Se faltam vagas, grupos
+  reusam por módulo.
+- **Tempo mínimo de parada** `tempo_min_parada` s (0; menu 0–180 de 5 em 5,
+  servidor/protocolo 0–600): mínimo **estacionário de serviço**, vale o maior
+  entre serviço e mínimo, robô e jogador. Janela obrigatória de campeonato é
+  regra separada (zona do pit) e pode exigir mais.
+- **Ghost no pit** `ghost_box` (desligado): só multiplayer (papel != 0 e carro
+  remoto), sem contato só com os dois na via/vaga do box; na pista contato
+  normal. Sem translucidez visual (material compartilhado) — físico atravessa,
+  HUD/sala indicam a regra.
+- **Voltas de aquecimento** `voltas_aquecimento` (0; menu 0–5, protocolo 0–10):
+  só corrida. Lançada mista forma a ritmo reduzido com serpenteio, verde após N
+  voltas e desconto de N no progresso; Le Mans sai da vaga e forma antes da
+  verde; oval pace car só sai depois das voltas. Cobertor ligado sai quente,
+  desligado sai frio e esquenta pela física. Medido em Tarumã, pneu frio:
+  verde em 120,1 s, progresso −40 m após desconto, superfície 28→34 °C em uma
+  volta (interno ~30 °C): uma volta de formação não põe o pneu em regime.
+- **Térmico interno/carcaça** (`termo_pneu.h`): três camadas por setor
+  (superfície `tb`, interno `ti`, carcaça `tc`); pressão pelo gás interno
+  `0,62·interno + 0,38·carcaça`; nominal neutro (camadas iguais = médias e
+  pressão de antes; capacidades interno+carcaça = antiga carcaça; condutâncias
+  em série reproduzem a antiga). Patch5 segue nos setores de superfície.
+  Medido 60 s de trabalho: superfície 86,0 / interno 54,1 / carcaça 39,8 /
+  gás 48,7 °C. Telemetria CSV (tecla T) ganhou interno/carcaça/pressão.
+- **Desgaste e troca de disco** (`freio_termico.h`): `desgaste` 0..1 por roda,
+  pela energia de freada (vida frente 700 MJ / trás 900 MJ (E), disco quente
+  gasta mais); alerta de desgaste excessivo ≥0,75, crítico ≥0,90 (mordida cai
+  acima de 0,85). HUD: ALERTA DE FREIO / FREIO CRÍTICO + linha "Discos de
+  freio" no painel da parada (tecla 5). `troca_disco` (ligado no menu) só vale
+  em endurance (tempo ≥1 h ou ≥80 voltas): serviço de 600 s parado, discos
+  novos e frios (180 °C). IA para para trocar se crítico em endurance.
+- **Leitura humana**: `docs/fisica-leitura-humana.md` traduz a ficha e as
+  camadas (unidade, efeito, onde mora); `CarSpec` ganhou cabeçalhos de seção
+  em português. Sem mudança de comportamento calibrado.
+- Opções em menu Corrida, config (`corrida.box_compartilhado`,
+  `corrida.parada_minima`, `corrida.ghost_box`, `corrida.aquecimento`,
+  `corrida.troca_disco`), sala online e CLI do servidor (`--carros-por-box`,
+  `--parada-minima`, `--ghost-box`, `--aquecimento`, `--troca-disco`).
+  Protocolo 6→8; bagagem online leva `ti` e temperatura/desgaste do freio:
+  online exige a mesma build em todos.
+- Correções de comentários engolindo código achadas nesta fila: fim do serviço
+  do jogador e linha do conserto no pedido (`sim.cpp`/`jogo.cpp`) e `hz` do
+  envio por interesse (`servidor.h`). Conferir linhas densas com comentário
+  inline antes de entregar pacote.
+- Testes: `pit_aquecimento_termo_test` → PIT_AQUECIMENTO_TERMO_OK (térmico,
+  cobertor, mínimo, pitbox, ghost, aquecimento lançado/Le Mans, roundtrip do
+  protocolo, desgaste/alerta/troca/endurance); correlatos CATEGORIA_PNEU_OK,
+  COBERTOR_OK, PATCH5_OK, FISICA_0612_OK; servidor dedicado compila sintaxe.
+  Engine (hud/menu/sim/jogo) é Windows/DX12 e não compilou neste Linux:
+  validar no Windows/volante/online entre casas.

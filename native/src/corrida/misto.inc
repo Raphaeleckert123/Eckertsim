@@ -93,7 +93,7 @@ private:
         }
         if (contorna && !tampado && d.crash != 2 && d.crash != 1) vl = std::max(vl, 5.);
         d.qmin = std::min(d.qmin, c.quente_); if (phase != GREEN || d.box) d.qv = false; const double frio_ = c.composto == 2 ? 1 : std::sqrt(std::clamp(c.quente_ / std::max(.5, d.qn), .6, 1.));      // pneu frio agarra ate 30% menos: o piloto alivia ate ele esquentar
-        const double fora = std::fabs(d.off), dano = c.avaria() > .45 ? .75 : 1; d.vlim = std::min(vl, phase == FORM ? VLARGA : 200.); d.v0 = v; const double solta = smooth((clock - green - 55) / 20) * (phase == GREEN ? 1 : 0);      // na primeira volta o pelotao vai espremido: margem inteira. Depois, quem persegue aperta e o pelotao anda junto do lider
+        const double fora = std::fabs(d.off), dano = c.avaria() > .45 ? .75 : 1; d.vlim = std::min(vl, phase == FORM ? (voltas_aquecimento > 0 ? std::clamp(.55 * ref(i).planned(c.s + v * 1.2), 11., VLARGA) : VLARGA) : 200.); d.v0 = v; const double solta = smooth((clock - green - 55) / 20) * (phase == GREEN ? 1 : 0);      // na primeira volta o pelotao vai espremido: margem inteira. Depois, quem persegue aperta e o pelotao anda junto do lider
         d.limit = (d.fin > 0 ? 1 - .18 * smooth((clock - d.fin - 5) / 30) : 1) * (1 - d.cede) * ritmo_[i] * (nivel > 1 ? 1 + (1 / nivel - 1) * (1 - solta) : 1) * (1 + .035 * solta * std::min(1., lugar_classe(i) / 4.)) * frio_ * (1 - .012 * std::min(fora, 4.)) * (ladoalado ? .93 : 1) * (clock < green + 25 ? c.c.cautela * (fila_[i] > 20 ? .93 : 1) : 1) * ((1 - .35 * c.air.def) * (1 - quente()) + quente() * std::sqrt(std::max(.3, 1 - c.c.teme * c.air.def * pressao(i)))) * (1 + c.c.aperta * quente()) * dano * std::sqrt((pista_->clima ? pista_->confia(c.s, c.lat, v, c.composto) * (c.composto == 2 ? c.quente_ : 1) : agua > .02 ? (c.composto == 2 ? .80 - .10 * agua : .90 - .34 * agua) : 1) * (1 - .06 * std::max({c.gasto[0], c.gasto[1], c.gasto[2], c.gasto[3]})) * (std::min({c.tb[0], c.tb[1], c.tb[2], c.tb[3]}) < 45 ? .97 : 1));
     }
     // Longe dos olhos de quem joga: so ai um carro abandonado pode sair da pista (sem resgate)
@@ -106,7 +106,7 @@ private:
         u.steer = std::clamp(e * 9., -.8 * c.c.steer_lock, .8 * c.c.steer_lock) * (tras ? -1 : 1); u.throttle = std::fabs(vx) < 4 ? .45 : 0; return true;
     }
     void guia_misto(const Track &t, int i) {
-        if (drv[i].out || manobra(i)) return; Car &c = *car[i]; Driver &d = drv[i]; Controls &u = d.u; const double v = std::max(5., c.speed()), la = mans && clock < d.sai_vaga + 12 && c.lat < -4.6 ? 8. : 4 + v * .24, s = c.s + la, a_ = d.aq * std::min(2.2, .5 * (at(hi_, s) - at(lo_, s))), y = std::clamp(d.aq > 0 ? std::clamp(at(base_, s) + d.off, at(lo_, s) + a_, at(hi_, s) - a_) : at(base_, s) + d.off + serpente(i, la), at(lo_, s) - d.grama_d, at(hi_, s) + d.grama_e); const V3 g = c.q.m().t(t.at(Autopilot::wrap(s, L_), y) - c.pos);
+        if (drv[i].out || manobra(i)) return; Car &c = *car[i]; Driver &d = drv[i]; Controls &u = d.u; const double v = std::max(5., c.speed()), la = mans && clock < d.sai_vaga + 12 && c.lat < -4.6 ? 8. : 4 + v * .24, s = c.s + la, a_ = d.aq * std::min(2.2, .5 * (at(hi_, s) - at(lo_, s))), y = std::clamp(d.aq > 0 ? std::clamp(at(base_, s) + d.off, at(lo_, s) + a_, at(hi_, s) - a_) + serpente(i, la) : at(base_, s) + d.off, at(lo_, s) - d.grama_d, at(hi_, s) + d.grama_e); const V3 g = c.q.m().t(t.at(Autopilot::wrap(s, L_), y) - c.pos);
         u = Controls(); u.steer = 2 * g.y / (g.x * g.x + g.y * g.y) * (c.c.wheelbase + .0011 * v * v) * c.c.steer_ratio; const V3 vb = c.q.m().t(c.vel); const double be = vb.y / std::max(10., vb.x), ex = be - std::clamp(be, -.05, .05); u.steer += ex * c.c.steer_ratio;
         const double e = std::min(ref(i).planned(c.s + v * .06) * d.limit, d.vlim) - c.speed(), k = std::max(c.wh[RL].slip, c.wh[RR].slip); u.throttle = std::clamp(.5 + e * .5, 0., 1.) * std::clamp(1.9 - k, c.speed() < 9 ? .4 : .12, 1.); u.brake = std::clamp(-e * .22 - .15, 0., 1.) * std::clamp(2.2 - 1.2 * std::max({c.wh[FL].slip, c.wh[FR].slip, k}), .15, 1.);
         // Frente escorregando alem do pico (pneu gasto): entra um pouco mais devagar dali em diante. Sem isso o MC40 abria mais a cada volta, ate o muro.
@@ -118,7 +118,12 @@ private:
     }
     void controla_misto(const Track &t, bool human) {
         if (phase != FORM && rule) { control(t, human); return; } const double T = .01; const int n = (int)car.size(); int lead = 0; for (int i = 0; i < n; i++) if (place[i] == 0) lead = i;
-        if (mans && phase == FORM) { if (clock >= sinal) { phase = GREEN; green = clock; } } else if (phase == FORM && car[lead]->s > L_ - 40) { phase = GREEN; green = clock; } if (phase == FORM && clock > 12 && !mans) { phase = GREEN; green = clock; }
+        // Voltas de aquecimento: formacao a VLARGA (serpenteando, pneu aquece pela fisica;
+        // cobertor ligado sai quente, desligado sai frio e esquenta na volta). Le Mans: sai da
+        // vaga diagonal no sinal e forma o pelotao; a verde so depois das voltas pedidas.
+        // Sem aquecimento (0), comportamento de sempre.
+        if (phase == FORM && voltas_aquecimento > 0) { const bool soltou = !mans || clock >= sinal; if (soltou && progress(lead) >= voltas_aquecimento * L_ - 40) { fecha_aquecimento(); phase = GREEN; green = clock; } }
+        else if (mans && phase == FORM) { if (clock >= sinal) { phase = GREEN; green = clock; } } else if (phase == FORM && car[lead]->s > L_ - 40) { phase = GREEN; green = clock; } if (phase == FORM && clock > 12 && !mans && voltas_aquecimento <= 0) { phase = GREEN; green = clock; }
         for (int i = 0; i < n; i++) if (!drv[i].out) {
             Driver &d = drv[i]; Car &c = *car[i]; const double v = c.speed(); d.still = estado_box(i) >= 2 ? 0 : v < 3.5 ? d.still + T : 0;
             if (!rule && (papel ? bot(i) : i || !human) && !d.box) {                                            // sem roda ou destruido: encosta fora da linha e abandona

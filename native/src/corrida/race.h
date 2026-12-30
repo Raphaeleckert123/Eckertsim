@@ -52,6 +52,8 @@ public:
     bool na_vaga(int i) const { return mans && clock < (i == 0 && pessoa_ ? sinal : drv[i].sai_vaga); } bool pessoa_ = false;      // quem joga sai quando quiser depois da bandeira
     // Carros diferentes na mesma prova: quem monta a corrida preenche antes de setup(), um por lugar do grid (o mesmo k de grid e nomes). Vazio: todos iguais ao de quem joga
     std::vector<Inscricao> inscritos; int camp = 0; double tempo_prova = 0; int janelas = 0;      // camp: campeonato (0 nenhum); tempo_prova: duracao em segundos (0: por voltas); janelas: paradas obrigatorias
+    int carros_por_box = 2; double tempo_min_parada = 0; bool ghost_box = false; int voltas_aquecimento = 0; bool troca_disco = false;   // troca de disco permitida (so endurance)      // pitbox compartilhado (carros por vaga, so corrida), parada minima estacionaria (s), ghost no pit (so multiplayer) e voltas de formacao antes da verde
+    bool aqueceu_ = false;      // voltas de aquecimento ja descontadas do progresso na verde
     const Medida &medida(int i) const { return ficha_[i].m; } int classe(int i) const { return ficha_[i].classe; } const std::string &modelo_de(int i) const { return ficha_[i].id; }
     int lugar_classe(int i) const { int k = 0; for (int j = 0; j < (int)car.size(); j++) k += j != i && ficha_[j].classe == ficha_[i].classe && place[j] < place[i]; return k; }
     bool misto = false;                                       // circuito com linha calculada (rua e autodromo): outra logica de pilotos
@@ -63,7 +65,7 @@ public:
     // me: carro do jogador (indice 0); slot: lugar dele no grid
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
         n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
-        pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
+        aqueceu_ = false; pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
         SEP = misto ? 2.65 : sep_oval; if (misto) t.margem = me->c.margem;
         for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(misto ? std::min(q.outer + 1.2, a) : q.outer + 2.1); hi_[i] = (float)(misto ? std::max(q.inner - 1.2, a) : q.inner - 1.25); k_[i] = (float)q.curv; }
         if (!misto) { const auto h0 = hi_, l0 = lo_; const int f = (int)(25 / ds_); for (int i = 0; i < cells_; i++) for (int j = 1; j <= 2 * f; j++) { if (j <= f) hi_[i] = std::min(hi_[i], h0[(i + j) % cells_]); lo_[i] = std::max(lo_[i], l0[(i + j) % cells_]); } }      // onde a borda de dentro recua, sai dela antes
@@ -309,9 +311,9 @@ private:
     // Amarela: serpenteia na reta para aquecer pneu, cada um no seu tempo e em rajadas. Para no acidente, com carro ao lado, na curva e quando o safety car apaga as luzes (amplitude e periodo estimados).
     bool esquenta_pneu = true;
     void aquece(int i, double T) {
-        Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(); bool vai = esquenta_pneu && phase == YELLOW && !d.crash && !d.out && !d.box && !d.volta && v > 14 && perto_resgate(c.s) < .01 && perto_resgate(c.s + 60) < .01 && !(step_y == 2 && crew[0].mode != 1);
-        for (double x = 0; vai && x < (misto ? 12 + 1.2 * v : 3.6 * v); x += 6) if (std::fabs(at(k_, c.s + x)) > (misto ? .0050 : .0030)) vai = false;
-        const int k = std::find(queue.begin(), queue.end(), i) - queue.begin(); if (vai) { const double x = k == 0 ? dist(c.s, crew[0].s) : k < (int)queue.size() ? dist(c.s, car[queue[k - 1]]->s) : -1; vai = x > LEN + 3 && x < (k ? 70 : 130); }      // so quem ja esta na fila
+        Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(); const bool form_aq = phase == FORM && voltas_aquecimento > 0; bool vai = esquenta_pneu && (phase == YELLOW || form_aq) && !d.crash && !d.out && !d.box && !d.volta && v > 14 && perto_resgate(c.s) < .01 && perto_resgate(c.s + 60) < .01 && !(phase == YELLOW && step_y == 2 && crew[0].mode != 1);      // amarela ou volta de aquecimento
+        for (double x = 0; vai && x < (misto ? 12 + 1.2 * v : 3.6 * v); x += 6) if (std::fabs(at(k_, c.s + x)) > (misto ? (form_aq ? .0080 : .0050) : .0030)) vai = false;
+        const int k = std::find(queue.begin(), queue.end(), i) - queue.begin(); if (vai && !(form_aq && k == 0)) { const double x = k == 0 ? dist(c.s, crew[0].s) : k < (int)queue.size() ? dist(c.s, car[queue[k - 1]]->s) : -1; vai = x > LEN + 3 && x < (k ? 70 : 130); }      // so quem ja esta na fila (lider do aquecimento serpenteia livre)
         if (vai) for (int j : near_[i]) if (!no_box(j) && std::fabs(dist(c.s, car[j]->s)) < LEN + 2.5) vai = false;
         d.meio += std::clamp((vai ? 1. : 0.) - d.meio, -.3 * T, .5 * T);      // antes de balancar vem para o meio da pista
         if (c.lat < at(lo_, c.s) + .8 || c.lat > at(hi_, c.s) - .8) vai = false;
@@ -354,7 +356,7 @@ private:
             if (phase == YELLOW && !picked_) { const double vl = l.speed(); if (x > 0 && x < 40 + 5.4 * vl && (misto || x > (vl * vl - 700) / 7)) picked_ = true; else vg = 0; } else if (x > 400 || x < -20) vg = std::min(vg, base * .55); else if (x > 160) vg = std::min(vg, base * .8);     // espera o lider na saida dos boxes
             if (phase == YELLOW && inc_s >= 0 && !clear_) { const double d = dist(p.s, inc_s); if (d > -45 && d < 400) vg = std::min(vg, 24 + .06 * std::max(0., d - 70)); }      // devagar ao lado do resgate
             if (!misto && phase == YELLOW && batido_perto(p)) vg = std::min(vg, 24.);
-            if (step_y == 2 && (misto ? dist(zp_, p.s) > 0 && dist(zp_, p.s) < 60 : p.s > 1960 && p.s < 2300)) { p.mode = 2; p.lights = false; }
+            if (step_y == 2 && (misto ? dist(zp_, p.s) > 0 && dist(zp_, p.s) < 60 : p.s > 1960 && p.s < 2300 && (phase != FORM || voltas_aquecimento <= 0 || ref_ >= 1560 + voltas_aquecimento * L_ - 500))) { p.mode = 2; p.lights = false; }      // oval: pace car so sai depois das voltas de aquecimento
         } else if (p.mode == 2 && misto) {
             vg = 18; if (p.via) { const double x = p.home - p.s; vg = std::min(18., std::sqrt(2 * 3. * std::max(0., x - 1))); if (x < 2) { p.mode = 0; vg = p.v = 0; } } else if (bx["posto_s"] > 0) { const double x = Autopilot::wrap(p.home - p.s, L_); vg = std::min(dist(bx["s_ent"], p.s) > -60 ? 14. : 20., std::sqrt(2 * 3. * std::max(0., x - .8))); if (x < 1.2 || x > L_ - 20) { p.mode = 0; p.sai = 1; vg = p.v = 0; } } else if (!via) { vg = 22; if (dist(zp_, p.s) > 160) { p.mode = 0; p.s = p.home; p.lat = p.vl; vg = p.v = 0; } }
         } else if (p.mode == 2) {
@@ -373,7 +375,7 @@ private:
             if (q.s > zone_a && q.s < zone_b + 60 && (dele ? q.speed() > pv_ + 3.5 || q.s > zone_b : q.s > go_s_)) {
                 if (human && ahead()) { drv[0].pen += 15; }
                 green = clock; if (phase == YELLOW) for (size_t k = 0; k < queue.size(); k++) { Driver &d = drv[queue[k]]; d.react = .12 + .05 * std::min<size_t>(k, 12) * (1 + .3 * rnd()); d.off = car[queue[k]]->lat - at(base_, car[queue[k]]->s) - d.bias; d.voff = 0; d.cool = misto ? clock + 1.5 : 1.5; } else drv[q0].react = 0;
-                for (auto &d : drv) if (d.still > 2) d.visto = true; phase = GREEN; inc_s = -1; go_s_ = zone_a + (zone_b - zone_a) * (.5 + .5 * rnd()) * .8;
+                if (phase == FORM) fecha_aquecimento(); for (auto &d : drv) if (d.still > 2) d.visto = true; phase = GREEN; inc_s = -1; go_s_ = zone_a + (zone_b - zone_a) * (.5 + .5 * rnd()) * .8;
             }
         }
         // Incidentes: rodou, parou ou quebrou
@@ -504,7 +506,8 @@ private:
     void touch() {
         const int n = (int)car.size(); for (Car *c : car) c->push = c->twist = {}; bate_resgate(); if (car.size() < 2) return;
         for (int i = 0; i < n; i++) for (int j : near_[i]) if (j > i) {
-            if (fora(i) && fora(j)) continue; if (std::fabs(dist(car[i]->s, car[j]->s)) > 6.5 || std::fabs(car[i]->lat - car[j]->lat) > 4.5) continue;
+            if (fora(i) && fora(j)) continue; if (fantasma_box(i, j)) continue;      // ghost no pit (multiplayer): atravessa sem contato, so dentro do pit
+            if (std::fabs(dist(car[i]->s, car[j]->s)) > 6.5 || std::fabs(car[i]->lat - car[j]->lat) > 4.5) continue;
             if ((drv[i].livra > clock || drv[j].livra > clock) && std::min(car[i]->speed(), car[j]->speed()) < 5) continue;
             for (int w = 0; w < 2; w++) {
                 Car &A = *car[w ? j : i], &B = *car[w ? i : j]; const Medida &ma = ficha_[w ? j : i].m, &mb = ficha_[w ? i : j].m; const double mc = .5 * (mb.frente - mb.tras), ml = .5 * (mb.frente + mb.tras); const M3 Ra = A.q.m(), Rb = B.q.m();

@@ -224,10 +224,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
           const double resf = 18 + 1.15 * va + (26 + 1.3 * va) * (t.clima ? std::max(ag, .75 * std::min(1., filme / .25) * std::clamp((tb[i] - 45) / 25, 0., 1.)) : ag);
           const double flex = std::pow(perfil / .45, .5);   // perfil alto flexiona e esquenta mais (E)
           termo[i].passo(dt, c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * (.42 * Ps + .0062 * flex * w.fz * va), c.esquenta * (pneu_rua_ ? prua.esquenta : 1) * mole * .0062 * flex * w.fz * va + aro_calor_w(freio[i].t, tc[i], ag, f), resf * std::sqrt(dim * r0 / .315), (12 + .32 * va) * std::sqrt(dim * r0 / .315), amb, rep, dim * r0 / .315);   // area/massa termica pela dimensao
-          tb[i] = termo[i].media_b(); tc[i] = termo[i].media_c(); }
-        pr[i] = (f ? c.psi_f : c.psi_r) * (tc[i] + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
+          tb[i] = termo[i].media_b(); ti[i] = termo[i].media_i(); tc[i] = termo[i].media_c(); }
+        pr[i] = (f ? c.psi_f : c.psi_r) * (termo[i].gas() + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
         { const double dgasto = dt * Ps * 2.6e-8 / std::sqrt(dim) * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30));   // rua quente demais esfarela (E)
-          dano_pneu[i].passo(dgasto, rep, tb[i], tc[i], tbom_, jan_, Ps, va, ag, dt); gasto[i] = std::min(1., dano_pneu[i].medio()); }   // desgaste por setor, graining e blistering
+          dano_pneu[i].passo(dgasto, rep, tb[i], .45 * tc[i] + .55 * ti[i], tbom_, jan_, Ps, va, ag, dt); gasto[i] = std::min(1., dano_pneu[i].medio()); }   // desgaste por setor, graining e blistering
         if (dano_pneu[i].pior() >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;   // setor na lona fura, mesmo com a media abaixo de 1
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas

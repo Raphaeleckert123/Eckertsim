@@ -25,36 +25,46 @@ enum { FL, FR, RL, RR };
 struct CarSpec {
     double ffb_ref = 51;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
     double margem = 1.3;       // do centro do carro ate a borda que o piloto automatico respeita no misto (m); menor = ataca a zebra
+    // --- Massa e geometria (kg, m): onde o peso esta e o tamanho do carro ---
     double mass = 900;                       // manual IR-18 da iRacing: com piloto e fluidos
     double mu_f = 18, mu_r = 21;             // (E) massa nao suspensa por roda
     double wheelbase = 3.05, front = 0.466;  // manual: 3023-3073 mm, 46,6% na frente
     double track_f = 1.72, track_r = 1.64, cg = 0.29;            // (E)
     double ixx = 110, iyy = 900, izz = 980;                      // (E)
     double rf = 0.325, rr = 0.352, stagger = 0.0035;   // IR-18: pneu 10.0/25.0-15 e 14.5/28.0-15 (largura/diametro em polegadas)             // (E) raio; RR maior ajuda a virar
+    // --- Suspencao (N/m e N.s/m na roda): mola, amortecedor, barra e pneu vertical ---
     double kf = 260e3, kr = 230e3, cf = 7500, cr = 7500;         // (E) na roda, acerto rigido de superspeedway
     double arb_f = 120e3, arb_r = 40e3;                          // (E)
     double kt = 290e3, ct = 700;                                 // (E) pneu vertical
+    // --- Pneu: aderencia (mu), sensibilidade a carga e onde fica o pico de escorregamento ---
     double mu = 1.72, load_sens = 0.13, fz0 = 4500;              // (E)
     double peak_a = 0.072, peak_k = 0.065, relax_y = 0.30, relax_x = 0.12;  // (E)
+    // --- Aerodinamica (m2): arrasto (cda), carga (cla) e quanto dela vai na frente ---
     double cda = 0.63, cla = 1.40, aero_front = 0.445, rho = 1.17;          // (E) kit de superspeedway
+    // --- Motor e cambio (W, Nm, rpm): potencia, torque, giro e relacoes totais ---
     double power = 485e3, hybrid = 45e3;     // (E) pico no virabrequim; hibrido ~60 cv (Honda)
     double torque_max = 410;                 // manual: 410 Nm; limite de 12000 rpm
     double rpm_max = 12000, rpm_idle = 3500, ie = 0.055, eff = 0.93;
     double gear[6] = {10.5, 7.6, 5.8, 4.31, 4.244, 4.18};         // (E) relacao total de oval: 4a, 5a e 6a proximas, para escolher nas curvas
     double down_at = .962;                    // reduz se a marcha de baixo ficar abaixo desta fracao do giro maximo
+    // --- Freio (Nm totais) e distribuicao frente/tras (fracao na frente) ---
     double brake = 7800, brake_front = 0.562;                    // (E) Nm totais
     double sujo_f = .6, sujo_r = .45;      // quanto o ar do carro da frente tira da carga das asas (E); o vacuo que puxa na reta e outra conta
+    // --- Eletronica de fabrica e direcao: ABS/TC 0..1, relacao e curso do volante (rad) ---
     double abs = 0, tc = 0;                                      // eletronica de fabrica, 0 a 1
     double steer_ratio = 11.0, steer_lock = 3.4;                 // (E) rad no volante, por lado
     double raio_scrub = .010, caster = .12;                      // (E) m, rad: freada, tracao e carga de cada roda dianteira puxam o volante
     double trail_mech = 0.018, trail_pneu = 0.028;               // (E) m
     bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
     double iw_f = 0.95, iw_r = 1.35;                             // (E)
+    // --- Piloto automatico (IA): fracoes da aderencia que ele usa; nao e fisica do carro ---
     double cautela = .95, aperta = 0, teme = 2.2;      // pilotos da IA em misto e rua: ritmo da primeira volta; quanto forcam a mais com pneu quente; quanto descontam da curva pelo ar sujo do carro da frente (E, medido com ritmo_test)
     double uso = .775, freia = .72, traciona = .6, rua = 1;      // rua: quanto disso ainda usa com muro colado na pista; (E) fracao da aderencia que o piloto automatico usa na curva, na freada e na saida
     double cam_f = 0, cam_r = 0, conv_f = 0, conv_r = 0, alt_f = 0, alt_r = 0, psi_f = 1, psi_r = 1;     // acerto: cambagem e convergencia (rad), altura (m) e pressao (fracao), tudo relativo ao carro de fabrica
+    // --- Combustivel (litros) e consumo por joule no virabrequim ---
     double tanque = 70, queima = 1.19e-7;       // litros (18,5 galoes); litros por joule no virabrequim: ~32 voltas de Indianapolis por tanque (E)
     int cyl = 6, som = SOM_IR18;      // som: perfil em som/motores/perfis.h; ocupa o preenchimento do cyl, a ficha do fiscal nao muda de tamanho
+    // --- Temperatura do pneu (C): faixa boa, queda fora dela, calor e desgaste relativos ---
     double t_bom = 100, janela = 22, queda = 60, esquenta = 1, gasta = 1, q_ref = 5800, dobra = 1;      // temperatura de trabalho do pneu e folga em volta dela (C); quanto menor a queda, mais rapido ele perde aderencia fora da faixa; calor gerado; ritmo de desgaste; pressao do ar em que cla e cda foram calibrados; 0 = asas rigidas (E)
     Pacejka pacejka_f, pacejka_r; AeroMapa aero; Geometria geo;   // camadas novas: padrao = comportamento calibrado antigo
     int cambio = 0, marchas = 6;    // 0 sequencial/paddle (comportamento antigo), 1 manual em H com embreagem de pedal
@@ -97,9 +107,13 @@ public:
     // Asa traseira em pecas (E): lateral esquerda, direita e planos. ela: quanto esta dobrada agora (m); pla: torta de vez (m); queb: arrancada
     double ela[3] = {0, 0, 0}, pla[3] = {0, 0, 0}; bool queb[3] = {false, false, false};
     double fl[3] = {0, 0, 0}, vfl[3] = {0, 0, 0};       // quanto cada asa cede com o ar, em fracao da carga de referencia (1 = normal), com oscilacao propria
-    // Pneu (E): temperatura da borracha e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
-    double tb[4], tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
+    // Pneu (E): temperatura da superficie, do interno e da carcaca, desgaste (1 = lona), sujeira, pressao relativa, deformacao da carcaca (vertical, lateral em m; torcao em rad)
+    double tb[4], ti[4] = {80, 80, 80, 80}, tc[4], gasto[4] = {0, 0, 0, 0}, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
     TermoPneu termo[4]; Drivetrain drive;   // setores do pneu e eixo elastico
+    double desgaste_freio() const { double m = 0; for (int i = 0; i < 4; i++) m = std::max(m, freio[i].desgaste); return m; }   // pior disco, 0..1
+    bool alerta_freio() const { return desgaste_freio() >= FreioTermico::ALERTA; }        // desgaste excessivo: planejar a troca
+    bool freio_critico() const { return desgaste_freio() >= FreioTermico::CRITICO; }
+    void troca_discos() { for (int i = 0; i < 4; i++) freio[i].troca(); }                 // os quatro discos novos (servico de 10 min no box)
     FreioTermico freio[4]; DanoPneu dano_pneu[4]; MotorTermico motor; AeroStall stall_aero; CicloPneu ciclo[4]; RecuperaTraseira recupera[4];   // freio termico, dano da borracha, motor/turbo termico, stall aero (estado, nao ficha)
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
     int composto = 0;       // 0 duro (ou unico), 1 macio, 2 chuva, 3 rua (P4, se a ficha libera)
@@ -108,7 +122,7 @@ public:
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0, zebra_viva = 0, zebra_roda_[4] = {}, ffb_g_zebra = 1, ffb_g_textura = 1; ColunaElastica coluna_;   // ganhos do jogador (FFB/onboard)      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     bool cobertor = true; double ambiente = 24;   // cobertor de pneu: ligado sai quente; desligado sai frio de verdade (ambiente)
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = ti[i] = tc[i] = t; termo[i].inicia(t); gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
     void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };
