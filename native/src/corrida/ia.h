@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdint>
 namespace ia {
+// Estilo sorteado por piloto, neutro no tempo de volta: entrada (+ freia tarde e sai cedo do gas, - carrega velocidade no meio), linha (+ fecha a curva, - abre), pe (+ bruto, - suave), passeio (quanto varia o tracado)
+struct Estilo { double entrada = 0, linha = 0, pe = 0, passeio = .5; };
 struct Personalidade { double agressividade, consistencia, defesa, erro, talento = .5; };   // 0..1
 inline Personalidade personalidade(uint64_t semente) {
     auto u = [&] { semente ^= semente << 13; semente ^= semente >> 7; semente ^= semente << 17; return (semente % 10000) / 10000.; };
