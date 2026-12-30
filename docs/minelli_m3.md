@@ -5,7 +5,8 @@ Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajust
 ## Situação
 
 - Pronto: ficha (`native/src/carros/minelli_m3.h`), som (`SOM_MINELLI`), cockpit, registro e id do online (`minelli_m3`).
-- Falta: modelo 3D. Até ele existir, o carro **não aparece no menu** (`glb` nulo no registro); falta então a linha em `CARROS` (`menu.cpp`, spec 11) com a câmera do piloto.
+- Pronto: peças por medida em `tools/tripo/carros/minelli_m3_pecas.py` (rodas, suspensão, câmbio, asa traseira, santantônio, volante e piloto), conferidas por cima da foto 3/4 traseira pela câmera calculada (`minelli_m3_camera.npy`). Rodas, placas da asa e pontas dos braços de trás batem com a foto; suspensão da frente, perfil das asas, câmbio e posição do piloto são (E).
+- Falta: corpo, bico e asa dianteira. Até ele existir, o carro **não aparece no menu** (`glb` nulo no registro); falta então a linha em `CARROS` (`menu.cpp`, spec 11) com a câmera do piloto.
 - O corpo do Tripo depende do GLB que o Raphael vai anexar. O bico dele saiu comprido (completado sem foto da ponta): cortar. As duas chapas no lugar das rodas e a asa traseira solta saem.
 
 ## Medidas
