@@ -37,6 +37,7 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     int box = 0, paradas = 0, comp = 0; double tserv = 0, serv0 = 0, enche = 0, volta_l = 0, volta_g = 0, gasto0 = 0, lit0 = 0, hbox = 5;      // box: 0 correndo, 1 vai parar, 2 entrando, 3 na vaga, 4 saindo; volta_l: litros por volta; comp: pneu que pediu
     double livre = 3, quer = 0, decide = 0, solta = 240, atras = 0, vagueia = 0, balanca = 0, fase = 0, pe = 1;      // largada: onde desfaz a coluna (m); atraso no grid (m); amplitude da oscilacao (m); ritmo dela; tempo ate o pe no fundo (s)
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)
+    double arrasta = 1e9;       // desde quando esta avariado e se arrastando
     double aseg = 99;      // aceleracao que o carro da frente permite (m/s2); 99: ninguem segura
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double sai = 0, cam = 0, vcam = 0, es = 0, el = 0, er = 0, melhor = 0, ultima = 0, tv = 0, preso = 0; int plano = 3, giros = 0, giros0 = 0; bool limpa = false;      // sessao: hora de sair da garagem; metros no caminho dela; melhor e ultima volta; hora em que abriu a volta; voltas

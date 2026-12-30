@@ -201,6 +201,8 @@ private:
             Driver &d = drv[i]; Car &c = *car[i]; const double v = c.speed(); d.still = estado_box(i) >= 2 ? 0 : v < 3.5 ? d.still + T : 0;
             if (!rule && (papel ? bot(i) : i || !human) && !d.box) {                                            // sem roda ou destruido: encosta fora da linha e abandona
                 if (d.crash == 0 && phase == GREEN && (c.sem_roda[0] || c.sem_roda[1] || c.sem_roda[2] || c.sem_roda[3] || c.avaria() > 1.45)) { d.crash = 2; d.pass = -1; }
+                // Avariado e sem conseguir andar: em vez de ficar se arrastando na linha, encosta
+                if (phase != GREEN || d.crash || c.avaria() < .25 || c.speed() > .4 * ref(i).planned(c.s)) d.arrasta = clock; else if (clock > d.arrasta + 5) { d.crash = 2; d.pass = -1; }
                 if (d.crash == 2 && d.still > 2.5 && longe(i) && !tipo) { d.out = true; c.pos.z -= 60; continue; }
             }
             if (!rule && (papel ? bot(i) : i || !human) && !d.box && d.re <= 0 && d.crash != 2 && d.still > 4) {                                      // preso ou virado: volta a linha quando houver espaco (provisorio, ate ter resgate nas ruas)
