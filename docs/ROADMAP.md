@@ -329,3 +329,4 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Indianapolis: pelotao mais junto (24 para 14 m), trocas de lider, serpente ate ~2,5 m da linha interna, turbulencia +10%, vacuo mais forte (`acao_test`). Resta engavetamento em cerca de 1 em 6 sementes
 - [ ] Defesa de posicao do ia.h (Muse) nas pistas mistas: ligada, a semente 8 de Taruma foi ao muro; ficou desligada na 0.6.1.2 (misto.inc)
 - [x] Minelli M3 (Formula 1.6), vermelho e azul no 2: modelo novo aprovado e no jogo (docs/minelli_m3.md). Resta: fisica generica, a afinar
+- [ ] AJR gaucho (pausado): motor V8, LS (GM) ou Coyote (Ford 5.0), com a restricao do Gaucho de Endurance (usuario). Regra P1 2025: GM 1.000 kg e restritor 44 mm; Ford 5.0 a 5.2 32v 1.000 kg e 45 mm. Alvos: Taruma 1:00, Guapore 1:06
