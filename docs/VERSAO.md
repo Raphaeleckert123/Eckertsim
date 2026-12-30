@@ -1,10 +1,23 @@
-**Versão beta, para testar.** Ela se instala ao lado do Eckert Sim normal, como **Eckert Sim BETA**, com pasta, atalhos, ajustes e desinstalador próprios. Na primeira vez, começa com uma cópia dos seus ajustes, volante e setups.
+> **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa e Aldee 118) ainda estão em construção. Medidas, física, som e visual vão mudar.
 
-**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1-beta-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1-beta-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
+**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1.2-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1.2-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.6.1 beta:
+Novidades da 0.6.1.2:
+- **Autódromo de Guaporé (BETA):** feito do zero, com traçado, muros, brita, box, camping, clube e vegetação. Parte das medidas vem de foto aérea e parte é estimada
+- **Sigma P1 G5 V8 (BETA)**, com física ainda genérica
+- **Embreagem configurável em botão**, e ajudas de embreagem, autoblip e autolift para carro com câmbio em H
+- **Robôs:** personalidade por piloto, erros raros, ultrapassagem só quando há chance de chegar lado a lado antes da freada, e bandeira azul nas pistas mistas
+- **Painéis eletrônicos de bandeira** em Guaporé
+- **Câmera de TV em Guaporé:** câmeras fixas que esperam os carros passarem, e drone
+
+O que ainda falha ou falta:
+- O Sigma nº 12 dos robôs pode rodar na primeira freada
+- Em Guaporé faltam a passagem do túnel e a batida nos veículos de serviço. Corrida longa e online ainda não foram testadas nela
+- As mãos do piloto do Sigma V8 não seguram o volante direito
+
+Já estava na 0.6.1 beta:
 - **Sete carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
   - **Metalmoro MRX (2009):** aberto, modelado por fotos do carro 28. Tamanho e física estimados
   - **Sigma P1 G5 (2023):** o carro 12 de Tarumã, com motor Audi 1.9 turbo e faróis para correr à noite. Peso, potência e carga aerodinâmica estimados, ajustados pelos tempos de Tarumã em 2023
@@ -35,7 +48,7 @@ Novidades da 0.6.1 beta:
 - **Cabine à noite:** o farol de quem vem colado não atravessa mais a traseira do nosso carro
 - **Online:** o servidor não tira mais da corrida quem sai longe da pista e passa perto de outro trecho dela
 
-**Online: todos precisam desta mesma beta**, inclusive o servidor dedicado. Ela não entra em salas da 0.5.3.
+**Online: todos precisam desta mesma versão**, inclusive o servidor dedicado. Ela não entra em salas de versões anteriores.
 
 Já estava na 0.5.3:
 - **Spray recalibrado por pesquisa publicada:** a quantidade segue a água sob o pneu, a velocidade e o tipo de pneu. A nuvem ficou mais baixa e mais rala na chuva comum, e só fecha a visão em temporal ou chuva torrencial
