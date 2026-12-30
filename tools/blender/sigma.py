@@ -80,9 +80,8 @@ TRAS = [[(-1888, 958, 60), (-1888, 970, 220), (-1888, 985, 420), (-1888, 982, 55
         [(-3240, 984, 85), (-3240, 985, 230), (-3240, 986, 420), (-3240, 974, 582), (-3240, 786, 654), (-3240, 654, 564), (-3240, 592, 486), (-3240, 410, 482), (-3240, 182, 481)],
         [(-3370, 983, 108), (-3370, 983, 245), (-3370, 983, 415), (-3370, 964, 568), (-3370, 812, 636), (-3370, 676, 542), (-3370, 612, 480), (-3370, 410, 477), (-3370, 180, 476)],
         [(-3505, 982, 131), (-3505, 979, 279), (-3505, 972, 440), (-3505, 940, 580), (-3505, 850, 618), (-3505, 700, 548), (-3505, 645, 476), (-3505, 420, 473), (-3505, 180, 473)]]
-# janelas (f, z) e para-brisa visto de frente (l, z)
+# janelas (f, z)
 JANELA = [(-706, 652), (-1194, 654), (-1202, 760), (-1180, 852), (-850, 862), (-770, 760)]
-PARAB = [(0, 678), (62, 668), (112, 641), (150, 632), (253, 634), (372, 641), (400, 650), (392, 700), (372, 768), (346, 832), (312, 851), (212, 866), (0, 873)]
 # rasgos da tampa do motor (f0, f1, l de dentro, l de fora): foto de cima
 RASGO = [(-1905, -1945, 385, 850), (-1968, -2030, 375, 740), (-2052, -2205, 365, 640)]+[(-2232-i*88, -2290-i*88, 352-i*14, 566-i*10) for i in range(7)]
 LENTE = [(861, 515), (800, 492), (716, 440), (668, 350), (662, 270), (687, 229), (770, 262), (878, 336), (828, 366), (812, 400), (828, 445)]
@@ -110,6 +109,37 @@ def parede(pl, nome):
 def espelha(R): return [[(f, -l, z) for f, l, z in r[:-1]]+r[::-1] for r in R]
 
 
+# para-brisa no plano inclinado do vidro (l, subida pelo vidro), meio carro: base curva, coluna e teto (medido nas fotos)
+VIDRO = [(0, 442), (110, 452), (215, 482), (305, 528), (362, 592), (386, 672), (396, 768), (386, 846), (362, 904), (318, 921), (262, 896), (190, 868), (100, 849), (0, 842)]
+VE, VN = np.array([-.855, 0, .518]), np.array([.518, 0, .855])
+
+
+def contorno(S, Q, recuo=0., n=260):
+    """Contorno fechado e liso deitado na superficie: devolve pontos e normais. recuo: mm para dentro, medido na propria chapa."""
+    from mathutils import Vector as Vt; from mathutils.bvhtree import BVHTree
+    G = np.asarray(S.G, float); a, b = G.shape[:2]; F = [t for i in range(a-1) for j in range(b-1) for t in ((i*b+j, i*b+j+1, i*b+b+j+1), (i*b+j, i*b+b+j+1, i*b+b+j))]; T = BVHTree.FromPolygons([Vt(p) for p in G.reshape(-1, 3)], F)
+    liso = lambda X, k: X if k == 0 else liso((np.roll(X, 1, 0)+2*X+np.roll(X, -1, 0))/4, k-1)
+    def anda(X): Z = np.r_[X, X[:1]]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Z, axis=0), axis=1))]; u = np.linspace(0, t[-1], n, endpoint=False); return np.stack([np.interp(u, t, Z[:, k]) for k in range(3)], 1)
+    def deita(X): r = [T.find_nearest(Vt(p)) for p in X]; N = np.array([q[1] for q in r]); N[(N@VN) < 0] *= -1; return np.array([q[0] for q in r]), surf.unit(liso(N, 12))
+    m = np.array(fino([(l, w, 0) for l, w in Q], 90))[:, :2]; m = np.r_[m, m[-2:0:-1]*[-1, 1]]; X = np.array([w*VE+[0, l, 0] for l, w in m]); Y = []
+    for p in X: h = T.ray_cast(Vt(p+VN*900), Vt(-VN)); Y.append(h[0] if h[0] is not None else T.find_nearest(Vt(p+VN*640))[0])
+    X = anda(np.array(Y)); P, N = deita(liso(X, 10)); P, N = deita(liso(anda(P), 6))
+    if recuo:
+        c = P.mean(0)
+        for _ in range(4): d = np.cross(N, surf.unit(np.roll(P, -1, 0)-np.roll(P, 1, 0))); d *= np.sign(((c-P)*d).sum(1).mean()); P, N = deita(liso(P+d*recuo/4, 2))
+    return P, N
+
+
+def molde(nome, S, Q, recuo=0., h=30., aneis=9):
+    """Solido cortante que acompanha a chapa: a parede do corte sai a 90 graus dela, e a beirada fica lisa mesmo onde o vidro deita."""
+    from mathutils import Vector as Vt; from mathutils.bvhtree import BVHTree
+    P, N = contorno(S, Q, recuo); n = len(P); G = np.asarray(S.G, float); a, b = G.shape[:2]; T = BVHTree.FromPolygons([Vt(p) for p in G.reshape(-1, 3)], [(i*b+j, i*b+j+1, i*b+b+j+1, i*b+b+j) for i in range(a-1) for j in range(b-1)]); c = P.mean(0); A = [(P, N)]
+    for k in range(1, aneis):
+        u = 1-k/aneis; r = [T.find_nearest(Vt(c+(p-c)*u)) for p in P]; M_ = np.array([q[1] for q in r]); M_[(M_@VN) < 0] *= -1; A.append((np.array([q[0] for q in r]), M_))
+    V = np.concatenate([p+s*h*q for s in (1, -1) for p, q in A]); z = aneis*n; F = [(k*n+j, k*n+(j+1) % n, (k+1)*n+(j+1) % n, (k+1)*n+j) for k in range(aneis-1) for j in range(n)]; F += [tuple((aneis-1)*n+j for j in range(n))]; F += [tuple(q+z for q in f[::-1]) for f in F]+[(j, z+j, z+(j+1) % n, (j+1) % n) for j in range(n)]
+    import bmesh; me = bpy.data.meshes.new(nome); me.from_pydata(M.B(V).tolist(), [], F); me.materials.append(I.MAT["dark"]); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); M.CORT.append(o); return o
+
+
 def materiais():
     M.materiais(2026, "sigma"); mat("paint", (.0092, .0395, .300), .22, 0, 1.); mat("branco", (.72, .73, .74), .28, 0, 1.); mat("lente", (.10, .115, .13), .04, 0, 0, .34); mat("prata", (.62, .63, .64), .26, .92); mat("led", (.9, .95, 1), .3, 0, 0, 1, 2.2); mat("laranja", (.72, .13, .03), .6); mat("titanio", (.23, .15, .10), .42, .85); mat("vidro", (.42, .46, .50), .03, 0, 0, .20); mat("placa_v", (.50, .012, .016), .35, 0, .8)
 
@@ -127,10 +157,10 @@ def carenagem():
         vao = [(-2070, 40), (-2075, 260), (-2085, 312), (-2120, 330), (-2150, 300), (-2192, 170), (-2210, 40)]; pt.corta(prisma("c_vp"+t, vao, "l", *lim(700, 1100), 8)); tr.corta([prisma("c_vt"+t, [(-1870, 40), (-1870, 330)]+vao[2:], "l", *lim(700, 1100)), prisma("c_at"+t, art, "l", *lim(620, 1200))])
         for i, (f0, f1, a, b) in enumerate(RASGO): r = min(14, (f0-f1)*.3); tr.corta(prisma(f"c_ras{t}{i}", z_([(f0, a), (f0, b), (f1, b-(12 if i > 2 else 40)), (f1, a)]), "z", 440, 700, r))
     mi = S["mi"] = Chapa("miolo", espelha(MIOLO), 240, 33, esp=6.)
-    pb = prisma("c_pb", PARAB+[(-l, z) for l, z in PARAB[-2:0:-1]], "f", -735, 20, 0); jan = [prisma("c_jan"+t, JANELA, "l", *q, [26, 26, 60, 60, 60, 40]) for t, q in (("E", (300, 700)), ("D", (-700, -300)))]
+    pb = molde("c_pb", mi, VIDRO); jan = [prisma("c_jan"+t, JANELA, "l", *q, [26, 26, 60, 60, 60, 40]) for t, q in (("E", (300, 700)), ("D", (-700, -300)))]
     vid = []
-    for n, c, r in (("frente", pb, encolhe_lz(PARAB, 15)), ("E", jan[0], None), ("D", jan[1], None)):
-        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(c, "INTERSECT"); d = prisma("c_mol"+n, r, "f", -760, 40) if r else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
+    for n, c in (("frente", pb), ("E", jan[0]), ("D", jan[1])):
+        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
         h = g.copia("moldura_"+n); h.__class__ = Chapa; h.cor = None; h.corta(d); h.fecha("dark", forro=True); g.corta(d, "INTERSECT"); g.fecha("vidro", forro=False)
     mi.corta([pb]+jan)
     # dutos NACA ao lado do dorso e a boca de abastecimento
@@ -151,10 +181,6 @@ def risca(nome, S, Q, par_=True, larg=5.):
     for p in C: k = ((G-p)**2).sum(1).argmin(); W.append(p-N[k]*((p-G[k])@N[k])); U.append(N[k])
     W, U = np.array(W), np.array(U); t = surf.unit(np.gradient(W, axis=0)); q = surf.unit(np.cross(t, U))*larg/2; n = len(W)
     for s in (1, -1) if par_ else (1,): V = np.concatenate([W+q+U*1.4, W-q+U*1.4])*[1, s, 1]/1000; F = [(i, i+1, n+i+1, n+i) for i in range(n-1)]; o = obj(nome+("" if s > 0 else "D"), [tuple(v) for v in V], F, "linha"); a = o.data.polygons[0]; k = np.array(M.B(U[:1]*[1, s, 1]*1000)[0])-[0, I.A, 0]; (a.normal@__import__("mathutils").Vector(k) < 0) and o.data.flip_normals()
-
-
-def encolhe_lz(Q, d):
-    P = Q+[(-l, z) for l, z in Q[-2:0:-1]]; return M.encolhe(P, d)
 
 
 def tomada():
@@ -221,23 +247,75 @@ def aero(S):
         # retrovisor: concha, vidro e as duas hastes
         loft("mirror_"+t, [(-.455, .768, .908, .672, .772, 4.5, 0), (-.420, .764, .912, .668, .776, 4, 0), (-.365, .778, .900, .680, .768, 3, 0), (-.335, .805, .875, .700, .750, 2.4, 0)], 16, 32, "tampao", side=s); plate("mirror_glass_"+t, [(-.4575, .682), (-.4575, .762), (-.4562, .762), (-.4562, .682)], "l", *sorted((s*.778, s*.898)), "metal", 0)
         tube("mirror_a"+t, [(-.400, s*.905, .735), (-.400, s*.930, .700), (-.395, s*.934, .610)], [.012, .013, .010], "tampao", 12); tube("mirror_b"+t, [(-.390, s*.775, .720), (-.330, s*.730, .705), (-.290, s*.690, .640)], [.012, .013, .011], "tampao", 12)
-        # traseira: lanterna redonda, travessa, fundo do para-lama, moldura do extrator
-        for rr, m_, f0, f in ((.055, "red_light", -3.470, -3.492), (.050, "red_light", -3.480, -3.497), (.026, "red_light", -3.490, -3.501)): tube(f"lanterna_{t}{rr}", [(f0, s*.841, .432), (f, s*.841, .432)], rr, m_, 36)
-        C = [(l, z) for f, l, z in S["tr"+("E" if s > 0 else "D")].G[-1] if abs(l) > 630]; C = [(l-s*4, z-4) for l, z in C]; C = [(s*978, 60)]+C+[(s*634, 466), (s*634, 60)]; obj("cauda_f"+t, [(-3.470, l/1000, z/1000) for l, z in C], [tuple(range(len(C)))], "dark", smooth=False); plate("travessa_"+t, [(-3.480, .367), (-3.480, .390), (-3.502, .390), (-3.502, .367)], "l", *sorted((s*.732, s*.966)), "carbon", 0); plate("valance_"+t, [(-3.24, .10), (-3.24, .365), (-3.500, .365), (-3.500, .131)], "l", *sorted((s*.966, s*.972)), "dark", 0)
-        quadro = [(.150, .420), (.728, .418), (.732, .372), (.750, .078), (.716, .080), (.708, .230), (.690, .330), (.655, .372), (.60, .380), (.150, .384)]; obj("moldura_"+t, [(-3.500, s*a, b) for a, b in quadro], [tuple(range(10))[::-s]], "carbon", smooth=False); v = [(.028, .420), (.150, .420), (.150, .384), (.118, .378), (.066, .120), (.030, .088), (0, .084), (0, .112), (.020, .120), (.040, .150), (.076, .378)]; obj("moldura_v"+t, [(-3.501, s*a, b) for a, b in v], [tuple(range(11))[::-s]], "carbon", smooth=False)
-        plate(f"dif_{t}", [(-2.70, .050), (-3.24, .110), (-3.49, .240), (-3.49, .040), (-2.70, .040)], "l", *sorted((s*.700, s*.706)), "carbon", 0); plate(f"dif2_{t}", [(-2.90, .050), (-3.49, .190), (-3.49, .060)], "l", *sorted((s*.300, s*.304)), "carbon", 0)
         # asa: placa pequena com a faixa vermelha
         plate("rw_end_"+t, [(-3.339, .808), (-3.420, .822), (-3.784, .874), (-3.768, .715), (-3.700, .712), (-3.346, .752)], "l", *sorted((s*.977, s*.984)), "carbon", .002); plate("rw_faixa_"+t, [(-3.350, .756), (-3.350, .800), (-3.440, .812), (-3.764, .824), (-3.757, .722), (-3.700, .719)], "l", *sorted((s*.984, s*.9855)), "placa_v", 0)
-        plate("rw_pilar_"+t, [(-3.24, .40), (-3.30, .400), (-3.440, .636), (-3.620, .660), (-3.640, .690), (-3.420, .652), (-3.360, .610)], "l", *sorted((s*.088, s*.094)), "carbon", .001); plate("rw_presilha_"+t, [(-3.400, .652), (-3.440, .672), (-3.690, .712), (-3.735, .748), (-3.985, .857), (-3.975, .826), (-3.760, .722), (-3.700, .690), (-3.450, .640)], "l", *sorted((s*.090, s*.097)), "tampao", .001)
+        plate("rw_pilar_"+t, [(-3.24, .40), (-3.30, .400), (-3.440, .636), (-3.620, .660), (-3.640, .690), (-3.420, .652), (-3.360, .610)], "l", *sorted((s*.084, s*.096)), "carbon", .002); plate("rw_presilha_"+t, [(-3.400, .652), (-3.440, .672), (-3.690, .712), (-3.735, .748), (-3.985, .857), (-3.975, .826), (-3.760, .722), (-3.700, .690), (-3.450, .640)], "l", *sorted((s*.090, s*.097)), "tampao", .001)
         for f, z in ((-1.905, .612),): tube(f"trinco_{t}", [(f+.03, s*.60, z), (f-.03, s*.60, z)], .008, "metal", 10)
         plate("trava_"+t, [(-2.255, .395), (-2.255, .470), (-2.272, .470), (-2.272, .395)], "l", *sorted((s*.985, s*.990)), "metal", 0)
-    quad("cauda_c", [(-3300, -640, 60), (-3300, 640, 60), (-3300, 640, 468), (-3300, -640, 468)][::-1], "dark"); plate("extrator", [(-2.70, .052), (-3.20, .085), (-3.49, .215), (-3.49, .222), (-3.20, .092), (-2.70, .060)], "l", -.70, .70, "carbon", 0)
-    loft("cambio", [(-3.02, -.11, .11, .17, .42, 4, 0), (-3.30, -.09, .09, .18, .40, 4, 0), (-3.44, -.055, .055, .21, .36, 4, 0)], 10, 32, "rim"); plate("absorvedor", [(-3.44, .225), (-3.44, .345), (-3.495, .345), (-3.495, .225)], "l", -.052, .052, "carbon", .003)
     # asa de dois elementos, baixa no centro e alta nas pontas (medida em cinco fotos)
     l_ = np.linspace(0, .977, 26); c = lambda *q: I.pchip(np.array([0, .10, .23, .334, .41, .52, .705, .835, .977]), np.array(q, float)[:, None], l_)[:, 0]
     z1 = c(.648, .648, .656, .690, .714, .752, .790, .808, .818); fa = c(-3.392, -3.392, -3.390, -3.384, -3.378, -3.370, -3.358, -3.350, -3.342); c1 = c(.325, .325, .322, .310, .300, .280, .250, .232, .220); a1 = c(10, 10, 10, 10, 10, 10, 10, 9, 9)
     foil("rw_main", list(zip(l_, fa, z1, c1, a1)), "carbon", .10, 22); f2 = c(-3.712, -3.712, -3.705, -3.690, -3.676, -3.650, -3.606, -3.580, -3.560); z2 = c(.722, .722, .732, .762, .784, .818, .850, .864, .872); xb = c(-3.965, -3.965, -3.960, -3.945, -3.930, -3.900, -3.850, -3.815, -3.785); zb = c(.832, .832, .834, .838, .842, .851, .864, .871, .876)
     foil("rw_flap", list(zip(l_, f2, z2, np.hypot(xb-f2, zb-z2), np.degrees(np.arctan2(zb-z2, f2-xb)))), "carbon", .09, 22)
+
+
+def giro(nome, prof, l, z, m, k=40, f=0.):
+    """Peca redonda virada para tras: perfil (raio, f)."""
+    V = [(f+q, l+r*math.cos(a), z+r*math.sin(a)) for r, q in prof for a in np.linspace(0, 2*math.pi, k, endpoint=False)]; n = len(prof)
+    F = [(i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j) for i in range(n-1) for j in range(k)]; return obj(nome, V, F+[tuple(range((n-1)*k, n*k))], m)
+
+
+def lampada(nome, l, z, r, f):
+    """Lanterna redonda: aro, copo, guia de luz em volta e leds soltos atras."""
+    giro(nome+"_aro", [(r+.013, 0), (r+.013, -.010), (r+.009, -.016), (r+.003, -.016), (r, -.008), (r, .001)], l, z, "aluminio", 48, f); giro(nome+"_copo", [(r, -.001), (r*.9, .004), (0.001, .006)], l, z, "lanterna_v", 40, f)
+    V = []; k = 48
+    for a, q in ((r*.98, -.002), (r*.96, -.010), (r*.82, -.010), (r*.80, .002)): V += [(f+q, l+a*math.cos(x), z+a*math.sin(x)) for x in np.linspace(0, 2*math.pi, k, endpoint=False)]
+    obj(nome+"_guia", V, [(i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j) for i in range(3) for j in range(k)], "red_light")
+    P = [(0, 0)]+[(r*.30*math.cos(x), r*.30*math.sin(x)) for x in np.arange(6)*math.pi/3]+[(r*.59*math.cos(x), r*.59*math.sin(x)) for x in np.arange(12)*math.pi/6]
+    for i, (a, b) in enumerate(P): giro(f"{nome}_led{i}", [(r*.105, .004), (r*.095, -.003), (r*.05, -.007), (.0005, -.008)], l+a, z+b, "red_light", 10, f)
+
+
+def traseira(S):
+    """O que fecha o carro por tras: painel do para-lama, lanternas, grade, travessa, extrator, cambio e estrutura de impacto. Lanterna, travessa e contorno medidos; o resto estimado, porque so ha uma foto de tras."""
+    mat("aluminio", (.20, .20, .21), .34, .8); mat("moldura", (.013, .013, .014), .42); mat("lanterna_v", (.10, .004, .005), .12, 0, 1.)
+    ramp = surf.curve(np.array([(-2700, 0, 52), (-2900, 0, 62), (-3150, 0, 98), (-3350, 0, 158), (-3520, 0, 232)], float), 26)/1000; R = [(f, z) for f, _, z in ramp]
+    for s, t in ((1, "L"), (-1, "R")):
+        lad = lambda a, b: sorted((s*a, s*b)); C = [(abs(l)-3, z-3) for f, l, z in S["tr"+("E" if s > 0 else "D")].G[-1] if abs(l) > 640]; C = C if C[0][0] > C[-1][0] else C[::-1]; C = [(978, 62)]+C+[(645, 62)]; C = [(s*l/1000, z/1000) for l, z in C]; n = len(C)
+        # painel de carbono com a beirada da carenagem dobrada para dentro
+        o = obj("cauda_f"+t, [(f, l, z) for f in (-3.478, -3.470) for l, z in C], [tuple(range(n)), tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], "carbon", smooth=False)
+        tube("cauda_b"+t, [(-3.503, l, z) for l, z in C[1:-1]], .0065, "paint", 10); plate("cauda_q"+t, [(-3.24, .10), (-3.24, .365), (-3.500, .365), (-3.500, .131)], "l", *lad(.966, .972), "dark", 0)
+        plate("cauda_i"+t, [(-3.24, .06), (-3.24, .46), (-3.500, .46), (-3.500, .06)], "l", *lad(.640, .646), "carbon", .001)
+        lampada("lanterna_"+t, s*.841, .432, .055, -3.484); lampada("neblina_"+t, s*.728, .432, .026, -3.480)
+        # saida de ar do para-lama: colmeia, moldura e tres aletas
+        quad("saida_"+t, [(-3479, s*690, 130), (-3479, s*935, 130), (-3479, s*935, 335), (-3479, s*690, 335)][::-s], "mesh")
+        for a, b in (((.690, .130), (.935, .130)), ((.935, .130), (.935, .335)), ((.935, .335), (.690, .335)), ((.690, .335), (.690, .130))): tube(f"saida_m{t}{a}", [(-3.482, s*a[0], a[1]), (-3.482, s*b[0], b[1])], .008, "moldura", 8)
+        for i, z in enumerate((.180, .232, .284)): plate(f"saida_a{t}{i}", [(-3.480, z+.012), (-3.504, z-.010), (-3.504, z-.014), (-3.480, z+.006)], "l", *lad(.694, .931), "carbon", 0)
+        for i, (l, z) in enumerate(((.955, .105), (.955, .365), (.665, .105), (.665, .365))): giro(f"paraf_{t}{i}", [(.0075, .001), (.0075, -.003), (.004, -.005), (.0005, -.005)], s*l, z, "metal", 12, -3.478)
+        # labio sob a tampa, grade do vao e as travessas
+        P = [(-3.505, .4715), (-3.508, .452), (-3.500, .428), (-3.494, .428), (-3.500, .452), (-3.494, .468)]; plate("labio_"+t, P, "l", *lad(.150, .640), "carbon", .001)
+        quad("grade_"+t, [(-3400, s*150, 215), (-3400, s*638, 215), (-3440, s*638, 440), (-3440, s*150, 440)][::-s], "mesh")
+        for i, l in enumerate((.150, .312, .475, .636)): tube(f"grade_n{t}{i}", [(-3.404, s*l, .215), (-3.444, s*l, .440)], .007, "aluminio", 8)
+        for i, (f, z) in enumerate(((-3.404, .218), (-3.424, .328), (-3.444, .436))): tube(f"grade_h{t}{i}", [(f, s*.150, z), (f, s*.640, z)], .007, "aluminio", 8)
+        tube("travessa_"+t, [(-3.476, s*.060, .330), (-3.482, s*.200, .356), (-3.482, s*.640, .372)], .017, "aluminio", 16); giro("travessa_p"+t, [(.030, .02), (.030, -.004), (.024, -.008), (.0005, -.008)], s*.600, .371, "metal", 20, -3.496)
+        # extrator: paredes que acompanham a rampa, com o canto de baixo arredondado
+        for i, (l, f0) in enumerate(((.700, -2.70), (.545, -2.92), (.390, -2.92), (.235, -2.92))):
+            Q = [(f, z-.002) for f, z in R if f <= f0]; B = [(-3.548, .150), (-3.545, .075), (-3.525, .046), (-3.48, .038), (f0-.03, .038)]; plate(f"dif{i}_{t}", Q+[(-3.545, .240)]+B, "l", *lad(l, l+.006), "carbon", .001)
+        plate("rw_pe_"+t, [(-3.225, .474), (-3.225, .486), (-3.335, .486), (-3.335, .474)], "l", *lad(.060, .122), "aluminio", .003)
+        for i, f in enumerate((-3.245, -3.315)): tube(f"rw_paraf{t}{i}", [(f, s*.110, .484), (f, s*.110, .493)], .007, "metal", 12)
+        for i, (f, z) in enumerate(((-3.445, .668), (-3.60, .682), (-3.715, .715))): tube(f"rw_pino{t}{i}", [(f, s*.084, z), (f, s*.101, z)], .006, "metal", 10)
+        for i, l in enumerate((.20, .335, .47, .605)): tube(f"trava_t{t}{i}", [(-3.462, s*l, .470), (-3.462, s*l, .4775)], .011, "metal", 16)
+    # rampa do extrator com o bordo de tras virado para cima
+    m = len(R); V = [(f, l, z+d) for d in (0, .006) for l in np.linspace(-.70, .70, 15) for f, z in R]; q = 15*m; F = [(a*m+b, a*m+b+1, (a+1)*m+b+1, (a+1)*m+b) for a in range(14) for b in range(m-1)]; F += [tuple(q+x for x in g[::-1]) for g in F]+[(a*m+m-1, q+a*m+m-1, q+(a+1)*m+m-1, (a+1)*m+m-1) for a in range(14)]; obj("extrator", V, F, "carbon")
+    plate("extrator_g", [(-3.517, .228), (-3.530, .254), (-3.535, .254), (-3.524, .228)], "l", -.705, .705, "carbon", .001); quad("cauda_c", [(-3300, -640, 60), (-3300, 640, 60), (-3300, 640, 468), (-3300, -640, 468)][::-1], "dark")
+    # cambio nervurado, tampa parafusada, estrutura de impacto com a luz de chuva, engate e tomada do macaco
+    loft("cambio", [(-3.02, -.12, .12, .19, .43, 4, 0), (-3.30, -.105, .105, .20, .42, 4, 0), (-3.44, -.085, .085, .235, .405, 4, 0)], 10, 32, "rim")
+    for i, f in enumerate((-3.33, -3.365, -3.40, -3.435)): u = (-f-3.30)/.14; loft(f"cambio_n{i}", [(f-.004, -.112+.02*u, .112-.02*u, .195+.03*u, .426-.013*u, 4, 0), (f+.004, -.112+.02*u, .112-.02*u, .195+.03*u, .426-.013*u, 4, 0)], 2, 32, "prata")
+    giro("cambio_t", [(.070, .02), (.070, -.006), (.062, -.010), (.0005, -.010)], 0, .320, "prata", 36, -3.440)
+    for i in range(8): a = i*math.pi/4+.39; giro(f"cambio_p{i}", [(.006, 0), (.006, -.006), (.0005, -.006)], .058*math.cos(a), .320+.058*math.sin(a), "metal", 8, -3.450)
+    loft("impacto", [(-3.43, -.075, .075, .255, .385, 5, 0), (-3.545, -.058, .058, .270, .370, 5, 0)], 6, 32, "carbon"); plate("chuva_c", [(-3.545, .282), (-3.545, .358), (-3.553, .358), (-3.553, .282)], "l", -.050, .050, "moldura", .002)
+    for i in range(3):
+        for j in range(5): giro(f"chuva_{i}{j}", [(.0078, 0), (.0070, -.004), (.0005, -.006)], (j-2)*.0185, .301+i*.019, "red_light", 10, -3.553)
+    tube("engate", [(-3.46, -.030, .238), (-3.555, -.030, .232), (-3.578, -.018, .230), (-3.583, 0, .230), (-3.578, .018, .230), (-3.555, .030, .232), (-3.46, .030, .238)], .007, "accent", 12); tube("macaco", [(-3.42, 0, .185), (-3.53, 0, .185)], .024, "aluminio", 24); tube("macaco_f", [(-3.525, 0, .185), (-3.532, 0, .185)], .017, "dark", 20)
 
 
 def mecanica():
@@ -296,7 +374,7 @@ def cabine():
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True); materiais(); mat("display", (.02, .02, .025), .25); import volante_sigma as VS; VS.materiais()
-    S = carenagem(); tomada(); aero(S); mecanica(); rodas(); cabine(); return S
+    S = carenagem(); tomada(); aero(S); traseira(S); mecanica(); rodas(); cabine(); return S
 
 
 if __name__ == "__main__":
