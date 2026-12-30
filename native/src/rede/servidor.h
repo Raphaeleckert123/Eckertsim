@@ -80,7 +80,7 @@ private:
             for (Gente *g : v) if (g->piso >= 0) {   // interesse por distancia: 100 carros sem mandar tudo a 30 Hz pra todos
                 const bool esp = g->lugar < 0; const Car *eu = esp ? nullptr : r_.car[g->lugar];
                 std::vector<int> lista;
-                for (int i = 0; i < n_; i++) { const double d = eu ? len(r_.car[i]->pos - eu->pos) : 0; const double hz = net::taxa_hz(net::faixa(d), esp);
+                for (int i = 0; i < n_; i++) { const double d = eu ? len(r_.car[i]->pos - eu->pos) : 1200;   // espectador: faixa longe, nao grid inteiro em taxa cheia const double hz = net::taxa_hz(net::faixa(d), esp);
                     const long passo = std::max(1L, std::lround(30 / hz)); if (i == g->lugar || tick % passo == i % passo) lista.push_back(i); }
                 for (size_t i = 0; i < lista.size(); i += Race::POR_PACOTE) { std::vector<int> parte(lista.begin() + i, lista.begin() + std::min(lista.size(), i + Race::POR_PACOTE));
                     Bytes b{'t'}; const Bytes q = r_.manda_lista(parte); b.insert(b.end(), q.begin(), q.end()); manda(g, b); } } }
@@ -95,7 +95,7 @@ private:
     }
     void recebe() {
         uint8_t b[2048]; Lugar de; for (int q = 0; q < 4000; q++) { const int n = to_.recebe(de, b, sizeof b); if (n < 0) break; uint8_t k; uint64_t id; if (!cabeca(b, n, k, id)) continue; auto i = g_.find(id);
-            if (i == g_.end()) { Linha l; l.id = id; l.para = de; if (k == OLA && n >= 64) { Bytes r = l.cab(BISCOITO); const uint64_t c = biscoito(de, id); for (int j = 0; j < 8; j++) r.push_back((uint8_t)(c >> (8 * j))); to_.manda(de, r); } else if (k == ABRE && n >= 18) { Leitor le(b + 10, 8); if (le.u64() != biscoito(de, id) || g_.size() >= 80) continue; auto g = std::make_unique<Gente>(); g->l.id = id; g->l.para = de; g->l.ouvi = g->nasceu = agora(); g->l.curto(to_, ABERTO); g_[id] = std::move(g); } continue; }
+            if (i == g_.end()) { Linha l; l.id = id; l.para = de; if (k == OLA && n >= 64) { Bytes r = l.cab(BISCOITO); const uint64_t c = biscoito(de, id); for (int j = 0; j < 8; j++) r.push_back((uint8_t)(c >> (8 * j))); to_.manda(de, r); } else if (k == ABRE && n >= 18) { Leitor le(b + 10, 8); if (le.u64() != biscoito(de, id) || g_.size() >= 1200) continue; auto g = std::make_unique<Gente>(); g->l.id = id; g->l.para = de; g->l.ouvi = g->nasceu = agora(); g->l.curto(to_, ABERTO); g_[id] = std::move(g); } continue; }
             Gente &g = *i->second; if (!(g.l.para == de)) g.l.para = de;      // o roteador do jogador trocou de porta: o numero da ligacao vale
             if (k == ABRE) { g.l.curto(to_, ABERTO); continue; } if (k == TCHAU) { g.l.ouvi = -99; continue; } if (agora() - g.tpac > 1) { g.tpac = agora(); g.pacotes = 0; } if (++g.pacotes > 600) continue; std::vector<Bytes> c, s; g.l.chega(to_, k, b + 10, n - 10, c, s); for (auto &x : c) if (!x.empty()) recado(g, x); for (auto &x : s) if (!x.empty() && x[0] == 'e') estado(g, x); }
     }

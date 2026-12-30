@@ -56,6 +56,18 @@ espectador para assumir qualquer carro da própria equipe.
 - `online_test` compila, mas neste ambiente os clientes não conectaram ao
   servidor local (UDP localhost do sandbox); não é prova de quebra nem de sucesso.
 
+## Auditoria de escala: onde quebra (medido/lido)
+
+- Cliente desenhava só 40 corpos: menu/PISTAS e título corrigidos para 100 em
+  Tarumã; FPS com 99 corpos rivais ainda não medido.
+- CPU de bots a 1 kHz em thread única (VM compartilhada): 40 carros = 0,716
+  ms/passo; 100 carros = 1,810 ms/passo — grid cheio de robôs anda em câmera
+  lenta. Com 100 humanos o servidor não simula os remotos e o custo despenca.
+- Admissão: teto de conexões 80 → 1.200; mas ainda é 1 pessoa por carro no
+  servidor — equipe/espectador inscrito estão no modelo, não no fluxo de entrada.
+- Sala a 2 Hz com contagem u8 estoura em 255 pessoas; prova/piso unicast para
+  500 pesam (~195 Mbit/s com interesse). Bump de protocolo e delta: próximo passo.
+
 ## Teto honesto / bancada do Claude e servidor dedicado
 
 - Sem teste entre casas não dá para afirmar "igual iRacing". Falta: teste real

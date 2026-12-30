@@ -477,3 +477,4 @@ Relatórios: `docs/netcode-online-escala.md` e `docs/ia-e-bandeiras.md` (fontes 
   comportamento completo da IA/direção de prova: próximo passo com teste.
 - Correções: comentários engolindo código em `servidor.h` que impediam compilar.
 - Testes: `NETCODE_OK`, `IA_OK`, `DANO_VISUAL_OK`, `rede_test` ok no cenário acima.
+- Auditoria de escala: cliente só desenhava 40 corpos (menu corrigido p/ 100, FPS com 99 não medido); bots 100 a 1 kHz = 1,810 ms/passo nesta VM (40 = 0,716); admissão ainda 1 pessoa/carro, sala u8 estoura em 255, prova/piso unicast p/ 500 ≈ 195 Mbit/s. Detalhe em docs/netcode-online-escala.md.
