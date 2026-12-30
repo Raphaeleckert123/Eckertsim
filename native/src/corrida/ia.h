@@ -10,13 +10,19 @@
 #include <cmath>
 #include <cstdint>
 namespace ia {
-struct Personalidade { double agressividade, consistencia, defesa, erro; };   // 0..1
+struct Personalidade { double agressividade, consistencia, defesa, erro, talento = .5; };   // 0..1
 inline Personalidade personalidade(uint64_t semente) {
     auto u = [&] { semente ^= semente << 13; semente ^= semente >> 7; semente ^= semente << 17; return (semente % 10000) / 10000.; };
-    return {.25 + .65 * u(), .45 + .5 * u(), .3 + .6 * u(), .2 + .6 * u()};
+    return {.25 + .65 * u(), .45 + .5 * u(), .3 + .6 * u(), .2 + .6 * u(), (u() + u() + u()) / 3};
 }
 // Erro humano: amplitude (fracao do ritmo) de um deslize raro; piloto consistente erra menos.
-inline double deslize(const Personalidade &p, double sorteio) { return sorteio > .997 - .002 * p.erro ? .012 * (1.2 - p.consistencia) : 0; }
+inline double deslize(const Personalidade &p, double sorteio) { return sorteio > .99 - .02 * p.erro ? .022 * (1.2 - p.consistencia) : 0; }
+// O carro que cada um recebeu naquela corrida: motor cansado, asa torta, acerto que nao casou. Fracoes que faltam: nunca melhor que o carro de quem joga
+struct Equipamento { double motor, arrasto, aderencia; };
+inline Equipamento equipamento(uint64_t semente) {
+    auto u = [&] { semente ^= semente << 13; semente ^= semente >> 7; semente ^= semente << 17; return (semente % 10000) / 10000.; };
+    const double a = u(), b = u(), c = u(); return {.045 * a * a, .03 * b * b, .014 * c};      // a maioria perto de zero, um ou outro bem capenga
+}
 // Ataque so com sobreposicao e vantagem: sem divebomb de longe.
 inline bool compromete_ataque(const Personalidade &p, double sobreposicao_m, double vantagem_ms) {
     return sobreposicao_m > 1.2 - .7 * p.agressividade && vantagem_ms > 1.5 - 1.1 * p.agressividade;

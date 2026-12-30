@@ -37,7 +37,7 @@ public:
     double sente(double s, double lat, int composto) const;      // aderencia no molhado so aqui, debaixo do carro: o que o piloto sente para decidir o pneu
     double confia(double s, double lat, double v, int composto) const;      // confia: parte da aderencia seca com que um piloto conta aqui e logo a frente      // piso vivo (nulo: aderencia igual em toda a pista)
     double agua = 0;     // agua: 0 seca, 1 encharcada
-    bool load(const std::string &path, std::string &err);
+    bool load(const std::string &path, std::string &err); std::string arquivo;      // arquivo: de onde veio (a escola dos pilotos fica na pasta ia ao lado)
     double length() const { return n_ * ds_; }
     double rug = 0; double rugosidade(double s, double lat) const;      // textura do asfalto (m), ondas de 0,3 a 10 m; rug = desvio padrao, em mm no arquivo .box
     // 'hint' guarda o ultimo s de cada consulta; negativo = busca global.

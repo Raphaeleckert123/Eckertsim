@@ -17,7 +17,7 @@
 #include <cstdint>
 #include <fstream>
 #include <iterator>
-bool Track::load(const std::string &p, std::string &err) {
+bool Track::load(const std::string &p, std::string &err) { arquivo = p;
     std::ifstream f(std::filesystem::u8path(p), std::ios::binary);           // u8path: pasta de usuario com acento
     std::vector<char> b((std::istreambuf_iterator<char>(f)), {});
     const bool v2 = b.size() > 80 && !std::memcmp(b.data(), "TRK2", 4);

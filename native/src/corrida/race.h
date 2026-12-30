@@ -39,7 +39,8 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double sai = 0, cam = 0, vcam = 0, es = 0, el = 0, er = 0, melhor = 0, ultima = 0, tv = 0, preso = 0; int plano = 3, giros = 0, giros0 = 0; bool limpa = false;      // sessao: hora de sair da garagem; metros no caminho dela; melhor e ultima volta; hora em que abriu a volta; voltas
-    double fome = .6; ia::Personalidade pers{.5, .7, .5, .4}; bool start = true, attack = false, reta = false, up = false, dn = false;
+    double fome = .6; ia::Personalidade pers{.5, .7, .5, .4}; ia::Equipamento eq{0, 0, 0}; bool start = true, attack = false, reta = false, up = false, dn = false;
+    int faixa = 0, faixa_q = 0; double mescla = 0, troca_f = -9; int modo_chuva = 0; double quanto_chuva = 0, sente_l = 0, freio_chuva = 1; int tec = 0; double tec0 = 0, tec_curva = -1, curva_s = -1, piso = -99, teto = 99, ousa = 0;      // disputa.inc: tecnica em uso, desde quando, curva em que ja tentou; espaco que os vizinhos deixam; quanto arrisca nesta curva
     double erra = 0; int linhas = 0; bool na_curva = false;      // ia.h na pista mista: deslize da curva, mudancas de linha nesta reta
     int azul = 0, azul_para = -1;   // bandeira azul: 0 nenhuma, 1 cede (sprint), 2 mantem linha (endurance); azul_para: quem vem
     double g[Preview::N + 2] = {}, s0 = 0; Autopilot ap; Controls u;
@@ -87,7 +88,7 @@ public:
     // me: carro do jogador (indice 0); slot: lugar dele no grid
     void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
         n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas
-slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
+slot = std::clamp(slot, 0, n - 1); sorte_ = seed; rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
         aqueceu_ = false; pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);
         SEP = misto ? 2.65 : sep_oval; if (misto) t.margem = me->c.margem;
         for (int i = 0; i < cells_; i++) { const double s = i * ds_; const V3 p = t.at(s, 0); double h = s, a, b; const TrackPoint q = t.query(p.x, p.y, h); t.racing(s, a, b); base_[i] = (float)a; lo_[i] = (float)(misto ? std::min(q.outer + 1.2, a) : q.outer + 2.1); hi_[i] = (float)(misto ? std::max(q.inner - 1.2, a) : q.inner - 1.25); k_[i] = (float)q.curv; }
@@ -101,8 +102,8 @@ slot = std::clamp(slot, 0, n - 1); rng_ = seed * 2654435761u + 12345u; if (!rng_
         for (int i = 0; i < n; i++) {
             if (i) { own_.push_back(std::make_unique<Car>()); car[i] = own_.back().get(); car[i]->c = ficha_[i].id.empty() ? me->c : ficha_[i].c; }
             const int k = (int)grid.size() == n ? grid[i] : i == 0 ? slot : i - 1 < slot ? i - 1 : i; Driver &r = drv[i]; Car &c = *car[i]; r.row = k / 3; r.col = k % 3; r.lane = LADO * (1 - r.col) + DENTRO + .35 * rnd(); r.quer = r.lane; r.decide = 0; r.livre = (r.row ? 1.2 : 3.5) + 1.1 * rnd();
-            r.pers = ia::personalidade(0x9e3779b97f4a7c15ull * (uint64_t)(i + 1) + (uint64_t)(seed_mao * 1000)); r.headway = .22 - .09 * r.pers.agressividade + .03 * rnd(); r.bias = .45 * (r.pers.defesa - .5) + .2 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? garra + .35 * r.pers.agressividade : 1; r.mao = std::sin(12.9898 * (i + 1) + 4.1 * seed_mao);
-            if (i) { c.c.power *= (1 + .005 * rnd()) * nivel; c.c.cda *= 1 + .006 * rnd(); c.c.mu *= 1 + .006 * rnd(); }
+            r.pers = ia::personalidade(0x9e3779b97f4a7c15ull * (uint64_t)(i + 1) + (uint64_t)(seed_mao * 1000 + 7919. * sorte_)); r.headway = .22 - .09 * r.pers.agressividade + .03 * rnd(); r.bias = .45 * (r.pers.defesa - .5) + .2 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? garra + .35 * r.pers.agressividade : 1; r.mao = std::sin(12.9898 * (i + 1) + 4.1 * seed_mao);
+            if (i) { const ia::Equipamento q = ia::equipamento(0xd1342543de82ef95ull * (uint64_t)(i + 1) + (uint64_t)(seed_mao * 1000 + 7919. * sorte_) + 77); r.eq = q; { const double u = .5 + .5 * std::sin(78.233 * (i + 1) + 9.7 * seed_mao + 1.37 * (sorte_ % 100000)), z = u * 43758.5453, w = z - std::floor(z), y = w * 7.31; r.modo_chuva = w < .20 ? 0 : w < .50 ? 1 : w < .70 ? 2 : 3; r.quanto_chuva = .9 + 1.7 * (y - std::floor(y)); } c.c.power *= (1 - q.motor) * nivel; c.c.cda *= 1 + q.arrasto; c.c.mu *= 1 - q.aderencia; }
             r.atras = r.row ? 2.2 * r.col + 1.1 * r.row * (.5 + .5 * rnd()) + 2.5 * rnd() : 1.6 * r.col; r.vagueia = r.row ? 1.2 + .22 * r.row + .8 * rnd() : .5; r.balanca = .35 + .15 * rnd(); r.fase = 3.14 * rnd(); r.pe = .55 + .35 * rnd(); if (r.col == 0) fila = 45 * rnd(); r.solta = 240 - 13. * r.row + fila + 16 * r.col; c.reset(t, 1560 - gap_row * r.row - r.atras, r.lane, pace); r.sl = c.s; r.v0 = pace; std::fill(r.ap.pv.y, r.ap.pv.y + Preview::N + 1, r.lane); std::fill(r.g, r.g + M, r.lane);
             tl_[i].assign(cells_, (float)r.lane); tt_[i].assign(cells_, -1e9f); for (double x = 0; x < 260; x += ds_) tt_[i][cell(c.s - x)] = (float)(-x / pace);
         }
@@ -180,7 +181,7 @@ public:
 private:
     std::vector<Inscricao> ficha_; std::vector<Car *> act_; std::vector<std::unique_ptr<Car>> own_; std::vector<float> enc_, base_, lo_, hi_, k_, turn_, tl_[MAX], tt_[MAX], last_; std::vector<int> near_[MAX];   // tl, tt: rastro de cada carro (afastamento e hora) a cada 2 m
     std::vector<double> lastp_; double ref_ = 0, pv_ = 50, go_s_ = 2900, work_ = 0, packed_ = -1; int next_bad_ = 0, nlap_ = 0; bool clear_ = false;
-    int cells_ = 1, tick_ = 0; double ds_ = 2, L_ = 1; unsigned rng_ = 1;
+    int cells_ = 1, tick_ = 0; double ds_ = 2, L_ = 1; unsigned rng_ = 1, sorte_ = 1;
     double rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return rng_ * 4.656612873e-10 - 1; }
     int cell(double s) const { return (int)(Autopilot::wrap(s, L_) / ds_) % cells_; }
     double at(const std::vector<float> &a, double s) const { double f = Autopilot::wrap(s, L_) / ds_; int i = (int)f; f -= i; if (i >= cells_) i %= cells_; return a[i] * (1 - f) + a[i + 1 < cells_ ? i + 1 : 0] * f; }
@@ -405,7 +406,7 @@ private:
             const int q0 = queue[0]; const Car &q = *car[q0]; const bool dele = q0 == 0 && human; if (phase == YELLOW) pv_ = misto ? std::max(20., .55 * lento(q.s)) : std::max(pace - 3, pv_);
             if (q.s > zone_a && q.s < zone_b + 60 && (dele ? q.speed() > pv_ + 3.5 || q.s > zone_b : q.s > go_s_)) {
                 if (human && ahead()) { drv[0].pen += 15; }
-                green = clock; if (phase == YELLOW) for (size_t k = 0; k < queue.size(); k++) { Driver &d = drv[queue[k]]; d.react = .12 + .05 * std::min<size_t>(k, 12) * (1 + .3 * rnd()); d.off = car[queue[k]]->lat - at(base_, car[queue[k]]->s) - d.bias; d.voff = 0; d.cool = misto ? clock + 1.5 : 1.5; } else drv[q0].react = 0;
+                green = clock; if (phase == YELLOW) for (size_t k = 0; k < queue.size(); k++) { Driver &d = drv[queue[k]]; d.react = .12 + .05 * std::min<size_t>(k, 12) * (1 + .3 * rnd()); d.off = car[queue[k]]->lat - (misto ? linha(queue[k], car[queue[k]]->s) : at(base_, car[queue[k]]->s)) - d.bias; d.voff = 0; d.cool = misto ? clock + 1.5 : 1.5; } else drv[q0].react = 0;
                 if (phase == FORM) fecha_aquecimento(); for (auto &d : drv) if (d.still > 2) d.visto = true; phase = GREEN; inc_s = -1; go_s_ = zone_a + (zone_b - zone_a) * (.5 + .5 * rnd()) * .8;
             }
         }
