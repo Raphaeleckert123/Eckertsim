@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -26,6 +27,24 @@ struct Aprendiz {
         }
         m.tempo = k.last_lap > 0 ? k.last_lap : 900; m.vale = k.last_lap > 0 && m.fora < .05; return m;
     }
+    // Desenha a linha mais rapida para este carro usando a pista toda: conta de velocidade com aderencia mais downforce (rapida, sem simular), mexendo pedaco por pedaco. A simulacao de verdade refina depois
+    double tracado(double segundos, double borda = .75) {
+        const int n = (int)melhor.uso.size(), N = (int)(t.length() / 5); const double L = t.length(), ds = L / N; std::vector<double> base(N), lo(N), hi(N), y(N), v(N), k(N); std::vector<V3> o(N), e(N);
+        for (int i = 0; i < N; i++) { double b, w; t.racing(i * ds, b, w); base[i] = b; o[i] = t.at(i * ds, 0); e[i] = t.at(i * ds, 1) - o[i]; double h = i * ds; const TrackPoint z = t.query(o[i].x, o[i].y, h); lo[i] = std::min(z.outer + borda, b); hi[i] = std::max(z.inner - borda, b); y[i] = b; }
+        const double q = std::min(1.05, c.uso * 1.1), g = 9.81, G = q * c.mu * g, A = q * c.mu * .5 * c.rho * c.cla / c.mass, D = .5 * c.rho * c.cda / c.mass;
+        auto conta = [&](const std::vector<double> &y) {
+            std::vector<V3> p(N); for (int i = 0; i < N; i++) p[i] = o[i] + e[i] * y[i]; std::vector<double> c0(N), d(N);
+            for (int i = 0; i < N; i++) { const V3 a = p[(i - 3 + N) % N], b = p[i], f = p[(i + 3) % N]; const double ux = b.x - a.x, uy = b.y - a.y, wx = f.x - b.x, wy = f.y - b.y, zx = f.x - a.x, zy = f.y - a.y; c0[i] = 2 * std::fabs(ux * wy - uy * wx) / std::max(1e-9, std::hypot(ux, uy) * std::hypot(wx, wy) * std::hypot(zx, zy)); const V3 z = p[(i + 1) % N] - p[i]; d[i] = std::hypot(z.x, z.y); }
+            for (int i = 0; i < N; i++) k[i] = .25 * c0[(i + N - 1) % N] + .5 * c0[i] + .25 * c0[(i + 1) % N]; for (int i = 0; i < N; i++) v[i] = k[i] > A + 1e-6 ? std::min(95., std::sqrt(G / (k[i] - A))) : 95;
+            auto sobra = [&](int i) { const double u = v[i], m = G + A * u * u, l = u * u * k[i]; return std::sqrt(std::max(0., m * m - l * l)); };
+            for (int r = 0; r < 2; r++) { for (int i = N - 1; i >= 0; i--) { const int j = (i + 1) % N; v[i] = std::min(v[i], std::sqrt(v[j] * v[j] + 2 * (c.freia * sobra(j) + D * v[j] * v[j]) * d[i])); } for (int i = 0; i < N; i++) { const int j = (i + 1) % N; const double u = v[i], a = std::min(c.traciona * sobra(i), .9 * c.power / std::max(u, 20.) / c.mass) - D * u * u; v[j] = std::min(v[j], std::sqrt(std::max(25., u * u + 2 * a * d[i]))); } }
+            double T = 0; for (int i = 0; i < N; i++) T += 2 * d[i] / (v[i] + v[(i + 1) % N]); return T; };
+        double T = conta(y); const double T0 = T; const clock_t c0 = clock(); int seco = 0; double passo = 2.5; while ((double)(clock() - c0) / CLOCKS_PER_SEC < segundos && passo > .02) {
+            const int j = (int)(u() * N), w = 6 + (int)(u() * u() * 50); const double a = (u() - .5) * 2 * passo; std::vector<double> z = y; for (int i = -w; i <= w; i++) { const int r = (j + i + N) % N; z[r] = std::clamp(z[r] + a * .5 * (1 + std::cos(3.14159 * i / (w + 1.))), lo[r], hi[r]); }
+            const double x = conta(z); if (x < T - 1e-5) T = x, y = z, seco = 0; else if (++seco > 1500) seco = 0, passo *= .6; }
+        for (int i = 0; i < n; i++) { const double f = (double)i / n * N; const int a = (int)f; const double r = f - a; melhor.linha[i] = std::clamp((y[a % N] - base[a % N]) * (1 - r) + (y[(a + 1) % N] - base[(a + 1) % N]) * r, -9., 9.); }
+        return T0 - T;
+    }
     // Uma volta de treino. Devolve verdadeiro se melhorou. As primeiras ESTUDO voltas seguem uma da outra (corrige o que sentiu na anterior); depois experimenta em cima da melhor
     static constexpr int ESTUDO = 36;
     bool treina() {
@@ -34,12 +53,12 @@ struct Aprendiz {
         if (estuda) {      // solta onde sobrou pneu, segura onde passou do pico; onde foi para a grama, chega mais devagar e muda a linha
             const double g = .12 / (1 + voltas * .06), alvo = .93;
             for (int j = 0; j < n; j++) { double q = 0, b = 0, tr = 0; for (int e = -1; e <= 2; e++) { const int i = (j + e + n) % n; q = std::max(q, ult.lado[i]); b = std::max(b, ult.freia[i]); tr = std::max(tr, ult.traz[i]); }
-                if (q > .2) s.uso[j] = cl(s.uso[j] + g * cl(alvo - q, -.8, .5), .5, 1.05); if (b > .05) s.freia[j] = cl(s.freia[j] + g * cl(alvo - b, -.8, .5), .4, 1.); if (tr > .05) s.sai[j] = cl(s.sai[j] + g * cl(alvo - tr, -.8, .5), .4, 1.); }
-            for (int i = 0; i < n; i++) if (ult.grama[i]) for (int e = -6; e <= 2; e++) { const int j = (i + e + n) % n; const double w = 1 - std::abs(e + 1) / 7.; s.uso[j] = cl(s.uso[j] - .02 * w, .5, 1.05); s.linha[j] = cl(s.linha[j] - ult.grama[i] * .08 * w, -2., 2.); }
+                if (q > .2) s.uso[j] = cl(s.uso[j] + g * cl(alvo - q, -.8, .5), .5, 3.); if (b > .05) s.freia[j] = cl(s.freia[j] + g * cl(alvo - b, -.8, .5), .4, 1.); if (tr > .05) s.sai[j] = cl(s.sai[j] + g * cl(alvo - tr, -.8, .5), .4, 1.); }
+            for (int i = 0; i < n; i++) if (ult.grama[i]) for (int e = -6; e <= 2; e++) { const int j = (i + e + n) % n; const double w = 1 - std::abs(e + 1) / 7.; s.uso[j] = cl(s.uso[j] - .02 * w, .5, 3.); s.linha[j] = cl(s.linha[j] - ult.grama[i] * .08 * w, -9., 9.); }
             alisa(s.uso); alisa(s.freia); alisa(s.sai); alisa(s.linha);
         } else for (int r = 0; r < 1 + (int)(u() * 3); r++) {      // experimenta um pedaco por vez: linha, curva, freada ou saida
             const double qual = u(); auto &q = qual < .35 ? s.linha : qual < .7 ? s.uso : qual < .85 ? s.freia : s.sai; const bool li = &q == &s.linha; const int j = (int)(u() * n), w = 2 + (int)(u() * 10); const double d = li ? (u() - .5) * 1.2 : (u() < .65 ? 1 : -1) * (.01 + .06 * u());
-            for (int i = 0; i <= w; i++) { double &z = q[(j + i) % n]; z = cl(z + d * std::sin(3.14159 * (i + .5) / (w + 1)), li ? -2. : .4, li ? 2. : 1.05); }
+            for (int i = 0; i <= w; i++) { double &z = q[(j + i) % n]; z = cl(z + d * std::sin(3.14159 * (i + .5) / (w + 1)), li ? -9. : .4, li ? 9. : &q == &s.uso ? 3. : 1.05); }
         }
         const Medida m = volta(s); voltas++; const double z = nota(m); if (estuda) { agora = s; ult = m; } if (z < tempo - 1e-4) { tempo = z; melhor = s; boa = m; melhoras++; return true; } return false;
     }
