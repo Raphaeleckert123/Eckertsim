@@ -18,6 +18,7 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [~] Pesquisar e otimizar o projeto inteiro: carros, pista, texturas, LOD (usuario). Feito: vidro e materiais por familia, rivais IR-18 com malha de 6 mm, sombras com malha leve (nosso carro tambem), solidos do perto para o longe, paisagem distante de Indianapolis em pedacos maiores (14 mil para ~8 mil desenhos por quadro). Medido e descartado: aliviar a malha visivel do nosso carro (menos de 0,4 ms de 5,8 e o desenho perto da camera piora). Nuvens de spray em meia resolucao: feito
 - [x] Godot descontinuado: fora do pacote e dos testes de lancamento (usuario)
 - [~] Techspeed (Formula 1.6): modelo, oito pinturas e fisica generica na 0.6.6 (tools/blender/techspeed.py). Falta: medidas reais, ajuste fino; volta do piloto automatico 75,4 s contra recorde de 1:07,277 da categoria
+- [x] Retrovisores no formato da capa de cada carro: `tools/retrovisor.py`, chamado por `tools/blender/roda.py` ao exportar; nos carros do Tripo, rodar a mao no .glb. O Minelli M3 nao tem espelho no modelo
 - CANCELADO pelo usuario (30/12/2026): fisica a 720 Hz. Fica em 2000 Hz; nao trazer o commit 2f435eb do ramo main
 - [ ] Volta de classificacao: o piloto aprende o limite por trecho (native/tests/aprende_volta, 1:03,3 no ensaio), mas dentro do jogo ainda roda; falta margem para vento e temperatura diferentes
 - [x] Taruma: barranco externo entre as curvas 2, 3 e o Laco, que faltava, com as arvores atras dele (usuario)

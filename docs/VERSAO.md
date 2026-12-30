@@ -7,6 +7,7 @@ O Windows pode avisar que o programa não é conhecido, porque ele não tem assi
 Novidades da 0.6.6:
 - **Techspeed da Fórmula 1.6 (BETA)**, em oito pinturas, com dois bicos: o levantado do nº 17 e o em agulha do nº 33. A física é genérica, derivada do Minelli M3, e o som é o mesmo dele. Medidas estimadas por foto
 - **Guaporé à noite:** pitlane, terraço e torre acesos, público no andar de cima e mastros de luz no pátio, na saída dos boxes, na reta e no morro do Radiador. Posição e altura dos mastros são estimadas
+- **Retrovisores modelados** no MC40, MRX, Sigma, Aldee, Vettore e Techspeed: vidro no formato da capa de cada carro, recuado e com moldura, no lugar do retângulo
 - **Água da pista mais calma:** ondas mais baixas e lentas
 - **Online:** quem está na 0.6.5 precisa atualizar para entrar nas salas da 0.6.6
 
