@@ -60,3 +60,28 @@ Veio com 5 milhões de triângulos e com o interior já modelado (painel, banco,
 | Aerodinâmica e aderência | `aldee118_spec()` em `native/src/carro/car.h` | palpite, com mais carga que os outros por causa da asa e da lâmina |
 
 O passo 1 deste carro é `carros/aldee118_abre.py` com `reduz.mjs`, no lugar de `abre.py` e `mapa.py`. Os patrocínios da textura saíram; ficaram o "118" e o nome "ALDEE", refeitos.
+
+## Acabamento (30/12/2026)
+
+Tudo sai dos scripts de cada carro; nada foi retocado à mão no GLB.
+
+| Função | Onde | Para que serve |
+|---|---|---|
+| `tintas.pinta` | `tools/tripo/tintas.py` | refaz a cor por contorno desenhado em uma vista (mm), só no que está à vista: moldura do para-brisa, lanternas e placa do Vettore |
+| `tintas.tubo` | idem | tira os calombos de um cano: eixo reto e raio médio (abafadores do 118 e do Spyder) |
+| `comum.friso` | `tools/tripo/comum.py` | borracha de largura constante em volta do para-brisa (118) |
+| `comum.letreiro` | idem | número e nome recortados da fonte e deitados na lataria |
+| `cabine.extras` | `tools/blender/cabine.py` | rádio, fusíveis, regulagem de freio, luzes de aviso e extintor |
+
+As cintas e os suportes dos abafadores, o defletor do Spyder e as peças de cabine são **estimados**: nenhuma foto mostra essas peças de perto.
+
+## Volantes
+
+Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `piloto(..., vol=...)` escolhe). O lado do aro onde ficam as mãos é igual em todos, para luvas e braços continuarem encaixando.
+
+| Carro | Forma | Origem |
+|---|---|---|
+| MRX | redondo, preto em cima e vermelho embaixo | M, foto da cabine do nº 28 |
+| Aldee 118 | redondo, todo preto, três raios largos em T | forma lida na foto de outro Aldee cupê de corrida, de 1995 (blogdocarelli.blogspot.com, 2023/04) |
+| Aldee Spyder | base reta, raios de alumínio furados, marca azul no topo | E: nenhuma foto da cabine achada |
+| Vettore | aberto em cima, base reta, placa de fibra com botões | E: nenhuma foto da cabine achada |

@@ -261,11 +261,14 @@ def santo(mi):
         k = np.abs(mi.G[..., :2]/1000-[f, l]).sum(-1).argmin(); P0, Nn = mi.G.reshape(-1, 3)[k]/1000, mi.N.reshape(-1, 3)[k]; p = lambda d: tuple(P0+Nn*d); tube(f"bocal_{f}", [p(-.05), p(.007)], r, "metal", 32); tube(f"bocal_in{f}", [p(.0072), p(.0085)], r*.74, "carbon", 28); tube(f"bocal_t{f}", [p(.0085), p(.014)], r*.30, "metal", 20)
     # capuz prateado na frente do volante e a tela transparente
     st = np.array([(-.425, 3, 570, 574), (-.436, 34, 560, 584), (-.480, 85, 550, 593), (-.560, 142, 545, 610), (-.660, 184, 540, 626), (-.745, 200, 540, 634), (-.80, 206, 540, 637), (-.90, 210, 540, 640)], float)[::-1]; T = np.linspace(.02, math.pi-.02, 49); V = []; bei = []
-    for t in T:                                          # a beirada de tras do capuz e um arco: recua dos lados, como na foto de cima
-        for u in np.linspace(0, 1, 27): f = -.427+(-.705-.185*(1-math.sin(t))+.427)*(1-(1-u)**1.5); w, z0, z1 = I.pchip(st[:, 0], st[:, 1:], np.array([f]))[0]; ct, sn = math.cos(t), math.sin(t); V.append((f, s(w*math.copysign(abs(ct)**.86, ct)), (z0+(z1-z0)*sn**.86)/1000))
+    from mathutils import Vector as Vt; from mathutils.bvhtree import BVHTree; g_ = mi.G[..., :3]/1000; a_, b_ = g_.shape[:2]; B_ = BVHTree.FromPolygons([Vt(p) for p in g_.reshape(-1, 3)], [(i*b_+j, i*b_+j+1, i*b_+b_+j+1, i*b_+b_+j) for i in range(a_-1) for j in range(b_-1)])
+    def lata(f, l): h = B_.ray_cast(Vt((f, l, 1.5)), Vt((0, 0, -1)))[0]; return h.z if h is not None else .56      # altura da carroceria, sem o vao da cabine
+    for t in T:                                          # a beirada de tras do capuz e um arco que recua dos lados e morre na borda do vao, deitada na lataria (foto de cima)
+        for u in np.linspace(0, 1, 27): f = -.427+(-.705-.185*(1-math.sin(t))+.427)*(1-(1-u)**1.5); w, z0, z1 = I.pchip(st[:, 0], st[:, 1:], np.array([f]))[0]; ct, sn = math.cos(t), math.sin(t); l_ = s(w*math.copysign(abs(ct)**.86, ct)); V.append((f, l_, lata(f, l_)+.0015+max(.001, z1/1000-lata(f, s(0)))*sn**.86))
         bei.append(V[-1])
-    obj("capuz", V, [(i*27+j, i*27+j+1, i*27+j+28, i*27+j+27) for i in range(48) for j in range(26)], "prata"); obj("capuz_f", [(a, b, c_-.004) for a, b, c_ in V], [(i*27+j+27, i*27+j+28, i*27+j+1, i*27+j) for i in range(48) for j in range(26)], "dark"); tube("capuz_b", bei, .0045, "metal", 10)
-    a = np.linspace(.12, math.pi-.12, 25); V = [(-.690-.16*(1-math.sin(t)), s(188*math.cos(t)), .586+.040*math.sin(t)) for t in a]+[(-.770-.20*(1-math.sin(t)), s(196*math.cos(t)), .606+.056*math.sin(t)) for t in a]; obj("vidro_frente", V, [(i, i+1, 25+i+1, 25+i) for i in range(24)], "glass")
+    obj("capuz", V, [(i*27+j, i*27+j+1, i*27+j+28, i*27+j+27) for i in range(48) for j in range(26)], "prata"); obj("capuz_f", [(a, b, c_-.004) for a, b, c_ in V], [(i*27+j+27, i*27+j+28, i*27+j+1, i*27+j) for i in range(48) for j in range(26)], "dark"); tube("capuz_b", [(a, b, c_-.002) for a, b, c_ in bei], .0035, "prata", 10)
+    # tela baixa que nasce na beirada do capuz e some nas pontas
+    n_ = len(bei); k_ = [math.sin(t)**.8 for t in T]; V = [(a-.026*q*u, b+(b-s(0))*.02*u, c_+.028*q*u) for u in (0, .5, 1) for (a, b, c_), q in zip(bei, k_)]; obj("vidro_frente", V, [(r*n_+i, r*n_+i+1, r*n_+n_+i+1, r*n_+n_+i) for r in range(2) for i in range(n_-1)], "glass")
 
 
 def rodas():
@@ -300,6 +303,7 @@ def cabine():
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.127, .152, .130); h.location = I.B3((-1.408, SEAT, .738)); h.data.materials.append(I.MAT["white"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
     for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
     import volante_mrx as VM; VM.monta(SEAT)
+    import cabine as CB; CB.extras([("radio", -.512, -.20, .420), ("fusiveis", -.512, -.36, .405), ("freio", -.512, .400, .400), ("luzes", -.512, -.20, .355)])
     tube("extintor", [(-1.00, -.10, .115), (-1.29, -.10, .115)], .048, "accent", 28); tube("extintor_r", [(-1.08, -.10, .115), (-1.19, -.10, .115)], .0485, "white", 28); tube("extintor_b", [(-.985, -.10, .115), (-1.002, -.10, .115)], .016, "metal", 16); plate("bateria", [(-1.445, .16), (-1.445, .30), (-1.485, .30), (-1.485, .16)], "l", -.33, -.17, "ouro", .003)
 
 
