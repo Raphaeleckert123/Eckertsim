@@ -4,16 +4,17 @@ Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajust
 
 ## Situação
 
-- Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 12), oponente customizado e modelo em `game/carros/minelli_m3/`.
-- Corpo: do Tripo, posto no lugar pela câmera da foto 3/4 traseira. Saíram a asa solta, as duas chapas (eram manchas da imagem), o piso raso do cockpit e a ponta do bico. Cores por material, sem logotipo.
-- Por medida: rodas, suspensão, câmbio, asas, ponta do bico, casulo, assoalho, volante e piloto.
-- **Estimado (E):** ponta do bico, asa dianteira, suspensão da frente, perfil das asas, câmbio, casulo, altura do assoalho e posição do piloto. Bico e asa dianteira seguem um carro da mesma categoria fotografado no grid (nobresdogrid.com.br, 2014), que não está identificado como M3.
+- Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 12), oponente customizado e modelo em `game/carros/minelli_m3/`. Duas pinturas no menu: vermelha (`minelli_m3`) e azul nº 2 (`minelli_m3_azul`, mesma ficha e mesmo corpo).
+- Corpo: do Tripo da frente do cockpit para trás, posto no lugar pela câmera da foto 3/4 traseira e alisado (`regua` e `liso`, em `minelli_m3_limpa.py`). Saíram a asa solta, as duas chapas (eram manchas da imagem), os espelhos derretidos, o piso raso do cockpit e o bico. Cores por material, sem logotipo.
+- Por medida: bico, asa dianteira e o bloco que a prende, parede do cockpit, suspensão da frente, rodas, câmbio, asa traseira, casulo, assoalho, volante e piloto.
+- Bico, asa e suspensão da frente: três fotos do carro azul nº 2 mandadas pelo Raphael, câmera da foto de frente resolvida pelos quatro pneus (`tools/blender/minelli_azul_cam.py`, erro de até 3,8 px). Que o azul é o mesmo modelo do vermelho é leitura nossa: carenagem do santantônio, corte da tampa e laterais batem.
+- **Estimado (E):** altura do fundo do bico, perfil das asas, câmbio, casulo, altura do assoalho e posição do piloto.
 - Fora dos campeonatos CGST e Endurance. Sem farol: não corre à noite.
 - Conferido: jogo compilado (zig) e aberto no Wine com desenho por software, em Tarumã, por fora e pela vista do piloto.
 - Não conferido: Windows com placa de vídeo, som de ouvido e online entre duas máquinas.
-- Visto no caminho: nesse teste as quatro rodas sumiram em parte das fotos. O Aldee Spyder perdeu as dele igual, então não é deste carro; olhar no PC.
+- O sumiço das rodas em algumas fotos vinha do jogo e foi corrigido em `carros/polimento-0612`, já junto neste ramo com `carros/sigma-v8`.
 
-Refazer: `descomprime.mjs` e `abre.py` (docs/carros_tripo.md), depois `tools/tripo/carros/minelli_m3_limpa.py <pasta>` e `minelli_m3.py <pasta> <saida.glb>`. O GLB do Tripo fica fora do repositório.
+Refazer: `descomprime.mjs` e `abre.py` (docs/carros_tripo.md), depois `tools/tripo/carros/minelli_m3_limpa.py <pasta>` e `minelli_m3.py <pasta> <saida.glb>` (mais `azul` no fim para a pintura nº 2). O GLB do Tripo fica fora do repositório.
 
 ## Medidas
 
@@ -34,8 +35,8 @@ f: à frente do eixo traseiro. z: a partir do chão.
 | Tampa do motor, pico | f 0,52, z 0,89 m | idem |
 | Boca do cockpit | de f 1,26 a 1,53, z 0,56 a 0,67 m | idem |
 | Assoalho, meia largura | cerca de 630 mm (690 na ponta da frente) | foto, supondo 5 cm do chão |
-| Bico | na foto ainda segue 0,8 m à frente do eixo dianteiro, onde a imagem corta | foto; a ponta não aparece; no modelo termina em 80 cm (E) |
-| Asa dianteira | 1.284 mm de largura, borda a 80 cm do eixo | (E) |
+| Bico | 24 a 25 cm de largura na frente, 28 cm no eixo; topo a 21 cm do chão na ponta, 47 cm no eixo; ponta 75 cm à frente do eixo | foto azul de frente |
+| Asa dianteira | cerca de 1.130 mm entre placas, borda da frente 75 cm à frente do eixo | foto azul de frente |
 
 ## Ficha
 

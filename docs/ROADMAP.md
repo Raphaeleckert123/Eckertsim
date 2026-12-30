@@ -324,4 +324,4 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Carro da IA preso sai de re em vez de teleportar; abandonado so some longe de quem joga (`robos_test`)
 - [x] Muros: colisao em cima do muro desenhado, contato no bico e na traseira, concreto atras dos pneus nas pistas de rua
 - [x] Indianapolis: pelotao mais junto (24 para 14 m), trocas de lider, serpente ate ~2,5 m da linha interna, turbulencia +10%, vacuo mais forte (`acao_test`). Resta engavetamento em cerca de 1 em 6 sementes
-- [~] Minelli M3 (Formula 1.6): pronto no ramo carros/minelli-m3; falta conferir no jogo (docs/minelli_m3.md)
+- [~] Minelli M3 (Formula 1.6), vermelho e azul no 2: pronto no ramo carros/minelli-m3; falta conferir no PC, com placa de video e som (docs/minelli_m3.md)
