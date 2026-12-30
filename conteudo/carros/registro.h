@@ -11,6 +11,7 @@
 #include "spyder/cockpit.h"
 #include "aldee/cockpit.h"
 #include "mrx/cockpit.h"
+#include "minelli_m3/cockpit.h"
 struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
 inline const CarroConteudo *carros_conteudo(int &n) {
     static const CarroConteudo C[] = {
@@ -23,6 +24,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"aldee118", "aldee118", "native/src/carros/aldee.h", "SOM_ALDEE", nullptr, &cockpit_aldee()},
         {"mrx", "mrx", "native/src/carros/mrx.h", "SOM_SIGMA", nullptr, &cockpit_mrx()},
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
+        {"minelli_m3", nullptr, "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},      // sem glb ainda: espera o corpo
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }
