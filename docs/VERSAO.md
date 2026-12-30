@@ -1,10 +1,10 @@
 > **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa e Aldee 118) ainda estão em construção. Medidas, física, som e visual vão mudar.
 
-**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1.2-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1.2-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
+**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1.3-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1.3-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.6.1.2:
+Novidades da 0.6.1.3:
 - **Autódromo de Guaporé (BETA):** feito do zero, com traçado, muros, brita, box, camping, clube e vegetação. Parte das medidas vem de foto aérea e parte é estimada
 - **Sigma P1 G5 V8 (BETA)**, com física ainda genérica
 - **Embreagem configurável em botão**, e ajudas de embreagem, autoblip e autolift para carro com câmbio em H
