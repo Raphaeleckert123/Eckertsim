@@ -1,3 +1,9 @@
+// GUIA DE LEITURA -- Vettore Hayabusa (ficha fisica; base: vettore_spec, troca motor/cambio/marchas)
+// Simula: o Vettore com motor de moto pela ficha; herda do Vettore o que nao esta aqui (aero, mu, freio, geometria).
+//   Nao simula modelo 3D nem som (etiqueta SOM_VETTORE_HAYABUSA). Sequencial integrado, sem pedal de embreagem.
+// Unidades da ficha (CarSpec): massa kg, potencia W, torque Nm, giro rpm, marchas da velocidade (km/h) no corte;
+//   ie/eff sao inercia do motor e eficiencia da transmissao (fracoes). Onde mexer: um parametro por vez, recalibrar.
+// Teto: motor publicado pela Suzuki; geracao do carro real, massa total, corte e relacoes sao (E).
 #pragma once
 // Vettore Hayabusa (copia do Vettore com motor de moto, versao que anda no Gaucho — Raphael,
 // 2026-12-28). Categoria pelo regulamento Gaucho Endurance 2025 (Nivelando): motor de moto

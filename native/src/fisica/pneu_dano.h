@@ -1,3 +1,24 @@
+// ===== pneu_dano.h -- dano da borracha: desgaste por setor, graining, blistering =====
+// O que simula: o desgaste separado por setor (interno/centro/externo), o
+// graining (borracha fria forcada rasga e enrola; sai rodando quente) e o
+// blistering (carcaca cozida levanta bolha; quase nao volta no stint).
+// Entradas do passo: dgasto = desgaste medio deste passo (fracao); rep[3] =
+// reparticao de carga/calor por setor (soma 1); tb/tc = borracha/carcaca (C);
+// tbom/jan = janela do composto (C); Ps = potencia de escorregamento (W);
+// va (m/s); agua (0 seco, 1 encharcado); dt (s).
+// Estado/saidas: setor[3] (1 = lona); grao e bolha (0..1); medio()/pior() do
+// desgaste; fator() = perda de aderencia do dano (o desgaste em si entra pelo
+// gd do car.cpp, pelo setor pior misturado com a media).
+// Parametros/constantes (E): grao cheio custa 10% e bolha cheia 14% de
+// aderencia; graining entra a 0,012/s forcando frio e limpa a 0,005/s quente
+// rodando; blistering entra a 0,007/s com a carcaca cozida e volta a 0,0004/s;
+// bolha acelera o desgaste dos setores em ate 80%.
+// Nominal neutro: sem dano o fator vale 1 e a calibracao nao muda; o desgaste
+// medio continua sendo a media dos setores, como o gasto[] de antes.
+// Onde mexer: taxas e perdas, nas constantes daqui; ritmo geral de desgaste e
+// janela do composto, na ficha (c.gasta, c.t_bom/c.janela).
+// Teto/limite: setor travado em 1,2 (passou da lona); grao/bolha travados em
+// 0..1; a forca sobre a borracha satura em Ps = 37500 W (1,5x a referencia).
 // Dano da borracha alem do desgaste medio: desgaste por setor (interno/centro/
 // externo, a mesma reparticao do termo_pneu.h), graining e blistering separados.
 // Graining: borracha fria forcada rasga a superficie e enrola; sai rodando quente.

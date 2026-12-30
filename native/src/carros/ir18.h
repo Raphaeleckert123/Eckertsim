@@ -1,3 +1,9 @@
+// GUIA DE LEITURA -- Dallara IR-18 (fichas short oval e road; base: CarSpec padrao, o speedway de car.h)
+// Simula: variantes do mesmo carro pela ficha; nao simula modelo 3D nem som. Marchas aqui sao calculadas de mph
+//   no corte (12.000 rpm), nao de km/h como nos carros gauchos. stagger e a diferenca de raio dos pneus (m).
+// Unidades da ficha (CarSpec): massa kg, comprimentos m, molas/barras N/m, mu adimensional, cla/cda m2,
+//   potencia W, freio na escala da ficha, t_bom em C, gasta multiplicador. O que nao esta aqui vem do padrao.
+// Onde mexer: um parametro por vez e recalibrar a volta (docs/ir18_medidas.md). Teto: valores (E), manual so em parte.
 // Fisica do Dallara IR-18: variantes speedway (CarSpec padrao em car.h), short oval e road.
 // Valores (E) = estimativas; calibracao em docs/ir18_medidas.md. Nao mudar numero sem recalibrar volta.
 #pragma once

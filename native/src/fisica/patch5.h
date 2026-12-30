@@ -1,3 +1,27 @@
+// ===== patch5.h -- area de contato em 5 pontos e recuperacao da traseira =====
+// O que simula: o patch do pneu como cruz de 5 pontos (centro, interno, externo,
+// frente, tras), cada um com carga, pressao local, temperatura e superficie
+// proprias, somando forca e momento vertical (Mz). Junto, a queda pos-pico mais
+// suave da traseira e a recuperacao progressiva ao contraestercar/aliviar.
+// Entradas: D = mu*fz total (N); fz (N); sx/sy normalizados pelo pico;
+// d_sx/d_sy = variacao do escorregamento por metro de guinada; pr = pressao
+// relativa; carga = fz/fz0; cambagem (rad); lado (+1 esquerda, -1 direita);
+// tb[3] = setores interno/centro/externo (C); tbom/janela/queda do composto
+// (C); sup[5] = superficie por ponto (1 asfalto, menos em tinta/zebra molhada);
+// meia_largura/meio_comprimento (m), para o Mz.
+// Saidas: fx/fy (N), mz (Nm), fz/pressao/temperatura/aderencia por ponto e
+// fator = soma dos D_i sobre D (quanto a concentracao custou).
+// Parametros/constantes (E): peso base 0,2 por ponto; cambagem e pressao movem
+// o peso entre ombros e centro; tracao/freio carregam tras/frente do patch;
+// sensibilidade a carga por ponto com expoente -0,06; pressao otima sobe com a
+// carga igual ao contato_fator antigo.
+// Nominal neutro: pressao 1, carga 1, cambagem 0, setores parelhos, superficie
+// 1 e sem guinada => a soma reproduz exatamente o modelo de um ponto e Mz = 0.
+// Onde mexer: concentracao/custos, nas constantes daqui; aderencia, picos e
+// dimensoes do pneu, na ficha (c.mu, c.peak_*, c.larg_*/c.perfil_*).
+// Teto/limite: peso por ponto minimo 0,03; fator de pressao travado em
+// 0,88..1; fator de temperatura por ponto em 0,85..1,05; recuperacao da
+// traseira multiplica fy no maximo por 1,10 e so enquanto a deriva cai.
 // Patch de contato em 5 pontos (cruz: centro, interno, externo, frente,
 // tras), conceito publico de contato multiponto reimplementado do zero.
 // Cada ponto tem carga, pressao local, temperatura e superficie proprias e

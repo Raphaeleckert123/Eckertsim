@@ -1,3 +1,12 @@
+// GUIA DE LEITURA -- Aldee 118 (ficha fisica; base: mc40_spec, sobrescreve o que esta abaixo)
+// Simula: o carro pela ficha (massa, geometria, suspensao, aero, motor, marchas, pneu); nao simula modelo 3D nem som
+//   (som e so a etiqueta SOM_ALDEE). Alvo de calibracao e fonte de cada numero estao nos comentarios logo abaixo.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Atencao: na linha do c.mu, tudo depois do // e comentario e NAO executa (fz0/cla/cda/abs/tc/freio valem os da base).
+//   Nao descomentar sem recalibrar: mudaria o carro. Teto: quase tudo (E); sem ABS e sem controle de tracao.
 #pragma once
 // Aldee 118, cupe com motor central traseiro e asa grande: Honda K20 aspirado (uma fonte diz K24), sequencial Hewland. Entre-eixos de 2.350 mm publicado para o cupe da Aldee; o resto e estimado (E). docs/carros_tripo.md
 // Sem ABS e sem controle de tracao (Raphael, 2026-12-28).

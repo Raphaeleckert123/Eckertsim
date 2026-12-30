@@ -1,3 +1,11 @@
+// GUIA DE LEITURA -- Aldee Spyder (ficha fisica; base: mrx_spec, sobrescreve o que esta abaixo)
+// Simula: o carro pela ficha, com cambio em H de 5 marchas e embreagem de pedal (cambio/marchas/emb_*); nao simula
+//   modelo 3D nem som (etiqueta SOM_SPYDER). Pneu de rua (pneu_rua=1), sem ABS e sem controle de tracao.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Teto: chassi (E) a partir do cupe; calibracao pelo tempo real de Taruma, um parametro por vez.
 #pragma once
 // Aldee Spyder aberto, primeira geracao: motor VW AP entre eixos, tracao traseira. Chassi estimado (E), a partir do cupe da mesma fabrica (680 kg, entre-eixos de 2.350 mm) e das proporcoes do modelo. docs/carros_tripo.md
 // O peso minimo de prova (650 kg em H) vem da tabela de campeonato.h. Sem ABS e sem controle de tracao.

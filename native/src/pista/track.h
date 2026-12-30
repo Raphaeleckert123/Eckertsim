@@ -1,4 +1,14 @@
 // Superficie da pista: B-splines cubicas (C2), para altura e normal sem degraus no FFB.
+// GUIA DE LEITURA -- Track (geometria consultavel da pista)
+// Simula: a superficie como funcao: dado (x, y) ou (s, lat), devolve altura, normal, bordas, muros, pavimento e linha.
+// Nao simula: desenho da pista, aderencia do pneu nem a decisao de pilotagem; agua/borracha vivem no Piso e no Clima.
+// Entradas: arquivo .trk (+ .box e via de box) em load(); query(x, y, hint) em m do mundo, com hint = ultimo s conhecido;
+//   at(s, lat) com s = distancia na volta (m) e lat = afastamento (m, + = interno).
+// Saidas: TrackPoint (s/lat/z em m, curv em 1/m, outer/inner em m, n/dir unitarios); walls/racing em m e m/s;
+//   classe 0 grama, 1 asfalto, 2 brita, 3 terra; confia() = fracao da aderencia seca com que contar aqui e a frente.
+// Parametros: agua (0 seca a 1 encharcada, resumo), rug (textura do asfalto, m), margem (m que o carro ataca a zebra),
+//   wall/grass/kerb0/rib/mid_t (m), kit=1 circuito misto. Onde mexer: formato e contas ficam em track.cpp.
+// Teto: spline cubica suaviza o relevo fino; fora da faixa medida a altura e limitada, nao medida; hint errado busca local.
 #pragma once
 #include <map>
 #include <memory>

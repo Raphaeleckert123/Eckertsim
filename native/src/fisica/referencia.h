@@ -1,3 +1,27 @@
+// ===== referencia.h -- efeitos finos de pneu, suspensao, diferencial e freio =====
+// O que simula: um pacote de efeitos pequenos, cada um em funcao pura: pressao
+// otima e comprimento da area de contato, calor do freio chegando na carcaca
+// pelo aro, resistencia ao rolamento variavel, batente de suspensao progressivo,
+// diferencial autoblocante com rampa potencia/coast, migracao de bias pelo fade
+// e ciclo termico do pneu (esquentou e esfriou, volta um pouco pior).
+// Entradas: pr = pressao relativa; carga = fz/fz0; setor[3] e temperaturas (C);
+// agua (0..1); frente (bool); u = curso (m); k_mola (N/m); torque_eixo (Nm);
+// fator_frente/fator_tras do freio termico (fracao); tb/t_bom (C).
+// Saidas: fatores adimensionais multiplicando aderencia/relaxacao/rolamento/
+// trava do diferencial; aro_calor_w em W; batente_forca em N; migracao_bias em
+// fracao do bias total; CicloPneu guarda pico/ciclos e devolve fator().
+// Parametros/constantes (E): pressao otima sobe 0,08 por carga; ombro muito
+// mais quente que os vizinhos perde ate 3%; batente livre ate 52 mm de curso e
+// depois cubico; diferencial trava 1,18 acelerando e 0,72 tirando o pe; bias
+// migra no maximo 3 pontos; cada ciclo termico custa 0,8%.
+// Nominal neutro: no ponto calibrado cada fator vale 1 (ou 0 de forca extra) --
+// pressao 1, carga 1, setores parelhos, freios na faixa, pneu novo -- para nao
+// mexer na calibracao existente.
+// Onde mexer: nas constantes de cada funcao (vale para todos os carros); os
+// valores-base que elas multiplicam ficam na ficha e no car.cpp.
+// Teto/limite: contato 0,90..1; comprimento 0,75..1,35; rolamento 0,75..1,8;
+// migracao +-0,03; ciclo termico no maximo -3,5%; batente e calor do aro sem
+// teto proprio (crescem com o curso e com a diferenca de temperatura).
 // Conceitos publicos dos simuladores de referencia (iRacing, ACC, rFactor 2,
 // Le Mans Ultimate, AMS2), reimplementados do zero, sem copiar codigo/asset:
 // distribuicao de pressao na area de contato, calor do aro vindo do freio,

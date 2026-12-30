@@ -1,3 +1,24 @@
+// ===== freio_termico.h -- temperatura e desgaste do disco de freio, por roda =====
+// O que simula: o disco esquentando pela energia da freada e esfriando pelo
+// duto de ar, a mordida conforme a temperatura (frio fraco, faixa cheia, fade
+// no quente) e o desgaste da vida do disco, que acelera cozinhando.
+// Entradas do passo: bt = torque de freio na roda (Nm, ja com ABS e fator);
+// w = giro da roda (rad/s); vx (m/s); amb (C); def = vacuo do carro da frente
+// (0..~0,27); agua (0 seco, 1 encharcado); frente (disco maior); dt (s).
+// Estado/saidas: t = temperatura do disco (C); desgaste 0 (novo) a 1 (acabou);
+// fator() = fracao da mordida; alerta() a partir de 0,75 e critico() de 0,90.
+// Parametros/constantes (E): capacidade termica 4200 J/C na frente e 3200 atras;
+// duto (7 + 4,6*|vx|) W/C, abafado no ar sujo e ajudado pelo spray; vida de
+// 700 MJ na frente e 900 MJ atras (a frente gasta antes); faixa cheia de
+// 250 a 560 C.
+// Nominal neutro: disco na faixa e desgaste ate 0,85 => fator 1, freada
+// calibrada intacta. Sai do box morno (300 C; reinicia 320/285 C); disco
+// trocado no box volta novo e frio (180 C), pedindo aquecimento.
+// Onde mexer: faixa/fade/capacidades/vida, nas constantes daqui (todos os
+// carros); forca e bias do freio, na ficha (c.brake/c.brake_front).
+// Teto/limite: t travada entre o ambiente e 980 C; desgaste travado em 0..1;
+// fator minimo de 0,80 frio, 0,58 em fade e queda extra de ate 30% com o disco
+// no fim (desgaste acima de 0,85). Roda travada nao esquenta o disco.
 // Freio termico e desgaste por roda, em linguagem simples:
 // - t (C): temperatura do disco. Frio morde pouco, na faixa (250-560 C) morde
 //   cheio, acima disso da fade (o pedal fica longo e a freada alonga).

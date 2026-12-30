@@ -1,3 +1,28 @@
+// ===== termo_pneu.h -- termodinamica do pneu por setor e camada =====
+// O que simula: a temperatura do pneu em 3 setores (interno/centro/externo) e
+// 3 camadas (superficie/interno/carcaca). O calor do escorregamento entra na
+// superficie repartido pela cambagem e pela forca lateral; a flexao aquece o
+// interno e a carcaca; o calor do aro/freio entra na carcaca; camadas e setores
+// conduzem entre si. A pressao segue o gas interno, nao a superficie.
+// Entradas do passo: dt (s); calor = W de escorregamento+flexao na superficie;
+// calor_c = W de flexao+aro (55% no interno, 45% na carcaca); resfria/
+// resfria_c = resfriamento para o ambiente (W/C); amb (C); reparticao[3] =
+// fracao do calor por setor (soma 1); escala = dimensao do pneu (1 nominal).
+// termo_reparticao recebe cambagem (rad), fy/fz (N) e lado (+1/-1).
+// Estado/saidas: tb/ti/tc por setor (C); medias media_b/i/c (C); gas() =
+// temperatura que manda na pressao (C); r[3] = reparticao normalizada.
+// Parametros/constantes (E): capacidades por setor 5200/3, 7000/3 e 9000/3 J/C
+// (superficie/interno/carcaca), escaladas pela dimensao; condutancia entre
+// camadas 110/3 W/C por setor; conducao entre setores vizinhos 26 e 18 W/C;
+// gas = 62% interno + 38% carcaca. Pneu maior guarda mais calor e demora mais.
+// Nominal neutro: com as tres camadas na mesma temperatura, medias e pressao
+// sao as de antes -- interno+carcaca somam a capacidade antiga da carcaca e a
+// condutancia em serie reproduz a antiga superficie->carcaca.
+// Onde mexer: capacidades/condutancias, nas constantes daqui; quanto calor o
+// carro gera e a janela do composto, na ficha (c.esquenta, c.t_bom/c.janela).
+// Teto/limite: temperaturas travadas em 0..260 C; pesos interno/externo da
+// reparticao travados antes de normalizar (interno 0,35..2,2, externo
+// 0,5..2,2), entao nenhum setor recebe tudo nem fica sem nada.
 // Termodinamica do pneu por setor (interno/centro/externo) e camada
 // (superficie/interno/carcaca). O calor do escorregamento entra na superficie,
 // repartido pela cambagem e pela forca lateral; a flexao aquece o interno e a

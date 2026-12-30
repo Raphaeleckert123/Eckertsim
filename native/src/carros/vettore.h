@@ -1,3 +1,11 @@
+// GUIA DE LEITURA -- Vettore (ficha fisica; base: mc40_spec, sobrescreve o que esta abaixo)
+// Simula: o carro pela ficha, com cambio em H e embreagem de pedal (cambio/marchas/emb_*); nao simula modelo 3D nem
+//   som (etiqueta SOM_VETTORE). Pneu de rua (pneu_rua=1), sem ABS e sem controle de tracao.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Teto: publicados so peso e motor; resto (E) calibrado pelo tempo real, um parametro por vez.
 #pragma once
 // Metalmoro Vettore fechado: motor central, tracao traseira. Publicados: 600 kg e Ford Duratec 2.0 (temporada 2024). Todo o resto e estimado (E), inclusive o entre-eixos. docs/carros_tripo.md
 // Correu na P4 ate 2024 e foi para a GT2 do Gaucho de Endurance em 2025. Sem ABS e sem controle de tracao.

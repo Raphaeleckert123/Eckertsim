@@ -541,3 +541,31 @@ Regras implementadas (padrões entre parênteses):
   COBERTOR_OK, PATCH5_OK, FISICA_0612_OK; servidor dedicado compila sintaxe.
   Engine (hud/menu/sim/jogo) é Windows/DX12 e não compilou neste Linux:
   validar no Windows/volante/online entre casas.
+
+## Toda a física legível (29/12/2026, noite)
+
+Pedido do Raphael: "Toda a física legível". Só documentação e comentários,
+sem mudança de comportamento calibrado:
+
+- `docs/fisica-leitura-humana.md` expandido de 126 para ~1.050 linhas, 24
+  seções: mapa de arquivos, convenções/unidades/eixos, passo de 0,5 ms,
+  `CarSpec` completo por grupo (unidade, efeito, onde mexer), estado vivo,
+  chassi/suspensão, pneu inteiro (Pacejka, patch5, térmica 3×3, dano,
+  compostos, cobertor), piso vivo/superfícies/água, aero, motor/câmbio/
+  diferencial, freio, eletrônica × ajudas, direção/FFB, danos/muros/
+  barreira/destroços, clima/meteorologia, pista, contato local/remoto/ghost,
+  box/pitbox/parada mínima/aquecimento, acerto/presets, IA, o que não é
+  física, limites/teto e receitas de calibração.
+- Cabeçalhos "GUIA DE LEITURA" em português em 39 arquivos de código:
+  `native/src/fisica/*.h` (15), `carro/car.h` + `car.cpp` (seções do passo),
+  pista (`clima/meteo/piso/track`), carro (`ajudas/assoalho/pecas/pneus/
+  dano_visual`), base (`vec/spray`), fichas `carros/*.h`, `corrida/race.h`
+  (contato/pitbox/ghost/aquecimento) e `engine/src/interface/setups.cpp`.
+  Verificação: diff de código = 733 linhas adicionadas, 0 removidas, 100%
+  linhas próprias de comentário `//` — nenhum valor, ordem ou layout mudou.
+- **Achado registrado, não corrigido:** nas fichas Sigma, Aldee e MRX P3, a
+  linha do `c.mu` tem `//` no meio e engole o resto da linha. No Sigma,
+  `cla/cda/abs/tc/som/tanque` etc. não executam (valem os da base) apesar da
+  intenção de ABS/TC; no Aldee, `cla/cda/freio`; no MRX P3, `cla/cda` valem
+  os do turbo. Descomentar muda comportamento: só com recalibração contra a
+  volta real. Avisos nos cabeçalhos das fichas e na seção 22 do guia.

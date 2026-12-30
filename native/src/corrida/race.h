@@ -2,6 +2,14 @@
 // Direcao de prova pelo regulamento da IndyCar (edicao de 10/09/2026, regras 7.1.3.3, 7.6 e 7.7): amarela congela as posicoes, fila unica atras do pace car, quem ficou entre ele e o lider da a volta,
 // luzes apagadas = relargada, o lider segura o ritmo ate a zona e acelera quando decide; se nao acelerar, a verde sai no fim da zona. Voltas em amarela contam.
 // (E) = estimativa: a IndyCar nao publica quanto arrasto e carga se perde por distancia ao carro da frente.
+// GUIA DE LEITURA (so contato, pitbox/tempo minimo/ghost, aquecimento e parametros fisicos da corrida;
+//   a pilotagem dos outros carros nao e o assunto deste guia e nao deve ser reescrita a partir dele)
+// Simula, nestes temas: contato carro-carro por silhueta com mola/amortecedor, vacuo e turbulencia da esteira,
+//   pitbox compartilhado com tempo minimo de parada, ghost no pit (multiplayer) e voltas de aquecimento/formacao.
+// Nao simula: deformacao continua da carroceria nem contato com forma exata (pontos da silhueta, plano do chao).
+// Unidades: distancia m, velocidade m/s, tempo s, forca N e torque Nm (somados em car->push/car->twist), fracoes 0 a 1.
+// Onde mexer: parametros na declaracao da classe (blocos comentados abaixo), contato em touch(), aquecimento em
+//   aquece()/serpente(); a mecanica do box em si mora em box.inc. Teto: coeficientes de esteira/contato sao (E).
 #pragma once
 #include <array>
 #include <memory>
@@ -39,6 +47,12 @@ class Race {
 public:
     static constexpr int MAX = 100, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
     std::vector<Car *> car; std::vector<Driver> drv; std::vector<int> place;      // place[i]: posicao do carro i (0 = lider)
+    // Parametros fisicos/ritmo da corrida (preencher antes do setup quando for o caso; unidades no guia do topo):
+    // pace/caution = velocidade do pace car em formacao/amarela (m/s); vcurva = velocidade de curva em ar limpo (m/s)
+    // e perda = fracao dela tirada pelo vacuo; antes = antecipacao da linha (m); onda = comprimento da serpente (m);
+    // SEP/sep_oval = separacao lateral alvo entre carros lado a lado (m, misto/oval); vacuo/agita = forca do vacuo e
+    // da turbulencia no oval (E; no misto valem os numeros fixos do calculo da esteira); cola escala a distancia ao seguir.
+    // Subir vacuo/agita = seguir de perto rende/treme mais; subir SEP = carros andam mais afastados de lado.
     bool sessao = false; double clock = 0, green = -1, pace = 53, caution = 48, gap_row = 31, soft = 22, vcurva = 96, perda = .05, antes = 10, onda = 500, garra = .85, SEP = 2.65, sep_oval = 3.2, calma = .85, dupla = .965, frio = .935, varia = .006, ousa = 2.6, poupa = .98, caca = 1.01, bote = 13, seed_mao = 0, vacuo = .165, agita = .3654, cola = .4;      // vacuo e agita: forca do vacuo e da turbulencia no oval (E); cola: escala da distancia ao seguir
         // onda: metros de uma serpente (E); vcurva: velocidade de curva com ar limpo (medida, m/s); perda: quanto dela se tira por vacuo; antes: metros de antecipacao da linha
     Destrocos dest; Barreira barr; std::vector<Car *> atv_; int touches = 0; double worst = 0; struct Hit { double t, s, f; int a, b; }; std::vector<Hit> hits;
@@ -52,6 +66,11 @@ public:
     bool na_vaga(int i) const { return mans && clock < (i == 0 && pessoa_ ? sinal : drv[i].sai_vaga); } bool pessoa_ = false;      // quem joga sai quando quiser depois da bandeira
     // Carros diferentes na mesma prova: quem monta a corrida preenche antes de setup(), um por lugar do grid (o mesmo k de grid e nomes). Vazio: todos iguais ao de quem joga
     std::vector<Inscricao> inscritos; int camp = 0; double tempo_prova = 0; int janelas = 0;      // camp: campeonato (0 nenhum); tempo_prova: duracao em segundos (0: por voltas); janelas: paradas obrigatorias
+    // Pitbox e formacao (preencher antes do setup): carros_por_box = quantos carros do grid dividem a mesma vaga
+    // (1 = individual; so corrida, limitado a 1..4 no uso); tempo_min_parada = piso do tempo de servico na vaga (s,
+    // 0 desliga, limitado a 600 no uso); ghost_box = no multiplayer, carro remoto e local atravessam sem contato
+    // enquanto os dois estao no pit lane (fora dele o contato volta); voltas_aquecimento = voltas de formacao antes
+    // da verde, descontadas do progresso quando ela sai; troca_disco so no endurance. Mecanica em box.inc.
     int carros_por_box = 2; double tempo_min_parada = 0; bool ghost_box = false; int voltas_aquecimento = 0; bool troca_disco = false;   // troca de disco permitida (so endurance)      // pitbox compartilhado (carros por vaga, so corrida), parada minima estacionaria (s), ghost no pit (so multiplayer) e voltas de formacao antes da verde
     bool aqueceu_ = false;      // voltas de aquecimento ja descontadas do progresso na verde
     const Medida &medida(int i) const { return ficha_[i].m; } int classe(int i) const { return ficha_[i].classe; } const std::string &modelo_de(int i) const { return ficha_[i].id; }
@@ -308,6 +327,8 @@ private:
     // Trecho do acidente (0 longe, 1 em cima) e por onde a fila contorna carro batido, caminhonetes e socorristas.
     double perto_resgate(double q) const { return inc_s < 0 || clear_ ? 0 : smooth((230 - std::fabs(dist(q, inc_s))) / 130); }
     double lado_livre(double q) const { const double lo = at(lo_, inc_s), hi = at(hi_, inc_s); return inc_lat > .5 * (lo + hi) ? at(lo_, q) + .6 : at(hi_, q) - .4; }
+    // Aquecimento de pneu: esquenta_pneu liga/desliga o serpenteio; vale na amarela e nas voltas de formacao
+    // (voltas_aquecimento), so em reta livre, sem carro ao lado e longe do acidente/resgate. Amplitude/periodo (E).
     // Amarela: serpenteia na reta para aquecer pneu, cada um no seu tempo e em rajadas. Para no acidente, com carro ao lado, na curva e quando o safety car apaga as luzes (amplitude e periodo estimados).
     bool esquenta_pneu = true;
     void aquece(int i, double T) {
@@ -502,6 +523,11 @@ private:
     static double meia_larg(double x) { return x > 1.9 ? .93 : x > 1.15 ? .96 : x > -.95 ? .80 : x > -1.95 ? .98 : .56; }      // asa dianteira, rodas, lateral, rodas, asa traseira
     static double meia_larg(const Medida &m, double x) { return m.aberto ? meia_larg(x) : x > m.frente - .25 || x < .15 - m.tras ? m.meia - .10 : m.meia; }      // carroceria fechada: caixa com os cantos do bico e da traseira recolhidos
     static std::array<double, 6> pontos(const Medida &m) { if (m.aberto) return {2.62, 1.52, .6, -.6, -1.53, -2.40}; return {m.frente - .03, .58 * m.frente, .22 * m.frente, -.26 * m.tras, -.64 * m.tras, -m.tras}; }
+    // Contato entre carros: pontos da silhueta de um contra a caixa do outro, no plano do chao; forca normal por
+    // penetracao/velocidade de aproximacao (rede::net::forca_contato) mais atrito tangencial, somados em push/twist
+    // dos dois e registrados em touches/hits/worst. Roda com roda (carro aberto) agarra e levanta a frente; contato
+    // com carro remoto e permissivo (posicao estimada, sem catapulta); ghost_box e carro parado se livrando nao
+    // geram contato. Teto: silhueta aproximada (meia_larg/pontos), sem forma exata nem deformacao continua.
     // Contato entre carros: silhueta com mola e amortecedor (E).
     void touch() {
         const int n = (int)car.size(); for (Car *c : car) c->push = c->twist = {}; bate_resgate(); if (car.size() < 2) return;

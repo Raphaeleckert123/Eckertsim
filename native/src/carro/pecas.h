@@ -1,4 +1,14 @@
 // Destrocos: pedacos soltos nas batidas. Voam, quicam, escorregam, ficam no asfalto e estragam quem passa por cima. Massas, atrito e chances sao estimativas (E).
+// GUIA DE LEITURA -- Destrocos (pedacos soltos das batidas)
+// Simula: pecas rigidas simples que voam, quicam, escorregam, param no asfalto e machucam quem passa por cima.
+// Nao simula: deformacao, rotacao com colisao real da forma, varredura continua (tunelamento e possivel) nem som/desenho.
+// Entradas: bits Car.solta (o que soltou), pos/vel dos carros (m, m/s), Track e dt (s) em passo().
+// Saidas: lista p de pecas (pos/vel/angulos), perigo() = indice da peca grande parada no asfalto (-1 nenhuma),
+//   batidas/versao para quem desenha e chama amarela; efeito nos carros: asa, furo de pneu e novas lascas.
+// Parametros: MAX = teto de pecas (a lasca mais antiga sai); livre = segundos sem machucar quem acabou de soltar;
+//   tipos ASA_DIANT/PLACA/ASA_TRAS sao grandes, LASCA e miuda. Atrito, restituicao e chances de dano sao (E).
+// Onde mexer: voo/quique/dano em passo, nascimento em colhe/nova, criterio de perigo em perigo().
+// Teto: caixa aproximada do carro e numeros estimados; peca parada so vira perigo se for grande e estiver no asfalto.
 #pragma once
 #include <vector>
 #include "car.h"

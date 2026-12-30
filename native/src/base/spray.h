@@ -1,5 +1,15 @@
 // Agua que cada roda joga e o que o ar do carro faz com ela. So imagem e som: nao entra na fisica.
 // Quantidade: modelo de Flintsch, Viner e Dunford (FHWA, "Splash and Spray and its Impact on Drivers"), por roda e por metro de largura. Feito com caminhao em estrada; acima de ~110 km/h e extrapolado.
+// GUIA DE LEITURA -- Spray (agua que a roda joga, so imagem e som)
+// Simula: intensidade da nuvem que sobe na esteira e do leque baixo para os lados, por roda. Nao entra na fisica:
+//   nao muda aderencia, aquaplanagem nem forca no carro -- quem decide isso e o pneu com a lamina do Piso.
+// Entradas: filme de agua sob o pneu (mm), velocidade da roda (m/s), carga relativa (1 = estatica), gasto (0 a 1),
+//   chuva = pneu com sulco, atras = roda traseira; sobe/arrasta recebem cla/cda (m2) e deficit da esteira (0 a 1).
+// Saidas: nuvem/leque adimensionais com teto 1,3 (nuvem = 1 e a referencia: pneu de chuva novo, 1,5 mm, 180 km/h),
+//   sobe em m/s e arrasta como fracao da velocidade do carro que a esteira leva junto.
+// Parametros: coeficientes do modelo FHWA (por dentro converte para mph); boia e a aquaplanagem visual que troca
+//   nuvem por leque. Onde mexer: reparticao gruda/sulco/onda em roda, subida e arrasto da esteira em sobe/arrasta.
+// Teto: modelo feito com caminhao em estrada, extrapolado acima de ~110 km/h; carga/desgaste/traseira sao (E).
 #pragma once
 #include <algorithm>
 #include <cmath>

@@ -1,3 +1,27 @@
+// ===== ffb.h -- canais do force feedback (o que o volante sente) =====
+// O que simula: as pecas do torque na coluna de direcao -- momento
+// auto-alinhante do pneu (trail pneumatico que some no limite), geometria de
+// direcao viva com o curso, textura (zebra, superficie, flat spot), zebra
+// ranhurada, teto macio anti-clipping, elasticidade da coluna, assistencia por
+// velocidade e perfis por base de volante. Nao e fisica do carro: e sensacao.
+// Entradas: trail/scrub (m), caster/cam (rad), u = curso (m), rho/kappa =
+// escorregamentos normalizados/fracao, velocidades (m/s), giro da roda (rad),
+// rib = altura da ranhura da zebra (m), distancia percorrida (m), lado (+-1),
+// ganho (adimensional), rigidez da coluna (Nm/rad), assist (0..1), dt (s).
+// Saidas: trail/scrub vivos (m), caster vivo (rad), textura/zebra (Nm na
+// coluna), fator de assistencia (fracao) e perfis (ganho/teto/amortecimento/
+// detalhe adimensionais; -1 = personalizado, nao mexe).
+// Parametros/constantes (E): trail some com rho^1,5 e com kappa; geometria anda
+// centimetros por metro de curso; zebra com passo de ranhura de ~0,45 m; coluna
+// com inercia de 0,02 kg.m2 (6000 Nm/rad da ~87 Hz, quase identidade).
+// Nominal neutro: rho e kappa zero => trail cheio da ficha; u e cam zero =>
+// geometria da ficha; assist 0 => fator 1; sem zebra/superficie/flat => textura
+// so do canal de curso que o car.cpp soma.
+// Onde mexer: por carro, ffb_assist/ffb_textura/ffb_coluna/ffb_mz e
+// trail_*/raio_scrub/caster na ficha; carater dos canais e perfis, aqui.
+// Teto/limite: trail nao passa de -12% do trail_pneu; rigidez da coluna travada
+// em 200..20000 Nm/rad; amplitude da zebra travada; teto macio e tanh (nunca
+// corta seco); quem aplica o teto final (7 Nm de textura) e o car.cpp.
 // FFB: o que faltava na avaliacao, em funcoes puras e ganhos ajustaveis (E).
 // Sensacao fina o Raphael valida no volante; aqui ficam os canais, nao o gosto.
 #pragma once

@@ -1,4 +1,12 @@
 // Quando o assoalho raspa no chao. So para o som: a fisica trata o fundo do carro apenas capotando, e mexer nela separa versoes no online.
+// GUIA DE LEITURA -- Assoalho (raspagem do fundo, so para o som)
+// Simula: apenas um sinal de quanto o fundo do carro esta raspando, para o audio. Nao aplica forca, nao danifica,
+//   nao levanta o carro: a fisica trata o fundo so no capotamento, e mexer nela separaria versoes no online.
+// Entradas: posicao/orientacao e ficha do Car, superficie da Track. Saidas: vao() preenche g[3] com a folga (m) na
+//   frente, no meio e atras (negativo = penetrou); forca() resume em intensidade 0 a 1 (apesar do nome, nao e Newton).
+// Parametros: folga() e a altura parada estimada (E, m); penetracao de 0,012 m ja satura o sinal em 1.
+// Onde mexer: folga parada em folga(), pontos amostrados (x ao longo do carro, y = +-0,6 m) em vao().
+// Teto: 6 pontos amostrados e folga por heuristica de cilindros; nao usar como contato fisico.
 #pragma once
 #include "car.h"
 namespace Assoalho {

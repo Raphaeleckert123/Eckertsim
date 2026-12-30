@@ -1,3 +1,24 @@
+// ===== motor_termico.h -- turbo com lag e temperaturas do motor =====
+// O que simula: a pressao do turbo perseguindo o alvo (pe x giro) com inercia
+// da turbina, a agua esquentando com a carga e esfriando pelo radiador, e a
+// admissao esquentando no ar sujo -- quente demais, a central corta potencia.
+// Entradas: thr = pe do piloto (0..1); giro = rpm/rpm_max (fracao); vx (m/s);
+// amb (C); def = vacuo do carro da frente (0..~0,27); turbo = o carro tem
+// turbo; dt (s). Saida: fator que multiplica o torque do motor no car.cpp.
+// Estado: pressao normalizada (1 = cheia em regime); t_agua e t_adm (C);
+// reinicia sai do box quente (92/38 C) e com pressao cheia.
+// Parametros/constantes (E): spool sobe entre 28% e 58% do giro; encher leva
+// tau de 0,24..0,40 s e despejar 0,22 s; 25% do torque vem da pressao; calor
+// para a agua ate ~160 kW contra radiador de (0,9 + 0,02*|vx|) kW/C, abafado
+// no ar sujo; admissao persegue o alvo com tau de 6 s.
+// Nominal neutro: pe cheio e giro alto em regime => pressao 1 e fator 1, curva
+// de potencia da ficha intacta; aspirado nao tem lag (pressao sempre 1).
+// Onde mexer: tempos/cortes/temperaturas, nas constantes daqui; potencia e
+// torque do carro, na ficha (c.power/c.torque_max); quem diz se tem turbo e o
+// perfil de som do carro, nao este arquivo.
+// Teto/limite: t_agua travada entre o ambiente e 140 C; cortes com piso --
+// agua acima de 112 C corta ate 0,82, motor frio abaixo de 55 C ate 0,94 e
+// admissao acima de 55 C ate 0,94. O fator nunca sobe acima de 1.
 // Motor termico e turbo com lag. A pressao do turbo persegue o alvo (pe x giro)
 // com inercia da turbina: tirou o pe, ela cai; pisou de novo, demora a encher --
 // em regime de pe cheio e giro alto o fator vale 1 e a curva de potencia da ficha

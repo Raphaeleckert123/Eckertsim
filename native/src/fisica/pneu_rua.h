@@ -1,3 +1,24 @@
+// ===== pneu_rua.h -- composto de rua dos P4 (composto 3) =====
+// O que simula: nao simula sozinho -- e a tabela de fatores do pneu de rua
+// esportivo contra o slick da ficha, aplicada pelo car.cpp quando o composto 3
+// esta montado num carro que a ficha libera (c.pneu_rua = 1).
+// Entradas: nenhuma (pneu_rua_fatores devolve a tabela). Saidas: os fatores
+// abaixo, quase todos adimensionais multiplicando os valores da ficha.
+// Parametros e efeito (E): mu = 0,82 de aderencia; pico_lat/pico_lon =
+// 1,45/1,35, pico de escorregamento mais largo (progressivo, avisa antes de
+// escapar); relax = 1,45, carcaca mole que demora a responder; t_bom = 68 C,
+// janela = 20 C e queda = 55 (janela mais baixa e larga, perda gentil fora
+// dela); esquenta = 0,75 e gasta = 0,55 (gera menos calor, dura mais no uso
+// normal); molhado = 0,34 de perda no molhado (sulco ajuda contra o slick,
+// sem chegar no pneu de chuva); lamina = 0,55 de aquaplanagem contra o slick.
+// Nominal neutro: nao ha -- e um composto alternativo, de proposito diferente
+// do slick; o neutro de referencia e a ficha do carro com composto 0, e carro
+// sem c.pneu_rua nunca ve estes fatores.
+// Onde mexer: nos valores do struct (vale para todos os P4); liberar ou nao o
+// composto por carro, c.pneu_rua na ficha.
+// Teto/limite: nao ha clamp aqui; os tetos vem de quem aplica (temperatura,
+// desgaste e aderencia no car.cpp). Borracha de rua quente demais cozinha e
+// esfarela -- essa conta de desgaste extra mora no car.cpp, nao aqui.
 // Composto de rua dos P4 (composto 3; pedido do Raphael 2026-12-28). A P4 nao
 // publica composto: o Spyder publica medidas 225/540 R13 e 265/540 R13 e o
 // regulamento admite pneu de rua/semi-slick nas categorias de entrada; todos os

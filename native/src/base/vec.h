@@ -1,3 +1,11 @@
+// GUIA DE LEITURA -- Vec (vetores, matriz de rotacao e quaternion)
+// Simula: nada; e a matematica de base. Nao conhece unidades, fisica nem convencao de tela -- quem chama decide.
+// Convencao: V3 e (x, y, z) em double; M3 guarda os eixos do carro no mundo como colunas (x frente, y esquerda, z cima).
+//   M3 * v leva do referencial do carro para o mundo; M3.t(v) faz o caminho inverso. Quat e (w, x, y, z).
+// Entradas/saidas: dot/cross/len/unit de vetores; spin(omega, dt) gira o quaternion com omega no referencial do
+//   carro (rad/s) por dt (s) e renormaliza; from(M3) converte matriz de rotacao valida em quaternion.
+// Parametros: unit() de vetor quase nulo devolve +z (fallback, nao erro). Onde mexer: aqui so com muito cuidado --
+//   trocar eixo ou sinal muda o jogo inteiro. Teto: M3/Quat de entrada nao sao normalizados nem validados.
 #pragma once
 #include <algorithm>
 #include <cmath>

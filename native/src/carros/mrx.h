@@ -1,3 +1,12 @@
+// GUIA DE LEITURA -- MRX e MRX P3 (fichas fisicas; mrx parte de mc40_spec, mrx_p3 parte de mrx_spec)
+// Simula: dois carros do mesmo chassi pela ficha; nao simula modelo 3D nem som (etiquetas SOM_SIGMA/SOM_MRX).
+//   Alvos de calibracao e fontes estao nos comentarios de cada funcao, logo abaixo.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Atencao: na linha do c.mu do mrx_p3, cla/cda depois do // sao comentario e NAO executam (valem os do mrx turbo).
+//   Nao descomentar sem recalibrar. Teto: aderencia/asa/arrasto calibrados por poucos tempos reais; resto (E).
 #pragma once
 // Metalmoro MRX aberto. Dois carros sobre o mesmo chassi e o mesmo modelo 3D.
 // mrx: carro 28 de 2009, motor Audi 1.8 turbo. Publicados: 550 kg sem piloto e 380 a 400 cv (lancamento, com o VW 2.0 turbo), sequencial de 6 marchas (Hewland, MRX de cliente).

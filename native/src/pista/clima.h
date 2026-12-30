@@ -6,6 +6,17 @@
 // manha de inverno, ciclone raro) e a evolucao segue o regime, nao uma cadeia unica. Pesos sao (E): a pesquisa sustenta o desenho e as faixas, nao
 // probabilidades medidas. Sem mes (mes = 0) vale a cadeia antiga, intacta. Meteorologia real semeia o estado inicial (semeia/semeia_celula, vindos de
 // meteo.h: Open-Meteo + radar RainViewer, sem chave, buscados antes da sessao); durante a corrida a engine evolui sozinha, sem rede.
+// GUIA DE LEITURA -- Clima (atmosfera da sessao)
+// Simula: temperatura/umidade do ar, vento, nuvem, pressao e chuva como campo no espaco (frentes e pancadas que andam).
+// Nao simula: agua e temperatura do asfalto (isso e o Piso), rede (meteo.h so semeia o comeco) nem desenho do ceu.
+// Entradas: comeca(tipo, temp C, vento m/s, hora, latitude, molha, semente, dir rad de onde o vento vem, mes, desconto C);
+//   onde(x, y, raio) diz onde a pista fica no mapa (m); passo(dt) avanca dt segundos de sessao (vezes ritmo).
+// Saidas: ar (C), umid/nuvem (0 a 1), vento (m/s), vdir (rad), chuva media (mm/h); chuva_em/nuvem_em por ponto do mapa;
+//   calor (W/m2), densidade (relativa ao ar de acerto), orvalho (C), vx/vy e ux/uy (vento no chao e la em cima, m/s).
+// Parametros: base = temperatura de referencia do meio da tarde (sobe: tarde mais quente); vbase = vento medio;
+//   ritmo acelera o relogio do tempo; molha=false zera a chuva (oval); mes+latitude sul ligam o regime climatico regional.
+// Onde mexer: intensidade por tipo em chuva_tipo, duracao em fica, sequencia do regime em sorteia_regime/proximo_regime,
+//   nascimento e perfil das pancadas em nasce/perfil/cauda. Teto: pesos e tamanhos sao ordem de grandeza (E), nao previsao.
 #pragma once
 #include <algorithm>
 #include <cmath>

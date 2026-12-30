@@ -1,6 +1,22 @@
+// ===== car.cpp -- o passo de fisica do carro (Car::step) e seus ajudantes =====
+// O que simula: um passo completo da dinamica -- ar/aerodinamica, marchas,
+// motor/embreagem/eixo, freio, as quatro rodas com pneu termico e dano,
+// suspensao, muros e carroceria no chao -- terminando na integracao do chassi
+// e das massas nao suspensas. Entradas: pista, Controls do passo e dt (s;
+// use dt <= 0,5 ms, como pede car.h). Estado de entrada/saida e o proprio Car;
+// a ficha (CarSpec) nao muda aqui. Forcas F (N) e momentos M (Nm) acumulam no
+// referencial do carro e so viram aceleracao na integracao, no fim.
+// Onde mexer: numero de carro, na ficha (car.h/carros/*.h); efeito isolado,
+// na camada de fisica/*.h dele; constante solta daqui e (E) e vale para todos
+// os carros -- mudar aqui muda a calibracao de todo mundo ao mesmo tempo.
+// Teto/limite: os clamps estao junto de cada conta (curso +-0,08 m, volante
+// +-steer_lock, pedais 0..1, giro minimo de 500 rpm etc.); integracao
+// semi-implicita, estavel no dt pedido e sem subpasso escondido.
 #include "car.h"
 static const double G = 9.80665, PI = 3.14159265358979;
 
+// --- reset: poe o carro na pista (s0/l0 em m, v em m/s), marcha e giro
+// casados com a velocidade, e zera danos, temperaturas, freios, ar e tanque.
 void Car::reset(const Track &t, double s0, double l0, double v) {
     double h = -1; V3 p = t.at(s0, l0); TrackPoint tp = t.query(p.x, p.y, h);
     M3 r; r.z = tp.n; r.y = unit(cross(r.z, tp.dir)); r.x = cross(r.y, r.z);
@@ -12,6 +28,9 @@ void Car::reset(const Track &t, double s0, double l0, double v) {
     hint_ = tp.s; prev_s_ = s = tp.s; lat = l0; dist_ = 0; lap_time = 0; laps = 0; lap_valid = false; battery = 1; shift_t_ = 0; pendente_ativo_ = false; cambio_dano = 0; cambio_erros = 0; drive = Drivetrain{}; motor.reinicia(); stall_aero.reinicia(); for (int i = 0; i < 4; i++) freio[i].reinicia(i < 2); coluna_ = {}; tq_textura = 0; hit = 0; col_torque = 0; air = {}; push = twist = {}; conserta(); via = 0; pneus_novos(composto); tanque = c.tanque; for (int i = 0; i < 3; i++) { fl[i] = 1; vfl[i] = 0; } dir = tp.dir; buffet = 0; wall_gap = 99;
 }
 
+// --- bate: registra o dano de uma pancada no ponto (x, y) do carro (m) a
+// v m/s -- asa, alinhamento, furo, lata e, forte o bastante, roda arrancada.
+// Abaixo de 1,8 m/s (ja com a escala de dano) nao acontece nada.
 void Car::bate(double x, double y, double v) {
     v *= danos; if (v < 1.8) return; const int l = y > 0 ? 0 : 1; const double lado = y > 0 ? 1 : -1;
     if (x > 1.5) {
@@ -26,6 +45,8 @@ void Car::bate(double x, double y, double v) {
     if (v > 4 && hit < .35) solta |= 8;
 }
 
+// --- engine: torque do motor (Nm) no giro n (rpm) com pe thr (0..1), ja com
+// arrasto interno, corte acima do giro maximo e ajuda da marcha lenta.
 double Car::engine(double n, double thr) const {
     // Curva de potencia de turbo pequeno: torque cheio no meio, potencia maxima perto de 11500 rpm.
     double x = n / (c.rpm_max * .9583), p = c.power * std::clamp(x * (1 + 1.1 * (1 - x)) , 0., 1.02);
@@ -36,12 +57,15 @@ double Car::engine(double n, double thr) const {
 }
 
 // Altura do chao para rodas e fundo do carro. Em circuito misto a face do barranco e parede: alem dela ninguem ganha a altura do topo.
+// --- solo_: altura/normal do chao sob um ponto (m), sem deixar a face do
+// barranco virar rampa em circuito misto.
 static TrackPoint solo_(const Track &t, double x, double y, double &hint) {
     TrackPoint tp = t.query(x, y, hint); if (!t.kit || std::max(tp.lat - tp.inner, tp.outer - tp.lat) < 3) return tp;
     double wr, wl; t.walls(tp.s, wr, wl); const int pn = t.pneus(tp.s); const bool e = tp.lat > 0; const double ex = tp.lat - (e ? tp.inner + wl + (pn & 2 ? .7 : .1) : tp.outer - wr - (pn & 1 ? .7 : .1));
     if (e ? ex > 0 : ex < 0) { double h = tp.s; const TrackPoint q = t.query(x + tp.dir.y * ex, y - tp.dir.x * ex, h); tp.z = q.z; tp.n = q.n; }
     return tp;
 }
+// --- step: o passo inteiro, na ordem das secoes comentadas abaixo.
 void Car::step(const Track &pista, const Controls &in, double dt) {
     // Box em superficie propria: troca ao cruzar a borda pintada, nos dois sentidos
     if (pista.via) {
@@ -55,6 +79,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         }
         (void)Lp;
     }
+    // --- Referencial e clima: t e a superficie ativa (pista ou via do box);
+    // dens escala a densidade do ar (rho_ar, kg/m3) e o folego do motor.
+    // v = velocidade no referencial do carro (m/s); a/b = distancia do CG aos
+    // eixos dianteiro/traseiro (m); mt/ms = massa total/suspensa (kg).
     const Track &t = via ? *pista.via : pista;
     const double dens = t.clima ? t.clima->densidade() : 1, rho_ar = c.rho * dens, folego = t.clima ? .45 + .55 * dens : 1;      // ar quente ou de baixa pressao: menos asa, menos arrasto e motor mais fraco (turbo compensa em parte)
     M3 R = q.m(); V3 v = R.t(vel);
@@ -63,6 +91,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     steer = std::clamp(in.steer, -c.steer_lock, c.steer_lock);
     const double delta = steer / c.steer_ratio;
 
+    // --- Ar/aero: vento medio + rajada do lugar (amostrada nas duas asas),
+    // vacuo e turbulencia de quem vai a frente, asas que cedem com a carga,
+    // mapa de altura/arfagem/guinada com stall, carga e arrasto por asa e a
+    // forca lateral do vento com seus momentos. Sai em F/M (N, Nm).
     // Velocidade em relacao ao ar: vento medio (perto do chao uns 70% do medido no mastro)
     // mais a rajada do lugar, amostrada na asa dianteira e na traseira — a frente sente
     // a rajada antes da traseira, e essa diferenca gira o carro (ver aero_rajada).
@@ -108,6 +140,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
       F.y += lat_a.fy; M.x += lat_a.mx; M.z += lat_a.mz + .45 * rho_ar * std::fabs(var_.x) * raj_dif; }   // rajada que chegou na frente e nao na traseira (E)
     F += R.t(push); M += twist; M.z += guina;
 
+    // --- Marchas: manual em H (passa pelo neutro, recusa e raspa sem
+    // embreagem/carga/giro casado, money shift danifica) ou sequencial
+    // (corte breve e toque de acelerador na reducao). shift_t_ e o relogio.
     // Marchas
     if (shift_t_ > 0) shift_t_ -= dt;
     if (c.cambio == 1) {
@@ -143,6 +178,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     }
     up_ = in.up; dn_ = in.down;
 
+    // --- Motor/embreagem/eixo: torque do motor com lag de turbo, corte
+    // termico, hibrido (boost/recarga), TC e consumo; capacidade da
+    // embreagem pelo pedal (manual) ou automatica na saida (sequencial);
+    // o deslizamento aquece a embreagem e o eixo elastico entrega as rodas.
     // Motor <-> embreagem <-> eixo traseiro travado
     const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = relacao(c, gear), we = rpm * 2 * PI / 60;
     double thr = std::clamp(in.throttle, 0., 1.);
@@ -164,9 +203,18 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     drive.embreagem(tce, we - wax * ratio, dt);
     const double taxle = drive.passo(tce * ratio * c.eff, dt);   // eixo elastico: em regime entrega o pedido
 
+    // --- Freio e composto: bias vivo (migra com o fade de cada eixo, travado
+    // em 0,35..0,75) e a janela de temperatura do composto montado (duro,
+    // macio, chuva ou rua) que as rodas vao usar. fs[] guarda a forca de
+    // suspensao de cada roda para a integracao; hubF/fn, a forca no cubo.
     double fs[4], trq = 0, tqp = 0, aqua_frente = 0; const double bias_vivo = std::clamp(c.brake_front + migracao_bias(.5*(freio[FL].fator()+freio[FR].fator()), .5*(freio[RL].fator()+freio[RR].fator())), .35, .75); V3 hubF[4]; double fn[4];
     const Piso *const chao = t.piso && !via ? t.piso.get() : nullptr;
     const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua = pneu_rua_fatores(); const double tbom_ = pneu_rua_ ? prua.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua.queda : c.queda * (composto == 2 ? 1.7 : 1);
+    // --- Rodas/pneu (uma por vez, FL/FR/RL/RR): geometria viva e raio
+    // efetivo, chao e superficie sob a roda, carga vertical do pneu,
+    // aderencia (temperatura, desgaste, sujeira, pressao, cambagem, agua,
+    // aquaplanagem), relaxacao do escorregamento, patch de 5 pontos,
+    // carcaca, calor/desgaste/dano, flat spot e as forcas no chassi/FFB.
     for (int i = 0; i < 4; i++) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
@@ -196,6 +244,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         if (t.clima && !via && !w.terra && (t.agua > .003 || filme > .01)) { auto liso_em = [&](const TrackPoint &q) { const int k = t.liso(q); return k ? 1 - (k == 1 ? .64 : .72) * std::min(1., std::max(filme / .045, t.agua * 9)) : 1.; };
             sup[0] = sup[3] = sup[4] = liso_em(tp);
             for (int lado_ = 0; lado_ < 2; lado_++) { const V3 off = R * (side * (lado_ ? .4 * larg : -.4 * larg)); double h_ = w.hint; sup[lado_ ? 2 : 1] = liso_em(solo_(t, hw.x + off.x, hw.y + off.y, h_)); } }
+        // mu efetivo da roda: superficie, ar no pneu, sensibilidade a carga,
+        // temperatura/desgaste/pressao/sujeira, composto, flat spot, borracha
+        // na pista, ciclo termico e aquaplanagem -- tudo multiplicando c.mu.
         const double mu = c.mu * (w.terra ? .55 * (1 - .62 * ag) : w.grass ? .45 * (1 - (t.clima ? .66 : .3) * (t.clima ? std::min(1., 6 * t.agua) : ag)) : chuva_) * (.5 + .5 * pneu[i]) * (1 - c.load_sens * (w.fz / c.fz0 - 1)) * gt * gd * gp * (1 - .16 * sujo[i]) * (composto == 1 ? 1.018 : pneu_rua_ ? prua.mu : 1) * (sem_roda[i] ? .3 : 1) * (1 - 12 * plat[i]) * (vivo ? chao->adere(aqui, ag) : 1) * gpis * ciclo[i].fator() * (1 - .92 * std::min(1., lamina));   // contato_fator e liso agora vivem por ponto no patch5
         const double relax = c.relax_y * std::clamp(std::pow(.28 / larg, .3), .8, 1.25) *   // largo responde mais rapido de lado (E)
              (pneu_rua_ ? prua.relax : 1) * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]) * contato_comprimento(pr[i], w.fz / c.fz0) * (1 + 1.6 * std::min(1., lamina)); if (f) aqua_frente = std::max(aqua_frente, std::min(1., lamina)); ciclo[i].passo(tb[i], tbom_);          // carcaca mais carregada ou murcha demora mais para responder
@@ -244,6 +295,10 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
             trq -= w.fy * (ffb_trail_mech_vivo(c.trail_mech, w.u) + tp_); tqp -= w.fy * tp_;
             trq += (right ? 1 : -1) * ffb_scrub_vivo(c.raio_scrub, w.u, cam_ef) * (w.fx + std::sin(ffb_caster_vivo(c.caster, w.u)) * w.fz);      // o curso muda a geometria; uma roda contra a outra: ondulacao, zebra, freada torta e roda travando
         }
+        // --- Torque na roda: freio da roda (pedal x bias x ABS x mordida do
+        // disco, Nm) aquecendo o disco; tracao do eixo atras; resistencia ao
+        // rolamento e pneu murcho segurando; integra o giro w (rad/s) sem
+        // deixar o freio inverter o sinal num passo so.
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? bias_vivo : 1 - bias_vivo) / 2 * abs_fator(w.kappa, c.peak_k, std::fabs(vx), c.abs * elet_abs) * freio[i].fator();   // ABS solta a roda que trava; disco frio/fade morde menos
         freio[i].passo(bt, w.w, vx, tar, air.def, ag, f, dt);
@@ -252,10 +307,15 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         w.w = std::fabs(nw) <= db ? 0 : nw - std::copysign(db, nw);
         w.spin += w.w * dt; if (std::fabs(w.spin) >= 2 * PI) w.spin = std::fmod(w.spin, 2 * PI);
     }
+    // --- Diferencial: eixo travado iguala as traseiras; autoblocante deixa
+    // diferenca ate o que a pre-carga + rampa seguram neste passo.
     const double mean = .5 * (wh[RL].w + wh[RR].w), dif = .5 * (wh[RL].w - wh[RR].w);
     const double lock = c.spool ? 1e9 : (c.lsd_pre + c.lsd_k * std::fabs(taxle)) * diferencial_fator(taxle) / c.iw_r * dt, left = std::copysign(std::max(0., std::fabs(dif) - lock), dif);
     wh[RL].w = mean + left; wh[RR].w = mean - left;           // eixo travado (oval) ou autoblocante
 
+    // --- Suspensao: forca vertical de cada canto (N) = peso estatico + mola
+    // + batente progressivo + amortecedor por curva + barra + weight jacker,
+    // com piso de -2000 N (a suspensao nao puxa o chassi para baixo sem fim).
     // Molas, amortecedores e barras. u > 0 = roda sobe em relacao ao chassi.
     const double ms0 = c.mass - 2 * (c.mu_f + c.mu_r), pf = ms0 * G * b / c.wheelbase / 2, pr_ = ms0 * G * a / c.wheelbase / 2;
     for (int i = 0; i < 4; i++) {
@@ -266,6 +326,11 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         F.z += fs[i]; M += cross({x, y, 0}, {0, 0, fs[i]});
     }
 
+    // --- Muros: posicao na pista (s/lat), folga ate o muro (wall_gap, m) e
+    // contato dos pontos do carro (rodas, bico, traseira e asa traseira em
+    // pecas) com concreto, SAFER, pilha de pneus/barranco e muro do box:
+    // forca normal com teto, atrito raspando, dano via bate() e volta
+    // invalidada. Longe do muro esta secao nao faz nada.
     // Muros: contato nos quatro cantos do carro, dos dois lados quando existirem
     hit = std::max(0., hit - dt * 3);
     TrackPoint me = t.query(pos.x, pos.y, hint_); s = me.s; lat = me.lat; dir = me.dir;
@@ -310,6 +375,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     }
     if (wh[FL].grass && wh[FR].grass && wh[RL].grass && wh[RR].grass) lap_valid = false;
 
+    // --- Carroceria no chao: contato dos cantos da carroceria quando o carro
+    // esta bem inclinado (capotando/montado), com atrito e amortecimento de
+    // rolagem/arfagem para nao girar para sempre.
     // Carroceria no chao: so conta com o carro bem inclinado (capotando ou montado no muro)
     { const TrackPoint g0 = me; const V3 up = R.z; if (dot(up, g0.n) < .97) {
         for (int i = 0; i < 8; i++) {
@@ -318,6 +386,12 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         }
         M.x -= omg.x * 900; M.y -= omg.y * 1800; } }
 
+    // --- Integracao: F/M viram aceleracao linear (m/s2) e angular (rad/s2,
+    // com o acoplamento giroscopico entre eixos); cada massa nao suspensa
+    // integra o curso contra a forca do pneu e a da suspensao, com o curso
+    // travado em +-0,08 m; depois velocidade, posicao e orientacao, o
+    // amortecimento de parado, e a saida do FFB (pneu/geometria/textura/
+    // zebra pela coluna elastica, em Nm no volante).
     // Integracao (semi-implicita). No plano move a massa toda; na vertical, so a suspensa.
     V3 acc{F.x / mt, F.y / mt, F.z / ms};
     V3 al{(M.x - (c.izz - c.iyy) * omg.y * omg.z) / c.ixx, (M.y - (c.ixx - c.izz) * omg.z * omg.x) / c.iyy, (M.z - (c.iyy - c.ixx) * omg.x * omg.y) / c.izz};
@@ -338,6 +412,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         tq_textura = ffb_teto_macio(ffb_textura(zebra, sup, std::fabs(v.x), plat[g], wh[FL].spin, wh[g].spin - platg[g], c.ffb_textura) * ffb_g_textura + zebra_viva, 7);   // teto macio anti-clipping
       col_torque = coluna_.passo(trq * (1 - .55 * aqua_frente) / c.steer_ratio * ffb_assistencia(c.ffb_assist, std::fabs(v.x)) + tq_textura, dt, c.ffb_coluna); }      // Nm no volante, pela coluna
 
+    // --- Cronometro: tempo da volta (s) e distancia (m) pelo cruzamento da
+    // linha; volta so conta se andou a pista quase toda, e o melhor tempo so
+    // entra com a volta valida (sem muro, sem grama nas quatro rodas).
     // Cronometro
     const double L = pista.length(); double ds = s - prev_s_; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L;
     lap_time += dt; dist_ += ds;

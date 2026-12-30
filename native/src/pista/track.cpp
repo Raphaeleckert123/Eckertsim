@@ -1,3 +1,14 @@
+// GUIA DE LEITURA -- Track, implementacao (carga do arquivo e consultas)
+// Faz: le o binario da pista (TRK1/TRK2), o .box em texto e a via de box; prepara splines, rugosidade, relevo para a
+//   agua (faz_tempo/sorteia_agua), muros/pavimento e as consultas query/at/racing/confia declaradas em track.h.
+// Nao faz: gerar nem editar pista (isso e ferramenta de fora), desenhar, nem decidir aderencia do pneu.
+// Entradas: caminho .trk, Clima para faz_tempo, dt (s) em tempo. Saidas: estado da Track, piso/clima ligados e
+//   err em texto quando o arquivo nao serve (load devolve false sem meia pista pronta).
+// Unidades: m e m/s nas consultas; no .box, rug vem em mm e vira m; relevo do Piso (z) e guardado em mm.
+// Parametros: COL = colunas por fatia da linha (layout do TRK2); perfil_() e a rugosidade sorteada fixa (igual em todo PC);
+//   em confia(), composto muda quanto da lamina/borracha molhada o piloto teme. Mudar layout quebra pista ja gravada.
+// Onde mexer: validacao em load, textura em rugosidade, pocas/veios em sorteia_agua, geometria em line/height/query/at.
+// Teto: formato sem versao alem da assinatura e do tamanho exato; spline nao inventa detalhe que o arquivo nao tem.
 #include <filesystem>
 #include "track.h"
 #include "fisica/pneu_rua.h"

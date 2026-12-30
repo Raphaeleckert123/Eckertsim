@@ -1,3 +1,13 @@
+// GUIA DE LEITURA -- Sigma P1 em especificacao P2 (ficha fisica; base: mc40_spec + motor_audi19)
+// Simula: o carro pela ficha; nao simula modelo 3D nem som (etiqueta SOM_SIGMA). Para trocar de motor, trocar so a
+//   chamada motor_audi19. Alvo de calibracao e fontes estao nos comentarios logo abaixo.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Atencao: na linha do c.mu, tudo depois do // e comentario e NAO executa -- inclusive cla/cda, abs/tc, som e tanque
+//   valem os da base (mc40), apesar de o comentario dizer que tem ABS/tc. Nao descomentar sem recalibrar a volta.
+// Teto: peso/potencia/carga/arrasto nao publicados, (E) calibrados pelo tempo real.
 #pragma once
 // Sigma P1 G5 em especificacao P2, no 12 de Jindra Kraucher (Taruma, 2023): quatro cilindros turbo (Audi 1.9, Raphael 2026-12-28; o V8 e o Sigma P1 do Endurance Brasil), cambio Ricardo de 6 marchas, tracao traseira.
 // Medidos em foto: entre-eixos, bitolas e raio dos pneus. Peso, potencia, carga e arrasto nao foram publicados e sao estimados (E). docs/sigma_medidas.md

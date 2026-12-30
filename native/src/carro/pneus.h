@@ -1,6 +1,15 @@
 // Barreira de pneus: pilhas com fita em volta, presas uma na outra, na frente do muro. A fileira amarrada cede junta e segura os pneus: so a batida forte arrebenta a fita, e mesmo ai
 // metade dos pneus fica pendurada nela. Sem fita, espalha.
 // Pneu de rua usado de 8,5 kg, quatro por pilha (E). Rigidez, atrito e resistencia da cinta tambem sao estimativas (E).
+// GUIA DE LEITURA -- Barreira (pilhas de pneus na frente do muro; nao e o pneu do carro)
+// Simula: fileiras amarradas que cedem juntas, cinta que arrebenta na batida forte, pilha que desmonta em 4 pneus
+//   soltos que rolam, param no asfalto e empurram quem encosta. Nao simula muro deformavel continuo nem o pneu do carro.
+// Entradas: Track (onde ha barreira, muros), carros (pos/vel) e dt (s). Saidas: forca/torque somados em
+//   car->push (N) e car->twist (Nm), car->hit (0 a 1), pilhas/pneus soltos, perigo() e vp/vs (versoes p/ o desenho).
+// Parametros: PASSO/RAIO/ALT/FUNDO em m, MP/MS em kg (pilha de 4 e pneu solto), MAXS = teto de pneus soltos;
+//   rigidez/amortecimento ficam em bate/mola/anda e o limiar de desmontar, em bate/desmonta. Tudo (E).
+// Onde mexer: montagem em monta (filas e reforco), contato carro-pilha em bate, cinta/muro em anda, pneu solto em rola/toca.
+// Teto: contato no plano do chao com caixa aproximada do carro; so olha pilhas das zonas de 20 m perto do carro.
 #pragma once
 #include <algorithm>
 #include <vector>

@@ -1,4 +1,17 @@
 // Mesa de som e acerto, um conjunto por carro, com salvar e carregar por nome (config/setups/<carro>/<som ou acerto>/<nome>.json)
+// GUIA DE LEITURA -- Acerto e mesa de som (tela de setup, um conjunto por carro)
+// O que e: sliders de acerto e de som por carro, com presets e salvar/carregar por nome em JSON
+//   (config/setups/<carro>/acerto ou som/<nome>.json; acerto tambem por pista, com o antigo so-por-carro ainda lendo).
+// Nao e: a fisica do acerto (quem aplica os valores no carro e a simulacao, via sim_.acerto_valores) nem o som em si.
+// Unidades na tela: quase tudo e multiplicador do valor de fabrica, mostrado em % (100% = fabrica) -- asa, molas,
+//   amortecedores, barras, pressao (psi_f/psi_t sao multiplicador, nao psi de verdade), diferencial, marchas
+//   (maior = mais curtas) e mapa do motor. Excecoes: cambagem/convergencia guardadas em rad e mostradas em graus;
+//   altura guardada em m e mostrada em mm (desvio da fabrica); freio e desvio da reparticao dianteira, em pontos %.
+// Presets (Fabrica/Chuva/Classificacao/Endurance) sao ponto de partida: aplicam um conjunto de valores de uma vez,
+//   limitado a faixa de cada slider, e o piloto ajusta depois. Fabrica volta todos os sliders ao padrao.
+// Onde mexer: faixa/passo/padrao de cada slider na tabela ACERTO_ no topo; valor de cada preset em valor_preset
+//   (fora deste arquivo); nome/pasta do arquivo em pasta()/salva_setup()/carrega_setup().
+// Teto: slider fora da faixa e cortado ao carregar/aplicar; arquivo de outro tipo (som x acerto) e recusado.
 #include "menu.h"
 #include <algorithm>
 #include <filesystem>

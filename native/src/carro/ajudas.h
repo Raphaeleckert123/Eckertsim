@@ -1,4 +1,14 @@
 // Ajudas de pilotagem do jogador: ABS, tracao, estabilidade, freada, re automatica e volante do controle. Nunca atuam nos carros da IA.
+// GUIA DE LEITURA -- Ajudas (intervencao nos comandos do jogador)
+// Simula: ABS, controle de tracao, estabilidade, freada assistida, re automatica e volante de controle (alavanca).
+// Nao simula: carros da IA (nunca atua neles), fisica do pneu/motor, nem substitui o ABS/tc do proprio carro
+//   quando propria=true (cabs/ctc mandam no lugar das ajudas genericas).
+// Entradas: intensidades abs/tc/est/freio (0 a 1), re_auto, Controls do jogador (0 a 1), estado do Car, dt (s) e,
+//   para a freada, o plano do Autopilot. Saidas: throttle/brake reduzidos, guina (torque de guinada, Nm),
+//   volante() em rad de volante, luz_abs/luz_tc (0 a 1) e engate de re automatico.
+// Parametros: intensidade maior = intervem mais cedo/forte; em segura(), solta/volta sao as taxas de aliviar/devolver.
+// Onde mexer: limiares e taxas em aplica/segura, traducao alavanca->volante em volante (usa peak_a e steer_lock do carro).
+// Teto: carro atravessado desliga ABS/tc de proposito; em baixa velocidade quase nao atua; depende dos picos do pneu.
 #pragma once
 #include "autopilot.h"
 struct Ajudas {

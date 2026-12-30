@@ -1,3 +1,28 @@
+// ===== aero_mapa.h -- aerodinamica por mapa, vento lateral, rajada, esteira e stall =====
+// O que simula: como a carga das asas e o arrasto mudam com a altura do carro
+// (curso da suspensao), a arfagem e a guinada do ar; a forca lateral do vento e
+// seus momentos; a rajada do vento ambiente; a deriva da esteira; e o stall das
+// asas com histerese. Quem chama e o passo do carro (car.cpp), uma vez por passo.
+// Entradas: uf/ur = curso medio dianteiro/traseiro (m, + = roda subiu = carro
+// desceu); guinada (rad); entre_eixos (m); rho = densidade do ar (kg/m3);
+// vx/vy = velocidade contra o ar no referencial do carro (m/s); x/y = posicao no
+// mundo (m); wx/wy = vento perto do chao (m/s); idade da esteira (s); dt (s).
+// Saidas: AeroFatores frente/tras/arrasto (adimensionais, multiplicam cla/cda);
+// fy (N) e mx/mz (Nm); rajada gx/gy (m/s); centro da esteira (m, lateral).
+// Parametros (AeroMapa, na ficha do carro): k_alt_f/k_alt_r = ganho de carga por
+// metro que a asa desce (efeito solo); k_arf = balanco frente/tras por rad de
+// arfagem; k_guin_cda/k_guin_cla = quanto a guinada sobe o arrasto e derruba a
+// carga; alt_ref = altura nominal (m). Constantes internas (E): saturacao do
+// efeito solo, rake, centro de pressao lateral, escalas da rajada, limiares do
+// stall -- mexer nelas muda o comportamento fora do nominal, nao a calibracao.
+// Nominal neutro: uf = ur = alt_ref e guinada 0 => fatores 1; vy 0 => forca
+// lateral 0; sem vento => rajada 0; fora do stall => fatores 1. E esse ponto que
+// preserva a velocidade final e o ritmo ja calibrados.
+// Onde mexer: balanco/efeito solo por carro, na ficha (c.aero); carater geral
+// (saturacao, stall, rajada), nas constantes deste arquivo.
+// Teto/limite: frente/tras travados em 0,55..1,6; perda por guinada no minimo
+// 0,6; centro da esteira a no maximo +-6 m; stall derruba no maximo 28% na
+// frente, 22% atras e sobe o arrasto no maximo 18%.
 // Aero por mapa: carga e arrasto variam com altura (dianteira/traseira), arfagem,
 // guinada (angulo de deriva do ar) — alem do ar sujo por asa que ja existia em car.cpp.
 // No ponto nominal (altura de referencia, guinada zero) todos os fatores valem 1:

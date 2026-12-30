@@ -1,3 +1,24 @@
+// ===== cambio_manual.h -- cambio manual em H, embreagem de pedal e pe esquerdo =====
+// O que simula: o acoplamento da embreagem pelo pedal, quando a alavanca aceita
+// engatar sem embreagem, o tempo da troca, o dano de raspada forcada e o "pe
+// esquerdo" automatico de quem nao tem pedal (robos, piloto automatico, teclado).
+// Entradas: pedal/ponto/faixa/acelerador (0..1; ponto e faixa vem da ficha,
+// emb_ponto/emb_faixa); thr (0..1); dif_giro = diferenca de giro normalizada
+// pelo giro maximo (fracao); marcha (inteiro, 0 neutro); v (m/s); dt (s).
+// Saidas: acoplamento 0 (aberta) a 1 (fechada); pode_engatar (sim/nao); tempo
+// de troca (s); dano da raspada (fracao, 1 = cambio quebrado); embreagem e
+// acelerador ajustados por referencia (0..1).
+// Parametros/constantes (E): pedal acima de 0,62 conta como embreagem aberta;
+// subida sem embreagem pede thr < 0,18 e dif_giro < 0,18; reducao pede giro
+// casado, dif_giro < 0,06; tempos 0,26 s subindo e 0,30 s reduzindo; pe
+// esquerdo abre por 0,38 s e patina na saida abaixo de 8 m/s.
+// Nominal neutro: carro sequencial (c.cambio = 0) nao usa nada daqui; no manual,
+// pedal no fundo desacopla e pedal solto acopla cheio, sem meio-termo fora da
+// faixa do ponto.
+// Onde mexer: ponto/faixa/capacidade por carro, na ficha (emb_*); limiares e
+// tempos gerais, nas constantes daqui.
+// Teto/limite: acoplamento travado em 0..1 com curva suave; dano por raspada
+// entre 0,03 e 0,13 conforme a carga; quem acumula e quebra e o car.cpp.
 // Cambio manual em H com embreagem de pedal (Vettore Duratec e Spyder, pedido do
 // Raphael 2026-12-28). O pedal tem ponto de acoplamento: acima dele a embreagem
 // esta aberta, abaixo fecha progressivo na faixa do ponto. Engatar sem abrir a

@@ -1,3 +1,11 @@
+// GUIA DE LEITURA -- MC40 (ficha fisica; base: CarSpec padrao; e a base de varios outros carros gauchos)
+// Simula: o carro pela ficha (massa, geometria, suspensao, aero, motor, marchas, pneu); nao simula modelo 3D nem som
+//   (som e so a etiqueta SOM_MC40). E a referencia calibrada por onboard: mexer aqui muda quem herda dele.
+// Unidades da ficha (CarSpec): massa kg, fracoes 0 a 1, comprimentos m, inercia kg.m2, molas/barras N/m,
+//   amortecedores N.s/m, mu adimensional, fz0 N, cla/cda m2, potencia W, torque Nm, giro rpm, tanque L,
+//   marchas calculadas da velocidade no corte; t_bom/janela do pneu em C, esquenta/gasta sao multiplicadores.
+// Onde mexer: um parametro por vez e recalibrar a volta; o que nao e sobrescrito aqui vem da base indicada.
+// Teto: potencia/cambio publicados, resto (E) calibrado pela volta real; sem ABS e sem controle de tracao.
 // Fisica do MC Tubarao MC40. Calibracao: onboard Taruma 1:07,133; docs/mc40_medidas.md.
 #pragma once
 // MC Tubarao MC40 #5: chassi tubular Metalmoro MR18, carenagem de GT40, Honda K20 turbo (~300 cv, E), Sadev ST90 6 marchas, tracao traseira.

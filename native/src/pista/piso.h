@@ -1,5 +1,15 @@
 // Piso vivo: borracha depositada no tracado e bolinhas de borracha soltas fora dele. Um mapa (distancia x afastamento) que os pneus escrevem e leem.
 // Valores (E): nao ha medida publica por pista; a ordem de grandeza e a que pilotos relatam (tracado emborrachado ~5% mais aderente que o asfalto limpo; fora dele, com bolinhas, ate ~17% menos; molhado o tracado perde ~44% e manda sair da linha).
+// GUIA DE LEITURA -- Piso (asfalto vivo: borracha, bolinhas, agua, temperatura)
+// Simula: um mapa distancia x afastamento que os pneus escrevem (rola/corta) e leem (adere, lamina, temperatura).
+// Nao simula: o pneu em si (quem le e a fisica do carro), a chuva no ar (Clima) nem drenagem alem do escoamento local.
+// Entradas: comprimento da volta (m), Clima, e por pneu: s/lat (m), energia de escorregamento, anda (m), lado de fora, sorte (0 a 1).
+// Saidas: b/m (borracha/bolinhas, 0 a 1), a (lamina de agua, mm), T (asfalto, C), media (mm), tmed (C) e
+//   adere() como multiplicador de aderencia do lugar (1 = tracado usado de sempre).
+// Parametros: N fatias na volta x M faixas de DL=0,5 m (lat de -16 a +16 m); GRAO = mm que o asfalto segura sem escorrer;
+//   ritmo acelera a evolucao; os coeficientes de adere() dizem quanto borracha/bolinha ajudam no seco e atrapalham no molhado.
+// Onde mexer: aderencia em adere, deposito/varredura em rola, escoamento em corre, balanco termico/evaporacao em tempo.
+// Teto: resolucao do mapa (1024 fatias, faixa lateral limitada) e valores (E); tempo() atualiza uma fatia por chamada de 1 ms.
 #pragma once
 #include <algorithm>
 #include <cmath>

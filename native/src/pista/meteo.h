@@ -3,6 +3,16 @@
 // sozinha pelos padroes da regiao. Este arquivo e puro: nao faz rede nem le disco (quem busca e engine/src/jogo/meteo_real.cpp, so no menu/abertura;
 // durante a corrida, zero rede). Parse, decodificacao do tile, extracao de celulas, fusao das fontes e cache em texto moram aqui para testar headless
 // com fixture, sem rede real. Uso nao comercial, sem chave; atribuicao: "Weather data by Open-Meteo.com" (CC BY 4.0) e RainViewer.
+// GUIA DE LEITURA -- Meteo (traduz meteorologia real para a sessao)
+// Simula: nada andando; so converte dados externos em uma Semente (estado inicial) para o Clima evoluir sozinho.
+// Nao simula: rede nem disco (quem busca e a engine, na abertura), evolucao durante a corrida nem atualidade do dado.
+// Entradas: JSON da Open-Meteo, manifesto/grade de radar RainViewer (mm/h por celula), cache em texto, Local (lat/lon, desconto C).
+// Saidas: Semente com ok, tipo/regime/fonte, base (C), vbase (m/s), vdir (rad), umid/nuvem (0 a 1), ux/uy (m/s) e ate
+//   3 celulas (dx/dy/r em m relativos a pista, pico em mm/h, chega em s ate a borda alcancar a pista).
+// Parametros: limiar de celulas_da_grade decide o que vira celula; em funde, o radar manda no pico e a API no resto.
+// Onde mexer: mapeamento de codigo/temperatura em de_open_meteo, fusao em funde, cache em grava_cache/le_cache.
+// Teto: grade de modelo e tile de radar sao grosseiros; precipitacao horaria da API e media da hora, nao pico.
+//   Falha de parse devolve ok=false e o chamador cai no procedural -- nao inventar dado aqui.
 #pragma once
 #include <algorithm>
 #include <cmath>
