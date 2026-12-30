@@ -18,6 +18,7 @@
 #include "fisica/motor_termico.h"
 #include "fisica/referencia.h"
 #include "fisica/patch5.h"
+#include "fisica/contato.h"
 #include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
@@ -211,13 +212,13 @@ public:
     // termo/drive/freio/dano_pneu/motor/stall_aero/ciclo/recupera: estados
     // das camadas de fisica/*.h (nao sao ficha). quente_: aderencia que sobra
     // no pneu mais fora da temperatura (fracao, para o piloto automatico).
-    double tb[4], ti[4] = {80, 80, 80, 80}, tc[4], gasto[4] = {0, 0, 0, 0}, gomo[4][3] = {} /* desenho do radial por zona (dentro, meio, fora): 0 novo, 1 sumiu */, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
+    double tb[4], ti[4] = {80, 80, 80, 80}, tc[4], gasto[4] = {0, 0, 0, 0}, susto[4] = {} /* s que ainda soa o estouro */, sujo[4] = {0, 0, 0, 0}, pr[4] = {1, 1, 1, 1}, def[4][3] = {}; double plat[4] = {}, platg[4] = {};      // flat spot: fundo (m) e em que angulo da roda
     TermoPneu termo[4]; Drivetrain drive;   // setores do pneu e eixo elastico
     double desgaste_freio() const { double m = 0; for (int i = 0; i < 4; i++) m = std::max(m, freio[i].desgaste); return m; }   // pior disco, 0..1
     bool alerta_freio() const { return desgaste_freio() >= FreioTermico::ALERTA; }        // desgaste excessivo: planejar a troca
     bool freio_critico() const { return desgaste_freio() >= FreioTermico::CRITICO; }
     void troca_discos() { for (int i = 0; i < 4; i++) freio[i].troca(); }                 // os quatro discos novos (servico de 10 min no box)
-    FreioTermico freio[4]; DanoPneu dano_pneu[4]; MotorTermico motor; AeroStall stall_aero; CicloPneu ciclo[4]; RecuperaTraseira recupera[4];   // freio termico, dano da borracha, motor/turbo termico, stall aero (estado, nao ficha)
+    FreioTermico freio[4]; DanoPneu dano_pneu[4]; FaixasPneu faixa[4]; bool estouro[4] = {false, false, false, false};      /* faixas de contato e pneu que estourou por falta de borracha */ MotorTermico motor; AeroStall stall_aero; CicloPneu ciclo[4]; RecuperaTraseira recupera[4];   // freio termico, dano da borracha, motor/turbo termico, stall aero (estado, nao ficha)
     double inteiro_ = 1;   // aderencia que sobra na roda pior por desgaste, sujeira, plano e ciclo termico (1 = pneu novo e limpo)
     double seco_fator() const { return composto == 3 && c.pneu_rua ? pneu_rua_fatores(c.pneu_rua).mu : 1; }      // aderencia do composto montado contra o slick em que o piloto aprendeu
     double quente_ = 1;    // aderencia que sobra no pneu mais fora da temperatura: o piloto sente e alivia
@@ -236,8 +237,8 @@ public:
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0, zebra_viva = 0, zebra_roda_[4] = {}, ffb_g_zebra = 1, ffb_g_textura = 1; ColunaElastica coluna_;   // ganhos do jogador (FFB/onboard)      // tq: partes do torque no volante
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     bool cobertor = true; double ambiente = 24;   // cobertor de pneu: ligado sai quente; desligado sai frio de verdade (ambiente)
-    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = ti[i] = tc[i] = t; termo[i].inicia(t); gomo[i][0] = gomo[i][1] = gomo[i][2] = gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
-    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
+    void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = ti[i] = tc[i] = t; termo[i].inicia(t); faixa[i].reinicia(); estouro[i] = false; gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
+    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = estouro[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };
     static constexpr double OFICINA_MAX = 1200;

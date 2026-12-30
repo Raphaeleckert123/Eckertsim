@@ -219,7 +219,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     for (int i = 0; i < 4; i++) {
         Wheel &w = wh[i]; const bool f = i < 2, right = i & 1;
         const double x = f ? a : -b, y = (f ? c.track_f : c.track_r) * (right ? -.5 : .5);
-        if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / .7);
+        if (furo[i]) pneu[i] = std::max(0., pneu[i] - dt / (estouro[i] ? .06 : .7)); susto[i] = std::max(0., susto[i] - dt);
         double cam_ef = f ? c.cam_f : c.cam_r, d_conv = 0; geometria_roda(f ? c.geo.frente : c.geo.tras, w.u, (wh[f ? FR : RR].u - wh[f ? FL : RL].u) / (f ? c.track_f : c.track_r), right ? -1 : 1, cam_ef, cam_ef, d_conv);
         const double r0 = (f ? c.rf : c.rr) + (i == RR ? c.stagger : 0) - (sem_roda[i] ? .16 : .045 * (1 - pneu[i])) - (plat[i] > 1e-5 ? plat[i] * std::exp(-std::pow(std::remainder(wh[i].spin - platg[i], 2 * PI) / .24, 2)) : 0), dl = (f ? delta : 0) + d_conv + toe[i] + (f ? c.conv_f : c.conv_r) * (right ? 1 : -1);
         const V3 hub = {x, y, -c.cg + (f ? c.rf : c.rr) + w.u}; const V3 hw = pos + R * hub;
@@ -236,9 +236,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double vx = dot(vc, fwd), vy = dot(vc, side), av = std::max(std::fabs(vx), 2.);
         const bool vivo = chao && !w.grass; const Piso::Lugar aqui = vivo ? chao->lugar(tp.s, tp.lat) : Piso::Lugar(); const double filme = vivo && t.clima ? Piso::le(chao->a, aqui) : 0, ag = vivo && t.clima ? std::min(1., filme / 1.2) : t.agua, tpis = vivo && t.clima ? Piso::le(chao->T, aqui) : t.clima ? (t.piso ? t.piso->tmed : t.clima->ar + 10) : 37, tar = t.clima ? t.clima->ar : 22;
         // Relaxacao: o escorregamento leva uma distancia para se formar
-        const PneuRua prua = pneu_rua_ ? prua0.com_gomo((gomo[i][0] + gomo[i][1] + gomo[i][2]) / 3) : prua0;      // o desenho some muito antes do pneu
+        const PneuRua prua = pneu_rua_ ? prua0.com_gomo(faixa[i].sem_desenho(prua0.gomo)) : prua0;      // o desenho some muito antes do pneu
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
-        const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = (1 - .07 * (.5 * gasto[i] + .5 * dano_pneu[i].pior()) - .30 * std::max(0., dano_pneu[i].pior() - .85)) * dano_pneu[i].fator(), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
+        const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = (1 - faixa[i].perda()) * dano_pneu[i].fator(), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 - 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
         const double lamina = filme > .12 ? std::sqrt(dim) * ( std::clamp((filme - .12) / 1.35, 0., 1.) * std::clamp((std::fabs(vx) - 12) / 26, 0., 1.) * (composto == 2 ? .38 : pneu_rua_ ? prua.lamina : 1) * std::clamp(1.5 - .5 * w.fz / c.fz0, .6, 1.4)) : 0, gpis = t.clima ? 1 - std::clamp(.0008 * (tpis - 37), -.025, .035) : 1;      // aquaplanagem: agua funda, velocidade e pouco peso; asfalto quente demais escorrega
         if (i == 0) quente_ = gt; else quente_ = std::min(quente_, gt); { const double g = gd * (1 - .16 * sujo[i]) * (1 - 12 * plat[i]) * ciclo[i].fator(); inteiro_ = i == 0 ? g : std::min(inteiro_, g); }
@@ -280,8 +280,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
           tb[i] = termo[i].media_b(); ti[i] = termo[i].media_i(); tc[i] = termo[i].media_c(); }
         pr[i] = (f ? c.psi_f : c.psi_r) * (termo[i].gas() + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
         { const double dgasto = dt * Ps * 2.6e-8 / std::sqrt(dim) * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30));   // rua quente demais esfarela (E)
-          const DanoPneu era = dano_pneu[i]; dano_pneu[i].passo(dgasto, rep, tb[i], .45 * tc[i] + .55 * ti[i], tbom_, jan_, Ps, va, ag, dt); gasto[i] = std::min(1., dano_pneu[i].medio()); if (pneu_rua_ && prua.gomo > 0) for (int z = 0; z < 3; z++) gomo[i][z] = std::min(1., gomo[i][z] + std::max(0., dano_pneu[i].setor[z] - era.setor[z]) * prua.gomo); }   // desgaste por setor, graining e blistering
-        if (dano_pneu[i].pior() >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;   // setor na lona fura, mesmo com a media abaixo de 1
+          const double apoio = w.fz > 1 ? std::clamp(w.fy * (right ? 1 : -1) / w.fz, -1., 1.) : 0; double onde[3] = {0, 0, 0}; if (!w.grass && faixa[i].toca(def[i][0], larg / 2, cam + (f ? c.cam_fab_f : c.cam_fab_r), pr[i], apoio)) { faixa[i].gasta(dgasto * (1 + .8 * dano_pneu[i].bolha)); faixa[i].zonas(onde); }
+          dano_pneu[i].passo(dgasto, onde, tb[i], .45 * tc[i] + .55 * ti[i], tbom_, jan_, Ps, va, ag, dt); gasto[i] = std::min(1., faixa[i].media()); }   // desgaste por setor, graining e blistering
+        if (faixa[i].pior() >= 1 && desgaste > 0 && !furo[i] && va > 5) { furo[i] = estouro[i] = true; susto[i] = .12; solta |= 8; hit = std::max(hit, 1.); }   // acabou a borracha numa faixa: a lona rasga e o pneu estoura
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
             rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; sujo[i] = std::min(std::max(sujo[i], .5), sujo[i] + dt * va / 80 * Piso::le(chao->m, aqui)); t.piso->rola(tp.s, tp.lat, Ps * dt, va * dt, w.fy > 0 ? -1 : 1, (rng_ & 1023) / 1023.); if (t.clima) t.piso->corta(tp.s, tp.lat, va * dt, Ps * dt * .5); }
