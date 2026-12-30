@@ -71,7 +71,7 @@ struct Autopilot {
         return (q.outer + 2.7) * (1 - u) + (q.inner - 2.7) * u;
     }
     // Perfil de velocidade do carro sobre a linha ideal: aderencia com carga aerodinamica, freada e potencia.
-    Saber saber; std::vector<double> plan, quanto, lat;      // lat: onde passa a linha deste piloto (m do eixo), nos mesmos pontos do plano
+    Saber saber; std::vector<double> plan, env, quanto, lat;      // lat: onde passa a linha deste piloto (m do eixo), nos mesmos pontos do plano
     double step = 2;      // quanto: volta de classificacao aprendida; quanto da aderencia usar em cada pedaco igual da pista (vazio: o do carro na volta inteira)
     static bool de_rua(const Track &t) { int perto = 0, m = 0; for (double s = 0; s < t.length(); s += 10, m++) { double r, l; t.walls(s, r, l); perto += std::min(r, l) < 4; } return perto > m / 2; }      // muro a menos de 4 m em mais da metade da volta
     static bool &escola() { static bool b = true; return b; }      // falso: ignora o que aprendeu (comparacao em teste)
@@ -85,13 +85,18 @@ struct Autopilot {
         for (int r = 0; r < 3; r++) { for (int i = 0; i < n; i++) q[i] = (k[(i - 2 + n) % n] + k[(i - 1 + n) % n] + k[i] + k[(i + 1) % n] + k[(i + 2) % n]) / 5; k = q; }
         auto grip = [&](double x, int i) { double q = saber.ok() ? Saber::em(saber.uso, (double)i / n) : c.uso; if (const int m = (int)quanto.size()) { const double f = ((i + n) % n) * (double)m / n; const int j = (int)f; q = quanto[j % m] * (1 - f + j) + quanto[(j + 1) % m] * (f - j); } return q * c.mu * (g + .5 * c.rho * c.cla * x * x / c.mass); };
         for (int it = 0; it < 60; it++) for (int i = 0; i < n; i++) v[i] = std::min(95., std::sqrt(grip(v[i], i) / std::max(k[i], 1e-5)));
+        // Envelope: so o que a curva, a freada e a tracao permitem, sem o motor. Na corrida cada piloto usa uma parte dele; na reta o pe vai ate o fundo e quem manda e motor, arrasto e vacuo
+        env = v; for (int r = 0; r < 2; r++) {
+            for (int i = n - 1; i >= 0; i--) { double u = env[(i + 1) % n], ay = u * u * k[(i + 1) % n], gr = grip(u, i + 1), ax = (saber.ok() ? Saber::em(saber.freia, (double)i / n) : c.freia) * std::sqrt(std::max(0., gr * gr - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; env[i] = std::min(env[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
+            for (int i = 0; i < n; i++) { double u = env[i], ay = u * u * k[i], gr = grip(u, i), ax = (saber.ok() ? Saber::em(saber.sai, (double)i / n) : c.traciona) * std::sqrt(std::max(0., gr * gr - ay * ay)); env[(i + 1) % n] = std::min(env[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
+        }
         for (int r = 0; r < 2; r++) {
             for (int i = n - 1; i >= 0; i--) { double u = v[(i + 1) % n], ay = u * u * k[(i + 1) % n], gr = grip(u, i + 1), ax = (saber.ok() ? Saber::em(saber.freia, (double)i / n) : c.freia) * std::sqrt(std::max(0., gr * gr - ay * ay)) + .5 * c.rho * c.cda * u * u / c.mass + g * sl[i]; v[i] = std::min(v[i], std::sqrt(u * u + 2 * std::max(1., ax) * ds)); }
             for (int i = 0; i < n; i++) { double u = v[i], ay = u * u * k[i], gr = grip(u, i), ax = std::min((saber.ok() ? Saber::em(saber.sai, (double)i / n) : c.traciona) * std::sqrt(std::max(0., gr * gr - ay * ay)), .9 * c.power / std::max(u, 20.) / c.mass) - .5 * c.rho * c.cda * u * u / c.mass - g * sl[i]; v[(i + 1) % n] = std::min(v[(i + 1) % n], std::sqrt(std::max(25., u * u + 2 * ax * ds))); }
         }
         plan = v;
     }
-    double linha(double s) const { return em_(lat, s); }
+    double linha(double s) const { return em_(lat, s); } double envelope(double s) const { return em_(env, s); }
     double em_(const std::vector<double> &q, double s) const { const int n = (int)q.size(); if (!n) return 0; const double f = s / step, i = std::floor(f); int j = (int)i; if (j < 0 || j >= n) j = (j % n + n) % n; return q[j] * (1 - f + i) + q[j + 1 < n ? j + 1 : 0] * (f - i); }
     double planned(double s) const { const int n = (int)plan.size(); double f = s / step, i = std::floor(f); int j = (int)i; if (j < 0 || j >= n) j = (j % n + n) % n; return plan[j] * (1 - f + i) + plan[j + 1 < n ? j + 1 : 0] * (f - i); }
     // Volante para a curvatura pedida. kus: saida de frente medida em curva estabilizada (carro quase neutro ate perto do limite).

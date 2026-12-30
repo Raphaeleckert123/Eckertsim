@@ -16,7 +16,7 @@ inline Personalidade personalidade(uint64_t semente) {
     return {.25 + .65 * u(), .45 + .5 * u(), .3 + .6 * u(), .2 + .6 * u(), (u() + u() + u()) / 3};
 }
 // Erro humano: amplitude (fracao do ritmo) de um deslize raro; piloto consistente erra menos.
-inline double deslize(const Personalidade &p, double sorteio) { return sorteio > .99 - .02 * p.erro ? .022 * (1.2 - p.consistencia) : 0; }
+inline double deslize(const Personalidade &p, double sorteio) { return sorteio > .975 - .035 * p.erro ? .055 * (1.2 - p.consistencia) : 0; }
 // O carro que cada um recebeu naquela corrida: motor cansado, asa torta, acerto que nao casou. Fracoes que faltam: nunca melhor que o carro de quem joga
 struct Equipamento { double motor, arrasto, aderencia; };
 inline Equipamento equipamento(uint64_t semente) {
