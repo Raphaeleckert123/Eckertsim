@@ -137,10 +137,12 @@ struct CarSpec {
 #include "carros/mc40.h"
 #include "carros/mrx.h"
 #include "carros/sigma.h"
+#include "carros/sigma_v8.h"
 #include "carros/vettore.h"
 #include "carros/vettore_hayabusa.h"
 #include "carros/spyder.h"
 #include "carros/aldee.h"
+#include "carros/minelli_m3.h"
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao

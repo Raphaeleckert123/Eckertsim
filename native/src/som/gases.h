@@ -34,6 +34,13 @@ inline EngineSpec k20() {
     s.inLevel = .55; s.mechLevel = .16; s.shiftTime = .07; return s;
 }
 
+// V8 Chevrolet 6.8 aspirado do Sigma no 121: virabrequim em cruz, ordem 1-8-4-3-6-5-7-2, dois canos de competicao sem abafador. Medidas de coletor e comando estimadas (E)
+inline EngineSpec v8() {
+    EngineSpec s; s.name = "V8 6.8"; s.cyl = layout(even(8), {0, 1, 1, 0, 1, 0, 0, 1}, {.62, .74, .57, .80, .68, .60, .84, .66});
+    s.litres = 6.8; s.boreStroke = 1.10; s.compression = 11.5; s.idle = 1100; s.redline = 6800; s.inertia = .30; s.evo = 114; s.evc = 388; s.ivo = 334; s.ivc = 604; s.burnVar = .03; s.headerDia = .048;
+    s.exhaust = {{1.0, .076, 7000, .97}, {1.1, .076, 6500, .97}}; s.crossAfter = 0; s.crossMix = .15; s.steep = 1.0; s.crackle = .5; s.exNoise = 1.0; s.inLevel = .35; s.mechLevel = .16; s.shiftTime = .07; return s;
+}
+
 // Curva do microfone (dB em 6 frequencias) como filtro de 511 pontos
 template <int N = 511> class Curva {
     static constexpr int M = N < 1024 ? 1024 : 4096; float c_[N] = {}, h_[2 * N] = {}; int p_ = 0;

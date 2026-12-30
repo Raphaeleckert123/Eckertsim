@@ -2,7 +2,7 @@
 // (native/src/som/motores/<carro>.h), como a fisica em native/src/carros/<carro>.h.
 // Raphael, 2026-12-28: som de todo mundo num arquivo so, nao.
 #pragma once
-enum SomMotorId { SOM_IR18, SOM_MC40, SOM_SIGMA, SOM_VETTORE, SOM_VETTORE_HAYABUSA, SOM_SPYDER, SOM_ALDEE, SOM_MRX, SOM_N };
+enum SomMotorId { SOM_IR18, SOM_MC40, SOM_SIGMA, SOM_VETTORE, SOM_VETTORE_HAYABUSA, SOM_SPYDER, SOM_ALDEE, SOM_MRX, SOM_SIGMA_V8, SOM_MINELLI, SOM_N };
 struct SomMotor {
     const char *nome; bool turbo; double ressonancia, grave, brilho, grito, estalo, cambio;
     // ressonancia: escala das frequencias do escape (cano curto = mais alto); grave/brilho: EQ das faixas baixas/altas;

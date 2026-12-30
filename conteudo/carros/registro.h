@@ -6,23 +6,27 @@
 #include "ir18/cockpit.h"
 #include "mc40/cockpit.h"
 #include "sigma/cockpit.h"
+#include "sigma_v8/cockpit.h"
 #include "vettore/cockpit.h"
 #include "vettore_hayabusa/cockpit.h"
 #include "spyder/cockpit.h"
 #include "aldee/cockpit.h"
 #include "mrx/cockpit.h"
+#include "minelli_m3/cockpit.h"
 struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
 inline const CarroConteudo *carros_conteudo(int &n) {
     static const CarroConteudo C[] = {
         {"ir18", "ir18_road", "native/src/carros/ir18.h", "SOM_IR18", nullptr, &cockpit_ir18()},
         {"mc40", "mc40", "native/src/carros/mc40.h", "SOM_MC40", nullptr, &cockpit_mc40()},
         {"sigma", "sigma", "native/src/carros/sigma.h", "SOM_SIGMA", nullptr, &cockpit_sigma()},
+        {"sigma_v8", "sigma_v8", "native/src/carros/sigma_v8.h", "SOM_SIGMA_V8", nullptr, &cockpit_sigma_v8()},
         {"vettore", "vettore", "native/src/carros/vettore.h", "SOM_VETTORE", nullptr, &cockpit_vettore()},
         {"vettore_hayabusa", "vettore", "native/src/carros/vettore_hayabusa.h", "SOM_VETTORE_HAYABUSA", nullptr, &cockpit_vettore_hayabusa()},
         {"aldee_spyder", "aldee_spyder", "native/src/carros/spyder.h", "SOM_SPYDER", nullptr, &cockpit_spyder()},
         {"aldee118", "aldee118", "native/src/carros/aldee.h", "SOM_ALDEE", nullptr, &cockpit_aldee()},
         {"mrx", "mrx", "native/src/carros/mrx.h", "SOM_SIGMA", nullptr, &cockpit_mrx()},
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
+        {"minelli_m3", "minelli_m3", "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }
