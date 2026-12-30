@@ -41,11 +41,14 @@ struct PneuRua {
     double gasta = .55;       // dura mais no uso normal (E)
     double molhado = .34;     // perda no molhado: slick .50, chuva ~.20 (E)
     double lamina = .55;      // aquaplanagem contra o slick (E)
+    double gomo = 0;      // vida dos gomos contra a do pneu: quantas vezes mais rapido o desenho some (0: nao acompanha) (E)
+    // Sem gomo o radial vira quase um liso: responde mais firme e agarra um pouco mais no seco, e perde a drenagem na chuva. g: 0 novo, 1 sem gomo
+    PneuRua com_gomo(double g) const { PneuRua p = *this; if (gomo <= 0) return p; p.mu *= 1 + .02 * g; p.pico_lat -= .5 * (pico_lat - 1) * g; p.pico_lon -= .5 * (pico_lon - 1) * g; p.relax -= .5 * (relax - 1) * g; p.molhado += (.50 - molhado) * g; p.lamina += (1 - lamina) * g; return p; }
 };
 // Radial da Formula RS (tipo 2, c.pneu_rua = 2; Raphael, 2026-12-30): semi-slick
 // radial na mesma roda e medida do slick. Carcaca radial firme: perto do slick na
 // resposta, pico um pouco mais largo, trabalha mais frio e dura mais. Tudo (E).
 inline PneuRua pneu_rua_fatores(int tipo = 1) {
     PneuRua p; if (tipo != 2) return p;
-    p.mu = .90; p.pico_lat = 1.22; p.pico_lon = 1.18; p.relax = 1.20; p.t_bom = 70; p.janela = 22; p.queda = 50; p.esquenta = .85; p.gasta = .60; p.molhado = .36; p.lamina = .60; return p;
+    p.mu = .90; p.pico_lat = 1.22; p.pico_lon = 1.18; p.relax = 1.20; p.t_bom = 70; p.janela = 22; p.queda = 50; p.esquenta = .85; p.gasta = .60; p.molhado = .36; p.lamina = .60; p.gomo = 30; return p;
 }
