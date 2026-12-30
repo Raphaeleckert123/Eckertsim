@@ -69,13 +69,13 @@ static TrackPoint solo_(const Track &t, double x, double y, double &hint) {
 void Car::step(const Track &pista, const Controls &in, double dt) {
     // Box em superficie propria: troca ao cruzar a borda pintada, nos dois sentidos
     if (pista.via) {
-        const Box &bx = pista.box; const double Lp = pista.length();
+        const Box &bx = pista.box; const double Lp = pista.length(); const bool esq = bx["via_esq"] > 0;      // via_esq: o box sai e volta pelo lado esquerdo (Velopark)
         if (!via) {
             const bool ent = s > bx["s_in"] && s < bx["s_sai"] + 40, sai = s > bx["s_volta"] - 40 && s < bx["s_volta"] + 60;
-            if (ent || sai) { double h = s; const TrackPoint m = pista.query(pos.x, pos.y, h); if (m.lat < m.outer - .3) { double g = ent ? bx["p_sai"] : bx["p_volta"]; const TrackPoint k = pista.via->query(pos.x, pos.y, g); if (k.s > 5 && k.s < pista.via->length() - 5) { via = 1; hint_ = k.s; for (Wheel &w : wh) w.hint = k.s; } } }
+            if (ent || sai) { double h = s; const TrackPoint m = pista.query(pos.x, pos.y, h); if (esq ? m.lat > m.inner + .3 : m.lat < m.outer - .3) { double g = ent ? bx["p_sai"] : bx["p_volta"]; const TrackPoint k = pista.via->query(pos.x, pos.y, g); if (k.s > 5 && k.s < pista.via->length() - 5) { via = 1; hint_ = k.s; for (Wheel &w : wh) w.hint = k.s; } } }
         } else if (hint_ < bx["p_bico0"] || hint_ > bx["p_bico1"]) {
             double h = hint_ < bx["p_bico0"] ? bx["s_sai"] : bx["s_volta"]; const TrackPoint m = pista.query(pos.x, pos.y, h);
-            if (m.lat > m.outer - .1 || hint_ < 4 || hint_ > pista.via->length() - 4) { via = 0; hint_ = m.s; for (Wheel &w : wh) w.hint = m.s; }
+            if ((esq ? m.lat < m.inner + .1 : m.lat > m.outer - .1) || hint_ < 4 || hint_ > pista.via->length() - 4) { via = 0; hint_ = m.s; for (Wheel &w : wh) w.hint = m.s; }
         }
         (void)Lp;
     }

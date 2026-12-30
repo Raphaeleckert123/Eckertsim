@@ -6,6 +6,7 @@ O arquivo [LICENSE](LICENSE) (MIT) cobre o que foi feito neste projeto: motor, f
 |---|---|---|---|
 | Traçados, muros e prédios das pistas | `game/pistas`, `data`, modelos das pistas | © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0: quem redistribuir os dados do mapa, ou uma base derivada deles, mantém o crédito e a mesma licença |
 | Relevo de Guaporé | `game/pistas/guapore` | Agência Nacional de Águas e Saneamento Básico (ANA/SNIRH) | dado público, com citação da fonte |
+| Relevo do Velopark | `game/pistas/velopark`, `data/velopark` | Agência Nacional de Águas e Saneamento Básico (ANA/SNIRH) | dado público, com citação da fonte |
 | Laser, relevo e foto aérea dos EUA | relevo de Indianápolis, St. Petersburg e Long Beach | USGS 3DEP, USDA NAIP | domínio público |
 | Relevo de Tarumã | relevo da pista e do entorno | ANA e IEDE-RS | dados públicos, com citação da fonte |
 | Relevo distante | horizonte de Tarumã | Copernicus GLO-30, © DLR e Airbus, fornecido pela União Europeia e pela ESA | licença do Copernicus DEM, com citação da fonte |

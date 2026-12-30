@@ -50,6 +50,7 @@ public:
     bool has_line() const { return !line_.empty() && kit; }
     bool has_groove() const { return groove_ && !kit; }     // oval: linha de corrida medida na borracha do asfalto
     double mid(double s) const;      // muro entre pista e boxes (afastamento da face da pista; 0 = nao ha)
+    double zebra_alta(double s, bool esq) const { return line_.empty() ? 0 : col(s, esq ? 7 : 6); }      // altura da zebra de cada lado (m), para o drone desenhar
     double soft(double s) const;     // 1 = barreira SAFER
     static constexpr double PNEU_FUNDO = .95; int pneus(double s) const;      // barreira de pneus: 1 = lado direito, 2 = esquerdo (so em circuito misto); fundo: da frente dos pneus ate o muro
     bool grass(double s, double lat, double outer, double inner) const; bool brita(double s, double lat) const { return classe(s, lat) == 2; } bool terra(double s, double lat) const { return classe(s, lat) == 3; } int classe(double s, double lat) const;      // mapa de pavimento: 0 grama, 1 asfalto, 2 brita, 3 terra
