@@ -21,7 +21,7 @@ def lamina(nome, a, b, r=.013, m="braco"): return tube(nome, [a, b], r, m, 14, .
 
 
 def pecas():
-    comeca(WB, .40); m = I.mat; m("livery", (.42, .006, .010), .28, 0, 1.); m("rim", (.78, .78, .79), .38); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.30, .02, .02), .85); m("escuro", (.014, .014, .015), .62)
+    comeca(WB, .40); m = I.mat; m("livery", (.42, .006, .010), .28, 0, 1.); m("rim", (.78, .78, .79), .38); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.30, .02, .02), .85); m("escuro", (.014, .014, .015), .62); m("casulo", (.020, .020, .022), .42)
     rodas(RF, RR, T, T, .200, .228, .1745, "furos", li=.60)
     for t in ("FL", "FR", "RL", "RR"):                      # porca central vermelha, como na foto
         o = bpy.data.objects["wheel_"+t]; me = o.data; me.materials.append(I.MAT["accent"]); k = len(me.materials)-1
@@ -51,7 +51,7 @@ def frente(D):
     """Bico novo a partir do corte do corpo, asa dianteira e casulo. Referencia: carro da mesma categoria no grid (nobresdogrid.com.br), que nao esta identificado como M3. Tudo (E)."""
     g = np.load(D+"g.npz"); V, F = g["V"]/1000, g["F"]; f0 = V[:, 0].max(); p = V[abs(V[:, 0]-f0) < 1e-5][:, 1:]; c = np.array([0, (p[:, 1].min()+p[:, 1].max())/2]); d = p-c; an = np.arctan2(d[:, 1], d[:, 0]); r = np.hypot(*d.T); n = 128; t = np.linspace(-math.pi, math.pi, n, endpoint=False); o = np.argsort(an); R = np.interp(t, an[o], r[o], period=2*math.pi); R = (R+R[(n//2-np.arange(n)) % n])/2
     S0 = c+np.stack([np.cos(t), np.sin(t)], 1)*R[:, None]; topo, base = S0[:, 1].max(), S0[:, 1].min(); cs, sn = np.cos(t), np.sin(t); e = 2.5; q = (abs(cs)**e+abs(sn)**e)**(-1/e); U = []
-    f1 = .800; X = np.r_[0, np.linspace(.03, .80, 14), .88, .94, .975, 1.]
+    f1 = .845; X = np.r_[0, np.linspace(.03, .80, 14), .88, .94, .975, 1.]
     for x in X:                                          # x: do corte a ponta; o topo segue a queda do corpo e a ponta fecha redonda
         w = x*x*(3-2*x); fecha = math.sqrt(max(0, 1-max(0, (x-.72)/.28)**2.2)); hz = .055*fecha+.002; hl = .150*fecha+.004; zc = .185-.010*x; alvo = np.stack([q*cs*hl, zc+q*sn*hz], 1)
         alvo_l = np.stack([q*cs*.165, zc+q*sn*.060], 1) if x < .72 else alvo; S = S0*(1-w)+alvo_l*w; S = S if x < .72 else S0*(1-w)*fecha+np.array([0, zc])*(1-w)*(1-fecha)+alvo*w; U.append(np.c_[np.full(n, f0+(f1-f0)*x), S])
@@ -59,10 +59,12 @@ def frente(D):
     asa("asa_d1", perfil((.800, .088), (.590, .128), .11, .08), .640, "white")
     for s in (1, -1):
         S = perfil((.585, .142), (.505, .185), .10, .10); k = len(S); obj("flap_d%d" % s, [(p[0], l, p[1]) for l in (s*.21, s*.640) for p in S], [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)]+[tuple(range(k)), tuple(range(k, 2*k))], "white")
-        plate("placa_d%d" % s, [(.835, .045), (.835, .085), (.480, .235), (.460, .235), (.460, .060), (.500, .045)], "l", s*.642-.002, s*.642+.002, "escuro", .001)
-    N = [(.10, .150, .055, .34), (-.05, .195, .050, .43), (-.30, .215, .048, .46), (-.60, .235, .046, .45), (-.97, .245, .045, .42)]; V = []      # casulo: caixa escura entre o corpo e o chao
-    for a, w, b, h in N: V += [(a, -w, b), (a, -w, h), (a, w, h), (a, w, b)]
-    obj("casulo", V, [(i*4+j, i*4+(j+1) % 4, i*4+4+(j+1) % 4, i*4+4+j) for i in range(len(N)-1) for j in range(4)]+[(0, 1, 2, 3), tuple(range(len(V)-4, len(V)))], "escuro", smooth=False)
+        plate("placa_d%d" % s, [(.815, .050), (.815, .085), (.500, .205), (.475, .205), (.475, .060), (.510, .050)], "l", s*.642-.002, s*.642+.002, "escuro", .001)
+    N = [(.30, .085, .115, .300), (.12, .165, .062, .350), (-.05, .200, .050, .430), (-.30, .218, .048, .460), (-.60, .235, .046, .450), (-.97, .245, .045, .420)]; N = np.array(N); x = np.linspace(.30, -.97, 40); N = np.c_[x, [np.interp(-x, -N[:, 0], N[:, k]) for k in (1, 2, 3)][0], np.interp(-x, -N[:, 0], N[:, 2]), np.interp(-x, -N[:, 0], N[:, 3])]; N[:, 1:] = np.apply_along_axis(lambda c: np.convolve(np.pad(c, 3, "edge"), np.ones(7)/7, "valid"), 0, N[:, 1:]); V = []; k = 64      # casulo: tubo de cantos redondos entre o corpo e o chao
+    for a, w, b, h in N:
+        for y in np.linspace(0, 2*math.pi, k, endpoint=False): cy, sy = math.cos(y), math.sin(y); V.append((a, w*math.copysign(abs(cy)**.30, cy), (b+h)/2+(h-b)/2*math.copysign(abs(sy)**.42, sy)))
+    obj("casulo", V, [(i*k+j, i*k+(j+1) % k, (i+1)*k+(j+1) % k, (i+1)*k+j) for i in range(len(N)-1) for j in range(k)]+[tuple(range(k)), tuple(range(len(V)-k, len(V)))], "casulo")
+    for s in (1, -1): plate("suporte_d%d" % s, [(.775, .100), (.600, .135), (.560, .240), (.700, .215)], "l", s*.085-.005, s*.085+.005, "escuro", .002)      # prendem a asa ao bico
     plate("assoalho", [(-.60, .30), (-.52, .655), (-1.50, .640), (-2.08, .625), (-2.08, -.625), (-1.50, -.640), (-.52, -.655), (-.60, -.30)], "z", .036, .046, "escuro", .001)
 
 
