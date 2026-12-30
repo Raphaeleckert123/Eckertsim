@@ -95,3 +95,4 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Entrada do box refeita pela foto ampliada: uma linha so, do traco atravessado (s 2812) ate 2896, com 3 a 5 m de asfalto por fora; sem pintura na borda ate o canteiro.
 - Boxes (usuario): muro colado na pista com linha rente, sem folga; pitlane estreito (muro 9,3 m, faixa rapida ate 13,75, vagas de 10 m riscadas ate 19,4, garagens em 20); equipamento dentro das garagens (chave garagem no .box, vagas.h). Robo olha 27 m de vagas ocupadas quando o passo e menor que 11 m.
 - Video multiclasse: --misto --carros 18 --vista 3 (camera de TV troca de carro a cada 8 s; sem o IR-18).
+- Reta (usuario): linha esquerda reta a 9,02 m do comeco do muro ate cruzar a saida do box (s 356), como na foto; pista so alarga depois de s 580. Inclinacao pela metade (max 4 graus). Tracado mais liso (splprep .50).
