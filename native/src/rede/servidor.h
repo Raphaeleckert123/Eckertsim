@@ -117,6 +117,11 @@ private:
         case 'F': { if (!g.ok || !correndo_ || g.lugar < 0) return; g.ficha = 0; const std::string carro = l.s(32); const uint64_t da = l.u64(); double r[3]; for (double &y : r) y = l.f(); double a[std::size(ACERTOS)]; for (double &y : a) y = l.f(); std::vector<double> c(std::min<uint32_t>(l.u32(), 400)); for (double &y : c) y = l.f(); if (!l.ok) { remove(g, "Os dados do carro chegaram incompletos."); return; }
             if (da != dados_) { remove(g, "A pista é diferente da do servidor."); return; } if (carro != carro_de(g.lugar)) { remove(g, "O carro é diferente do da corrida."); return; } const double quer[3] = {op_.r.danos, op_.r.consumo, op_.r.desgaste}; static const char *N[3] = {"danos", "consumo", "desgaste"}; for (int i = 0; i < 3; i++) if (std::fabs(r[i] - quer[i]) > 1e-3) { remove(g, std::string("Regra diferente da do servidor: ") + N[i] + "."); return; }
             const std::string m = confere_carro(c, spec_de(g.lugar), [&](const char *k, double pad) { for (size_t i = 0; i < std::size(ACERTOS); i++) if (!std::strcmp(k, ACERTOS[i].nome)) return a[i]; return pad; }); if (!m.empty()) remove(g, m); break; }
+        case 'W': {  // relay de telemetria compartilhada: so pro piloto selecionado
+            if (!g.ok) return; const std::string para = l.s(64); Bytes pc = l.bs(4096);
+            if (!l.ok || para.empty() || para == g.nome) return;
+            for (Gente *o : todos()) if (o->ok && o->nome == para) { o->l.certo(Escreve('W').s(g.nome).bs(pc).b); break; }
+            break; }
         default: break; }
     }
 };

@@ -20,9 +20,26 @@ public:
     Fase fase() { std::lock_guard<std::mutex> l(m_); return fase_; } std::string aviso() { std::lock_guard<std::mutex> l(m_); return aviso_; } Sala sala() { std::lock_guard<std::mutex> l(m_); return sala_; } double ida_volta() { std::lock_guard<std::mutex> l(m_); return iv_; } bool religando() { std::lock_guard<std::mutex> l(m_); return volta_; }
     bool pega_largada(Largada &o) { std::lock_guard<std::mutex> l(m_); if (!nova_) return false; nova_ = false; o = lar_; return true; }      // uma vez por largada
     bool pega_fim(std::vector<FimRede> &f, std::vector<std::string> &n) { std::lock_guard<std::mutex> l(m_); if (fim_.empty()) return false; f = fim_; n = fimn_; fim_.clear(); return true; }
+    // Compartilhamento opt-in de telemetria: pedacos de 1100 B pro piloto
+    // selecionado; o servidor repassa so pra ele (relay 'W').
+    bool compartilha(const std::string &para, const Bytes &dados) {
+        if (para.empty() || dados.empty() || fase() == LIVRE) return false;
+        const size_t tam = 1100, total = (dados.size() + tam - 1) / tam;
+        for (size_t i = 0; i < total; i++) {
+            Bytes pc; auto w32 = [&](uint32_t v) { for (int k = 0; k < 4; k++) pc.push_back((uint8_t)(v >> 8 * k)); };
+            w32((uint32_t)i); w32((uint32_t)total); w32((uint32_t)dados.size());
+            const size_t de = i * tam, ate = std::min(dados.size(), de + tam);
+            pc.insert(pc.end(), dados.begin() + de, dados.begin() + ate);
+            poe(Escreve('W').s(para).bs(pc).b);
+        }
+        return true;
+    }
+    std::vector<std::pair<std::string, Bytes>> pega_compartilha() {
+        std::lock_guard<std::mutex> l(m_); auto r = std::move(chegou_tele_); chegou_tele_.clear(); return r;
+    }
     void pronto(bool on) { poe(Escreve('P').u8(on).b); } void na_pista() { std::lock_guard<std::mutex> l(m_); if (fase_ == LARGA) { fase_ = PISTA; sai_.push_back(Escreve('G').u32(lar_.semente).b); } } void encerrei() { poe(Escreve('E').b); std::lock_guard<std::mutex> l(m_); quieto_ = true; } void corta(double s) { mudo_ = agora() + s; }      // corta: internet caida, para ensaio
 private:
-    Ponte &p_; std::thread fio_; std::atomic<bool> vivo_{false}; std::atomic<double> mudo_{0}; std::mutex m_; Fase fase_ = LIVRE; std::string aviso_, nome_, chave_, carro_; int composto_ = 0; Convite con_; Sala sala_; Largada lar_; bool nova_ = false, volta_ = false, quieto_ = false; std::vector<FimRede> fim_; std::vector<std::string> fimn_; std::vector<Bytes> sai_; double iv_ = 0; size_t alvo_ = 0;
+    Ponte &p_; std::thread fio_; std::atomic<bool> vivo_{false}; std::atomic<double> mudo_{0}; std::mutex m_; Fase fase_ = LIVRE; std::string aviso_, nome_, chave_, carro_; int composto_ = 0; Convite con_; Sala sala_; Largada lar_; bool nova_ = false, volta_ = false, quieto_ = false; std::vector<FimRede> fim_; std::vector<std::string> fimn_; std::vector<Bytes> sai_; std::vector<std::pair<std::string, Bytes>> chegou_tele_; double iv_ = 0; size_t alvo_ = 0;
     void poe(Bytes b) { std::lock_guard<std::mutex> l(m_); sai_.push_back(std::move(b)); } void cai(const std::string &s) { std::lock_guard<std::mutex> l(m_); fase_ = LIVRE; volta_ = false; aviso_ = s; vivo_ = false; }
     void roda() {
 #ifdef _WIN32
@@ -56,6 +73,7 @@ private:
         case 'L': { Largada a; if (!le(q, a)) { cai("O servidor mandou uma largada que este jogo não entende."); return; } bool mesma; { std::lock_guard<std::mutex> l(m_); mesma = volta_ && fase_ == PISTA && a.semente == lar_.semente && a.lugar == lar_.lugar; lar_ = a; quieto_ = false; volta_ = false; aviso_.clear(); if (!mesma) { fase_ = LARGA; nova_ = true; } else sai_.push_back(Escreve('G').u32(a.semente).b); } if (mesma) p_.religou(a.mala); break; }
         case 'Z': { std::vector<FimRede> f; std::vector<std::string> n; const int m = q.u8(), cp = q.u8(); for (int i = 0; i < m; i++) { FimRede r; r.lugar = q.u8(); r.voltas = (int)q.u32(); r.tempo = q.f(); r.pena = q.f(); r.fora = q.u8(); if ((r.camp = cp)) { r.classe = q.u8() - 1; r.lugar_classe = q.u8(); r.pontos = q.u8(); r.desconto = q.u8(); r.modelo = q.s(32); } f.push_back(r); } for (int i = 0; i < m; i++) n.push_back(q.s(64)); if (!q.ok) return; std::lock_guard<std::mutex> l(m_); fim_ = f; fimn_ = n; fase_ = SALA; volta_ = false; nova_ = false; break; }
         case 'I': if (fase() == PISTA) p_.chegou_piso(x.data() + 1, x.size() - 1); break;
+        case 'W': { const std::string de = q.s(64); Bytes pc = q.bs(4096); if (q.ok) { std::lock_guard<std::mutex> l(m_); chegou_tele_.push_back({de, std::move(pc)}); } break; }
         default: break; }
     }
 };

@@ -594,3 +594,33 @@ telemetria", "Telemetria de todos os parametros do carro".
   124 B/canal). Teste `telemetria_test` → TELEMETRIA_MOTEC_OK (roundtrip
   de cabeçalho/canais/beacons). Engine não compilou neste Linux (includes
   Windows); validar no Windows e abrir num MoTeC i2 de verdade.
+
+## Replay iRacing + análise ingame + compartilhamento + triple/VR (29/12/2026, noite)
+
+Pedidos do Raphael: "Sistema de replay inspirado no Iracing com todos os
+features", análise ingame, compartilhamento via servidor com piloto
+selecionado, "Suporte múltiplas telas e VR". Detalhe em
+`docs/replay-analise-telas-vr.md`.
+
+- `engine/src/jogo/replay.h` (portátil, testado): grava sessão a 20 Hz,
+  incidentes (contato/rodada/saída), tocador play/pause/seek/velocidade
+  0,25x–8x e reverso, pulo pra incidente, foco por carro, câmeras
+  TV/cockpit/perseguição/livre, tabela de tempos, salvar/carregar
+  `.ecrpl` v1. Integração em `replay.cpp` + hooks mínimos em
+  `jogo.cpp` (quadro/teclas/poe/camera) e overlay com linha do tempo.
+  Teclas Y/K/J/L/,/./U/O/I/C/H. Teto: filme dos estados, não
+  re-simulação; validar no Windows.
+- `engine/src/jogo/analise.h`: voltas pelos beacons, séries por
+  distância, stats, delta entre voltas, % ABS/TC; tela ingame na tecla
+  A com gráficos velocidade/pedais/ABS-TC.
+- Compartilhamento opt-in: Shift+A com `telemetria.piloto` selecionado;
+  relay `W` em `rede/cliente.h`+`servidor.h` repassa só pro nome
+  selecionado, receptor remonta (`RecebeCompartilha`) e salva
+  `.ecshare`; offline gera arquivo. Nada sai sem mandar.
+- `engine/src/jogo/telas.h`: matemática triple (FOV por tela/total,
+  moldura, ângulo, guinada por tela) e VR (IPD, FOV/olho, detecção de
+  loader OpenXR/SteamVR). Menu Gráficos → TELAS E VR; câmera cockpit
+  usa FOV físico no triple. Teto honesto: vista larga única hoje —
+  3 viewports e submissão OpenXR ao compositor são bancada
+  Claude/Windows com hardware; não afirmar VR rodando sem headset.
+- Teste `native/tests/replay_analise_test.cpp` → REPLAY_ANALISE_OK.
