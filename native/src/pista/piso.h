@@ -22,7 +22,7 @@ struct Piso {
     std::vector<float> a, T, z, fl; std::vector<char> fora, solo; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa; solo: 0 asfalto, 1 grama/terra, 2 brita
     struct Nasce { int i, j; float area; }; std::vector<Nasce> nasc;      // onde a enxurrada do gramado entra na pista: fatia, faixa e quantas vezes a chuva que cai na celula
     static double enxurra(double ch) { return std::max(0., ch - 3); }      // chuva fraca a terra bebe
-    int vez_ = 0; double media = 0, tmed = 37;      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
+    int vez_ = 0; double entorno = 0, charco = 0, media = 0, tmed = 37;      /* entorno: agua (mm, ate 0,5) no que nao e pista: muro, zebra, grama, telhado, arvore; ninguem passa ali, so o tempo seca */      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
     explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0), solo(N * M, 0) {}
     static double faixa(double lat) { return std::clamp((lat + 16) / DL - .5, 0., M - 1.001); }
     struct Lugar { int a, b; double f, g; };      // a, b: celulas das duas fatias; f, g: quanto entre elas. O pneu le varias camadas no mesmo ponto
@@ -42,7 +42,8 @@ struct Piso {
     // Pista ja usada: borracha na linha de corrida e bolinhas por fora das curvas. linha(s, lat, v, curva)
     double equilibrio(const Clima &c) const { return c.ar + (.92 * c.calor() - c.perde()) / (17 + 4 * c.vento) * (c.chuva > 0 ? .3 : 1); }      // sol e ceu contra o vento
     void comeca(const Clima &c) {
-        const float t = (float)equilibrio(c); std::fill(T.begin(), T.end(), t); tmed = t; double s = 0; std::fill(fl.begin(), fl.end(), 0.f);
+        const float t = (float)equilibrio(c); std::fill(T.begin(), T.end(), t); tmed = t; entorno = c.chuva > .3 ? .5 : 0; charco = std::clamp(.22 * c.chuva, 0., 6.);      // charco: mm parados no gramado; a terra bebe uns 5 mm/h (E), acima disso empoca
+        double s = 0; std::fill(fl.begin(), fl.end(), 0.f);
         for (int i = 0; i < N * M; i++) a[i] = c.chuva_em(px[i / M], py[i / M]) > 0 ? (float)GRAO : (float)(.16 * std::clamp((c.orvalho() + 2.5 - t) / 3., 0., 1.) * std::max(0., 1 - 1.6 * b[i]));      // sereno: onde os carros passam o piso ja esta seco
         if (c.chuva > 0) for (int k = 0; k < 160; k++) for (int i = 0; i < N; i++) { const float ch = (float)(c.chuva_em(px[i], py[i], (k - 160) * 4.) / 3600 * 4); for (int j = 0; j < M; j++) a[i * M + j] += ch; for (const Nasce &q : nasc) if (q.i == i) a[i * M + q.j] += (float)(enxurra(ch * 900) / 900 * q.area); corre(i, 4); }      // ja vinha chovendo ha uns dez minutos
         for (float x : a) s += x; media = s / (N * M);
@@ -68,7 +69,7 @@ struct Piso {
             if (ch > 0) { m[i * M + j] *= (float)std::exp(-dt * ch * 4e-4); b[i * M + j] *= (float)std::exp(-dt * ch * 2.2e-5); } s += A[j]; g += t[j];
         }
         if (ch > 3) for (const Nasce &q : nasc) if (q.i == i) A[q.j] = (float)std::min(12., A[q.j] + enxurra(ch) / 3600 * dt * q.area);
-        for (int k = 0; k < std::clamp((int)(dt / 2), 1, 8); k++) corre(i, std::min(dt, 8.)); media += (s / M - media) * 1.5 / N; tmed += (g / M - tmed) * 1.5 / N;
+        for (int k = 0; k < std::clamp((int)(dt / 2), 1, 8); k++) corre(i, std::min(dt, 8.)); entorno = std::clamp(entorno + dt / 3600 / N * (ch - .7 * seca(c.ar + .35 * (tmed - c.ar), c.ar, c.umid, c.vento)), 0., .5); charco = std::clamp(charco + dt / 3600 / N * (ch - 5 - .3 * seca(c.ar, c.ar, c.umid, c.vento)), 0., 6.); media += (s / M - media) * 1.5 / N; tmed += (g / M - tmed) * 1.5 / N;
     }
     // Pneu na agua: empurra a lamina para os lados e aquece o piso. E assim que nasce o trilho seco.
     double varre = .45, volta = .25; int longe = 5;      // cada pneu tira 45% da lamina e metade disso cai a 2,5 m, fora do trilho; o resto vira nevoa (E, acertado para o trilho secar antes do lado: seca_test)

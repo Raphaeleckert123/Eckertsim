@@ -25,6 +25,6 @@ L vs_relva(uint v : SV_VertexID, uint i : SV_InstanceID) {      // cinco pontos 
 	s.c = grama_cor(p) * lerp(float3(.85, .95, .8), float3(1.2, 1.12, 1.05), z.x) * lerp(1, float3(1.5, 1.15, 1.2), seca); return s;
 }
 float4 ps_relva(L s) : SV_Target {
-	float3 v = olho.xyz - s.w; float dist = length(v); v /= dist; float3 n = normalize(s.n), l = sol.xyz; float sm = sombra(s.w, n, dist); float3 c = s.c * lerp(.55, 1.4, s.h);
-	float3 r = c * saturate((dot(n, l) + .3) / 1.3) * corsol.rgb * sm; r += c * float3(1.15, 1.2, .55) * saturate(-dot(v, l) * .7 + .15) * corsol.rgb * sm * s.h * .5; r += c * lerp(amb_b.rgb, amb_c.rgb, .85) * lerp(.5, 1, s.h); if (nf.x > 0) { g_px = s.pos.xy / tela.xy; } if (nf.x > 0) r += lampadas(s.w, n, v, c, 0, 1, .5, 0); return float4(ar(r, dist), 1);
+	float3 v = olho.xyz - s.w; float dist = length(v); v /= dist; const float al = empoca(s.w.xz); if (al > .3 && s.h < .50 + .45 * al * step(.35, h21(floor(s.w.xz * 9)))) discard;      /* na poca so as pontas passam da agua */ float3 n = normalize(s.n), l = sol.xyz; float sm = sombra(s.w, n, dist); const float um = smoothstep(.02, .5, amb_c.w); float3 c = s.c * lerp(.55, 1.4, s.h) * lerp(1, .66, um);
+	float3 r = c * saturate((dot(n, l) + .3) / 1.3) * corsol.rgb * sm; r += c * float3(1.15, 1.2, .55) * saturate(-dot(v, l) * .7 + .15) * corsol.rgb * sm * s.h * .5; r += c * lerp(amb_b.rgb, amb_c.rgb, .85) * lerp(.5, 1, s.h); if (um > 0) r += ceu(reflect(-v, n), .45, false) * um * s.h * (.03 + .30 * pow(1 - saturate(dot(n, v)), 5));      /* lamina molhada */ if (nf.x > 0) { g_px = s.pos.xy / tela.xy; } if (nf.x > 0) r += lampadas(s.w, n, v, c, 0, 1, .5, 0); return float4(ar(r, dist), 1);
 }
