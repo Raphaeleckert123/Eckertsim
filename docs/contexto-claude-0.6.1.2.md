@@ -415,3 +415,36 @@ aqui; prints/baseline seguem sem sair (foreground/AnyDesk). Vários
 comentários que engoliam código em linhas densas foram achados e
 corrigidos na revisão do diff (specs dos carros, poe_carro, CarroTela,
 lotes) — conferir com atenção em review.
+
+## Pacote "tudo" (2026-12-29, noite)
+- **Meteorologia real em duas fases**: Open-Meteo + RainViewer sem chave
+  semeiam a sessão na abertura (chuva presente ou célula chegando com
+  distância/direção/velocidade), cache/fallback offline, zero rede na
+  corrida; engine evolui por regime mês/hora + sequência frontal
+  (convectivo verão tarde, frontal/ciclone, minuano pós-frontal, nevoeiro
+  manhã inverno). `native/src/pista/meteo.h`, `engine/src/jogo/meteo_real.*`,
+  teste `meteo_test` ok. sizeof(Clima) mudou: mesma build pra todos.
+- **Gráficos**: TAA/upscaling temporal com liga/desliga (padrão desligado,
+  sem vetores de movimento — teto declarado), spray em meia resolução,
+  variação de cor por instância de árvore.
+- **Aero pré-CFD**: efeito solo não-linear, guinada saturante, vento
+  lateral com CP único (rolagem+guinada), rajada espacial determinística,
+  esteira derivando com vento lateral, asa cedendo acoplada. Nominal
+  neutro; CFD segue do Claude.
+- **Painel/telemetria/replay**: painel a bordo (V) navegável no
+  controle/volante (B fecha); tecla T exporta amostra em
+  `config/telemetria.csv` (volta/pneu/freio/água); F câmera livre, G foto
+  em `config/foto-replay.png`. Replay da corrida inteira não existe ainda.
+- **Pneu frio/cobertores**: cobertor ligado sai quente, desligado sai na
+  temperatura ambiente+4 (frio de verdade). Menu Condições: global +
+  P1/P2, P3, P4/rua, GT. Servidor: `--cobertores=0|1` e
+  `--cobertor-classeN=0|1` (índice em classes do campeonato). Teste
+  `cobertor_test` COBERTOR_OK (80 vs 28 °C).
+- **Metodologia de pistas**: `docs/metodologia-pistas-claude.md` — skill de
+  contexto pro Claude (fontes/precisão declarada, centerline, banking,
+  zebra/escape, pit lane, validação anti-loop). Modelagem fina, CFD, 3D e
+  variantes seguem bancada do Claude/Tripo, registrados, não implementados
+  aqui.
+Ressalvas: engine/shaders não compilados no Windows aqui; validar TAA
+(ghosting), spray meia-resolução, meteorologia real (tile/cobertura radar)
+e sensação do pneu frio no volante.

@@ -41,9 +41,31 @@ float gotas(float3 d, float z) {
 	return s;
 }
 float3 resolve(int2 p) { p = clamp(p, int2(0, 0), int2(tela.xy) - 1); float3 c = 0; float w = 0; for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(p, k).rgb; float f = peso(x); c += x * f; w += f; } return c / w; }
+// Temporal (TAA): junta o quadro resolvido com o historico reprojetado pela profundidade. Sem vetores de movimento: o que se mexe sozinho (carro rival, spray) e contido pelo corte na vizinhanca do quadro atual, pela rejeicao quando a distancia nao bate (desoclusao) e por menos peso do historico onde a imagem anda depressa. Custo: um passe em tela cheia com 5 resolucoes MSAA por ponto, mais dois historicos em HDR; com escala abaixo de 100% a passagem final amplia o historico acumulado (ampliacao temporal, sem reconstrucao aprendida)
+float4 ps_taa(Q q) : SV_Target {      // inst: historico do quadro anterior; alfa do alvo: distancia da vista, para a rejeicao do quadro seguinte
+	int2 p = int2(q.pos.xy); float3 c = resolve(p); float d = 0; for (int k = 0; k < (int)tela.z; k++) d = max(d, prof.Load(p, k)); float dist = d > 1e-7 ? min(.06 / d, 900) : 900;
+	if (taa.w < .5) return float4(c, dist);
+	float2 n = (float2(p) + .5) / tela.xy * 2 - 1 + taa.xy; float3 w = olho.xyz + (rx.xyz * n.x - ry.xyz * n.y - rz.xyz) * dist; float4 h = mul(float4(w, 1), vp0); if (h.w < .06) return float4(c, dist);
+	float2 u = h.xy / h.w * float2(.5, -.5) + .5; if (any(u < 0) || any(u > 1)) return float4(c, dist);
+	float4 ant = T[inst].SampleLevel(borda, u, 0); if (abs(ant.a - h.w) > max(.6, .03 * h.w)) return float4(c, dist);      // o que estava ali nao e o que esta aqui: nao arrasta fantasma
+	float3 mn = c, mx = c; const int2 V[4] = {int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1)}; for (int k = 0; k < 4; k++) { float3 v = resolve(p + V[k]); mn = min(mn, v); mx = max(mx, v); }
+	float3 meio = (mn + mx) * .5, metade = (mx - mn) * .575 + .01 + meio * .03; float3 hist = clamp(ant.rgb, meio - metade, meio + metade);
+	float vel = length((u - q.t) * tela.xy); float w_hist = lerp(.86, .45, saturate(vel / 28));
+	return float4(lerp(c, hist, w_hist), dist);
+}
+struct FC { float4 cor : SV_Target; float z : SV_Depth; };
+FC ps_fumo_comp(Q q) {      // inst: spray premultiplicado em meia resolucao; faixa: distancia da nuvem mais perto, idem
+	float4 s = T[inst].SampleLevel(borda, q.t, 0); if (s.a < .004) discard;
+	float zd = T[faixa].Load(int3(min(int2(q.t * tela.xy * .5), int2(tela.xy * .5) - 1), 0)).r;
+	float suave = saturate((fundo(min(int2(q.t * tela.xy), int2(tela.xy) - 1)) - zd) / max(.35, zd * .04));      // nuvem encostando no carro ou no chao some aos poucos em vez de cortar seca
+	FC r; r.cor = float4(s.rgb * suave, s.a * suave); r.z = zd > 0 && zd < 1e3 ? .06 / zd : 0; return r;      // a profundidade do spray testa contra a da cena amostra a amostra
+}
 float4 ps_final(Q q) : SV_Target {      // recorte = 1: a cena foi feita em outro tamanho; junta os quatro pontos vizinhos
-	const int2 px = recorte ? min(int2(q.t * tela.xy), int2(tela.xy) - 1) : int2(q.pos.xy); float3 c = 0; float p = 0; if (recorte) { const float2 g = q.t * tela.xy - .5, f = frac(g); const int2 b = int2(floor(g)); for (int j = 0; j < 4; j++) { const int2 o = int2(j & 1, j >> 1); const float2 m = lerp(1 - f, f, float2(o)); for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(clamp(b + o, 0, int2(tela.xy) - 1), k).rgb; float w = peso(x) * (m.x * m.y + 1e-4); c += x * w; p += w; } } } else for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(px, k).rgb; float w = peso(x); c += x * w; p += w; } c /= p; const float e = T[mat].Load(int3(0, 0, 0)).x;
-	if (!recorte) { const int2 px_ = px; const float3 a = resolve(px_ + int2(1, 0)), b = resolve(px_ - int2(1, 0)), d = resolve(px_ + int2(0, 1)), f = resolve(px_ - int2(0, 1)); c = clamp(c + (c - (a + b + d + f) * .25) * .18, min(c, min(min(a, b), min(d, f))), max(c, max(max(a, b), max(d, f)))); }      // nitidez leve: compara com os vizinhos ja com o serrilhado resolvido, antes da oclusao e da chuva, e nunca passa do mais claro nem do mais escuro deles (sem halo)
+	const int2 px = recorte ? min(int2(q.t * tela.xy), int2(tela.xy) - 1) : int2(q.pos.xy); float3 c;
+	if (taa.z >= 0) { c = T[(uint)taa.z].SampleLevel(borda, q.t, 0).rgb; const float2 d = 1 / tela.xy; const float3 a = T[(uint)taa.z].SampleLevel(borda, q.t + float2(d.x, 0), 0).rgb, b = T[(uint)taa.z].SampleLevel(borda, q.t - float2(d.x, 0), 0).rgb, g = T[(uint)taa.z].SampleLevel(borda, q.t + float2(0, d.y), 0).rgb, f = T[(uint)taa.z].SampleLevel(borda, q.t - float2(0, d.y), 0).rgb; c = clamp(c + (c - (a + b + g + f) * .25) * .18, min(c, min(min(a, b), min(g, f))), max(c, max(max(a, b), max(g, f)))); }      // historico ja resolvido e acumulado; a mesma nitidez leve, sem halo
+	else { float p = 0; c = 0; if (recorte) { const float2 g = q.t * tela.xy - .5, f = frac(g); const int2 b = int2(floor(g)); for (int j = 0; j < 4; j++) { const int2 o = int2(j & 1, j >> 1); const float2 m = lerp(1 - f, f, float2(o)); for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(clamp(b + o, 0, int2(tela.xy) - 1), k).rgb; float w = peso(x) * (m.x * m.y + 1e-4); c += x * w; p += w; } } } else for (int k = 0; k < (int)tela.z; k++) { float3 x = hdr.Load(px, k).rgb; float w = peso(x); c += x * w; p += w; } c /= p;
+		if (!recorte) { const float3 a = resolve(px + int2(1, 0)), b = resolve(px - int2(1, 0)), d = resolve(px + int2(0, 1)), f = resolve(px - int2(0, 1)); c = clamp(c + (c - (a + b + d + f) * .25) * .18, min(c, min(min(a, b), min(d, f))), max(c, max(max(a, b), max(d, f)))); } }      // nitidez leve: compara com os vizinhos ja com o serrilhado resolvido, antes da oclusao e da chuva, e nunca passa do mais claro nem do mais escuro deles (sem halo)
+	const float e = T[mat].Load(int3(0, 0, 0)).x;
 	c *= lerp(1, aberto(px), .92 - .50 * smoothstep(.20, .9, lum(c) * e));      // o sol direto quase nao sente a oclusao
 	if (ceu_h.w > .05) { float2 p2 = q.t * 2 - 1; float3 d = rx.xyz * p2.x - ry.xyz * p2.y - rz.xyz; float l = length(d); c = lerp(c, amb_c.rgb * 1.15, saturate(gotas(d / l, fundo(px) * l) * .42)); }
 	c = filme(lerp(c, T[inst].SampleLevel(borda, q.t, 0).rgb / 3, .045 + .05 * nf.w) * e);

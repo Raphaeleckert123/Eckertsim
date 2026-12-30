@@ -5,6 +5,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 struct AeroMapa {
     double k_alt_f = 2.2, k_alt_r = 1.4;   // ganho de carga por metro que a asa desce (efeito solo) (E)
     double k_arf = .9;                     // balanco dianteiro por rad de arfagem (nariz p/ baixo = mais frente) (E)
@@ -14,17 +15,79 @@ struct AeroMapa {
 struct AeroFatores { double frente = 1, tras = 1, arrasto = 1; };
 // uf/ur: curso medio da suspensao dianteira/traseira (m, + = roda subiu = carro desceu), ja
 // descontado o quanto a propria carga aerodinamica afunda as molas: cla foi calibrado andando
-// guinada: rad entre o eixo do carro e o ar
-inline AeroFatores aero_mapa(const AeroMapa &m, double uf, double ur, double guinada) {
+// guinada: rad entre o eixo do carro e o ar; entre-eixos: so para a arfagem sair do curso
+inline AeroFatores aero_mapa(const AeroMapa &m, double uf, double ur, double guinada, double entre_eixos = 2.8) {
     AeroFatores f;
-    const double arf = std::atan2(uf - ur, 2.8);                       // arfagem aproximada pelo curso
-    f.frente = std::clamp(1 + m.k_alt_f * (uf - m.alt_ref) + m.k_arf * arf, .55, 1.6);
-    f.tras   = std::clamp(1 + m.k_alt_r * (ur - m.alt_ref) - m.k_arf * arf * .6, .55, 1.6);
-    const double g2 = guinada * guinada;
-    f.arrasto = 1 + m.k_guin_cda * g2;
-    const double perda = std::clamp(1 - m.k_guin_cla * g2, .6, 1.);
+    const double arf = std::atan2(uf - ur, std::max(1.5, entre_eixos));   // arfagem aproximada pelo curso
+    // Efeito solo nao e linear: descendo, o ganho satura (o fluxo estrangula antes do
+    // stall de verdade); subindo, a perda acelera (o assoalho/difusor descola do chao e
+    // perde o selo). A derivada no nominal e a mesma de antes: hf - k*hf^2 (E).
+    const double hf = uf - m.alt_ref, hr = ur - m.alt_ref;
+    f.frente = std::clamp(1 + m.k_alt_f * (hf - 5. * hf * hf) + m.k_arf * arf, .55, 1.6);
+    f.tras   = std::clamp(1 + m.k_alt_r * (hr - 3.5 * hr * hr) - m.k_arf * arf * .6, .55, 1.6);
+    // Rake demais (nariz no chao, traseira alta) abre o angulo do difusor alem do que o
+    // fluxo acompanha: a traseira perde carga antes de estolar de vez (E).
+    f.tras *= 1 - .6 * std::min(.08, std::max(0., (uf - ur) - .035));
+    // Guinada satura: de lado o arrasto e alto mas nao cresce com o quadrado para sempre,
+    // e a carga nao some por completo. Perto do nominal vale o quadrado de antes (E).
+    const double g2 = guinada * guinada, ge = .16 * std::tanh(g2 / .16);
+    f.arrasto = 1 + m.k_guin_cda * ge;
+    const double perda = std::clamp(1 - m.k_guin_cla * ge, .6, 1.);
     f.frente *= perda; f.tras *= perda;
     return f;
+}
+
+// Forca lateral do ar e seus momentos, com centro de pressao unico: atras do CG
+// (guinada restauradora: o vento lateral gira o nariz para o vento) e acima dele
+// (o carro rola para o lado para onde e empurrado). vx/vy: velocidade do carro em
+// relacao ao ar, no referencial do carro (x frente, y esquerda). Sem deriva lateral
+// tudo vale zero; a forca e a mesma conta de antes, agora com os momentos dela (E).
+struct AeroLateral { double fy = 0, mx = 0, mz = 0; };
+inline AeroLateral aero_lateral(double rho, double vx, double vy) {
+    AeroLateral l;
+    l.fy = -.5 * rho * (1.6 * std::fabs(vx) + 2.2 * std::fabs(vy)) * vy;   // a lateral inteira do carro contra o ar (E)
+    l.mx = -.28 * l.fy;        // centro de pressao ~28 cm acima do CG (E)
+    l.mz = -.16 * l.fy;        // e ~16 cm atras dele (E)
+    return l;
+}
+
+// Rajada do vento ambiente: turbulencia congelada no espaco (o carro atravessa o
+// campo; dois carros no mesmo lugar pegam a mesma rajada, e a conta e deterministica
+// para rede/replay). Intensidade proporcional ao vento medio, mais forte de lado do
+// que ao longo dele; sem vento, zero — o nominal nao muda. Escalas de ~55 m e ~17 m
+// (E). wx/wy: vento perto do chao (m/s, mundo); sai a rajada (m/s, mundo).
+inline void aero_rajada(double x, double y, double wx, double wy, double &gx, double &gy) {
+    gx = gy = 0;
+    const double w = std::hypot(wx, wy);
+    if (w < .1) return;
+    auto ruido = [](double px, double py, uint32_t sal) {
+        auto casa = [&](int i, int j) {
+            uint32_t h = (uint32_t)i * 374761393u ^ (uint32_t)j * 668265263u ^ sal * 2246822519u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return ((h ^ (h >> 16)) & 0xffff) / 32767.5 - 1;   // -1..1
+        };
+        const double a = std::floor(px), b = std::floor(py);
+        double u = px - a, v = py - b;
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+        const int i = (int)a, j = (int)b;
+        return (casa(i, j) * (1 - u) + casa(i + 1, j) * u) * (1 - v)
+             + (casa(i, j + 1) * (1 - u) + casa(i + 1, j + 1) * u) * v;
+    };
+    auto campo = [&](uint32_t sal) {
+        return .65 * ruido(x / 55, y / 55, sal) + .35 * ruido(x / 17, y / 17, sal + 7);
+    };
+    const double ao_longo = .22 * w * campo(1), de_lado = .30 * w * campo(2);   // (E)
+    gx = (wx * ao_longo - wy * de_lado) / w;
+    gy = (wy * ao_longo + wx * de_lado) / w;
+}
+
+// Centro da esteira de quem passou: o ar sujo deriva com o vento lateral enquanto
+// envelhece, entao o vacuo nem sempre esta atras do rastro — com vento de lado, sair
+// para o lado do vento pode ser entrar na esteira, nao sair dela. idade: s desde que
+// o carro da frente passou pelo ponto; w_lat: vento lateral perto do chao (m/s, no
+// sinal do afastamento da pista). Sem vento o centro e o rastro, como antes (E).
+inline double aero_esteira_centro(double rastro, double w_lat, double idade) {
+    return rastro + std::clamp(.45 * w_lat * std::clamp(idade, 0., 3.), -6., 6.);
 }
 
 // Stall aerodinamico com histerese: asa dianteira colada no chao (efeito solo

@@ -177,15 +177,18 @@ private:
         if (phase == YELLOW) { int k = 0; for (int q : queue) place[q] = k++; for (auto &q : o) if (std::find(queue.begin(), queue.end(), q.second) == queue.end()) place[q.second] = k++; }
         for (int i = 0; i < n; i++) {
             Car &c = *car[i]; double q = 0, w = 0; near_[i].clear(); if (drv[i].out) continue; const int k = cell(c.s);
+            const double w_lat = pista_ && pista_->clima ? .7 * (-c.dir.y * pista_->clima->vx() + c.dir.x * pista_->clima->vy()) : 0;   // vento lateral perto do chao, no sinal do afastamento: a esteira deriva com ele
             for (int j = 0; j < n; j++) if (j != i && !drv[j].out) {
                 const double x = dist(c.s, car[j]->s); if (x > -60 && x < 240) near_[i].push_back(j);
-                if (x > 0 && x < 260 && clock - tt_[j][k] < 9) {      // passo por onde o carro j passou: vacuo em volta do rastro dele (E)
-                    const double e = std::max(0., x - LEN), y = (c.lat - tl_[j][k]) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260), g = (misto ? .378 : agita) * f / std::pow(1 + e / 25, .3); q += f * f; w += g * g;
+                if (x > 0 && x < 260 && clock - tt_[j][k] < 9) {      // passo por onde o carro j passou: vacuo em volta do rastro dele, derivado pelo vento (E)
+                    const double e = std::max(0., x - LEN), centro = aero_esteira_centro(tl_[j][k], w_lat, clock - tt_[j][k]), y = (c.lat - centro) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260);
+                    const double yt = (c.lat - centro) / (1 + .09 * e), ft = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * yt * yt) * std::sqrt(1 - x / 260), g = (misto ? .378 : agita) * ft / std::pow(1 + e / 25, .3);   // a turbulencia espalha mais que o deficit: sair do centro recupera carga, mas a borda da esteira ainda treme (E)
+                    q += f * f; w += g * g;
                 }
                 if (std::fabs(x) < LEN) { const double y = std::fabs(c.lat - car[j]->lat), g = (misto ? .0108 : .0119) * std::exp(-std::max(0., y - 2)); w += g * g; }   // lado a lado: ar das rodas do vizinho
             }
             if (q > 1e-6) for (int m = 0; m < 3; m++) {                             // cada asa pega um pedaco do rastro
-                double qm = 0; const double yo = m == 0 ? .7 : m == 1 ? -.7 : 0; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > 0 && x < 260 && clock - tt_[j][k] < 9) { const double e = std::max(0., x - LEN), y = (c.lat + yo - tl_[j][k]) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260); qm += f * f; } }
+                double qm = 0; const double yo = m == 0 ? .7 : m == 1 ? -.7 : 0; for (int j = 0; j < n; j++) if (j != i && !drv[j].out) { const double x = dist(c.s, car[j]->s); if (x > 0 && x < 260 && clock - tt_[j][k] < 9) { const double e = std::max(0., x - LEN), y = (c.lat + yo - aero_esteira_centro(tl_[j][k], w_lat, clock - tt_[j][k])) / (1 + .05 * e), f = (misto ? .145 : vacuo) / std::pow(1 + e / 25, .8) * std::exp(-.5 * y * y) * std::sqrt(1 - x / 260); qm += f * f; } }
                 c.air.df[m] += (std::clamp(std::sqrt(qm / q), .3, 1.6) - c.air.df[m]) * .2;
             } else for (double &x : c.air.df) x += (1 - x) * .2;
             c.air.def += (std::min(misto ? .25 : .27, std::sqrt(q)) - c.air.def) * .2; c.air.turb += (std::sqrt(w) - c.air.turb) * .2;

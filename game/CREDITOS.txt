@@ -7,3 +7,4 @@ Corpos: Human Base Meshes, Blender Studio (CC0). Animações: Universal Animatio
 Motor: Godot Engine, licença MIT, https://godotengine.org/license
 Arvores escaneadas e texturas de chao: Poly Haven (CC0)
 Codigo e conteudo proprio: licenca MIT (arquivo LICENSE). Material de terceiros: TERCEIROS.md
+Meteorologia real (opcional, sem chave): Weather data by Open-Meteo.com, licenca CC BY 4.0, https://open-meteo.com/ ; radar RainViewer, https://www.rainviewer.com/

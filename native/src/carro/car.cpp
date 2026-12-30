@@ -63,20 +63,32 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     steer = std::clamp(in.steer, -c.steer_lock, c.steer_lock);
     const double delta = steer / c.steer_ratio;
 
-    const V3 var_ = t.clima ? v - R.t(V3{t.clima->vx(), t.clima->vy(), 0}) * .7 : v;      // velocidade em relacao ao ar (perto do chao o vento e uns 70% do medido no mastro)
+    // Velocidade em relacao ao ar: vento medio (perto do chao uns 70% do medido no mastro)
+    // mais a rajada do lugar, amostrada na asa dianteira e na traseira — a frente sente
+    // a rajada antes da traseira, e essa diferenca gira o carro (ver aero_rajada).
+    const V3 vento = t.clima ? V3{t.clima->vx(), t.clima->vy(), 0} * .7 : V3{};
+    double rgf[2], rgr[2];
+    { const V3 pf = pos + R * V3{a, 0, 0}, pr = pos + R * V3{-b, 0, 0};
+      aero_rajada(pf.x, pf.y, vento.x, vento.y, rgf[0], rgf[1]);
+      aero_rajada(pr.x, pr.y, vento.x, vento.y, rgr[0], rgr[1]); }
+    const V3 rajada{(rgf[0] + rgr[0]) * .5, (rgf[1] + rgr[1]) * .5, 0};
+    const double raj_dif = R.t(V3{rgf[0] - rgr[0], rgf[1] - rgr[1], 0}).y;      // rajada lateral na frente menos a da traseira (m/s)
+    const V3 var_ = v - R.t(vento + rajada);
     V3 F{}, M{};                                              // referencial do carro
     // Vacuo: o ar arrastado pelos carros a frente chega mais lento (menos arrasto e menos carga, sobretudo na frente) e em rajadas.
     if (air.turb > 1e-4) {
         const double U = std::max(10., std::fabs(v.x)), k1 = std::min(1., dt * U / 1.5), k2 = std::min(1., dt * U / 12), a1 = std::sqrt(k1 * (2 - k1)), a2 = std::sqrt(k2 * (2 - k2));
         for (int i = 0; i < 4; i++) { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; const double n = (rng_ * 4.656612873e-10 - 1) * 1.7320508; gust_[i] += -gust_[i] * (i < 2 ? k1 : k2) + (i < 2 ? a1 : a2) * n; }
     }
-    const double gu = air.turb * .71 * (gust_[0] + gust_[2]), gv = air.turb * .71 * (gust_[1] + gust_[3]); buffet = std::hypot(gu, gv) * std::fabs(v.x);
+    const double gu = air.turb * .71 * (gust_[0] + gust_[2]), gv = air.turb * .71 * (gust_[1] + gust_[3]); buffet = std::hypot(gu, gv) * std::fabs(v.x) + len(rajada);
     const double wall = 1 + .035 * std::exp(-std::max(0., wall_gap) / .9);          // (E) ar preso entre o carro e o muro
     auto dyn = [&](double k) { const double u = var_.x * std::max(.3, 1 - k); return .5 * rho_ar * u * std::fabs(u); };
-    // Asas que cedem: cada uma e uma mola com massa e pouco amortecimento; carga alta abre o angulo (menos carga e arrasto) e a rajada faz tremer (E)
-    const double q0 = .5 * rho_ar * var_.x * var_.x / c.q_ref; double ced[3];
+    // Asas que cedem: cada uma e uma mola com massa e pouco amortecimento; carga alta abre o angulo (menos carga e arrasto) e a rajada faz tremer (E).
+    // O alvo segue a carga de verdade: guinada e stall (do passo anterior) aliviam a asa, que volta a abrir quando o fluxo recola.
+    const double q0 = .5 * rho_ar * var_.x * var_.x / c.q_ref, guin_pre = std::atan2(var_.y - gv * std::fabs(v.x), std::max(8., std::fabs(var_.x))); double ced[3];
     for (int i = 0; i < 3; i++) {
-        const double ar = 1 - air.def * air.df[i], ra = air.turb * gust_[i == 2 ? 2 : i], alvo = q0 * std::max(0., ar * ar + 2 * ra), w0 = i < 2 ? 175 : 110;       // 28 Hz na dianteira, 17 Hz na traseira
+        const double ar = 1 - air.def * air.df[i], ra = air.turb * gust_[i == 2 ? 2 : i], w0 = i < 2 ? 175 : 110;       // 28 Hz na dianteira, 17 Hz na traseira
+        const double alvo = q0 * std::max(0., ar * ar + 2 * ra) * std::clamp(1 - .55 * guin_pre * guin_pre, .7, 1.) * (1 - .25 * (i < 2 ? stall_aero.frente : stall_aero.tras));
         vfl[i] += (w0 * w0 * (alvo - fl[i]) - 2 * .09 * w0 * vfl[i]) * dt; fl[i] += vfl[i] * dt; fl[i] = std::clamp(fl[i], -.5, 6.); ced[i] = std::clamp(1 - c.dobra * (i < 2 ? .022 : .030) * (fl[i] - 1), .80, 1.06);
     }
     const double tz = std::min(1., .5 * (pla[0] + pla[1]) / .12), tp3 = std::min(1., pla[2] / .15);
@@ -85,11 +97,15 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     const double af = asa[0] + asa[1], qd = dyn(air.def + .3 * gu) * wall * (1 + .10 * af - .12 * asa[2]), dfe = std::fabs(dyn(c.sujo_f * air.def * air.df[0] + air.turb * (.5 * gust_[0] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[0]) * ced[0], dfd = std::fabs(dyn(c.sujo_f * air.def * air.df[1] + air.turb * (.5 * gust_[1] + .71 * gust_[2]))) * .5 * c.cla * alt * (c.aero_front * (1 + eqa)) * (1 - .72 * asa[1]) * ced[1],
         dff = dfe + dfd, dfr = std::fabs(dyn(c.sujo_r * air.def * air.df[2] + .5 * gu)) * c.cla * alt * (1 - c.aero_front * (1 + eqa)) * (1 - .55 * asa[2]) * (.45 + .55 * ced[2]), vs = var_.y - gv * std::fabs(v.x);
     const double uf_ = .5 * (wh[FL].u + wh[FR].u) - .5 * dff / c.kf, ur_ = .5 * (wh[RL].u + wh[RR].u) - .5 * dfr / c.kr, guin_ = std::atan2(vs, std::max(8., std::fabs(var_.x)));
-    AeroFatores afm = aero_mapa(c.aero, uf_, ur_, guin_);
+    AeroFatores afm = aero_mapa(c.aero, uf_, ur_, guin_, c.wheelbase);
     { const AeroFatores st = stall_aero.passo(uf_, ur_, guin_, dt); afm.frente *= st.frente; afm.tras *= st.tras; afm.arrasto *= st.arrasto; }   // stall com histerese
     const double dff2 = dff * afm.frente, dfr2 = dfr * afm.tras;
-    M.x += (dfe - dfd) * -.45; F.x -= qd * afm.arrasto * c.cda * (.55 + .45 * ced[2]); F.z -= dff2 + dfr2; M.y += dff2 * a - dfr2 * b;                  // empurra a frente para baixo: +pitch
-    M.y -= qd * c.cda * .12; F.y -= .5 * rho_ar * (std::fabs(v.x) * 1.6 + std::fabs(vs) * 2.2) * vs;      /* de lado: a lateral inteira do carro contra o ar (E) */ M.z -= .5 * rho_ar * std::fabs(v.x) * vs * -.25;
+    // Arrasto com a asa dianteira cedendo tambem (pouco: ela e baixa) e momento de
+    // arfagem do arrasto agindo acima do CG, na mesma conta da forca (E).
+    const double arrasto_fx = -qd * afm.arrasto * c.cda * (.55 + .45 * ced[2]) * (.94 + .03 * (ced[0] + ced[1]));
+    M.x += (dfe - dfd) * -.45 * afm.frente; F.x += arrasto_fx; F.z -= dff2 + dfr2; M.y += dff2 * a - dfr2 * b + arrasto_fx * .12;                  // empurra a frente para baixo: +pitch
+    { const AeroLateral lat_a = aero_lateral(rho_ar, var_.x, vs);   // vento de lado: empurra, rola e gira pelo centro de pressao
+      F.y += lat_a.fy; M.x += lat_a.mx; M.z += lat_a.mz + .45 * rho_ar * std::fabs(var_.x) * raj_dif; }   // rajada que chegou na frente e nao na traseira (E)
     F += R.t(push); M += twist; M.z += guina;
 
     // Marchas

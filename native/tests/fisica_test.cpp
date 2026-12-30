@@ -30,6 +30,40 @@ int main() {
     AeroFatores fg = aero_mapa(am, 0, 0, .2);
     assert(fg.arrasto > 1 && fg.frente < 1);
     assert(aero_mapa(am, .03, .03, 0).frente > 1);
+    // Efeito solo nao linear: descendo o ganho satura, subindo a perda acelera
+    const double ganho1 = aero_mapa(am, .03, .03, 0).frente - 1, ganho2 = aero_mapa(am, .06, .06, 0).frente - aero_mapa(am, .03, .03, 0).frente;
+    assert(ganho2 > 0 && ganho2 < ganho1);
+    assert(1 - aero_mapa(am, -.03, -.03, 0).frente > ganho1);
+    // Rake demais tira carga da traseira; rake normal nao
+    assert(aero_mapa(am, .04, -.03, 0).tras < aero_mapa(am, .04, -.01, 0).tras);
+    // Guinada: perto do nominal vale o quadrado antigo, de lado satura sem inverter
+    assert(perto(aero_mapa(am, 0, 0, .1).arrasto, 1 + 1.8 * .01, .001));
+    const double arr_meio = aero_mapa(am, 0, 0, .5).arrasto, arr_lado = aero_mapa(am, 0, 0, 1.).arrasto;
+    assert(arr_lado > arr_meio && arr_lado < 1 + 1.8 * .16 + .01);
+    assert(aero_mapa(am, 0, 0, 1.).frente > .8);
+    // Lateral: sem deriva nada; derivando p/ esquerda o ar empurra p/ direita,
+    // rola p/ direita e gira o nariz p/ esquerda (centro de pressao atras do CG)
+    AeroLateral l0 = aero_lateral(1.17, 50, 0);
+    assert(perto(l0.fy, 0) && perto(l0.mx, 0) && perto(l0.mz, 0));
+    AeroLateral ll = aero_lateral(1.17, 50, 3);
+    assert(ll.fy < 0 && ll.mx > 0 && ll.mz > 0);
+    AeroLateral lr = aero_lateral(1.17, 50, -3);
+    assert(perto(lr.fy, -ll.fy) && perto(lr.mz, -ll.mz));
+    // Rajada: sem vento zero; com vento, limitada, deterministica e varia no espaco
+    double gx, gy, gx2, gy2;
+    aero_rajada(100, 200, 0, 0, gx, gy);
+    assert(perto(gx, 0) && perto(gy, 0));
+    aero_rajada(100, 200, 0, 10, gx, gy);
+    aero_rajada(100, 200, 0, 10, gx2, gy2);
+    assert(perto(gx, gx2) && perto(gy, gy2));
+    assert(std::hypot(gx, gy) < .35 * 10);
+    double varia = 0;
+    for (double x = 0; x < 400; x += 20) { double ax, ay; aero_rajada(x, 200, 0, 10, ax, ay); varia = std::max(varia, std::fabs(ax - gx)); }
+    assert(varia > .2);
+    // Esteira deriva com o vento lateral; sem vento fica no rastro
+    assert(perto(aero_esteira_centro(3, 0, 2), 3));
+    assert(aero_esteira_centro(3, 5, 1) > 3 && aero_esteira_centro(3, -5, 1) < 3);
+    assert(aero_esteira_centro(3, 50, 9) <= 9);
     // Geometria: curso zero = estatico; compressao ganha cambagem negativa
     GeometriaEixo g; double cam, dc;
     geometria_roda(g, 0, 0, 1, -.03, cam, dc);
