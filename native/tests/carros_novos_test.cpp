@@ -5,7 +5,7 @@
 #include "race.h"
 int main(int n, char **a) {
     Track t; std::string e; if (n < 2 || !t.load(a[1], e)) return 9; int ruim = 0;
-    struct M { const char *n; CarSpec (*f)(); }; const M M_[] = {{"mc40", mc40_spec}, {"aldee", aldee118_spec}, {"mrx", mrx_spec}, {"mrx_p3", mrx_p3_spec}, {"sigma", sigma_spec}, {"vettore", vettore_spec}, {"hayabusa", vettore_hayabusa_spec}, {"spyder", aldee_spyder_spec}};
+    struct M { const char *n; CarSpec (*f)(); }; const M M_[] = {{"mc40", mc40_spec}, {"aldee", aldee118_spec}, {"mrx", mrx_spec}, {"mrx_p3", mrx_p3_spec}, {"sigma", sigma_spec}, {"sigma_v8", sigma_v8_spec}, {"vettore", vettore_spec}, {"hayabusa", vettore_hayabusa_spec}, {"spyder", aldee_spyder_spec}};
     for (const M &m : M_) {
         Car c; c.c = m.f(); c.reset(t, t.length() - 60, 0, 40); Autopilot p; p.prepare(t, c.c); p.race = true; p.pace = .92; double T = 0, fora = 0, vm = 0, giro = 0, tq = 0; int trocas = 0, g = c.gear;
         while (T < 260 && c.laps < 3) { c.step(t, p.drive(t, c), .0005); T += .0005; fora += (c.wh[0].grass && c.wh[2].grass) || (c.wh[1].grass && c.wh[3].grass) ? .0005 : 0; vm = std::max(vm, c.speed()); giro = std::max(giro, c.rpm / c.c.rpm_max); tq = std::max(tq, std::fabs(c.col_torque)); if (c.gear != g && c.gear) { trocas++; g = c.gear; } if (T > 20 && c.speed() < 3) break; }
