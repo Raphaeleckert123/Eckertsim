@@ -127,6 +127,7 @@ for z in (14.3, 17.8):
     for b_ in np.arange(1, 16, 3.4): K('dark', 280.8, 281.05, b_, b_ + 1.2, z, z + 1.1); K('dark', 254.95, 255.2, b_, b_ + 1.2, z, z + 1.1)
 K('cinza', 262, 274, 5, 12, 20.6, 22.2); K('mata', 284, 304, -2.4, -1.2, -.2, 1.1)
 for b_ in (4, 12): K('steel', 296, 296.08, b_, b_ + .08, 9.2, 17); K('metal_verm', 296, 297.8, b_, b_ + .04, 15.9, 17)
+QB, ZB = (o.copy(), ax.copy(), ay.copy()), zb0
 # terreno em volta (relevo publico) e serra ao fundo (estimada)
 M = np.load(os.path.join(D, 'mdt5.npy')).astype(float) - ORG[2]; M = gaussian_filter(M, 1); gx = np.arange(-950, 951, 5.); X, Y = np.meshgrid(gx - ORG[0], gx - ORG[1]); tr = cKDTree(P); r, kk = tr.query(np.c_[X.ravel(), Y.ravel()]); r = r.reshape(X.shape); kk = kk.reshape(X.shape); lat = ((np.c_[X.ravel(), Y.ravel()] - P[kk.ravel()]) * NN[kk.ravel()]).sum(1).reshape(X.shape); hb = h_at(kk.ravel(), np.clip(lat.ravel(), -43.4, 43.4)).reshape(X.shape); CAMP = ((SM[kk] > 2860) | (SM[kk] < 470)) & (lat < 0); w = np.clip((r - np.where(CAMP, 85, 43)) / 45, 0, 1); w = w * w * (3 - 2 * w); H = hb * (1 - w) + M * w; H = np.where(r < 43, H - .9 * np.clip((43 - r) / 5, 0, 1), H)
 KT = kart(D); kp = np.vstack(KT) - ORG[:2]; planos = [(mp([(x, y)])[0] - ORG[:2], max(rx, ry) * .6567 * 1.05, 14.) for x, y, rx, ry, _ in LAGOS] + [(mp([CLUBE['piscina']])[0] - ORG[:2] + (0, 8), 34., 22.), ((kp.max(0) + kp.min(0)) / 2, 78., 25.)] + [(mp([(x, y)])[0] - ORG[:2], max(w_, d_) * .7, 8.) for x, y, w_, d_, _ in CASAS]; NIV = []
@@ -204,6 +205,65 @@ def fora_(s_, sd): i_ = int(np.argmin(abs(SM - s_))); w_ = (WL if sd > 0 else WR
 PO = [lugar_(s_, sd, fora_(s_, sd)) + ([] if casa_ else [1]) for s_, sd, casa_ in ((572, -1, 1), (835, -1, 1), (1012, 1, 1), (1310, -1, 1), (1500, -1, 1), (1645, -1, 1), (1946, 1, 1), (2240, -1, 1), (2470, 1, 1), (2600, -1, 1), (2770, -1, 0), (60, -1, 0), (300, -1, 0))] + [lugar_(2933, 1, 27.5)]
 PL = [lugar_(ap - m_, sd, float(HW[int(np.argmin(abs(SM - (ap - m_))))]) + 1.9) + [m_] for ap, sd in ((600, -1), (925, 1), (1420, -1), (1905, 1), (2312, -1), (2625, -1)) for m_ in (150, 100, 50) if not (ap in (925, 1905, 2625) and m_ == 150)]
 json.dump(dict(postos=PO, placas=PL), open(os.path.join(G, 'postos_gua.json'), 'w'))
+# jardim: hortensias, vasos, touceiras e flores do gramado, feitos aqui. Posicoes ESTIMADAS (a foto nao mostra planta pequena); hortensia e a flor tipica da serra
+rj = np.random.default_rng(21)
+for m_, c in (('folha_a', (.055, .15, .035)), ('folha_b', (.12, .21, .05)), ('flor_azul', (.20, .29, .72)), ('flor_rosa', (.78, .24, .42)), ('flor_branca', (.90, .88, .80)), ('flor_amarela', (.90, .60, .04)), ('flor_vermelha', (.72, .04, .04)), ('flor_lilas', (.45, .24, .62)), ('barro', (.50, .20, .10))): mat(m_, c, .85)
+FL = ['flor_azul', 'flor_rosa', 'flor_branca', 'flor_amarela', 'flor_vermelha', 'flor_lilas']
+def esfera(k): u = rj.standard_normal((k, 3)); u[:, 2] = np.abs(u[:, 2]) + .15; return u / np.linalg.norm(u, axis=1)[:, None]
+def folhas(c, dir_, tam):      # losangos soltos, com a normal da copa
+    k = len(c); a = np.cross(dir_, rj.standard_normal((k, 3))); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(dir_, a) + dir_ * rj.uniform(-.5, .5, (k, 1)); t_ = (tam * rj.uniform(.7, 1.3, k))[:, None]; V = np.stack([c - a * t_, c - b * t_ * .5, c + a * t_, c + b * t_ * .5], 1).reshape(-1, 3); i = np.arange(k)[:, None] * 4; return V, np.repeat(dir_, 4, 0), np.vstack([i + (0, 1, 2), i + (0, 2, 3)])
+OV = np.array([(1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float); OF = np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)])
+def bolas(c, raio): k = len(c); V = (c[:, None] + OV[None] * raio * rj.uniform(.8, 1.15, (k, 1, 1))).reshape(-1, 3); return V, np.tile(OV, (k, 1)), (OF[None] + np.arange(k)[:, None, None] * 6).reshape(-1, 3)
+def hortensia(): u = esfera(64); w = esfera(15); e = np.array([.55, .55, .75]); return [('folha_a', *folhas(u * e * rj.uniform(.75, 1, (64, 1)) + (0, 0, .08), u, .13)), ('FLOR', *bolas(w * e * 1.02 + (0, 0, .12), .115))]
+def lamina(k, alt_, ab, larg=.022):      # touceira: folhas compridas que abrem e dobram
+    t_ = rj.uniform(0, 6.283, k); d_ = np.c_[np.cos(t_), np.sin(t_)]; h_ = alt_ * rj.uniform(.7, 1.1, k); s_ = np.c_[-d_[:, 1], d_[:, 0]] * larg; r_ = ab * rj.uniform(.5, 1.1, k); z = np.zeros(k); p = [np.c_[d_ * .03 - s_, z], np.c_[d_ * .03 + s_, z], np.c_[d_ * (r_ * .45)[:, None] - s_, h_ * .75], np.c_[d_ * (r_ * .45)[:, None] + s_, h_ * .75], np.c_[d_ * r_[:, None], h_]]; V = np.stack(p, 1).reshape(-1, 3); i = np.arange(k)[:, None] * 5; n_ = np.repeat(np.c_[d_ * .5, np.full(k, .86)], 5, 0); return V, n_, np.vstack([i + (0, 1, 3), i + (0, 3, 2), i + (2, 3, 4)])
+def petala(c, raio): k = len(c); t_ = np.arange(5) * 1.2566; h_ = np.c_[np.cos(t_), np.sin(t_), np.full(5, .25)] * raio; V = np.concatenate([c[:, None], c[:, None] + h_[None]], 1).reshape(-1, 3); i = np.arange(k)[:, None] * 6; return V, np.tile((0, 0, 1.), (len(V), 1)), np.vstack([i + (0, 1 + j, 1 + (j + 1) % 5) for j in range(5)])
+def agapanto():      # hastes finas saindo da touceira, cada uma com um cacho de florzinhas
+    t_ = rj.uniform(0, 6.283, 4); c = np.c_[np.cos(t_) * .16, np.sin(t_) * .16, rj.uniform(.58, .76, 4)]; pe = c * (.25, .25, 0); w = np.array([.009, 0, 0]); w2 = np.array([0, .009, 0]); V = np.stack([pe - w, pe + w, c + w, c - w, pe - w2, pe + w2, c + w2, c - w2], 1).reshape(-1, 3); k = np.arange(4)[:, None] * 8; f = np.vstack([k + t for t in ((0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7))]); u = esfera(44); return [('folha_a', *lamina(16, .45, .42)), ('folha_b', V, np.tile((0, .3, .95), (len(V), 1)), f), ('FLOR', *bolas(np.repeat(c, 11, 0) + u * (.075, .075, .06), .024))]
+def capim(): return [('folha_b', *lamina(12, .42, .30, .014))]
+def florzinha(): c = np.c_[rj.uniform(-.16, .16, (4, 2)), rj.uniform(.12, .22, 4)]; return [('FLOR', *petala(c, .05))]
+def vaso(cor, dentro, a_=.24, h_=.42):
+    t_ = np.arange(12) * 6.2832 / 12; an = [(a_ * .68, 0.), (a_, h_ * .86), (a_ * 1.1, h_ * .87), (a_ * 1.1, h_), (a_ * .92, h_), (a_ * .9, h_ * .9), (.01, h_ * .9)]; V = np.vstack([np.c_[np.cos(t_) * r_, np.sin(t_) * r_, np.full(12, z)] for r_, z in an]); n_ = np.tile(np.c_[np.cos(t_), np.sin(t_), np.full(12, .2)], (7, 1)); n_[60:] = (0, 0, 1); f = [t for j in range(6) for i in range(12) for t in ((j * 12 + i, j * 12 + (i + 1) % 12, j * 12 + 12 + (i + 1) % 12), (j * 12 + i, j * 12 + 12 + (i + 1) % 12, j * 12 + 12 + i))]; f = np.array(f); s_ = len(f) * 5 // 6
+    return [(cor, V, n_, f[:s_]), ('terra', V, n_, f[s_:])] + [(m, v * .62 + (0, 0, h_ * .85), n, g) for m, v, n, g in dentro]
+def planta(feitio, p, z, esc=(.8, 1.2), flor=None):      # copia tres variantes nas posicoes, com giro e tamanho proprios
+    p = np.asarray(p, float).reshape(-1, 2); z = np.asarray(z, float).reshape(-1); var = [feitio() for _ in range(3)]; qv = rj.integers(0, 3, len(p)); cor = rj.integers(0, len(flor or FL), len(p)); g = rj.uniform(0, 6.283, len(p)); e = rj.uniform(*esc, len(p))
+    for v in range(3):
+        for m, V, n_, f in var[v]:
+            for c_ in range(len(flor or FL)) if m == 'FLOR' else (None,):
+                ix = np.flatnonzero((qv == v) & ((cor == c_) if c_ is not None else True))
+                if not len(ix): continue
+                C_, S_ = np.cos(g[ix])[:, None], np.sin(g[ix])[:, None]; gira = lambda A: np.stack([A[None, :, 0] * C_ - A[None, :, 1] * S_, A[None, :, 0] * S_ + A[None, :, 1] * C_, np.broadcast_to(A[None, :, 2], (len(ix), len(A)))], -1); W = gira(V) * e[ix][:, None, None] + np.c_[p[ix], z[ix]][:, None]; nn_ = gira(n_ / np.linalg.norm(n_, axis=1)[:, None]).reshape(-1, 3); W = W.reshape(-1, 3); ME[(flor or FL)[c_] if c_ is not None else m].append((W, nn_, W[:, :2], (f[None] + np.arange(len(ix))[:, None, None] * len(V)).reshape(-1, 3)))
+def roda_(c, rx, ry, g, k, fol): t_ = np.sort(rj.uniform(0, 6.283, k)); a = np.c_[np.cos(t_) * (rx + rj.uniform(0, fol, k)), np.sin(t_) * (ry + rj.uniform(0, fol, k))]; return c + np.c_[a[:, 0] * np.cos(g) - a[:, 1] * np.sin(g), a[:, 0] * np.sin(g) + a[:, 1] * np.cos(g)]
+def livre(p, z=None): p = np.asarray(p).reshape(-1, 2); return p[viv.query(p)[0] > 5.]
+HO, AG, CA, VA = [], [], [], []
+# clube da AGA: canteiro de hortensias na casa, vasos na borda da piscina
+an_ = np.array([-ac[1], ac[0]])
+HO += [cc + ac * a + an_ * s * 6.5 for s in (-1, 1) for a in np.arange(-11, 11.1, 1.5) if abs(a) > 1.8]; AG += [pc_ + ac * a + an_ * s * 9.4 for s in (-1, 1) for a in np.arange(-15, 15.1, 1.2)]
+VZ = [(pc_ + ac * a + an_ * s * 7.4, nc + .1) for s in (-1, 1) for a in np.arange(-13, 13.1, 4.3)] + [(cc + ac * a + an_ * s * 6.1, nc) for s in (-1, 1) for a in (-1.5, 1.5)]
+# casas, lagos
+for (x_, y_, w_, d_, g_) in CASAS:
+    c_ = mp([(x_, y_)])[0] - ORG[:2]; e0_ = np.array([np.cos(g_), -np.sin(g_)]); e1_ = np.array([np.sin(g_), np.cos(g_)]); HO += [c_ + e0_ * a + e1_ * s * (d_ / 2 + 1.) for s in (-1, 1) for a in np.arange(-w_ / 2, w_ / 2 + .1, 1.8) if rj.random() < .6 and abs(a) > 1.2]; VA += [c_ + e0_ * a + e1_ * (d_ / 2 + .5) for a in (-1., 1.)]
+for k, (_, _, rx, ry, g_) in enumerate(LAGOS): c_ = planos[k][0]; CA += list(roda_(c_, rx * .6567 + .8, ry * .6567 + .8, -g_, 90, 2.4)); AG += list(roda_(c_, rx * .6567 + 1.5, ry * .6567 + 1.5, -g_, 26, 2.)); HO += list(roda_(c_, rx * .6567 + 3., ry * .6567 + 3., -g_, 9, 2.))
+# predio dos boxes: vasos no terraco, nos fundos e na entrada da torre
+o_, ax_, ay_ = QB; qb = lambda a, b: o_ + ax_ * a + ay_ * b
+VZ += [(qb(a, .75), ZB + 5.) for a in np.arange(5, 240, 10.)] + [(qb(a, 17.1), ZB) for a in np.arange(0, 241, 10.)] + [(qb(a, b), ZB) for a in np.arange(247, 300, 6.) for b in (19.4,)]; AG += [qb(a, 20.) for a in np.arange(246, 311, 1.6)]
+# muro da direita da reta e do morro do Radiador: hortensias entre os arbustos, touceiras no pe do muro
+for a, b_, pas, de in ((-190, 612, 5.5, 1.1), (1900, 2150, 4., 2.4)):
+    for s_ in np.arange(a, b_, pas):
+        i_ = int(round((s_ + rj.uniform(-2, 2)) / DS)) % N; HO.append(P[i_] - NN[i_] * (WR[i_] + de + rj.uniform(0, .8)))
+for lado, W_ in ((-1, WR), (1, WL)):
+    i_ = np.flatnonzero((W_ < 40) & (rj.random(N) < .22) & ~((lado > 0) & ((SM > 2890) | (SM < 235)))); CA += list(P[i_] + NN[i_] * (lado * (W_[i_] - rj.uniform(.25, .7, len(i_))))[:, None])
+# camping: um vaso ou outro na frente da barraca
+for x_, _, y_, g_, tp, _ in AM:
+    if tp in (3, 10) and rj.random() < .45: VA.append(np.array([x_, -y_]) + np.array([np.cos(g_), np.sin(g_)]) * 2.2)
+# flores miudas no gramado, em manchas
+ce_ = rj.integers(0, N, 330); i_ = (np.repeat(ce_, 16) + np.round(rj.normal(0, 2.2, 5280) / DS).astype(int)) % N; l_ = np.repeat(rj.choice((-1, 1), 330) * rj.uniform(9, 30, 330), 16) + rj.normal(0, 1.6, 5280); mk_ = d['mask'][i_, np.clip(np.round(l_ - OFF[0]).astype(int), 0, len(OFF) - 1)] | BRI[i_, np.clip(np.round(l_ - OFF[0]).astype(int), 0, len(OFF) - 1)]; bom = ~mk_ & (np.abs(l_) > HW[i_] + 1.5) & (l_ < WL[i_] - .4) & (l_ > -WR[i_] + .4) & (np.abs(l_) < FAR[i_, (l_ > 0).astype(int)]); i_, l_ = i_[bom], l_[bom]
+planta(florzinha, P[i_] + NN[i_] * l_[:, None], h_at(i_, l_), (.8, 1.5), ['flor_branca', 'flor_amarela', 'flor_lilas'])
+HO, AG, CA, VA = livre(HO), livre(AG), livre(CA), livre(VA)
+planta(hortensia, HO, alt(HO) - .05, (.9, 1.7), ['flor_azul', 'flor_azul', 'flor_rosa', 'flor_lilas', 'flor_branca']); planta(agapanto, AG, alt(AG) - .02, (.8, 1.25), ['flor_lilas', 'flor_azul', 'flor_branca']); planta(capim, CA, alt(CA) - .02, (.7, 1.5))
+VP = np.vstack([[p for p, _ in VZ], VA]); VH = np.r_[[z for _, z in VZ], alt(VA)]; tq = rj.integers(0, 4, len(VP))
+for k, (cor, den_) in enumerate((('barro', hortensia), ('white', agapanto), ('concreto', hortensia), ('barro', agapanto))): planta(lambda: vaso(cor, den_()), VP[tq == k], VH[tq == k], (.9, 1.35))
+print('jardim: %d hortensias, %d agapantos, %d touceiras, %d vasos, %d tufos de flor' % (len(HO), len(AG), len(CA), len(VP), len(i_)))
 # GLB
 B = bytearray(); bv, ac, pr, mj = [], [], [], []
 def grava(a, ct, ty, alvo): B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=a.nbytes, target=alvo)); B.extend(a.tobytes()); x = dict(bufferView=len(bv) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty); x.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if ty == 'VEC3' else {}); ac.append(x); return len(ac) - 1
