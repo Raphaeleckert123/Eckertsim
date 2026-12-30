@@ -6,7 +6,7 @@
 #include "medida.h"
 #include "tela2d.h"
 struct Camera { M4 m; float fov = 60; };               // m: olho no mundo; fov vertical em graus
-struct Texturas { uint32_t asf, asf_n, pista, remendo, grama, grama_n, solo, terra; };
+struct Texturas { uint32_t asf, asf_n, pista, remendo, grama, grama_n, solo, terra, terra_n; };      // os 8 primeiros vao direto ao shader; terra_n vai em tx4.x
 struct Grafico { float escala = 1; int sombra = 2048; float grama = 1; int espelho = 2; int msaa = 4, aniso = 8; bool taa = false; double meta = 10.3, detalhe = 1; bool operator==(const Grafico &) const = default; };      // escala: lado da cena sobre o da janela; espelho: um quadro a cada tantos; meta: tempo de placa a manter (0: detalhe fixo)
 class Desenho {
 public:
@@ -20,7 +20,7 @@ public:
     double alvo_ms = 0, detalhe = 1, ms_gpu = 0,      // alvo_ms: tempo de placa a manter mexendo no detalhe (0: detalhe fixo)
     ms_sombra = 0, ms_cpu = 0; int chamadas = 0; uint64_t triangulos = 0;
 private:
-    struct Quadro { M4 vp, luz[4]; float olho[4], sol[4], corsol[4], solo[4], faixas[4], tela[4]; uint32_t tx[4], tx2[4], tx3[4]; float mapa[4], relva[4], ceu_z[4], ceu_h[4], amb_c[4], amb_b[4], nf[4], farois[20][12]; M4 vp0; uint32_t refl[4]; float frente[4], vidro[4], bafo[4], rastro[6][4]; uint32_t telha[144]; float cabine[4][4]; float taa[4]; };      // taa: tremida subponto em NDC (xy), indice do historico ja acumulado (z, -1 desligado) e se o historico anterior vale (w)      // vp0, refl: camera e imagens do quadro anterior
+    struct Quadro { M4 vp, luz[4]; float olho[4], sol[4], corsol[4], solo[4], faixas[4], tela[4]; uint32_t tx[4], tx2[4], tx3[4]; float mapa[4], relva[4], ceu_z[4], ceu_h[4], amb_c[4], amb_b[4], nf[4], farois[20][12]; M4 vp0; uint32_t refl[4]; float frente[4], vidro[4], bafo[4], rastro[6][4]; uint32_t telha[144]; float cabine[4][4]; float taa[4]; uint32_t tx4[4]; };      // taa: tremida subponto em NDC (xy), indice do historico ja acumulado (z, -1 desligado) e se o historico anterior vale (w)      // vp0, refl: camera e imagens do quadro anterior
     struct Lote { uint32_t inst, n; const Malha *p; float d = 0; const M4 *w = nullptr; float alfa = 1; };      // alfa: so o ghost do pit usa menos de 1      // d: distancia do ponto mais perto; o que esta na frente e desenhado antes e esconde o resto
     int amostras_ = 4, aniso_ = 8; static constexpr int INST = 200000, LAMINAS = 16000, DENSA = 60000, ESP_W = 768, ESP_H = 224, NPA = 6, CHAO = 2048, CB = 4096; static constexpr float MEIO = 92, PRE = 60;
     Com<ID3D12PipelineState> cano(const char *vs, const char *ps, const std::string &arq, int tipo); void agrupa(std::vector<Lote> &l); struct Chave { uint64_t a, b; uint32_t i; }; std::vector<Chave> chaves_; void lotes(const Cena &c, const M4 &vp, bool sombra, float alcance, F3 olho, std::vector<Lote> (&r)[3], float zoom = 1); void manda(const std::vector<Lote> &l, int faixa, int recorte, const Cena *c = nullptr, int passe = 0); Com<ID3D12PipelineState> fam_[3][17];

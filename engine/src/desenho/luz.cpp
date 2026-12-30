@@ -10,6 +10,7 @@ Ceu Ceu::da_hora(double hora, double lat) {
     static const float TAU[3] = {.035f, .105f, .26f}, Zd[3] = {.125f, .294f, .70f}, Zt[3] = {.12f, .19f, .42f}, Zn[3] = {.0030f, .0046f, .0100f}, Hd[3] = {.775f, .925f, 1.10f}, Ht[3] = {1.05f, .66f, .42f}, Hn[3] = {.0080f, .0100f, .0150f};
     static const float Ad[3] = {.31f, .372f, .484f}, At[3] = {.25f, .25f, .33f}, An[3] = {.0050f, .0068f, .0115f}, Bd[3] = {.124f, .118f, .087f}, Lua[3] = {.020f, .026f, .040f};
     for (int i = 0; i < 3; i++) { c.cor[i] = (i == 2 ? 2.85f : 2.64f) * std::exp(-TAU[i] * m) * dia; c.zenite[i] = (Zt[i] + (Zd[i] - Zt[i]) * k) * b + Zn[i]; c.horizonte[i] = (Ht[i] + (Hd[i] - Ht[i]) * k) * b + Hn[i]; c.amb_c[i] = (At[i] + (Ad[i] - At[i]) * k) * b + An[i]; c.amb_b[i] = Bd[i] * b * (.7f + .3f * k) + An[i] * .5f; }
+    { const float pico = sobe(.40f, .85f, e); for (int i = 0; i < 3; i++) { c.cor[i] *= 1 + .26f * pico; c.amb_c[i] *= 1 - (i == 2 ? .08f : .20f) * pico; c.zenite[i] *= 1 - .22f * pico; } }      // sol alto: mais forte contra a sombra, sombra azulada e ceu mais fundo no alto
     if (dia <= 0) { c.sol = unit(F3{.35f, .75f, -.5f}); const float l = sobe(-.02f, -.16f, e); for (int i = 0; i < 3; i++) c.cor[i] = Lua[i] * l; }      // depois do por do sol quem faz sombra e a lua
     return c;
 }

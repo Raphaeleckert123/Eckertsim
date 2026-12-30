@@ -210,10 +210,17 @@ for x_, y_, g_, tp, co in SERVICO:      # carros de servico nas agulhas, atras d
 np.array(AM, '<f4').tofile(os.path.join(G, 'ambiente_gua.bin')); np.array(GE, '<f4').tofile(os.path.join(G, 'publico_gua.bin'))
 # postos de fiscais com painel eletronico (s 572, 835, 1012, 1946 e 2933: construcoes vistas na foto; os outros sao ESTIMADOS) e placas de frenagem
 def lugar_(s_, sd, l_): i_ = int(np.argmin(abs(SM - s_))); p_ = P[i_] + NN[i_] * sd * l_; return [round(float(S[i_]), 1), sd, round(float(p_[0]), 3), round(float(alt(p_)[0]), 3), round(float(-p_[1]), 3)]
-def fora_(s_, sd): i_ = int(np.argmin(abs(SM - s_))); w_ = (WL if sd > 0 else WR)[i_]; return min(w_ + 2.2, 18.) if w_ < 40 else 17.
-PO = [lugar_(s_, sd, fora_(s_, sd)) + ([] if casa_ else [1]) for s_, sd, casa_ in ((572, -1, 1), (835, -1, 1), (1012, 1, 1), (1310, -1, 1), (1500, -1, 1), (1645, -1, 1), (1946, 1, 1), (2240, -1, 1), (2470, 1, 1), (2600, -1, 1), (2770, -1, 0), (60, -1, 0), (300, -1, 0))] + [lugar_(2933, 1, 27.5)]
+def fora_(s_, sd): i_ = int(np.argmin(abs(SM - s_))); w_ = (WL if sd > 0 else WR)[i_]; print('posto', s_, sd, 'muro a %.1f' % w_); return w_ + 1.04      # cavalga o muro: pes da frente no concreto, piso acima da grade, pes de tras do lado de fora (usuario)
+PO = [lugar_(s_, sd, fora_(s_, sd)) + ([] if casa_ else [1]) for s_, sd, casa_ in ((572, -1, 1), (835, -1, 1), (1012, 1, 1), (1310, -1, 1), (1500, -1, 1), (1645, -1, 1), (1946, 1, 1), (2240, -1, 1), (2518, -1, 1), (2600, -1, 1), (2770, -1, 0), (60, -1, 0), (300, -1, 0))] + [lugar_(2933, 1, fora_(2933, 1))]
 PL = [lugar_(ap - m_, sd, float(HW[int(np.argmin(abs(SM - (ap - m_))))]) + 1.9) + [m_] for ap, sd in ((600, -1), (925, 1), (1420, -1), (1905, 1), (2312, -1), (2625, -1)) for m_ in (150, 100, 50) if not (ap in (925, 1905, 2625) and m_ == 150)]
-json.dump(dict(postos=PO, placas=PL), open(os.path.join(G, 'postos_gua.json'), 'w'))
+# olhos de gato junto da linha branca, nos dois lados (usuario); passo de 8 m ESTIMADO; sem eles onde a linha da esquerda some, no box
+OL = []
+for s_ in np.arange(0, L - 4, L / round(L / 8)):
+    i_ = int(s_ / DS) % N; g_ = float(np.arctan2(T[i_, 0], T[i_, 1]))
+    for sd in (-1, 1):
+        if sd > 0 and (span((2797, 236)) | span((390, 444)))[i_]: continue
+        l_ = sd * (HW[i_] - .04); p_ = P[i_] + NN[i_] * l_; OL.append([round(float(p_[0]), 3), round(float(h_at(np.array([i_]), np.array([l_]))[0]), 3), round(float(-p_[1]), 3), round(-g_, 4)])
+print('olhos de gato', len(OL)); json.dump(dict(postos=PO, placas=PL, olhos=OL), open(os.path.join(G, 'postos_gua.json'), 'w'))
 # jardim: hortensias, vasos, touceiras e flores do gramado, feitos aqui. Posicoes ESTIMADAS (a foto nao mostra planta pequena); hortensia e a flor tipica da serra
 rj = np.random.default_rng(21)
 for m_, c in (('folha_a', (.055, .15, .035)), ('folha_b', (.12, .21, .05)), ('flor_azul', (.20, .29, .72)), ('flor_rosa', (.78, .24, .42)), ('flor_branca', (.90, .88, .80)), ('flor_amarela', (.90, .60, .04)), ('flor_vermelha', (.72, .04, .04)), ('flor_lilas', (.45, .24, .62)), ('barro', (.50, .20, .10))): mat(m_, c, .85)
