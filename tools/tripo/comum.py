@@ -185,3 +185,8 @@ def letreiro(nome, alvo, texto, c, h, eixo, cima, mat, fonte="/usr/share/fonts/o
         v.co = q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt
     if ruim: bmesh.ops.delete(bm, geom=ruim, context="VERTS")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); g = giro(e); [f.normal_flip() for f in bm.faces if f.normal.dot(g) > 0]; bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(I.MAT[mat]); me.shade_smooth(); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); return o
+
+
+def chao(V, F, f, l, de=.60, raio=.06):
+    """Altura (m) do que ha embaixo do ponto (f, l), para apoiar uma peca: o mais alto em volta."""
+    import trimesh; R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); O = np.array([((f+a)*1000, (l+b)*1000, de*1000) for a in (-raio, 0, raio) for b in (-.14, -.07, 0, .07, .14)]); lo, ir, _ = R.intersects_location(O, np.broadcast_to([0, 0, -1.], O.shape), multiple_hits=False); z = np.median(lo[:, 2])/1000; print("chao", f, l, z.round(3), (lo[:, 2].min()/1000).round(3), (lo[:, 2].max()/1000).round(3)); return float(z)

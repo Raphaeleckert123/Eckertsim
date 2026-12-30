@@ -160,7 +160,7 @@ def carenagem():
     pb = molde("c_pb", mi, VIDRO); jan = [prisma("c_jan"+t, JANELA, "l", *q, [26, 26, 60, 60, 60, 40]) for t, q in (("E", (300, 700)), ("D", (-700, -300)))]
     vid = []
     for n, c in (("frente", pb), ("E", jan[0]), ("D", jan[1])):
-        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
+        g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(molde("c_pb2", mi, VIDRO, 1.5) if n == "frente" else c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
         h = g.copia("moldura_"+n); h.__class__ = Chapa; h.cor = None; h.corta(d); h.fecha("dark", forro=True); g.corta(d, "INTERSECT"); g.fecha("vidro", forro=False)
     mi.corta([pb]+jan)
     # dutos NACA ao lado do dorso e a boca de abastecimento
@@ -370,6 +370,7 @@ def cabine():
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.125, .148, .132); h.location = I.B3((-1.385, SEAT, .765)); h.data.materials.append(I.MAT["white"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
     for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
     import volante_sigma as VS; VS.monta(SEAT)
+    import cabine as CB; CB.extras([("freio", -.655, -.390, .560), ("luzes", -.650, .285, .634), ("luzes", -.650, -.285, .634), ("radio", -.655, .285, .458), ("fusiveis", -.655, -.285, .450)])
 
 
 def build():
