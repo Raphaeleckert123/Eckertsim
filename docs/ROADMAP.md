@@ -339,5 +339,6 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 
 - Feito: composto radial (tipo 2 em `pneu_rua.h`, valores estimados), campeonato "Fórmula RS" com classes SLICK e RADIAL, escolha por piloto no menu e na sala online, pneu radial em malha com gomos que baixam com o desgaste, torção da carcaça no desenho.
 - Feito na IA: ritmo e freada pelo pneu montado e pelo estado dele; não troca de faixa no meio da curva; alivia o freio quando a dianteira passa do pico.
+- Feito: gomo do radial gasta por zona (dentro, meio, fora) com a cambagem de fábrica (`cam_fab_f/r`, estimada), borracha enrolada, bolha e ponto chato no desenho. Os outros carros ainda não têm cambagem de fábrica na ficha.
 - Falta: decisões de disputa em cima dessa base, distância de 0,1 s entre carros, conferir a diferença de tempo entre slick e radial com quem conhece a categoria.
 - Defeito: gravação ou corrida com um carro só (`--carros 1`) fecha o programa.

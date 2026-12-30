@@ -236,7 +236,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double vx = dot(vc, fwd), vy = dot(vc, side), av = std::max(std::fabs(vx), 2.);
         const bool vivo = chao && !w.grass; const Piso::Lugar aqui = vivo ? chao->lugar(tp.s, tp.lat) : Piso::Lugar(); const double filme = vivo && t.clima ? Piso::le(chao->a, aqui) : 0, ag = vivo && t.clima ? std::min(1., filme / 1.2) : t.agua, tpis = vivo && t.clima ? Piso::le(chao->T, aqui) : t.clima ? (t.piso ? t.piso->tmed : t.clima->ar + 10) : 37, tar = t.clima ? t.clima->ar : 22;
         // Relaxacao: o escorregamento leva uma distancia para se formar
-        const PneuRua prua = pneu_rua_ ? prua0.com_gomo(gomo[i]) : prua0;      // o desenho some muito antes do pneu
+        const PneuRua prua = pneu_rua_ ? prua0.com_gomo((gomo[i][0] + gomo[i][1] + gomo[i][2]) / 3) : prua0;      // o desenho some muito antes do pneu
         // Aderencia: temperatura, desgaste, sujeira, pressao, cambagem e agua (E)
         const double fora_t = std::max(0., std::fabs(tb[i] - tbom_) - jan_) / queda_, gt = 1 - std::min(.30, .22 * fora_t * fora_t), gd = (1 - .07 * (.5 * gasto[i] + .5 * dano_pneu[i].pior()) - .30 * std::max(0., dano_pneu[i].pior() - .85)) * dano_pneu[i].fator(), gp = 1 - .35 * (pr[i] - 1) * (pr[i] - 1) * 4, cam = cam_ef;
         const double carrega = (w.fy > 0) == right ? 1 : -1, gc = 1 - 1.1 * carrega * cam - 9 * cam * cam, chuva = composto == 2 ? .80 - .10 * ag - .10 * (1 - ag) : 1 - (ag > .02 ? .10 + .34 * ag : 0), chuva_ = !t.clima ? chuva : composto == 2 ? .80 - .07 * ag : pneu_rua_ ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag);      // liso perde muito logo no umido; o de chuva quase nao sente
@@ -272,7 +272,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         const double Ps = std::fabs(w.fx * w.kappa * av) + std::fabs(w.fy * w.tan_a * av), va = std::fabs(vx), amb = .72 * tar + .28 * tpis - (t.clima ? 0 : 6 * ag);
         const double mole = t.clima && composto == 2 ? 1 + .75 * (1 - std::min(1., ag / .15)) : 1;      // pneu de chuva no seco: borracha macia em blocos altos que dobram e cozinham; a agua apaga isso
         // Pneu quente evapora ate a lamina fina, e isso leva muito calor embora: por isso passar na agua resolve
-        double rep[3]; termo_reparticao(cam, w.fy, w.fz, right ? -1 : 1, rep);
+        double rep[3]; termo_reparticao(cam + (f ? c.cam_fab_f : c.cam_fab_r), w.fy, w.fz, right ? -1 : 1, rep);
         {
           const double resf = 18 + 1.15 * va + (26 + 1.3 * va) * (t.clima ? std::max(ag, .75 * std::min(1., filme / .25) * std::clamp((tb[i] - 45) / 25, 0., 1.)) : ag);
           const double flex = std::pow(perfil / .45, .5);   // perfil alto flexiona e esquenta mais (E)
@@ -280,7 +280,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
           tb[i] = termo[i].media_b(); ti[i] = termo[i].media_i(); tc[i] = termo[i].media_c(); }
         pr[i] = (f ? c.psi_f : c.psi_r) * (termo[i].gas() + 273) / ((pneu_rua_ ? prua.t_bom : c.t_bom) - 5 + 273) * pneu[i];
         { const double dgasto = dt * Ps * 2.6e-8 / std::sqrt(dim) * c.gasta * desgaste * (composto == 1 ? 1.5 : composto == 2 ? 1 + 5 * (1 - ag) : pneu_rua_ ? prua.gasta : 1) * (1 + (composto == 2 ? std::max(0., tb[i] - c.t_bom + 14) / 7 : pneu_rua_ ? std::max(0., tb[i] - 95) / 18 : std::max(0., tb[i] - c.t_bom - 25) / 30));   // rua quente demais esfarela (E)
-          dano_pneu[i].passo(dgasto, rep, tb[i], .45 * tc[i] + .55 * ti[i], tbom_, jan_, Ps, va, ag, dt); { const double antes = gasto[i]; gasto[i] = std::min(1., dano_pneu[i].medio()); if (pneu_rua_ && prua.gomo > 0) gomo[i] = std::min(1., gomo[i] + std::max(0., gasto[i] - antes) * prua.gomo); } }   // desgaste por setor, graining e blistering
+          const DanoPneu era = dano_pneu[i]; dano_pneu[i].passo(dgasto, rep, tb[i], .45 * tc[i] + .55 * ti[i], tbom_, jan_, Ps, va, ag, dt); gasto[i] = std::min(1., dano_pneu[i].medio()); if (pneu_rua_ && prua.gomo > 0) for (int z = 0; z < 3; z++) gomo[i][z] = std::min(1., gomo[i][z] + std::max(0., dano_pneu[i].setor[z] - era.setor[z]) * prua.gomo); }   // desgaste por setor, graining e blistering
         if (dano_pneu[i].pior() >= 1 && desgaste > 0 && !furo[i] && Ps > 2e4) furo[i] = true;   // setor na lona fura, mesmo com a media abaixo de 1
         if (w.grass && va > 3) sujo[i] = std::min(1., sujo[i] + dt * (w.terra ? 3 + 3 * ag : 3)); else sujo[i] = std::max(0., sujo[i] - dt * va / 350);
         if (vivo && va > 3) {                            // deixa borracha, varre e gruda bolinhas
