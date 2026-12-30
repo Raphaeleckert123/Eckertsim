@@ -156,7 +156,7 @@ private:
         case SOM_VETTORE: { // mesmo Duratec, instalacao oposta: cockpit fechado abafa (so onboard); sem whine forte
             v.rec[e] += (x - v.rec[e]) * (dentro ? .10 : .24);
             return dentro ? x * .42 + v.rec[e] * .68 : x * .82 + v.rec[e] * .28; }
-        case SOM_SPYDER: {  // AP 8v: sub-harmonicos impares, rouquidao por ciclo e admissao Weber com o pe
+        case SOM_MINELLI: case SOM_SPYDER: {  // AP 8v: sub-harmonicos impares, rouquidao por ciclo e admissao Weber com o pe
             v.recn[e] += (nz - v.recn[e]) * .06;
             const double sub = (.055 * std::sin(PI2 * 2 * v.ph) + .035 * std::sin(PI2 * 6 * v.ph + .7)) * (.4 + .6 * cg);
             const double rouco = 1. + .05 * std::sin(PI2 * 3 * v.ph) + .03 * std::sin(PI2 * 7 * v.ph);

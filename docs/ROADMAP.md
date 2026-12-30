@@ -328,3 +328,4 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [x] Muros: colisao em cima do muro desenhado, contato no bico e na traseira, concreto atras dos pneus nas pistas de rua
 - [x] Indianapolis: pelotao mais junto (24 para 14 m), trocas de lider, serpente ate ~2,5 m da linha interna, turbulencia +10%, vacuo mais forte (`acao_test`). Resta engavetamento em cerca de 1 em 6 sementes
 - [ ] Defesa de posicao do ia.h (Muse) nas pistas mistas: ligada, a semente 8 de Taruma foi ao muro; ficou desligada na 0.6.1.2 (misto.inc)
+- [x] Minelli M3 (Formula 1.6), vermelho e azul no 2: modelo novo aprovado e no jogo (docs/minelli_m3.md). Resta: fisica generica, a afinar
