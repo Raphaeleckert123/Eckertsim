@@ -569,3 +569,28 @@ sem mudança de comportamento calibrado:
   intenção de ABS/TC; no Aldee, `cla/cda/freio`; no MRX P3, `cla/cda` valem
   os do turbo. Descomentar muda comportamento: só com recalibração contra a
   volta real. Avisos nos cabeçalhos das fichas e na seção 22 do guia.
+
+## Telemetria completa MoTeC (29/12/2026, noite)
+
+Pedido do Raphael: "Sistema de telemetria completa e exportavel,
+compativel com motec", "Separacao de freio, tc, ABS, e acelerador na
+telemetria", "Telemetria de todos os parametros do carro".
+
+- `engine/src/jogo/telemetria.h/.cpp`: log contínuo **138 canais** float32
+  a 50 Hz (config `telemetria.hz` 10/20/50/100, `telemetria.liga=0`
+  desliga), grava sozinho ao entrar na pista, exporta ao sair pro menu
+  ou na tecla T pra `config/telemetria/<carimbo>_<pista>_<carro>.ld` +
+  `.ldx` (beacons de volta em µs, melhor volta). O CSV de amostra da
+  tecla T saiu; o log contínuo substitui.
+- Pedais separados: Throttle/Brake Pedal (pedido do piloto, capturado em
+  `Sim::passo` antes das ajudas em `pedido_`) × Applied (depois de
+  ABS/TC/limitador); ABS/TC Active/Cut/Setting separados. `Tela` ganhou
+  `pedido/abs_corte/tc_corte/abs_luz/tc_luz`.
+- Todos os parâmetros: tempos, posição, motor, G/giro, FFB, clima, danos
+  e por roda temperatura 3 camadas, pressão, desgaste, disco, Fz/Fx/Fy,
+  kappa/deriva/slip, amortecedor, cambagem/convergência. Lista em
+  `docs/telemetria-motec.md`. 1 h a 50 Hz ≈ 99 MB RAM/disco.
+- Formato .ld reverso público (cabeçalho 1762 B, evento 1154 B, meta
+  124 B/canal). Teste `telemetria_test` → TELEMETRIA_MOTEC_OK (roundtrip
+  de cabeçalho/canais/beacons). Engine não compilou neste Linux (includes
+  Windows); validar no Windows e abrir num MoTeC i2 de verdade.
