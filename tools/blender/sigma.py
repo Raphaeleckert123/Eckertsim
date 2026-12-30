@@ -163,6 +163,7 @@ def carenagem():
         g = mi.copia("vidro_"+n); g.__class__ = Chapa; g.cor = None; g.corta(molde("c_pb2", mi, VIDRO, 1.5) if n == "frente" else c, "INTERSECT"); d = molde("c_mol"+n, mi, VIDRO, 17.) if n == "frente" else prisma("c_mol"+n, M.encolhe(JANELA, 17), "l", *((300, 700) if n == "E" else (-700, -300)), [20, 20, 48, 48, 48, 30])
         h = g.copia("moldura_"+n); h.__class__ = Chapa; h.cor = None; h.corta(d); h.fecha("dark", forro=True); g.corta(d, "INTERSECT"); g.fecha("vidro", forro=False)
     mi.corta([pb]+jan)
+    P_, N_ = contorno(mi, VIDRO); P_ = (P_-N_*9.)/1000; tube("borracha_vidro", [tuple(p) for p in P_]+[tuple(P_[0])], .0085, "dark", 8)      # por dentro, tampa o encontro da chapa com a moldura
     # dutos NACA ao lado do dorso e a boca de abastecimento
     for s, t in ((1, "E"), (-1, "D")): mi.corta(prisma("c_naca"+t, [(-2268, s*92), (-2300, s*196), (-2338, s*206), (-2318, s*120)][::s], "z", 560, 900, 8))
     for k, p in S.items(): FAIXA_[0] = k == "mi"; p.fecha(forro=True)

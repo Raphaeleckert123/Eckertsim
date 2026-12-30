@@ -33,6 +33,7 @@ Origem: **M** medido nas fotos com a câmera calculada, **P** publicado, **E** e
 | Asa | envergadura 1968, bordo de trás a z 832 no centro e 876 na ponta | M nas fotos de corrida |
 | Faróis | projetor em l ± 742, z 325, filete de leds por dentro | M |
 | Lanternas | redondas, raio 55, l ± 841, z 432 | M |
+| Miolo das lanternas, luz menor ao lado, luz de chuva, grade, câmbio, estrutura de impacto, extrator, engate | função `traseira` em `tools/blender/sigma.py` | E |
 | Rodas | cinco pares de raios, lábio largo polido | forma M, espessura E |
 | Suspensão, câmbio, motor sob os rasgos, assoalho | | E |
 | Cabine e volante | duas empunhaduras, sem aro em cima nem embaixo, mostrador central e duas telas | forma lida na cabine do Evo de 2026 [8]; tamanho E |
