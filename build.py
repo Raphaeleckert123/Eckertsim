@@ -81,7 +81,7 @@ def exe(name):
 
 def assina():
     """Assinatura da fisica: qualquer linha mudada nela separa quem corre junto online."""
-    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "meteo.h", "fiscal.h", "sala.h", "campeonato.h", "grade.h", "janela.inc", "carros/ir18.h", "carros/mc40.h", "carros/sigma.h", "carros/vettore.h", "carros/vettore_hayabusa.h", "carros/spyder.h", "carros/aldee.h", "carros/mrx.h", "fisica/pacejka.h", "fisica/aero_mapa.h", "fisica/suspensao.h", "fisica/termo_pneu.h", "fisica/drivetrain.h", "fisica/cambio_manual.h", "fisica/pneu_rua.h", "fisica/eletronica.h", "fisica/ffb.h"]
+    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "meteo.h", "fiscal.h", "sala.h", "campeonato.h", "grade.h", "janela.inc", "carros/ir18.h", "carros/mc40.h", "carros/sigma.h", "carros/sigma_v8.h", "carros/vettore.h", "carros/vettore_hayabusa.h", "carros/spyder.h", "carros/aldee.h", "carros/mrx.h", "fisica/pacejka.h", "fisica/aero_mapa.h", "fisica/suspensao.h", "fisica/termo_pneu.h", "fisica/drivetrain.h", "fisica/cambio_manual.h", "fisica/pneu_rua.h", "fisica/eletronica.h", "fisica/ffb.h"]
     h = hashlib.sha256(b"".join(next(SRC.rglob(n)).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
     if not d.exists() or d.read_text() != s: d.write_text(s)
 

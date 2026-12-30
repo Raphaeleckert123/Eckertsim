@@ -30,6 +30,7 @@ Em prova mais curta que 2 h, a parada minima, a janela e as voltas perdidas enco
 | Carro | Super Turismo RS | Endurance RS |
 | --- | --- | --- |
 | Sigma P1 G5 | nao aceito: corre como convidado, sem pontos | P1 |
+| Sigma P1 G5 V8 | nao aceito: corre como convidado, sem pontos | P1 |
 | MC Tubarao MC40 | GT (correu e venceu nela) | P2, proposta nossa: o chassi vem do MR18, que e P2 |
 | Metalmoro MRX | Prototipos, proposta nossa | P2 |
 | Metalmoro Vettore | Prototipos, proposta nossa | P4 |
