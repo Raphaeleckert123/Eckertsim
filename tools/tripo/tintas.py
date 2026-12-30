@@ -79,3 +79,34 @@ def arco(V, F, centro, r0, r1, l0, l1, sigma=7.):
         for _ in range(3): m = (w*r[i]).sum(1)/w.sum(1); d = abs(r[i]-m); q = np.exp(-(d/12)**2); w = w*q[None]
         m = (w*r[i]).sum(1)/w.sum(1); y = (w*V[b[i], 1]).sum(1)/w.sum(1); V[b[i], 0] = centro[0]+x[i]*m/r[i]; V[b[i], 2] = centro[1]+z[i]*m/r[i]; V[b[i], 1] = y
     return V
+
+
+def dentro(P, x, y):
+    P = np.asarray(P, float); k = np.zeros(len(x), bool); m = np.where((x >= P[:, 0].min()) & (x <= P[:, 0].max()) & (y >= P[:, 1].min()) & (y <= P[:, 1].max()))[0]; a, b, c = x[m], y[m], np.zeros(len(m), bool)
+    for (x0, y0), (x1, y1) in zip(P, np.roll(P, -1, 0)):
+        if y0 != y1: c ^= ((y0 > b) != (y1 > b)) & (a < (x1-x0)*(b-y0)/(y1-y0)+x0)
+    k[m] = c; return k
+
+
+def pinta(V, F, N, cl, vista, regras, fundo=30., prof=6000., veta=None):
+    """Refaz a cor pelo que se ve de uma vista, com contorno desenhado em vez do borrado da textura. vista = (canto, direita, cima) em mm; regras = [(cor, [(x, y), ...], cores que pode trocar ou None)], na ordem. So mexe no que esta a vista e fora de veta (o interior)."""
+    import trimesh
+    o, e, u = [np.asarray(x, float) for x in vista]; e, u = e/np.linalg.norm(e), u/np.linalg.norm(u); n = np.cross(e, u); x, y = (V-o)@e, (V-o)@u; q = [dentro(r[1], x, y) for r in regras]; k = np.where(np.any(q, 0) & (N@n > -.15) & (True if veta is None else ~veta))[0]
+    R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); O = V[k]+n*prof; lo, ir, _ = R.intersects_location(O, np.broadcast_to(-n, O.shape), multiple_hits=False); d = np.full(len(k), 1e9); d[ir] = (O[ir]-lo)@n; ve = np.zeros(len(V), bool); ve[k[abs(d-prof) < fundo]] = True
+    for r, p in zip(regras, q): m = p & ve & (np.isin(cl, r[2]) if len(r) > 2 and r[2] is not None else True); cl[m] = r[0]
+    return ve
+
+
+def tubo(V, N, k, a, b, tol=30., casas=40):
+    """Tira os calombos de um cano: fica com o eixo reto e com o raio medio ao longo dele. k: pontos do cano; a, b: pontas do eixo (mm). Devolve eixo e perfil (t, raio)."""
+    from scipy.ndimage import gaussian_filter1d
+    i = np.where(k)[0]; a, b = np.asarray(a, float), np.asarray(b, float)
+    for _ in range(4):
+        L = np.linalg.norm(b-a); x = (b-a)/L; t = (V[i]-a)@x; w = V[i]-a-t[:, None]*x; r = np.linalg.norm(w, axis=1); fora = (N[i]*w).sum(1) > .5*r; c = np.clip((t/L*casas).astype(int), 0, casas-1)
+        lado = []
+        for j in range(casas):
+            m = fora & (c == j)
+            if m.sum() > 30: p = w[m]; A = np.c_[2*p@(e1 := np.cross(x, [0, 0, 1.])), 2*p@(e2 := np.cross(x, e1)), np.ones(m.sum())]; s = np.linalg.lstsq(A, (p**2).sum(1), rcond=None)[0]; lado.append((( j+.5)/casas, *np.clip(s[:2], -15, 15)))
+        z = np.array(lado); f1, f2 = np.polyfit(z[:, 0], z[:, 1], 1), np.polyfit(z[:, 0], z[:, 2], 1); a, b = a+e1*np.polyval(f1, 0)+e2*np.polyval(f2, 0), b+e1*np.polyval(f1, 1)+e2*np.polyval(f2, 1)
+    q = np.array([np.median(r[fora & (c == j)]) if (fora & (c == j)).sum() > 10 else np.nan for j in range(casas)]); g = np.arange(casas); q = np.interp(g, g[~np.isnan(q)], q[~np.isnan(q)]); q = gaussian_filter1d(q, 1.2, mode="nearest"); alvo = np.interp(t/L*casas-.5, g, q)
+    m = fora & (abs(r-alvo) < tol); V[i[m]] += w[m]*((alvo[m]-r[m])/r[m]*np.clip((tol-abs(r[m]-alvo[m]))/8, 0, 1))[:, None]; print("tubo", len(i), "calombo mm", np.percentile(abs(r[m]-alvo[m]), [50, 95]).round(1)); return a, b, np.c_[(g+.5)/casas, q]

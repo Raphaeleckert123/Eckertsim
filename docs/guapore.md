@@ -71,3 +71,8 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Aberta uma vez no jogo: quatro vistas certas; piloto automatico foi da largada ate s 2145 (passou por 1, 2, Tunel e Radiador). NAO testado: volta completa, corrida, boxes, online.
 - ESTIMADO: predio dos boxes (230 x 16 m, dois pisos, 40 vaos), torre, brita do Tunel, serra ao fundo. O tunel so tem as muretas: falta a passagem por baixo. Faltam kartodromo, lagos, casas, publico e arquibancada.
 - Nao ha passarela do box: foi demolida (usuario).
+
+## Correcoes do usuario e do onboard (30/12/2026)
+- Sem portico na reta. O lado direito da reta e **plano**, com o **camping** ali.
+- Inclinacao pela velocidade de um onboard com telemetria (`guapore_onboard.py`), erro tipico de 3 graus: 1 = 8, 2 = 7, Tunel = 8, Radiador = 5, Esses = 5,5 e 2, Vitoria = 7,5. A volta pelo velocimetro (3.009 m) confere com a nossa linha (2.970 m).
+- Esses: a malha de referencia esta fora do satelite ali (+7,9 m em s 2300, -7,6 m em 2420), aviso do usuario confirmado. Aqui valem o satelite (posicao, largura 16 m) e a media entre ela e o relevo publico (altura).

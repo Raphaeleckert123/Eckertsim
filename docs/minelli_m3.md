@@ -4,7 +4,7 @@ Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajust
 
 ## Situação
 
-- Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 11), oponente customizado e modelo em `game/carros/minelli_m3/`.
+- Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 12), oponente customizado e modelo em `game/carros/minelli_m3/`.
 - Corpo: do Tripo, posto no lugar pela câmera da foto 3/4 traseira. Saíram a asa solta, as duas chapas (eram manchas da imagem), o piso raso do cockpit e a ponta do bico. Cores por material, sem logotipo.
 - Por medida: rodas, suspensão, câmbio, asas, ponta do bico, casulo, assoalho, volante e piloto.
 - **Estimado (E):** ponta do bico, asa dianteira, suspensão da frente, perfil das asas, câmbio, casulo, altura do assoalho e posição do piloto. Bico e asa dianteira seguem um carro da mesma categoria fotografado no grid (nobresdogrid.com.br, 2014), que não está identificado como M3.

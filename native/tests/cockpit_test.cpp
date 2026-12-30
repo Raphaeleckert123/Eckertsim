@@ -5,7 +5,7 @@
 #include "../../conteudo/carros/registro.h"
 #include "../../conteudo/pistas/registro.h"
 int main() {
-    int n; const CarroConteudo *c = carros_conteudo(n); assert(n == 10);
+    int n; const CarroConteudo *c = carros_conteudo(n); assert(n == 11);
     for (int i = 0; i < n; i++) { assert(c[i].cockpit && !std::strncmp(c[i].cockpit->carro, c[i].id, std::strlen(c[i].cockpit->carro))); assert(c[i].ficha && c[i].som); }
     assert(cockpit_do_carro("ir18_road")->tipo == 0); assert(cockpit_do_carro("mc40_2022")->tipo == 1);
     assert(cockpit_sigma().abs && cockpit_sigma().tc);

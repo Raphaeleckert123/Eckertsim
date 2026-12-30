@@ -137,6 +137,7 @@ struct CarSpec {
 #include "carros/mc40.h"
 #include "carros/mrx.h"
 #include "carros/sigma.h"
+#include "carros/sigma_v8.h"
 #include "carros/vettore.h"
 #include "carros/vettore_hayabusa.h"
 #include "carros/spyder.h"

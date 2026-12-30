@@ -154,3 +154,39 @@ def vidro(nome, V, F, origem, dire, passo, abertura, grau, folga=2, dentro=.007,
     for _ in range(12): c = np.linalg.lstsq(X(anel)*w[:, None], D[anel]*w, rcond=None)[0]; r = D[anel]-X(anel)@c; w = 1/(1+(r/4)**2)
     print(nome, "abertura", M.sum()*passo**2/1e6, "m2; borda a", np.percentile(abs(r), [50, 90]).round(1), "mm da superficie"); G = binary_dilation(M, iterations=folga); S = np.zeros_like(D); k = np.ones_like(M); S[k] = X(k)@c; P = O+(S+dentro*1000)[..., None]*dire; i = -np.ones(M.shape, int); i[G] = np.arange(G.sum()); Q = P[G]; Fz = [(i[p, q], i[p+1, q], i[p+1, q+1], i[p, q+1]) for p in range(nu-1) for q in range(nv-1) if G[p, q] and G[p+1, q] and G[p+1, q+1] and G[p, q+1]]
     ob = obj(nome, [tuple(p/1000) for p in Q], Fz, mat); reduz(ob, .25); return ob
+
+
+def friso(nome, V, F, vista, meia, larg=26., alt=3., mat="friso", n=260, grau=4):
+    """Borracha do para-brisa: tira de largura constante deitada sobre a lataria em volta do vidro; esconde a borda irregular da abertura. vista = (canto no meio do carro, direita, cima) em mm; meia = contorno de meio carro (x, y), espelhado."""
+    import trimesh, surf; from scipy.ndimage import gaussian_filter1d
+    o, e, u = [np.asarray(x, float) for x in vista]; e, u = e/np.linalg.norm(e), u/np.linalg.norm(u); w = np.cross(e, u); m = np.array(meia, float); m = np.r_[m, m[-2:0:-1]*[-1, 1]]; z = np.r_[m, m[:1]]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(z, axis=0), axis=1))]; s = np.linspace(0, t[-1], n, endpoint=False); Q = np.stack([np.interp(s, t, z[:, i]) for i in (0, 1)], 1); Q = gaussian_filter1d(Q, 2.2, axis=0, mode="wrap")
+    R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); O = o+Q[:, :1]*e+Q[:, 1:]*u+w*700; lo, ir, _ = R.intersects_location(O, np.broadcast_to(-w, O.shape), multiple_hits=False); D = np.full(n, np.nan); D[ir] = (lo-o)@w; ok = ~np.isnan(D); x, y = Q[:, 0]/700, Q[:, 1]/700
+    X = lambda x, y: np.stack([x**(2*i)*y**j for i in range(3) for j in range(3) if 2*i+j <= grau], 1); p = np.where(ok, 1., 0.); A = X(x, y)
+    for _ in range(25): c = np.linalg.lstsq(A[ok]*p[ok, None], D[ok]*p[ok], rcond=None)[0]; r = np.where(ok, D-A@c, 1e9); p = 1/(1+(r/5)**2)
+    d = A@c+np.where(abs(r) < 16, r, 0); d = gaussian_filter1d(d, 3, mode="wrap"); print(nome, "encosta em", int((abs(r) < 16).sum()), "de", n); h = 1e-3; gx, gy = [(X(x+a, y+b)@c-X(x-a, y-b)@c)/(2*h*700) for a, b in ((h, 0), (0, h))]; N = surf.unit(w-gx[:, None]*e-gy[:, None]*u); P = o+Q[:, :1]*e+Q[:, 1:]*u+d[:, None]*w; T = surf.unit(np.roll(P, -1, 0)-np.roll(P, 1, 0)); S = np.cross(N, T)
+    B = [(-.5, -9.), (-.5, alt*.5), (-.40, alt), (.40, alt), (.5, alt*.5), (.5, -9.)]; K = len(B); W = np.concatenate([P+S*larg*a+N*b for a, b in B])/1000; q = obj(nome, W, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(K-1) for i in range(n)], mat)
+    k = sum(-w[1]*f.normal.x+w[0]*f.normal.y+w[2]*f.normal.z for f in q.data.polygons); k < 0 and q.data.flip_normals(); return q
+
+
+def letreiro(nome, alvo, texto, c, h, eixo, cima, mat, fonte="/usr/share/fonts/opentype/inter/InterDisplay-BoldItalic.otf", alt=.0014, passo=.018):
+    """Letra recortada de adesivo: contorno da propria fonte, deitado na carroceria. c centro (f, l, z) m, h altura m, eixo para onde o adesivo olha ao contrario."""
+    import bmesh; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    k = bpy.data.curves.new(nome, "FONT"); k.body = texto; k.font = bpy.data.fonts.load(fonte, check_existing=True); k.resolution_u = 6; q = bpy.data.objects.new(nome+"_", k); bpy.context.collection.objects.link(q); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.triangulate(bm, faces=bm.faces); xy = np.array([v.co[:2] for v in bm.verts]); a, b = xy.min(0), xy.max(0); s = h/(b[1]-a[1])
+    for v in bm.verts: v.co = ((v.co.x-(a[0]+b[0])/2)*s, (v.co.y-(a[1]+b[1])/2)*s, 0)
+    for _ in range(5):
+        E_ = [x for x in bm.edges if x.calc_length() > passo]
+        if not E_: break
+        bmesh.ops.subdivide_edges(bm, edges=E_, cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces)
+    B = BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); giro = lambda p: Vector((-p[1], p[0], p[2])); off = Vector((0, I.A, 0)); ruim = []
+    for v in bm.verts:
+        p = giro(c+r*v.co.x+u*v.co.y)+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6)
+        if q is None: ruim.append(v); continue
+        v.co = q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt
+    if ruim: bmesh.ops.delete(bm, geom=ruim, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); g = giro(e); [f.normal_flip() for f in bm.faces if f.normal.dot(g) > 0]; bm.to_mesh(me); bm.free(); me.materials.clear(); me.materials.append(I.MAT[mat]); me.shade_smooth(); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o); return o
+
+
+def chao(V, F, f, l, de=.60, raio=.06):
+    """Altura (m) do que ha embaixo do ponto (f, l), para apoiar uma peca: o mais alto em volta."""
+    import trimesh; R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); O = np.array([((f+a)*1000, (l+b)*1000, de*1000) for a in (-raio, 0, raio) for b in (-.14, -.07, 0, .07, .14)]); lo, ir, _ = R.intersects_location(O, np.broadcast_to([0, 0, -1.], O.shape), multiple_hits=False); z = np.median(lo[:, 2])/1000; print("chao", f, l, z.round(3), (lo[:, 2].min()/1000).round(3), (lo[:, 2].max()/1000).round(3)); return float(z)

@@ -300,6 +300,7 @@ def cabine():
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.127, .152, .130); h.location = I.B3((-1.408, SEAT, .738)); h.data.materials.append(I.MAT["white"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
     for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
     import volante_mrx as VM; VM.monta(SEAT)
+    import cabine as CB; CB.extras([("radio", -.512, -.20, .420), ("fusiveis", -.512, -.36, .405), ("freio", -.512, .400, .400), ("luzes", -.512, -.20, .355)])
     tube("extintor", [(-1.00, -.10, .115), (-1.29, -.10, .115)], .048, "accent", 28); tube("extintor_r", [(-1.08, -.10, .115), (-1.19, -.10, .115)], .0485, "white", 28); tube("extintor_b", [(-.985, -.10, .115), (-1.002, -.10, .115)], .016, "metal", 16); plate("bateria", [(-1.445, .16), (-1.445, .30), (-1.485, .30), (-1.485, .16)], "l", -.33, -.17, "ouro", .003)
 
 
