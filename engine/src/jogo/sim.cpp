@@ -13,7 +13,7 @@ void Sim::carrega(const std::string &trk, int m) {
 }
 void Sim::volante_abre(void *h) { std::string e; if (!vol_.open(h, e)) std::fprintf(stderr, "volante: %s\n", e.c_str()); }
 void Sim::eixo(int p, int ap, int ax, double a, double b) { Trava l(mx_); if (p >= 0 && p < 4 && ax >= 0 && ax < 8) ex_[p] = {ap, ax, a, b}; }
-void Sim::botao(int p, int ap, int b) { Trava l(mx_); if (p >= 0 && p < 5 && b >= 0 && b < 128) bt_[p] = {ap, b}; }
+void Sim::botao(int p, int ap, int b) { Trava l(mx_); if (p >= 0 && p < 6 && b >= 0 && b < 128) bt_[p] = {ap, b}; }
 std::string Sim::ffb_liga(int ap) { std::string e; return vol_.start_ffb(ap, e) ? "" : e; }
 void Sim::ffb(double k, double t, double a, bool inv, double det, double zb, double tx, double cv, double mn) { Trava l(mx_); ganho_ = lim(k, 0, 2); teto_ = lim(t, 0, 1); amort_ = lim(a, 0, 2); inv_ = inv; det_ = lim(det, 0, 3); g_zebra_ = lim(zb, 0, 3); g_textura_ = lim(tx, 0, 3); curva_ = lim(cv, .4, 2.5); minimo_ = lim(mn, 0, .3); carro_.ffb_g_zebra = g_zebra_; carro_.ffb_g_textura = g_textura_; vol_.set_limit((float)teto_); }
 void Sim::ffb_testa(double t) { Trava l(mx_); teste_ = lim(t, -.12, .12); }
@@ -121,7 +121,7 @@ void Sim::passo() {                                      // 1 ms
     if (pad_) u.steer = aj_.volante(carro_, padx_, .001); else {
         DeviceState s[4]; for (int i = 0; i < 4; i++) s[i] = vol_.state(ex_[i].ap); auto le = [&](int i) { const Eixo &a = ex_[i]; return !s[i].connected || std::fabs(a.fundo - a.solto) < .05 ? 0. : lim((s[i].axes[a.ax] - a.solto) / (a.fundo - a.solto), 0, 1); };
         if (s[0].connected) u.steer = -s[0].axes[ex_[0].ax] * curso_ * .5 * 3.14159265 / 180; if (ex_[1].ap >= 0) u.throttle = std::max(u.throttle, le(1)); if (ex_[2].ap >= 0) u.brake = std::max(u.brake, le(2)); if (ex_[3].ap >= 0) u.clutch = le(3);
-        bool b[5]; for (int i = 0; i < 5; i++) { const auto d = vol_.state(bt_[i].ap); b[i] = d.connected && d.buttons[bt_[i].b]; } u.up |= b[0]; u.down |= b[1]; u.boost |= b[2]; if (b[3] && !blim_) liga_ = !liga_; blim_ = b[3]; emb_b_ = b[4] ? 1 : std::max(0., emb_b_ - .001 / .35); u.clutch = std::max(u.clutch, emb_b_);      // embreagem no botao: abre na hora e fecha aos poucos (0,35 s)
+        bool b[6]; for (int i = 0; i < 6; i++) { const auto d = vol_.state(bt_[i].ap); b[i] = d.connected && d.buttons[bt_[i].b]; } u.up |= b[0]; u.down |= b[1]; u.boost |= b[2]; if (b[3] && !blim_) liga_ = !liga_; blim_ = b[3]; if (b[5] && !blip_) aperto_limpa_++; blip_ = b[5]; emb_b_ = b[4] ? 1 : std::max(0., emb_b_ - .001 / .35); u.clutch = std::max(u.clutch, emb_b_);      // embreagem no botao: abre na hora e fecha aos poucos (0,35 s)
     }
     const bool ia = prova_.on() ? robo_ || !prova_.manual() : robo_;
     if (prova_.on() && ia) {} else if (robo_) { const double pc = ap_.pace; ap_.pace *= std::sqrt(pista_.confia(carro_.s, carro_.lat, carro_.speed(), carro_.composto)); u = ap_.drive(pista_, carro_, .001); ap_.pace = pc; } else if (cambio_ && carro_.gear > 0 && !(u.down && carro_.gear == 1)) { u.up = sobe_ = !sobe_ && giro_troca(carro_) > carro_.c.rpm_max * .98 && carro_.gear < carro_.c.marchas; u.down = desce_ = !desce_ && want_down(carro_); }

@@ -54,11 +54,15 @@ struct Piso {
             a[x] -= (float)q; a[y] += (float)q; fl[x] += (float)((h * v - fl[x]) * .15); };
         for (int j = 0; j < M; j++) { if (j + 1 < M) passa(o + j, o + j + 1, DL); passa(o + j, n + j, ds); } for (int j = 0; j < M; j++) { if (a[o + j] < 0) a[o + j] = 0; else if (fora[o + j]) a[o + j] *= (float)std::exp(-dt / (solo[o + j] == 2 ? 150. : 750.)); if (a[o + j] <= GRAO + .01f) fl[o + j] *= .9f; }      // fora do asfalto a terra bebe
     }
+    // Evaporacao (mm/h) pela diferenca de vapor entre o asfalto molhado e o ar (Dalton; vento como na formula de Penman). Sol esquenta o piso e seca em minutos; nublado leva muito mais;
+    // em noite fria e umida a diferenca some e fora do trilho nao seca: so os pneus tiram a agua. Coeficiente .11: Penman, agua aberta.
+    static double satura(double T) { return .6108 * std::exp(17.27 * T / (T + 237.3)); }      // kPa
+    static double seca(double piso, double ar, double umid, double vento) { return .11 * (1 + .54 * vento) * std::max(0., satura(piso) - umid * satura(ar)); }
     // Chamar a cada 1 ms: atualiza uma fatia por vez, a volta inteira em ~1 s.
     void tempo(const Clima &c) {
         const int i = vez_; vez_ = (vez_ + 1) % N; const double dt = N * 1e-3 * c.ritmo, ch = c.chuva_em(px[i], py[i]), q = .92 * c.calor(c.nuvem_em(px[i], py[i])), h = 12 + 4 * c.vento; double s = 0, g = 0; float *A = &a[i * M], *t = &T[i * M];
         for (int j = 0; j < M; j++) {
-            const double frio = c.orvalho() - t[j], w = A[j], es = frio > 0 ? 0 : std::clamp((t[j] - 4) / 26., .1, 2.5) * (1.05 - c.umid) * (1 + .25 * c.vento), evap = w > 0 ? std::min(w, dt / 3600 * 3.2 * es) : 0;
+            const double frio = c.orvalho() - t[j], w = A[j], es = seca(t[j], c.ar, c.umid, c.vento), evap = w > 0 ? std::min(w, dt / 3600 * es) : 0;
             A[j] = (float)std::clamp(w + (ch + (frio > 0 && w < .2 ? .06 * std::min(frio, 4.) : 0)) / 3600 * dt - evap, 0., 12.);
             t[j] += (float)std::clamp((q - c.perde() - h * (t[j] - c.ar) - 5 * (t[j] - c.ar) - (w > .02 ? 60 * (t[j] - c.ar) : 0) - evap * 2.4e6 / dt * .5) * dt / 1.1e5, -3., 3.);
             if (ch > 0) { m[i * M + j] *= (float)std::exp(-dt * ch * 4e-4); b[i * M + j] *= (float)std::exp(-dt * ch * 2.2e-5); } s += A[j]; g += t[j];

@@ -333,17 +333,15 @@ def build(ano):
     plate("cab_floor", [(-.45, -.86), (-.45, .86), (-1.74, .86), (-1.74, -.86)], "z", .076, .085, "dark", 0); [plate("cab_lado_%s" % n, [(-.45, .08), (-.45, .56), (-1.74, .56), (-1.74, .08)], "l", l0, l0 + .008, "dark", 0) for n, l0 in (("E", .852), ("D", -.86))]; plate("firewall", [(-1.74, .08), (-1.74, .95), (-1.755, .95), (-1.755, .08)], "l", -.52, .52, "carbon", 0); plate("bulkhead", [(-.45, .08), (-.45, .62), (-.46, .62), (-.46, .08)], "l", -.86, .86, "dark", 0)
     I.mat("display", (.02, .02, .025), .25); loft("dash", [(-.42, -.60, .60, .46, .655, 5, .02), (-.58, -.64, .64, .48, .672, 5, .02), (-.665, -.64, .64, .49, .655, 5, .02)], 14, 48, "dark")
     loft("seat", [(-1.00, SEAT-.21, SEAT+.21, .12, .26, 4, 0), (-1.30, SEAT-.22, SEAT+.22, .12, .34, 4, .1), (-1.52, SEAT-.22, SEAT+.22, .14, .70, 4, .15), (-1.64, SEAT-.19, SEAT+.19, .16, .90, 4, .2)], 20, 32, "dark"); loft("headpad", [(-1.60, SEAT-.15, SEAT+.15, .74, .94, 4, 0), (-1.55, SEAT-.14, SEAT+.14, .75, .93, 4, 0)], 4, 32, "dark")
-    loft("driver", [(-1.05, SEAT-.17, SEAT+.17, .22, .46, 3, .2), (-1.28, SEAT-.20, SEAT+.20, .24, .60, 3, .3), (-1.48, SEAT-.20, SEAT+.20, .26, .66, 3, .3)], 16, 32, "suit")
-    for s in (1, -1): tube(f"arm_{s}", [(-1.38, SEAT+s*.20, .58), (-1.15, SEAT+s*.25, .50), (-.895, SEAT+s*.152, .585)], [.055, .045, .035], "suit", 14)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=1); h = bpy.context.object; h.name = "helmet"; h.scale = (.125, .145, .132); h.location = I.B3((-1.40, SEAT, .815)); h.data.materials.append(I.MAT["accent"]); h.data.materials.append(I.MAT["visor"]); h.data.shade_smooth()
-    for p in h.data.polygons: p.material_index = int(p.center.y > .35 and -.35 < p.center.z < .30)
+    import piloto_real as PR; I.mat("cinta", (.45, .03, .025), .8); I.mat("luva", (.03, .03, .033), .8); I.mat("luva2", (.10, .10, .11), .8); omb = PR.senta((-1.40, .815), SEAT, 40, 97, 62)      # corpo inteiro no banco (antes era um caixote com dois tubos)
     quad("tampa_painel", [(-385, 0, 706), (-400, 150, 704), (-446, 310, 700), (-540, 540, 694), (-640, 690, 688), (-690, 690, 668), (-690, -690, 668), (-640, -690, 688), (-540, -540, 694), (-446, -310, 700), (-400, -150, 704)], "dark")
-    import volante_lotse as VL; VL.volante((-.84, SEAT, .598)); VL.painel_ft((-.695, SEAT, .698))
+    import volante_lotse as VL, cabine as C, painel as K; rim = VL.volante((-.84, SEAT, .598)); VL.painel_ft((-.695, SEAT, .698))
+    o_ = np.mean([(a[0], abs(a[1]), a[2]) for a in omb.values()], 0)*1000; print("ombro", o_); K.MAT = I.MAT; K.Y0[0] = I.A; C.F0, C.Z0 = -840., 598.; C.OMB, C.COT = o_, np.array([-1120., 232., 452.]); C.PUL = (158., -40., -66.); C.bracos(rim)
+    for n in ("luva_L", "luva_R", "manga_L", "manga_R", "ante_L", "ante_R"): b = bpy.data.objects[n]; md = b.modifiers.new("d", "DECIMATE"); md.ratio = .5; me = bpy.data.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get())); b.modifiers.clear(); b.data = me; [me.attributes.remove(me.attributes[x]) for x in ("custom_normal",) if x in me.attributes]; me.shade_smooth()
     # console de chaves a direita, extintor e chave geral a esquerda
     plate("console", [(-.664, .500), (-.664, .625), (-.672, .625), (-.672, .500)], "l", SEAT-.45, SEAT-.17, "carbon", .002); plate("console_e", [(-.664, .520), (-.664, .625), (-.672, .625), (-.672, .520)], "l", SEAT+.17, SEAT+.40, "carbon", .002)
     for i in range(5): l = SEAT-.205-.050*i; tube(f"chave_{i}", [(-.672, l, .590), (-.682, l, .590)], .0075, "metal", 14); tube(f"chave_h{i}", [(-.680, l, .590), (-.700, l, .598 if i % 2 else .581)], .0030, "metal", 10); tube(f"botao_{i}", [(-.672, l, .535), (-.683, l, .535)], .0105, ("accent", "white", "b_yellow", "b_blue", "b_green")[i], 20)
     tube("chave_geral", [(-.672, SEAT+.23, .575), (-.690, SEAT+.23, .575)], .020, "accent", 24); tube("extintor", [(-.672, SEAT+.31, .575), (-.695, SEAT+.31, .575)], .016, "b_yellow", 24); tube("extintor_h", [(-.692, SEAT+.285, .575), (-.692, SEAT+.335, .575)], .005, "accent", 10)
-    for s in (1, -1): tube(f"luva_{s}", [(-.905, SEAT+s*.150, .588), (-.868, SEAT+s*.140, .596), (-.840, SEAT+s*.128, .602)], [.036, .040, .034], "dark", 18)
 
 
 if __name__ == "__main__":
