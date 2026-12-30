@@ -8,20 +8,20 @@
 #include <thread>
 #include "grade.h"
 namespace rede {
-struct OpServidor { std::string dados = "game/pistas", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, vdir = -1, hora = 10, passa = 1; bool so_aqui = false; bool cobertor = true; int cobertor_classe[8] = {1,1,1,1,1,1,1,1};   // cobertores por classe do campeonato (indice em classes) double perda = 0, atraso = 0; };
+struct OpServidor { std::string dados = "game/pistas", pista = "taruma", carro, endereco; int carros = 20, porta = PORTA; double espera = 60, horas = 30; Regras r; int tempo = 1; double temp = 24, vento = 2, vdir = -1, hora = 10, passa = 1; bool so_aqui = false; bool cobertor = true; int cobertor_classe[8] = {1,1,1,1,1,1,1,1}; double perda = 0, atraso = 0; };   // cobertores por classe do campeonato
 class Servidor {
 public:
     ~Servidor() { fecha(); }
     // Vazio se abriu; senao, o motivo
     std::string abre(const OpServidor &o) {
-        op_ = o; pi_ = pista(o.pista); if (!pi_) return "Pista desconhecida."; if (op_.carro.empty()) op_.carro = pi_->carro; const ModeloRede *m = modelo(op_.carro); if (!m) return "Carro desconhecido."; if (op_.pista != "taruma") op_.r.mans = false;      // vagas Le Mans sao de Taruma; qualquer carro if (op_.r.camp && (!campeonato(op_.r.camp) || aceitos(op_.r.camp).empty())) return "Campeonato desconhecido."; op_.r.minutos = std::clamp(op_.r.minutos, 0., 1440.); op_.r.janelas = std::clamp(op_.r.janelas, 0, 8); n_ = std::clamp(o.carros, 2, std::min((int)Race::MAX, op_.r.mans ? Race::MANS_N : pi_->max)); op_.r.treino = std::clamp(op_.r.treino, 0., 120.); op_.r.classifica = std::clamp(op_.r.classifica, 0., 60.); spec_ = m->faz(); std::string e; const std::string base = o.dados + "/" + o.pista + "/" + o.pista;
+        op_ = o; pi_ = pista(o.pista); if (!pi_) return "Pista desconhecida."; if (op_.carro.empty()) op_.carro = pi_->carro; const ModeloRede *m = modelo(op_.carro); if (!m) return "Carro desconhecido."; if (op_.pista != "taruma") op_.r.mans = false;      if (op_.r.camp && (!campeonato(op_.r.camp) || aceitos(op_.r.camp).empty())) return "Campeonato desconhecido."; op_.r.minutos = std::clamp(op_.r.minutos, 0., 1440.); op_.r.janelas = std::clamp(op_.r.janelas, 0, 8); n_ = std::clamp(o.carros, 2, std::min((int)Race::MAX, op_.r.mans ? Race::MANS_N : pi_->max)); op_.r.treino = std::clamp(op_.r.treino, 0., 120.); op_.r.classifica = std::clamp(op_.r.classifica, 0., 60.); spec_ = m->faz(); std::string e; const std::string base = o.dados + "/" + o.pista + "/" + o.pista;
         if (!t_.load(base + ".trk", e)) return "Não consegui ler a pista: " + e; dados_ = soma_arquivos(base); if (!to_.abre(o.porta, o.so_aqui)) return "Não consegui abrir a porta UDP " + std::to_string(o.porta) + ". Já existe um servidor aberto?"; to_.perda = o.perda; to_.atraso = o.atraso; segredo_[0] = sorteia(); segredo_[1] = sorteia(); eu_.c = spec_; conta_ = o.espera; convida(); vivo_ = true; fio_ = std::thread([this] { roda(); }); return "";
     }
     void fecha() { if (fio_.joinable()) { vivo_ = false; fio_.join(); } to_.fecha(); }
     std::string convite() { std::lock_guard<std::mutex> l(m_); return url_; } std::string alcance() { std::lock_guard<std::mutex> l(m_); return alcance_; }
     struct Resumo { bool correndo = false; int gente = 0, na_pista = 0, fase = 0, toques = 0, voltas = 0; double relogio = 0, carga = 0, kbits = 0; int removidos = 0; std::string ultimo; double agua = 0; int bots = 0; }; Resumo resumo() { std::lock_guard<std::mutex> l(m_); return re_; } bool diz = false;
 private:
-    struct Gente { Linha l; bool ok = false, pronto = false, na_pista = false, novo = true, esc = false, no_box = false; std::string nome, chave, carro; int lugar = -1, composto = 0;   // composto seco escolhido (categoria pelo pneu) double ouve = 0, ficha = 0, sai = -1, nasceu = 0; int piso = -1; Movimento mov; double ms = 0; V3 mp; long pacotes = 0; double tpac = 0; };
+    struct Gente { Linha l; bool ok = false, pronto = false, na_pista = false, novo = true, esc = false, no_box = false; std::string nome, chave, carro; int lugar = -1, composto = 0; double ouve = 0, ficha = 0, sai = -1, nasceu = 0; int piso = -1; Movimento mov; double ms = 0; V3 mp; long pacotes = 0; double tpac = 0; };
     OpServidor op_; const PistaRede *pi_ = nullptr; CarSpec spec_; Track t_; Car eu_; Race r_; Tomada to_; uint64_t dados_ = 0, segredo_[2] = {}; std::map<uint64_t, std::unique_ptr<Gente>> g_; std::map<std::string, int> vaga_; int n_ = 0; std::string senha_, velha_; long long ate_ = 0; double conta_ = 60, tsala_ = 0, t0_ = 0, fim_ = -1, vazio_ = 0, ttodos_ = 0, tprova_ = 0, tclima_ = 0, ultimo_ = 0; long feitos_ = 0; uint32_t semente_ = 1; bool correndo_ = false; int fatia_ = 0, etapa_ = 0; std::vector<int> grid_;      /* etapa_: 0 corrida, 1 treino, 2 classificacao; grid_: lugar de cada carro na largada */
     double sinal_ = 0, gasto_ = 0, tres_ = 0; size_t saiu_ = 0; int removidos_ = 0;
     std::thread fio_; std::atomic<bool> vivo_{false}; std::mutex m_; std::string url_, alcance_, dito_; Resumo re_;
@@ -76,7 +76,14 @@ private:
     void corrida(double h, double dt) {
         long alvo = (long)((h - t0_) * 1000); if (alvo - feitos_ > 1000) { t0_ += (alvo - feitos_ - 1000) * .001; alvo = feitos_ + 1000; } for (int k = 0; k < 40 && feitos_ < alvo; k++, feitos_++) { r_.step(t_, nullptr); t_.tempo(.001); if (t_.clima) r_.molha(t_.agua); }
         const auto v = todos(); auto manda = [&](Gente *g, const Bytes &b) { g->l.solto(to_, b); saiu_ += b.size() + 58; };
-        if ((ttodos_ += dt) >= .033) { ttodos_ = std::fmod(ttodos_, .033); for (int i = 0; i < n_; i += Race::POR_PACOTE) { Bytes b{'t'}; const Bytes q = r_.manda_todos(i, Race::POR_PACOTE); b.insert(b.end(), q.begin(), q.end()); for (Gente *g : v) if (g->piso >= 0) manda(g, b); } }
+        if ((ttodos_ += dt) >= .033) { ttodos_ = std::fmod(ttodos_, .033); const long tick = (long)std::llround(r_.clock * 30);
+            for (Gente *g : v) if (g->piso >= 0) {   // interesse por distancia: 100 carros sem mandar tudo a 30 Hz pra todos
+                const bool esp = g->lugar < 0; const Car *eu = esp ? nullptr : r_.car[g->lugar];
+                std::vector<int> lista;
+                for (int i = 0; i < n_; i++) { const double d = eu ? len(r_.car[i]->pos - eu->pos) : 0; const double hz = net::taxa_hz(net::faixa(d), esp);
+                    const long passo = std::max(1L, std::lround(30 / hz)); if (i == g->lugar || tick % passo == i % passo) lista.push_back(i); }
+                for (size_t i = 0; i < lista.size(); i += Race::POR_PACOTE) { std::vector<int> parte(lista.begin() + i, lista.begin() + std::min(lista.size(), i + Race::POR_PACOTE));
+                    Bytes b{'t'}; const Bytes q = r_.manda_lista(parte); b.insert(b.end(), q.begin(), q.end()); manda(g, b); } } }
         if ((tprova_ += dt) >= .1) { tprova_ = std::fmod(tprova_, .1); Bytes b{'p'}; const Bytes q = r_.manda_prova(); b.insert(b.end(), q.begin(), q.end()); for (Gente *g : v) if (g->piso >= 0) manda(g, b); }
         for (Gente *g : v) while (t_.piso && g->piso >= 0 && g->piso < Piso::N && g->l.fila() < 48) { Bytes b{'I'}; poe_piso(b, *t_.piso, g->piso); g->l.certo(b); g->piso += FATIAS; }      // quem entra recebe a pista inteira
         if ((tclima_ += dt) >= .5) { tclima_ = 0; if (t_.clima) { Bytes b{'c'}; const Bytes q = faz_clima(*t_.clima); b.insert(b.end(), q.begin(), q.end()); for (Gente *g : v) if (g->piso >= 0) manda(g, b); } for (int k = 0; k < 2 && t_.piso; k++) { Bytes b{'i'}; poe_piso(b, *t_.piso, fatia_); fatia_ += FATIAS; if (fatia_ >= Piso::N) fatia_ = 0; for (Gente *g : v) if (g->piso >= Piso::N) manda(g, b); } }

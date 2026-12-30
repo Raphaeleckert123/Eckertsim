@@ -6,9 +6,11 @@
 #include <array>
 #include <memory>
 #include "autopilot.h"
+#include "ia.h"
 #include "campeonato.h"
 #include "pecas.h"
 #include "pneus.h"
+#include "../rede/netcode.h"
 
 // Pace car, caminhonetes de resgate e ambulancias: andam sobre a pista por um roteiro, sem a fisica completa.
 struct Official { int via = 0; int kind = 0; double desl = 0, alvo = 14, espera = 0, rumo = 0, sai = -1, s = 0, lat = 14, v = 0, home = 0, spin = 0, wait = 0, vl = 0; int mode = 0; bool lights = false, agulha = false; };      // kind: 0 pace car, 1 caminhonete, 2 ambulancia; mode: 0 parado, 1 em servico, 2 voltando, 3 de re para a vaga; sai: onde o muro da agulha termina (-1: vaga aberta)
@@ -28,14 +30,14 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     double lane = 0;                            // lugar no grid (coluna 0 = por dentro)
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double sai = 0, cam = 0, vcam = 0, es = 0, el = 0, er = 0, melhor = 0, ultima = 0, tv = 0, preso = 0; int plano = 3, giros = 0, giros0 = 0; bool limpa = false;      // sessao: hora de sair da garagem; metros no caminho dela; melhor e ultima volta; hora em que abriu a volta; voltas
-    double fome = .6; bool start = true, attack = false, reta = false, up = false, dn = false;
+    double fome = .6; ia::Personalidade pers{.5, .7, .5, .4}; bool start = true, attack = false, reta = false, up = false, dn = false;
     double g[Preview::N + 2] = {}, s0 = 0; Autopilot ap; Controls u;
 };
 
 struct Inscricao { std::string id; CarSpec c; Medida m; int classe = -1, composto = 0; };      // composto: pneu seco da inscricao (3 = rua nos P4); define a classe do Spyder/Vettore      // um carro do grid; classe: posicao em Campeonato::classes (-1: sem classe ou convidado)
 class Race {
 public:
-    static constexpr int MAX = 40, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
+    static constexpr int MAX = 100, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
     std::vector<Car *> car; std::vector<Driver> drv; std::vector<int> place;      // place[i]: posicao do carro i (0 = lider)
     bool sessao = false; double clock = 0, green = -1, pace = 53, caution = 48, gap_row = 31, soft = 22, vcurva = 96, perda = .05, antes = 10, onda = 500, garra = .85, SEP = 2.65, sep_oval = 3.2, calma = .85, dupla = .965, frio = .935, varia = .006, ousa = 2.6, poupa = .98, caca = 1.01, bote = 13, seed_mao = 0, vacuo = .165, agita = .3654, cola = .4;      // vacuo e agita: forca do vacuo e da turbulencia no oval (E); cola: escala da distancia ao seguir
         // onda: metros de uma serpente (E); vcurva: velocidade de curva com ar limpo (medida, m/s); perda: quanto dela se tira por vacuo; antes: metros de antecipacao da linha
@@ -74,7 +76,7 @@ public:
         for (int i = 0; i < n; i++) {
             if (i) { own_.push_back(std::make_unique<Car>()); car[i] = own_.back().get(); car[i]->c = ficha_[i].id.empty() ? me->c : ficha_[i].c; }
             const int k = (int)grid.size() == n ? grid[i] : i == 0 ? slot : i - 1 < slot ? i - 1 : i; Driver &r = drv[i]; Car &c = *car[i]; r.row = k / 3; r.col = k % 3; r.lane = LADO * (1 - r.col) + DENTRO + .35 * rnd(); r.quer = r.lane; r.decide = 0; r.livre = (r.row ? 1.2 : 3.5) + 1.1 * rnd();
-            r.headway = .15 + .05 * rnd(); r.bias = .3 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? garra + .3 * rnd() : 1; r.mao = std::sin(12.9898 * (i + 1) + 4.1 * seed_mao);
+            r.pers = ia::personalidade(0x9e3779b97f4a7c15ull * (uint64_t)(i + 1) + (uint64_t)(seed_mao * 1000)); r.headway = .22 - .09 * r.pers.agressividade + .03 * rnd(); r.bias = .45 * (r.pers.defesa - .5) + .2 * rnd(); r.limit = .66 + .02 * rnd(); r.ap.tobs = .35; r.ap.pv.soft = soft; r.fome = i ? garra + .35 * r.pers.agressividade : 1; r.mao = std::sin(12.9898 * (i + 1) + 4.1 * seed_mao);
             if (i) { c.c.power *= (1 + .005 * rnd()) * nivel; c.c.cda *= 1 + .006 * rnd(); c.c.mu *= 1 + .006 * rnd(); }
             r.atras = r.row ? 2.2 * r.col + 1.1 * r.row * (.5 + .5 * rnd()) + 2.5 * rnd() : 1.6 * r.col; r.vagueia = r.row ? 1.2 + .22 * r.row + .8 * rnd() : .5; r.balanca = .35 + .15 * rnd(); r.fase = 3.14 * rnd(); r.pe = .55 + .35 * rnd(); if (r.col == 0) fila = 45 * rnd(); r.solta = 240 - 13. * r.row + fila + 16 * r.col; c.reset(t, 1560 - gap_row * r.row - r.atras, r.lane, pace); r.sl = c.s; r.v0 = pace; std::fill(r.ap.pv.y, r.ap.pv.y + Preview::N + 1, r.lane); std::fill(r.g, r.g + M, r.lane);
             tl_[i].assign(cells_, (float)r.lane); tt_[i].assign(cells_, -1e9f); for (double x = 0; x < 260; x += ds_) tt_[i][cell(c.s - x)] = (float)(-x / pace);
@@ -508,8 +510,10 @@ private:
                 Car &A = *car[w ? j : i], &B = *car[w ? i : j]; const Medida &ma = ficha_[w ? j : i].m, &mb = ficha_[w ? i : j].m; const double mc = .5 * (mb.frente - mb.tras), ml = .5 * (mb.frente + mb.tras); const M3 Ra = A.q.m(), Rb = B.q.m();
                 for (double x : pontos(ma)) for (double sy : {-1., 1.}) {
                     const V3 r{x, sy * meia_larg(ma, x), 0}, m = A.pos + Ra * r; V3 q = Rb.t(m - B.pos); const double dx = ml - std::fabs(q.x - mc), dy = meia_larg(mb, q.x) - std::fabs(q.y); if (dx <= 0 || dy <= 0) continue; q.z = 0;
-                    const V3 nw = Rb * (dx < dy ? V3{q.x > mc ? 1. : -1., 0, 0} : V3{0, q.y > 0 ? 1. : -1., 0}), vr = A.vel + Ra * cross(A.omg, r) - B.vel - Rb * cross(B.omg, q); const double vn = dot(vr, nw), fn = std::clamp((dx < dy ? 2.5e5 : 1.2e5) * std::min(dx, dy) - 9e3 * vn, 0., 6e4);
-                    const bool rr = ma.aberto && mb.aberto && roda(x) && roda(q.x); const V3 vt = vr - nw * vn; V3 F = nw * fn - unit(vt) * ((rr ? .45 : .15) * fn * std::min(1., len(vt))); if (rr && fn > 0) F.z += .55 * fn * std::clamp(std::fabs(dot(vr, Rb.x)) / 6 + .15, 0., 1.);       // roda com roda: borracha com borracha agarra e uma sobe na outra
+                    const V3 nw = Rb * (dx < dy ? V3{q.x > mc ? 1. : -1., 0, 0} : V3{0, q.y > 0 ? 1. : -1., 0}), vr = A.vel + Ra * cross(A.omg, r) - B.vel - Rb * cross(B.omg, q); const double vn = dot(vr, nw);
+                    const bool rem = fora(i) || fora(j), lat = dx >= dy;   // remoto: posicao estimada, contato permissivo sem catapulta
+                    const double fn = rede::net::forca_contato(std::min(dx, dy), vn, lat, rem);
+                    const bool rr = ma.aberto && mb.aberto && roda(x) && roda(q.x); const V3 vt = vr - nw * vn; V3 F = nw * fn - unit(vt) * ((rr ? (rem ? .18 : .45) : (rem ? .10 : .15)) * fn * std::min(1., len(vt))); if (rr && fn > 0) F.z += (rem ? .14 : .55) * fn * std::clamp(std::fabs(dot(vr, Rb.x)) / 6 + .15, 0., 1.);       // roda com roda: borracha agarra e sobe; remoto sobe pouco
                     A.push += F; A.twist += cross(r, Ra.t(F)); B.push += F * -1; B.twist += cross(q, Rb.t(F)) * -1;
                     if (fn > 0) { A.bate(r.x, r.y, -vn); B.bate(q.x, q.y, -vn); float &l = last_[i * n + j]; if (clock - l > 1) { touches++; hits.push_back({clock, A.s, fn, w ? j : i, w ? i : j}); } l = (float)clock; worst = std::max(worst, fn); const double h = std::min(1., std::fabs(vn) / 6); A.hit = std::max(A.hit, h); B.hit = std::max(B.hit, h); }
                 }

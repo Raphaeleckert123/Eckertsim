@@ -448,3 +448,32 @@ lotes) — conferir com atenção em review.
 Ressalvas: engine/shaders não compilados no Windows aqui; validar TAA
 (ghosting), spray meia-resolução, meteorologia real (tile/cobertura radar)
 e sensação do pneu frio no volante.
+
+## Netcode/escala, dano visual, IA e bandeiras (29/12/2026, noite)
+
+Relatórios: `docs/netcode-online-escala.md` e `docs/ia-e-bandeiras.md` (fontes lá).
+- Netcode: buffer de interpolação adaptativo ao jitter + Hermite + extrapolação com
+  teto (`native/src/rede/netcode.h`, `rede.inc`); contato com remoto permissivo
+  (folga, rigidez menor, teto) para disputa porta a porta sem catapulta; servidor
+  manda por interesse/distância (30/12/5/2 Hz, espectador menor); `Race::MAX=100`,
+  Tarumã 100, limites de grid 128. Banda estimada: 100+400 espectadores ≈
+  109,8 Mbit/s de saída — servidor dedicado/relay. Sem teste entre casas: não
+  afirmar "igual iRacing". `online_test` compila; clientes não conectaram neste
+  sandbox. `rede_test` 8 jogadores/60 ms/3%: erro servidor médio 0,07 m.
+- Equipe endurance (modelo testado em `netcode.h`): até 5 pilotos/carro, troca só
+  parado no box, equipe com 2 carros só em categorias diferentes com o mesmo
+  elenco, espectador **inscrito** assume qualquer carro **só da própria equipe**,
+  visitante não assume, ninguém dirige dois carros. Ligar ao protocolo/menu,
+  relay de espectadores, troca completa e grid/box de 100: bancada Claude/servidor
+  dedicado.
+- Dano visual estilo iRacing (não BeamNG, correção do Raphael): deformação contida
+  por região no shader a partir de `amassado[4]` (`dano_visual.h`, `cena.hlsl`).
+  Soft-body de verdade: bancada Claude/Tripo.
+- IA: personalidade por piloto (agressividade/consistência/defesa/erro) em
+  `native/src/corrida/ia.h`, ligada a headway/bias/fome; ataque só com
+  sobreposição, defesa única. Bandeiras padrão Brasil/Europa (FIA/CBA): azul
+  Sprint cede, azul Endurance mantém linha; branca FIA = carro lento, EUA =
+  última volta; neutralização VSC/FCY vs full course yellow. Ligar azul ao
+  comportamento completo da IA/direção de prova: próximo passo com teste.
+- Correções: comentários engolindo código em `servidor.h` que impediam compilar.
+- Testes: `NETCODE_OK`, `IA_OK`, `DANO_VISUAL_OK`, `rede_test` ok no cenário acima.
