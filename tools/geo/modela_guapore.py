@@ -43,15 +43,19 @@ te = np.array([.66, .41, .235])[None, None] * (1 + ruido(256, .16, (.8, 2., 7, 1
 fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = np.array([.33, .27, .22]) * (1 + .3 * gaussian_filter(rng.standard_normal((128, 128)), 4, mode='wrap')[..., None] * 8); tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
 # pista
 fr = np.linspace(-1, 1, 15); tira('asphalt', [HW * f for f in fr], [0] * 15, abs_=1); zb_ = lambda e: np.where(KB[:, e] > .003, KB[:, 2 + e], 0.)
-for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2812, 2925)))
-# entrada do box: linha que separa a pista, faixa da chicane e linhas do limite de velocidade; saida: pista estreita com canteiro (foto)
-le = np.interp(SM, [2793, 2810, 2830, 2850, 2865, 2880, 2895, 2925, 2945, 2957], [8.7, 6.1, 5.2, 3.8, 3.2, 4.4, 5.9, 9.4, 14.6, 17.4]); le = gaussian_filter(le, 7 / DS); tira('line', [le - .13, le + .13], [.04, .04], span((2793, 2957)))
-ls_ = np.interp(SM, [392, 415, 440, 500, 545], [6.8, 5., 3.7, 4.4, 6.8]); ls_ = gaussian_filter(ls_, 14 / DS); tira('line', [ls_ - .1, ls_ + .1], [.01, .01], span((392, 545)))      # linha branca da saida do box
-for c_, w_, z_ in ((SE, 3.5, span((2890, 3016))), (SC, 3.1, span((239, 446)))):
-    lo = np.maximum(c_ - w_, HW - .1); hi = np.maximum(c_ + w_, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.025] * 7, z_, abs_=1); z2 = z_ & (lo > HW + .4) & ~span((2793, 2957)); tira('line', [lo + .15, lo + .27], [.036, .036], z2); tira('line', [hi - .27, hi - .15], [.036, .036], z_)
-pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (20.4 - HW) * f for f in np.linspace(0, 1, 9)], [.07] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida, sem buraco
-for s_, c_, w_ in ((2925, SE, 3.3), (228, None, 0), (2813, 0, 0)):
-    i_ = int(np.argmin(abs(SM - s_))); a_, b_ = (6.2, 8.9) if s_ == 2813 else (c_[i_] - w_, c_[i_] + w_) if c_ is not None else (9.8, 20.); lx = np.linspace(a_, b_, 9); V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(9, i_), lx) + .045] for q_ in (0, .35)]); poe('line', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))])
+for sg in (-1, 1): a, b = sorted((sg * (HW - .25), sg * (HW - .10)), key=lambda q: q.mean()); tira('line', [a, b], [.008, .008], None if sg < 0 else ~span((2862, 2899)) & ~span((394, 440)))
+# Linhas do box lidas na foto. Entrada: a linha que separa sai da borda na 8 (s 2813), avanca na pista e volta a borda em 2898; a borda da pista vira a borda de fora da faixa de entrada.
+# Saida: faixa entre duas linhas continuas; a de fora vira a borda da pista em 445, a de dentro segue pela pista ate 515.
+su_ = lambda pts, g=5: gaussian_filter(np.interp(SM, *zip(*pts)), g / DS); traco = lambda l_, on, e=.13, z=.03: tira('line', [l_ - e, l_ + e], [z, z], on)
+traco(su_([(2795, 7.2), (2813, 7.), (2840, 4.4), (2855, 3.2), (2868, 2.7), (2884, 4.), (2898, 5.6), (2915, 5.75)]), span((2813, 2899)))
+SR = su_([(222, 15.), (250, 14.6), (290, 13.8), (320, 12.6), (350, 10.), (374, 7.4), (400, 4.9), (430, 2.6), (480, 2.1), (515, 2.6), (560, 3.)]); SL = su_([(222, 21.), (290, 20.4), (332, 19.), (355, 16.6), (380, 13.6), (405, 9.5), (426, 6.3), (445, 5.4), (500, 5.4)])
+ew_ = np.interp(SM, [2855, 2900], [1.7, 3.5]); e0, e1 = SE - ew_, SE + ew_
+for lo, hi, z_ in ((e0, e1, span((2862, 3016))), (SR, SL, span((238, 442)))):
+    lo = np.maximum(lo, HW - .1); hi = np.maximum(hi, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.015] * 7, z_, abs_=1); traco(np.maximum(hi - .2, HW - .17), z_)
+traco(e0 + .2, span((2900, 3016)) & (e0 > HW + .2)); traco(SR + .1, span((228, 515)))
+pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (21.2 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
+for s_, a_, b_ in ((2925, None, None), (228, 14.9, 21.)):      # limite de velocidade: comeca e acaba
+    i_ = int(np.argmin(abs(SM - s_))); a_, b_ = (e0[i_], e1[i_]) if a_ is None else (a_, b_); lx = np.linspace(a_, b_, 9); V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(9, i_), lx) + .035] for q_ in (0, .35)]); poe('line', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))])
 al = ASL > HW + .3; tira('asphalt2', [HW + (ASL - HW) * f for f in np.linspace(0, 1, 13)], [0] * 13, al, abs_=1)
 for e, sg in ((0, -1), (1, 1)):
     on = KB[:, e] > .003; w, h = KB[:, 2 + e], KB[:, e]; q = [0, .15, .4, .7, 1., 1.03]; al_ = [0, .45, .85, 1., .9, -3.]; ls = [sg * (HW + w * f) for f in q]; hs = [h * f + .004 for f in al_]
@@ -145,8 +149,9 @@ nc = NIV[len(LAGOS)]; gc = -.18; ac = np.array([np.cos(gc), np.sin(gc)]); pc_ = 
 n = len(gx); i = np.arange(n - 1)[:, None] * n + np.arange(n - 1)[None]; perto = np.minimum.reduce([r[:-1, :-1], r[1:, :-1], r[:-1, 1:], r[1:, 1:]]) < 30; f = np.stack([i, i + 1, i + n + 1, i, i + n + 1, i + n], -1)[~perto].reshape(-1, 3); V = np.dstack([X, Y, H]).reshape(-1, 3); poe('grass', V, f, V[:, :2] / 8)
 bd = np.r_[np.arange(n), np.arange(1, n) * n + n - 1, (n - 1) * n + np.arange(n - 2, -1, -1), np.arange(n - 2, 0, -1) * n]; B0 = V[bd]; ce = V[:, :2].mean(0); dr = B0[:, :2] - ce; an = np.arctan2(dr[:, 1], dr[:, 0]); mo = sum(np.sin(an * k + p) / k for k, p in ((3, .4), (5, 2.), (9, 1.), (17, 4.))); an_ = [(1., 0.), (1.35, .35), (1.9, .8), (2.8, 1.), (4.2, 1.15)]; md = B0[:, 2].mean(); RR = [np.c_[ce + dr * a, B0[:, 2] * (1 - b) + (md + 55 + 45 * mo) * b] for a, b in an_]; m = len(bd); i = np.arange(m)
 poe('mata', np.vstack(RR), np.vstack([np.c_[np.r_[a * m + i, a * m + i], np.r_[(a + 1) * m + i, (a + 1) * m + (i + 1) % m], np.r_[(a + 1) * m + (i + 1) % m, a * m + (i + 1) % m]] for a in range(len(RR) - 1)]))
+ARB = 5
 # mata: verde escuro e rugoso na foto; so as posicoes
-F = np.asarray(Image.open(os.path.join(R, 'data/raw/guapore/foto.jpg'))).astype(float); lu = gaussian_filter(F.mean(-1), 6); ve = gaussian_filter(F[..., 1] - F[..., 0], 6); rg = np.sqrt(gaussian_filter((F.mean(-1) - lu) ** 2, 6)); l2 = gaussian_filter(F.mean(-1), 2.); v2 = gaussian_filter(F[..., 1] - F[..., 0], 2.); mm = ((lu < 78) & (ve > 6) & (rg > 6)) | ((l2 < 62) & (v2 > 3) & (rg > 9)); viv = cKDTree(np.vstack([passo(v_[2], 2.) for v_ in VIAS.values() if v_[1] < 20] + KT) - ORG[:2]); q = rng.uniform(-630, 630, (110000, 2)); ok = mm[np.clip((1600 - q[:, 1] / .4).astype(int), 0, 3199), np.clip((1600 + q[:, 0] / .4).astype(int), 0, 3199)]; q = q[ok] - ORG[:2]; r, kk = tr.query(q); lt = ((q - P[kk]) * NN[kk]).sum(1); li = np.where(lt > 0, WL[kk], WR[kk]); ok = (r > np.minimum(li, 40) + 4) & (r > 14); ok &= ~((SM[kk] > 2850) | (SM[kk] < 260)) | (lt < 0) | (r > 60); ok &= ~(((SM[kk] > 2850) | (SM[kk] < 480)) & (lt < 0) & (r < 82)); ok &= viv.query(q)[0] > 5.5
+F = np.asarray(Image.open(os.path.join(R, 'data/raw/guapore/foto.jpg'))).astype(float); lu = gaussian_filter(F.mean(-1), 6); ve = gaussian_filter(F[..., 1] - F[..., 0], 6); rg = np.sqrt(gaussian_filter((F.mean(-1) - lu) ** 2, 6)); l2 = gaussian_filter(F.mean(-1), 2.); v2 = gaussian_filter(F[..., 1] - F[..., 0], 2.); mm = ((lu < 78) & (ve > 6) & (rg > 6)) | ((l2 < 62) & (v2 > 3) & (rg > 9)); viv = cKDTree(np.vstack([passo(v_[2], 2.) for v_ in VIAS.values() if v_[1] < 20] + KT) - ORG[:2]); q = rng.uniform(-638, 638, (190000, 2)); ok = mm[np.clip((1600 - q[:, 1] / .4).astype(int), 0, 3199), np.clip((1600 + q[:, 0] / .4).astype(int), 0, 3199)]; q = q[ok] - ORG[:2]; r, kk = tr.query(q); lt = ((q - P[kk]) * NN[kk]).sum(1); li = np.where(lt > 0, WL[kk], WR[kk]); ok = (r > np.minimum(li, 40) + 4) & (r > 14); ok &= ~((SM[kk] > 2850) | (SM[kk] < 260)) | (lt < 0) | (r > 60); ok &= ~(((SM[kk] > 2850) | (SM[kk] < 225)) & (lt < 0) & (r < 56)); ok &= viv.query(q)[0] > 5.5
 den = np.zeros(len(q), bool)      # miolo: dentro do tracado so as arvores marcadas na foto
 for A_, B_ in zip(P, np.roll(P, -1, 0)): c = (A_[1] > q[:, 1]) != (B_[1] > q[:, 1]); den ^= c & (q[:, 0] < (B_[0] - A_[0]) * (q[:, 1] - A_[1]) / (B_[1] - A_[1] + 1e-12) + A_[0])
 ok &= ~den; so_ = mp(ARVORES) - ORG[:2]; r2, k2 = tr.query(so_); q = np.vstack([so_, q]); r = np.r_[r2, r]; kk = np.r_[k2, kk]; lt = np.r_[((so_ - P[k2]) * NN[k2]).sum(1), lt]; ok = np.r_[np.ones(len(so_), bool), ok]
@@ -155,18 +160,20 @@ ok &= np.hypot(*((q - pc_ - (0, 8)) / (1, .8)).T) > 24; ok &= ~((lt < 0) & (SM[k
 q, r, kk, lt = q[ok], r[ok], kk[ok], lt[ok]
 o = np.argsort(r + rng.uniform(0, 260, len(r))); fica = []; ce_ = set()
 for k in o:
-    c = (int(q[k, 0] // 6), int(q[k, 1] // 6))
+    g_ = 6 if r[k] < 160 else 9; c = (g_, int(q[k, 0] // g_), int(q[k, 1] // g_))      # longe, mais rala: cobre a foto inteira
     if c in ce_: continue
     ce_.add(c); fica.append(k)
-    if len(fica) >= 9500: break
-q, r, kk, lt = q[fica], r[fica], kk[fica], lt[fica]; hT = mc(H, [(q[:, 1] + ORG[1] + 950) / 5, (q[:, 0] + ORG[0] + 950) / 5], order=1); hz_ = np.where(r < 43, h_at(kk, lt), hT); u = rng.random(len(q)); sp = np.where(u < .30, 0, np.where(u < .58, 1, np.where(u < .80, 2, np.where(u < .93, 5, 3)))); np.c_[q[:, 0], hz_ - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.75, 1.2, len(q)), sp].astype('<f4').tofile(os.path.join(G, 'mato_gua.bin'))
+    if len(fica) >= 17000: break
+q, r, kk, lt = q[fica], r[fica], kk[fica], lt[fica]; hT = mc(H, [(q[:, 1] + ORG[1] + 950) / 5, (q[:, 0] + ORG[0] + 950) / 5], order=1); hz_ = np.where(r < 43, h_at(kk, lt), hT); u = rng.random(len(q)); sp = np.where(u < .30, 0, np.where(u < .58, 1, np.where(u < .80, 2, np.where(u < .93, 5, 3)))); MT_ = np.c_[q[:, 0], hz_ - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.75, 1.2, len(q)), sp]
+s_ = np.arange(-190., 612., 1.5) + rng.uniform(-.6, .6, 535); s_ = s_[(rng.random(len(s_)) < .72) & (np.sin(s_ * .11) + np.sin(s_ * .043) > -.9)]; i_ = np.round(s_ / DS).astype(int) % N; l_ = -(WR[i_] + rng.uniform(.5, 1.6, len(i_))); p_ = P[i_] + NN[i_] * l_[:, None]      # arbustos por cima do muro da direita da reta (usuario; cerca viva na foto entre 340 e 600)
+MT_ = np.vstack([MT_, np.c_[p_[:, 0], h_at(i_, l_) - .05, -p_[:, 1], rng.random(len(i_)) * 6.28, rng.uniform(.8, 1.35, len(i_)), np.full(len(i_), ARB)]]); MT_.astype('<f4').tofile(os.path.join(G, 'mato_gua.bin'))
 # camping plano a direita da reta: carros, barracas, churrasqueiras, mesas, mastros e tendas do jogo (x, y, z, giro, tipo, sorteio) e gente
 AM, GE = [], []; ra = np.random.default_rng(9)
 for s_ in np.arange(-150, 200, 11.):
-    for fil in (31., 45., 60.):
-        if ra.random() < .18: continue
+    for fil in (3.6, 15., 27.):      # colado: a primeira fila encosta no muro (usuario)
+        if ra.random() < .12: continue
         i_ = int(round((s_ + ra.uniform(-2, 2)) / DS)) % N; g_ = float(np.arctan2(T[i_, 1], T[i_, 0]))
-        def bota(ds_, l_, tp, giro=0., lst=AM): i2 = int(round((i_ * DS + ds_) / DS)) % N; l2 = -max(l_, WR[i2] + 3.); p_ = P[i2] + NN[i2] * l2; z_ = float(h_at(np.array([i2]), np.array([max(l2, -43.)]))[0]); lst.append((p_[0], z_, -p_[1], g_ + giro, tp, ra.random()))
+        def bota(ds_, l_, tp, giro=0., lst=AM): i2 = int(round((i_ * DS + ds_) / DS)) % N; l2 = -(WR[i2] + max(l_, 1.6)); p_ = P[i2] + NN[i2] * l2; z_ = float(h_at(np.array([i2]), np.array([max(l2, -43.)]))[0]); lst.append((p_[0], z_, -p_[1], g_ + giro, tp, ra.random()))
         bota(0, fil, ra.integers(0, 3), np.pi / 2 + ra.uniform(-.15, .15)); bota(4., fil + 1, 3 if ra.random() < .7 else 10, ra.uniform(-.3, .3))
         if ra.random() < .55: bota(2., fil - 4.5, 4); bota(3.6, fil - 4.8, 5)
         if ra.random() < .2: bota(5.5, fil - 3, 6)
@@ -174,12 +181,18 @@ for s_ in np.arange(-150, 200, 11.):
 for s_ in np.arange(1905, 2140, 10.):      # camping no morro do Radiador, acima do barranco
     for fil in (0., 13.):
         if ra.random() < .15: continue
-        i_ = int(np.argmin(abs(SM - s_))); g_ = float(np.arctan2(T[i_, 1], T[i_, 0])); b0 = WR[i_] + 7.5 + fil
-        if b0 > 40: continue
+        i_ = int(np.argmin(abs(SM - s_))); g_ = float(np.arctan2(T[i_, 1], T[i_, 0])); b0 = 7.5 + fil
+        if WR[i_] + b0 > 40: continue
         bota(0, b0, ra.integers(0, 3), np.pi / 2 + ra.uniform(-.3, .3)); bota(4., b0 + 1, 3 if ra.random() < .75 else 10, ra.uniform(-.4, .4))
         if ra.random() < .6: bota(2., b0 - 4., 4); bota(3.6, b0 - 4.2, 5)
         if ra.random() < .2: bota(5.5, b0 - 3, 6)
         for _ in range(ra.integers(1, 4)): bota(ra.uniform(0, 6), b0 - ra.uniform(3, 5), ra.integers(0, 3), ra.uniform(0, 6.28), GE)
+# faixas de pano e bandeiras da torcida no muro da direita da reta (cores lisas, sem marca)
+PC = [('pano%d' % k, c) for k, c in enumerate(((.62, .05, .05), (.05, .16, .50), (.85, .70, .06), (.05, .36, .12), (.85, .85, .82)))]; s_ = -165.
+for m_, c in PC: mat(m_, c, .95)
+while s_ < 560:
+    s_ += ra.uniform(3, 13); i0 = int(round(s_ / DS)) % N; k = int(round(ra.uniform(1.6, 4.5) / DS)); ix = (i0 + np.arange(k + 1)) % N; l_ = -(WR[ix] - .05); g0 = h_at(ix, l_); a_, c_ = ra.uniform(.15, .4), ra.uniform(.85, 1.06); m_ = PC[ra.integers(0, 5)][0]; V = np.vstack([np.c_[P[ix] + NN[ix] * l_[:, None], g0 + z] for z in (a_, c_)]); n_ = k + 1; F_ = [t for j in range(k) for t in ((j, j + n_, j + n_ + 1), (j, j + n_ + 1, j + 1))]; poe(m_, V, F_); poe(m_, V, [t[::-1] for t in F_])
+    if ra.random() < .4: bota_i = i_; i_ = i0; g_ = float(np.arctan2(T[i_, 1], T[i_, 0])); bota(0, 1.7, 6)
 for x_, y_, g_, tp, co in SERVICO:      # carros de servico nas agulhas, atras de blocos de concreto
     c_ = mp([(x_, y_)])[0] - ORG[:2]; z_ = float(alt(c_)[0]); AM.append((c_[0], z_, -c_[1], np.radians(g_), tp, co)); r_i, k_i = tr.query(c_); e_ = P[k_i] - c_; e_ /= np.hypot(*e_); f_ = np.array([-e_[1], e_[0]])
     for k in (-1, 1): b_ = c_ + e_ * 3.6 + f_ * k * 1.6; h_ = float(alt(b_)[0]); caixa('metal_verm' if k < 0 else 'white', b_, f_, 3., .5, h_ - .2, h_ + .9)

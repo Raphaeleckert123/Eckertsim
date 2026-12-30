@@ -85,3 +85,9 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Placas de frenagem 150/100/50 em pe na lateral. Postos em s 572, 835, 1012, 1946 e 2933 vistos na foto; os outros ESTIMADOS. Painel eletronico em cada posto: amarela e SC alternando, verde por 10 s, quadriculada e azul (vale para a pista toda, ainda nao por setor).
 - Robos no box: `entrada_box_test <trk> <mc40|road> 5 <litros>`; os quatro param e voltam. Antes batiam num resgate estacionado dentro do box (a escolha do lugar ignorava o pit).
 - FALTA: passagem do tunel por baixo, colisao dos veiculos de servico, corrida completa e online.
+
+## Terceira rodada (usuario, 30/12/2026)
+- Largura lida na foto esticada ao longo da pista: 11 m na reta, 12 a 16 m no resto (antes 14 a 18, da malha de referencia).
+- Zebras: largas so na saida da 2 e na ultima curva; as outras tem 45 cm de largura e 7 cm de altura (altura ESTIMADA).
+- Linhas do box pela foto: a de entrada sai da borda em s 2813 e volta em 2898; a saida e uma faixa entre duas linhas continuas, que entra na pista entre s 394 e 515. O chao da faixa e plano com a pista (acabou o desnivel).
+- Reta, lado direito: arbustos e panos no muro, camping colado nele. Mata ate a borda da foto (15,5 mil arvores).
