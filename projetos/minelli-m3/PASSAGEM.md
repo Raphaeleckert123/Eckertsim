@@ -44,7 +44,7 @@ Não estão no repositório porque são de terceiros.
 - Vermelha, 3/4 traseira: copiada na conversa; o link direto não ficou registrado. Fonte consultada sobre o carro: https://amigosvelozes.blogspot.com (31/03/2012).
 
 ## Falta
-1. **Asa traseira:** refeita sem as fotos, pelas medidas acima. Nao estava invertida: os planos tinham 39 e 36 graus. Agora 8 e 11 graus, finos, vao de 33 cm, placas de cantos arredondados. Angulos, cordas e plano de baixo ESTIMADOS: conferir nas fotos.
+1. **Asa traseira:** refeita e conferida por cima das fotos do azul (30/12): planos finos (8 e 18 graus), meia largura 0,43, placas de canto vivo. Tampa do motor 6 cm mais baixa atras e tomada 5,5 cm mais para tras, pelo contorno da foto.
 2. **Asa simplificada:** `minelli_m3.py <saida.glb> [azul] simples`. Um plano, dois apoios finos no centro, placas pequenas. Leitura nao confirmada pelo Raphael.
 3. **Tampa do motor:** vinco em S visível no carro vermelho.
 4. Aprovação da forma em cinza pelo Raphael.
