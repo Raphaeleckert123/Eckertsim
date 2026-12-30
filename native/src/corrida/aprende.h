@@ -20,6 +20,8 @@ struct Aprendiz {
         Car k; k.c = c; double la, v; const double s0 = L - 220; la = ap.linha(s0); (void)v; k.reset(t, s0, la, std::min(ap.planned(s0) * .92, 60.)); k.tanque = .5 * c.tanque; k.pneus_novos(0); double anda = 0, ps = k.s, tt = 0;
         for (int i = 0; i < 400000; i++) {
             const Controls f = ap.drive(t, k, .001); k.step(t, f, .0005); k.step(t, f, .0005); tt += .001; double d = k.s - ps; if (d < -L / 2) d += L; if (d > L / 2) d -= L; ps = k.s; anda += d; const int j = std::clamp((int)(k.s / L * n), 0, n - 1);
+            if (beira_e.empty()) for (double h = 0; h < t.length(); h += 5) { const V3 q = t.at(h, 0); const TrackPoint z = t.query(q.x, q.y, h); double b, w; t.racing(h, b, w); beira_e.push_back(std::max(z.inner - 1.15, b + .1)); beira_d.push_back(std::min(z.outer + 1.15, b - .1)); }
+            { const size_t h = std::min(beira_e.size() - 1, (size_t)(k.s / 5)); if (k.lat > beira_e[h] || k.lat < beira_d[h]) { m.fora += .001; m.grama[j] = k.lat > 0 ? 1 : -1; } }      // a linha aprendida guarda um palmo da borda: em corrida ha ar sujo e gente do lado
             if ((k.wh[0].grass && k.wh[2].grass) || (k.wh[1].grass && k.wh[3].grass)) { m.fora += .001; m.grama[j] = k.wh[0].grass && k.wh[2].grass ? 1 : -1; }      // grama: 1 a da esquerda, -1 a da direita
             if (k.avaria() > .005) { m.toque = 1; m.lado[j] = 2; }
             if (i > 1500) { const double fr = std::max(k.wh[FL].slip, k.wh[FR].slip), tr = std::max(k.wh[RL].slip, k.wh[RR].slip), p = ap.planned(k.s); if (f.brake > .05) m.freia[j] = std::max(m.freia[j], std::max(fr, tr)); else if (f.throttle > .6) m.traz[j] = std::max(m.traz[j], tr); m.lado[j] = std::max(m.lado[j], std::max(fr, tr)); m.sobra[j] = std::max(m.sobra[j], p - k.speed()); }
@@ -28,7 +30,8 @@ struct Aprendiz {
         m.tempo = k.last_lap > 0 ? k.last_lap : 900; m.vale = k.last_lap > 0 && m.fora < .05; return m;
     }
     // Desenha a linha mais rapida para este carro usando a pista toda: conta de velocidade com aderencia mais downforce (rapida, sem simular), mexendo pedaco por pedaco. A simulacao de verdade refina depois
-    double tracado(double segundos, double borda = .75) {
+    mutable std::vector<double> beira_e, beira_d;
+    double tracado(double segundos, double borda = 1.3) {
         const int n = (int)melhor.uso.size(), N = (int)(t.length() / 5); const double L = t.length(), ds = L / N; std::vector<double> base(N), lo(N), hi(N), y(N), v(N), k(N); std::vector<V3> o(N), e(N);
         for (int i = 0; i < N; i++) { double b, w; t.racing(i * ds, b, w); base[i] = b; o[i] = t.at(i * ds, 0); e[i] = t.at(i * ds, 1) - o[i]; double h = i * ds; const TrackPoint z = t.query(o[i].x, o[i].y, h); lo[i] = std::min(z.outer + borda, b); hi[i] = std::max(z.inner - borda, b); y[i] = b; }
         const double q = std::min(1.05, c.uso * 1.1), g = 9.81, G = q * c.mu * g, A = q * c.mu * .5 * c.rho * c.cla / c.mass, D = .5 * c.rho * c.cda / c.mass;
