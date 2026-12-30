@@ -58,13 +58,5 @@ for a,b_,R,f1 in (((-1500,775,945),(-2440,570,925),118,-1000),((-2060,-590,930),
 cl[(f<-2335)&(l<-500)&(h>850)&(h<1030)]=7; cl[(cl==0)&(al>492)&(h>860)&r(f,-2345,-2030)&((N[:,1]*l>.1*al)|(N[:,2]>.35))]=1; cl[(h>1165)&(f>-2200)&(f<-2050)]=0
 for i in range(4):
     d=np.hypot(f-C[i,0],h-C[i,2]); cl[(d<C[i,3]*1.5)&(l*np.sign(C[i,1])>400)&(((f-C[i,0])*N[:,0]+(h-C[i,2])*N[:,2]<-.35*d)|((al<745)&(abs(N[:,1])>.7)))&(h<C[i,2]+C[i,3]*1.3)&(cl==1)]=0
-from PIL import Image,ImageDraw,ImageFont
-def letra(tx):
-    fo_=ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-BoldItalic.otf',300); a=fo_.getbbox(tx); im=Image.new('L',(a[2]-a[0]+8,a[3]-a[1]+8)); ImageDraw.Draw(im).text((4-a[0],4-a[1]),tx,font=fo_,fill=255); return np.array(im)>127
-def marca(tx,k,x,y,H):
-    M=letra(tx); W=H*M.shape[1]/M.shape[0]; k=np.where(k&(abs(x)<W/2)&(abs(y)<H/2))[0]; k=k[M[((.5-y[k]/H)*M.shape[0]).astype(int)%M.shape[0],((x[k]/W+.5)*M.shape[1]).astype(int)%M.shape[1]]]; cl[k]=3; print(tx,round(W),len(k))
-for s_ in (1,-1):
-    k=(l*s_>640)&(N[:,1]*s_>.25)&(cl==1); marca('118',k,(f+2768)*-s_,h-580,165); marca('ALDEE',k,(f+1120)*-s_,h-560,150)
-marca('118',(f<-2950)&(cl==1),-l,h-600,115); marca('118',(N[:,2]>.5)&(h>560)&(cl==1)&r(l,335,760),(l-548)*.97+(f-160)*.26,-(f-160)*.97+(l-548)*.26,150)
 np.savez(D+'cor.npz',cl=cl); print(np.bincount(cl)); tab=np.array([(30,30,32),(25,45,120),(20,190,30),(235,235,235),(150,8,8),(230,110,10),(170,175,180),(140,130,120),(95,100,95),(75,75,80)])
 np.savez(D+'gc.npz',P=V,F=F,U=np.zeros((len(V),2)),q=tab[cl].astype(float))

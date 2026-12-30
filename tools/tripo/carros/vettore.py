@@ -3,16 +3,11 @@ import os,sys,numpy as np; sys.path.insert(0,__import__('os').path.dirname(__imp
 from comum import *
 D=sys.argv[1].rstrip('/')+'/'; alvo=int(sys.argv[2]); saida=os.path.abspath(sys.argv[3]); comeca(2.36,.44); S=.268
 A=lambda n:os.path.join(os.path.dirname(os.path.abspath(__file__)),n)
-from PIL import Image
-def marca(V,cl,img,c,w,h,cor=0):                      # numero pintado nas duas portas, lido certo dos dois lados
-    M=np.array(Image.open(img).convert('L'))<110; cl=cl.copy()
-    for s in (1,-1):
-        k=np.where((V[:,1]*s>740)&(abs(V[:,0]-c[0])<w/2)&(abs(V[:,2]-c[1])<h/2))[0]; x=((V[k,0]-c[0])*-s/w+.5)*M.shape[1]; y=(.5-(V[k,2]-c[1])/h)*M.shape[0]; cl[k[M[y.astype(int)%M.shape[0],x.astype(int)%M.shape[1]]]]=cor
-    return cl
-g=np.load(D+'g.npz'); V0,F0=g['P'],g['F']; cl=np.load(D+'cor.npz')['cl']; cl=marca(V0,cl,A('vettore_01.png'),(-1075,535),500,360)
+g=np.load(D+'g.npz'); V0,F0=g['P'],g['F']; cl=np.load(D+'cor.npz')['cl']
 V,F,cor=T.corta(V0,F0,cl,5,10)
 m=I.mat; m('cinza',(.022,.022,.024),.5); m('livery',(.68,.655,.60),.28,0,1.); m('escuro',(.012,.012,.014),.55); m('snorkel',(.10,.105,.11),.35,.5); m('lanterna',(.42,.008,.010),.22); m('farol',(.16,.17,.19),.10,.6)
 co=corpo(V,F,cor,['escuro','livery','snorkel','lanterna','farol'],alvo,plana=True)
+for s_ in (1,-1): letreiro('porta_01_%d'%s_,co,'01',(-1.075,s_*.85,.535),.335,(0,-s_,0),(0,0,1),'escuro')
 placa('faixa_vettore',co,(-.655,0,1.052),.80,.072,A('vettore_faixa.png'),(-.64,0,-.768),(-.768,0,.64),.0015,60)
 W=np.array([-340.,0,805]); passa=lambda lim:(lambda O,E:E>lim)
 # para-brisa: raios da frente para tras, na inclinacao da normal
