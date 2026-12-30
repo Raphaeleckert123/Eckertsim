@@ -1,5 +1,6 @@
 // Grid com carros diferentes: quantos corpos de cada modelo a cena precisa, quem e quem na pista e a cor de cada um.
 #include "jogo.h"
+std::vector<std::string> pinturas_do_carro(const std::string &id) { if (id.rfind("techspeed", 0)) return {id}; std::vector<std::string> v{id}; for (const char *x : {"techspeed_08", "techspeed_33", "techspeed_05", "techspeed_21", "techspeed_12", "techspeed_44", "techspeed_77", "techspeed"}) if (id != x) v.push_back(x); return v; }      // pinturas prontas do mesmo carro, para o grid nao repetir numero
 int Jogo::campeonato_do_jogo() { return menu_.campeonato_ativo(); }
 // Corpos que a prova mais cheia desta pista pode pedir. gente: grid ja escolhido (online), que pode ter mais carros de um tipo
 std::map<std::string, int> Jogo::corpos_do_grid(int camp, int n, const std::vector<std::string> &gente) const {
@@ -8,9 +9,9 @@ std::map<std::string, int> Jogo::corpos_do_grid(int camp, int n, const std::vect
 void Jogo::rivais_mistos() {
     const auto d = le_arquivo(dir_ + "/carros/ir18/pinturas/cores.json"); const Json j = Json::le((const char *)d.data(), (const char *)d.data() + d.size()); auto srgb = [](double x) { return (float)(x <= .0031308 ? x * 12.92 : 1.055 * std::pow(x, 1 / 2.4) - .055); }; int k = 0;
     for (auto &q : corpos_) {
-        Modelo *mo = cena_->modelo(pastas::carro(dir_, carro_info(q.first).glb) + ".glb", false); cena_->junta(*mo, {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"}); cena_->leve(*mo, {.012f, .03f, .09f}); mo->alcance = 1; mo->fora = true; cena_->luzes(*mo, carro_info(q.first).luz.suporte);
+        std::vector<Modelo *> ms; for (const std::string &id : pinturas_do_carro(q.first)) { if ((int)ms.size() >= std::max(1, q.second)) break; Modelo *mo = cena_->modelo(pastas::carro(dir_, carro_info(id).glb) + ".glb", false); cena_->junta(*mo, {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR"}); cena_->leve(*mo, {.012f, .03f, .09f}); mo->alcance = 1; mo->fora = true; cena_->luzes(*mo, carro_info(id).luz.suporte); ms.push_back(mo); }
         for (int i = 0; i < q.second; i++, k++) {      // o primeiro de cada modelo corre com a pintura original; os outros, com uma cor da lista
-            const int kp = (k * 7 + 3) % 32; const Json &b = j["base"][kp]; const float bf[3] = {(float)b[0].num(), (float)b[1].num(), (float)b[2].num()}; std::map<std::string, std::function<void(Material &)>> muda; const bool bruta = i % 5 == 0; F3 cor{bf[0], bf[1], bf[2]};
+            const int kp = (k * 7 + 3) % 32; const Json &b = j["base"][kp]; const float bf[3] = {(float)b[0].num(), (float)b[1].num(), (float)b[2].num()}; std::map<std::string, std::function<void(Material &)>> muda; const bool bruta = ms.size() > 1 ? i < (int)ms.size() : i % 5 == 0; Modelo *mo = ms[i % ms.size()]; F3 cor{bf[0], bf[1], bf[2]};
             if (!bruta) for (const char *x : {"paint", "paint.001", "livery"}) muda[x] = [=](Material &y) { const bool lisa = y.cor[0] < .9f || y.cor[1] < .9f || y.cor[2] < .9f; for (int c = 0; c < 3; c++) y.cor[c] = lisa ? bf[c] : bf[c] * .85f + .15f; };
             riv_.push_back(corpo(cena_->copia(*mo, muda))); tipo_riv_.push_back(q.first); tinta_.push_back({std::to_string(k < 32 ? (int)std::atoi(j["num"][k].t.c_str()) : 200 + k), {srgb(cor.x), srgb(cor.y), srgb(cor.z)}});
         }

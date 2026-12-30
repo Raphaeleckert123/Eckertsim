@@ -1,10 +1,16 @@
-> **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa, Aldee 118 e Minelli M3) ainda estão em construção. Medidas, física, som e visual vão mudar.
+> **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa, Aldee 118, Minelli M3 e Techspeed) ainda estão em construção. Medidas, física, som e visual vão mudar.
 
-**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.5-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.5-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
+**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.6-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.6-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.6.5:
+Novidades da 0.6.6:
+- **Techspeed da Fórmula 1.6 (BETA)**, em oito pinturas, com dois bicos: o levantado do nº 17 e o em agulha do nº 33. A física é genérica, derivada do Minelli M3, e o som é o mesmo dele. Medidas estimadas por foto
+- **Guaporé à noite:** pitlane, terraço e torre acesos, público no andar de cima e mastros de luz no pátio, na saída dos boxes, na reta e no morro do Radiador. Posição e altura dos mastros são estimadas
+- **Água da pista mais calma:** ondas mais baixas e lentas
+- **Online:** quem está na 0.6.5 precisa atualizar para entrar nas salas da 0.6.6
+
+Já estava na 0.6.5:
 - **Segurança do online, atualize antes de abrir sala:** as versões 0.6.1.2 e 0.6.1.3 têm falhas graves no online. Agora todo pacote é assinado com a senha do convite, e só entra quem tem a mesma versão do jogo. Quem está em versão antiga não consegue entrar nas salas da 0.6.5
 - **Servidor reserva:** quem usa o servidor dedicado pode ligar um segundo. Se o principal cair, a corrida segue nele em cerca de 3 segundos, com cada um no mesmo lugar. Como ligar está em `docs/seguranca-online.md`
 - **Rivais online no lugar certo:** eles apareciam cerca de 0,3 s atrasados na tela; agora são cerca de 0,1 s
