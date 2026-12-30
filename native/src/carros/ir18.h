@@ -17,6 +17,7 @@ inline CarSpec road_spec() {        // acerto de circuito misto
     CarSpec c; c.sujo_f = 1.15; c.sujo_r = .8; c.down_at = .90; c.cla = 4.0; c.cda = 1.08; c.aero_front = .4117;                  // equilibrio e razao 3,705:1 do manual; area (E)
     const double mph[6] = {89.5, 108.2, 128.5, 150.3, 172, 196};                 // 1a a 4a do manual; 5a e 6a (E)
     for (int i = 0; i < 6; i++) c.gear[i] = 12000 * 2 * 3.14159265 / 60 * c.rr / (mph[i] * .44704);
+    c.cam_fab_f = -.0524; c.cam_fab_r = -.0262;      // misto e rua: 3 e 1,5 graus negativos (E). No oval cada lado tem a sua cambagem: ficha sem valor
     c.brake = 13500; c.stagger = 0; c.spool = false; c.power = 522e3; c.kf = 190e3; c.kr = 150e3; c.arb_f = 90e3; c.arb_r = 30e3;
     c.cautela = .92; c.aperta = .01; c.teme = 1;
     c.mu = 1.93; c.uso = .87; c.freia = .82; c.traciona = .72; c.q_ref = 1800; c.gasta = 3.6; c.t_bom = 80;      // pneu de misto e rua, mais macio que o de oval; calibrado pelo ritmo real de St. Petersburg (E)
