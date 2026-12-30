@@ -100,7 +100,7 @@
         auto u = [&](double n) { const double z = std::sin(12.9898 * (i + 1) + 4.1414 * n + .531 * (sorte_ % 9973)) * 43758.5453; return 2 * (z - std::floor(z)) - 1; }; const double w = smooth(q - f), k = std::clamp(at(k_, s) * 90, -1., 1.), a = (.22 + .41 * (1 - std::fabs(k))) * (.6 + .8 * d.estilo.passeio), x = seco * (a * (u(f) * (1 - w) + u(f + 1) * w)) + d.def_l + seco * (.26 * d.estilo.linha * k);
         const double b = ref(i).linha(s), lo = std::min<double>(at(lo_, s) + .15, b), hi = std::max<double>(at(hi_, s) - .15, b); return std::clamp(b + x, lo, hi) - b;
     }
-    static double TETO() { static const double v = getenv("TETO") ? atof(getenv("TETO")) : 9; return v; }
+    static double TETO() { static const double v = getenv("TETO") ? atof(getenv("TETO")) : 1.025; return v; }
     // Defesa: com alguem na caixa e embalado, fecha a porta por dentro antes da freada. Um movimento so por curva, nunca em cima de quem ja esta ao lado, e volta a abrir para contornar
     void defende(int i, double T) {
         Driver &d = drv[i]; const Car &c = *car[i]; if (!auto_(i) || curvas_.empty() || phase != GREEN || clock < green + 12 || pista_->agua > .05) { d.def_q = d.def_l = 0; return; }
@@ -111,6 +111,7 @@
     }
     // Reta livre: nada para frear nos proximos metros. Ali se anda na caixa do outro, sem tocar no freio
 public:
+    double curva_em(double s) const { return std::fabs(at(k_, s)); }
     double ideal(int i, double s) const { return ref(i).envelope(Autopilot::wrap(s, L_)); }
     double na_faixa(int i, double s) const { return plano(i, s); }
     bool reta_livre(int i) const { const double v = car[i]->speed(); if (phase != GREEN || v < 15 || pista_->agua > .05) return false; for (double x = 0; x <= 25 + 1.3 * v; x += 12) if (ref(i).envelope(Autopilot::wrap(car[i]->s + x, L_)) * std::min(.95, drv[i].limit) < v + 1) return false; return true; }

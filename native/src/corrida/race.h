@@ -52,6 +52,7 @@ struct Inscricao { std::string id; CarSpec c; Medida m; int classe = -1, compost
 class Race {
 public:
     static constexpr int MAX = 100, M = Preview::N + 2; static constexpr double LEN = 5.05, WID = 1.96, H = 8, LADO = 4.5, DENTRO = 1.4;      // a coluna de dentro anda junto a linha branca interna, a de fora longe do muro
+    double sozinho = 0;      // limite fixo, so para teste
     std::vector<Car *> car; std::vector<Driver> drv; std::vector<int> place;      // place[i]: posicao do carro i (0 = lider)
     // Parametros fisicos/ritmo da corrida (preencher antes do setup quando for o caso; unidades no guia do topo):
     // pace/caution = velocidade do pace car em formacao/amarela (m/s); vcurva = velocidade de curva em ar limpo (m/s)
