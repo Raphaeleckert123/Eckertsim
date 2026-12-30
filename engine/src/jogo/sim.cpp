@@ -76,6 +76,11 @@ void Sim::cena(double dist, double r, double pico, double encharca, bool pneu) {
 }
 void Sim::adianta(double q) { Trava l(mx_); if (!pista_.clima) return; Clima &c = *pista_.clima; const double r = c.ritmo, h = c.hora; c.ritmo = 20; for (int i = 0; i < 900000 && !(c.chuva_em(c.cx, c.cy) < .1 && c.chuva_em(c.cx, c.cy, q) > .5 && c.chuva_em(c.cx, c.cy, q + 70) > 12); i++) pista_.tempo(.001); c.ritmo = r; c.hora = h; if (c.chuva_em(c.cx, c.cy, q + 70) > 3) for (Car *k : prova_.car) k->pneus_novos(2, 55); }      // chuva a vista: todos ja saem com pneu de chuva
 void Sim::relogio(double k) { Trava l(mx_); if (pista_.clima) pista_.clima->ritmo = lim(k, 0, 120); }
+// Muda o tempo de vez, sem sorteio: u de 0 (o de antes) a 1 (so o novo). Usado na gravacao acelerada
+void Sim::abre_tempo(double u, int para) { Trava l(mx_); if (!pista_.clima) return; Clima &c = *pista_.clima; c.dinamico = false; if (u >= 1) { c.tipo = para; c.destino = -1; c.mistura = 1; } else { c.destino = para; c.mistura = u; } }
+Sim::Molhado Sim::molhado() {      // mm de agua na linha dos carros e no asfalto ao lado dela; quantos carros estao em cada pneu
+    Trava l(mx_); Molhado r; if (!pista_.piso) return r; const Piso &p = *pista_.piso; const double L = pista_.length(); int n = 0; for (double s = 0; s < L; s += 6) { double la, v; pista_.racing(s, la, v); const double y = la + (la > 0 ? -3.5 : 3.5); r.trilho += (p.le(p.a, s, la - .75) + p.le(p.a, s, la + .75)) / 2; r.fora += p.le(p.a, s, y); n++; } r.trilho /= n; r.fora /= n; if (pista_.clima) r.chuva = pista_.clima->chuva;
+    for (size_t i = 0; i < prova_.car.size(); i++) if (!prova_.drv[i].out) (prova_.car[i]->composto == 2 ? r.chuvas : r.slick)++; return r; }
 double Sim::piso_marca(double s, double lat, int q) { Trava l(mx_); return !pista_.piso ? 0 : pista_.piso->le(q ? pista_.piso->m : pista_.piso->b, s, lat); }
 bool Sim::piso_mapa(std::vector<uint8_t> &o, int &de, int quantas) {      // converte "quantas" fatias a partir de "de"; verdadeiro quando fecha a volta. Aos poucos: a volta inteira de uma vez dava um pico no quadro
     constexpr int N = Piso::N, M = Piso::M, B = 64; o.resize(N * M * 4); float t[4][B * M]; bool fim = false;

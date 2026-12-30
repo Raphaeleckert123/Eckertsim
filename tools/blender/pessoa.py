@@ -42,7 +42,8 @@ corta(o, lambda q: q.z < 1.535 and not (mao_(q) and mao_(q) > .012))
 # luvas: as maos originais, com dedos
 h = malha("maos", P, F); m = h.modifiers.new("d", "DISPLACE"); m.strength = .005; m.mid_level = 0; aplica(h); corta(h, lambda q: mao_(q) and mao_(q) > -.055)
 b = bmesh.new(); b.from_mesh(o.data)                              # corta a malha nas faixas: borda reta
-for z in (.17, .30, .345, .99, 1.03, 1.20, 1.245, 1.49): bmesh.ops.bisect_plane(b, geom=b.verts[:]+b.edges[:]+b.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
+for z in (.17, .30, .345, .99, 1.03, 1.20, 1.245, 1.475, 1.498): bmesh.ops.bisect_plane(b, geom=b.verts[:]+b.edges[:]+b.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
+bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().z > 1.498], context="FACES")      # gola reta: sem resto de queixo por baixo do capacete
 b.to_mesh(o.data); b.free()
 for x in (o, h):
     for n in MAT: x.data.materials.append(MAT[n])
@@ -52,21 +53,38 @@ for f in o.data.polygons:
     q = f.center; z, x = q.z, abs(q.x); perna = z < .9; braco = x > .23 and z < 1.40
     t_b = 0
     if braco: s = "ED"[q.x > 0]; a, b_ = Vector(J["braco_"+s]), Vector(J["ante_"+s]); t_b = (q-a).dot((b_-a).normalized())
-    f.material_index = idx["bota" if z < .17 else "gola" if z > 1.49 else "reflet" if .30 < z < .345 or (not braco and 1.20 < z < 1.245) else "gola" if not braco and .99 < z < 1.03 else "macacao"]
-# capacete fechado com viseira, casca de 27 x 33 x 26 cm
-n, kk = 40, 26; V, FF, MI = [], [], []; cx = Vector((0, -.010, 1.660))
-for i in range(kk+1):
-    a = -math.pi*.36+(math.pi*.86)*i/kk; ca, sa = max(0., math.cos(a)), math.sin(a)
+    f.material_index = idx["bota" if z < .17 else "gola" if z > 1.475 else "reflet" if .30 < z < .345 or (not braco and 1.20 < z < 1.245) else "gola" if not braco and .99 < z < 1.03 else "macacao"]
+# capacete fechado de corrida, 25 x 34 x 28 cm: casco, queixeira avancada, viseira recuada com borracha em volta e entrada de ar
+n, CX = 72, Vector((0, -.004, 1.668)); ABRE = 100.; NIV = [(0, 6), (1, 10), (2, 14)]      # niveis: barra -> viseira -> topo
+def limites(u):      # alturas (m, do centro do casco) da barra, da base e do alto da viseira neste angulo; 0 grau = frente
+    d = min(u, 360-u); c_ = math.cos(math.radians(d)); f = min(1., d/ABRE); return -.135+.012*max(0, c_)+.016*max(0, -c_), -.040+.016*f**3, .056-.012*f**3
+def casca(u, z):
+    a = math.radians(u); x, y = math.sin(a), math.cos(a); r = (1-(z/.136)**2.35)**(1/2.15) if z > 0 else 1-.13*(-z/.135)**2.2
+    fr = max(0., y)**2; q = .020*fr*math.exp(-((z+.075)/.045)**2)      # queixeira
+    return Vector((.125*r*x, (.158*r+q)*y if y > 0 else .164*r*y, z))
+V, FF, MI, LIN = [], [], [], []
+for k_, q_ in NIV: LIN += [(k_, t/q_) for t in range(q_)]
+for k_, t in LIN+[(3, 0.)]:
     for j in range(n):
-        u = 2*math.pi*j/n; y = math.cos(u); x = math.sin(u); fr = max(0, y); queixo = .018*fr**3*max(0, -sa*1.6); V.append((cx.x+.132*ca**.82*x, cx.y+(.160+queixo)*ca**.82*y, cx.z+.138*sa*(1 if sa > 0 else 1.05)))
-for i in range(kk):
+        u = 360*j/n; l = (*limites(u), .1358); z = l[3] if k_ == 3 else l[k_]+(l[k_+1]-l[k_])*(t if k_ < 2 else math.sin(t*math.pi/2)); p = casca(u, z); d = min(u, 360-u)
+        if k_ == 1 and .05 < t and d < ABRE-1: p *= .972
+        V.append(CX+p)
+for i in range(len(LIN)):
+    k_, t = LIN[i]
     for j in range(n):
-        FF.append((i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j)); u = (j+.5)/n*360; d = min(u, 360-u); z = (V[i*n+j][2]+V[(i+1)*n+j][2])/2-cx.z; MI.append("viseira" if d < 74 and -.038 < z < .050 else "gola" if i < 1 else "capacete")
-FF.append(tuple(range(kk*n, (kk+1)*n))); MI.append("capacete"); e = malha("casco", V, FF)
-for n_ in MAT: e.data.materials.append(MAT[n_])
+        u = 360*(j+.5)/n; d = min(u, 360-u); FF.append((i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j)); borda_ = t < .05 or t > .85 or d > ABRE-6
+        MI.append(("gola" if borda_ else "viseira") if k_ == 1 and d < ABRE else "gola" if (k_ == 0 and i == 0) or (k_ == 0 and i in (2, 3) and d < 20) else "capacete")
+FF.append(tuple(range(len(LIN)*n, (len(LIN)+1)*n))); MI.append("capacete"); FF.append(tuple(reversed(range(n)))); MI.append("gola"); e = malha("casco", V, FF)
+# pescoco com balaclava: entra no casco e na gola do macacao
+V, F2 = [], []
+for i, (z, r, y, w) in enumerate(((1.462, .125, -.050, 1.35), (1.488, .088, -.044, 1.1), (1.515, .069, -.036, 1.), (1.56, .066, -.026, 1.))): V += [(w*r*math.sin(2*math.pi*j/28), y+1.08*r*math.cos(2*math.pi*j/28), z) for j in range(28)]
+for i in range(3): F2 += [(i*28+j, i*28+(j+1) % 28, (i+1)*28+(j+1) % 28, (i+1)*28+j) for j in range(28)]
+g_ = malha("pescoco", V, F2)
+for x in (e, g_):
+    for n_ in MAT: x.data.materials.append(MAT[n_])
+    bm_ = bmesh.new(); bm_.from_mesh(x.data); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces); bm_.to_mesh(x.data); bm_.free()
+for f in g_.data.polygons: f.material_index = idx["gola"]
 for f, q in zip(e.data.polygons, MI): f.material_index = idx[q]
-m = e.modifiers.new("sub", "SUBSURF"); m.levels = 1; aplica(e)
-bmesh_ = bmesh.new(); bmesh_.from_mesh(e.data); bmesh.ops.recalc_face_normals(bmesh_, faces=bmesh_.faces); bmesh_.to_mesh(e.data); bmesh_.free()
 
 
 # pesos por distancia ao osso, com transicao de alguns centimetros em volta da junta
@@ -85,14 +103,14 @@ def pesos(q):
     k_ = S((J["canela_"+s][2]-q.z)/.11+.5); p = S((J["pe_"+s][2]+.035-q.z)/.06+.5); return {"perna_"+s: 1-k_, "canela_"+s: k_*(1-p), "pe_"+s: k_*p}
 
 
-for x in (o, h, e):
+for x in (o, h, e, g_):
     G = {n: x.vertex_groups.new(name=n) for n in J}
     for v in x.data.vertices:
         W = {"cabeca": 1.} if x is e else pesos(v.co)
         if x is h: s = "ED"[v.co.x > 0]; f_ = max(0., min(1., (mao_(v.co) or 0)/.04+.5)); W = {"ante_"+s: 1-f_, "mao_"+s: f_}
         for n, w in W.items():
             if w > .003: G[n].add([v.index], w, "REPLACE")
-usa(o); h.select_set(True); e.select_set(True); bpy.ops.object.join(); o.name = "corpo"
+usa(o); h.select_set(True); e.select_set(True); g_.select_set(True); bpy.ops.object.join(); o.name = "corpo"
 for p in o.data.polygons: p.use_smooth = True
 
 

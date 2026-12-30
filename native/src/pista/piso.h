@@ -67,7 +67,8 @@ struct Piso {
         for (int k = 0; k < std::clamp((int)(dt / 2), 1, 8); k++) corre(i, std::min(dt, 8.)); media += (s / M - media) * 1.5 / N; tmed += (g / M - tmed) * 1.5 / N;
     }
     // Pneu na agua: empurra a lamina para os lados e aquece o piso. E assim que nasce o trilho seco.
-    void corta(double s, double lat, double anda, double energia) { const int i = celula(s), j = (int)faixa(lat); float &x = a[i * M + j]; if (x > 0) { const float q = (float)(x * std::min(1., anda / ds * .22)); x -= q; const float d = q * .30f; a[i * M + std::max(0, j - 2)] += d; a[i * M + std::min(M - 1, j + 2)] += d; } T[i * M + j] += (float)(energia / (ds * DL * 1.1e5)); }
+    double varre = .45, volta = .25; int longe = 5;      // cada pneu tira 45% da lamina e metade disso cai a 2,5 m, fora do trilho; o resto vira nevoa (E, acertado para o trilho secar antes do lado: seca_test)
+    void corta(double s, double lat, double anda, double energia) { const int i = celula(s), j = (int)faixa(lat); float &x = a[i * M + j]; if (x > 0) { const float q = (float)(x * std::min(1., anda / ds * varre)); x -= q; const float d = q * (float)volta; a[i * M + std::max(0, j - longe)] += d; a[i * M + std::min(M - 1, j + longe)] += d; } T[i * M + j] += (float)(energia / (ds * DL * 1.1e5)); }
     template <class F> void usada(double nivel, F linha, double meia = 1.9) {      // meia: meia largura emborrachada; no oval sao duas faixas
         const double longe = meia + 2.3;
         for (int i = 0; i < N; i++) { double la, v, k; linha((i + .5) * ds, la, v, k); const double g = std::min(1., v * v * std::fabs(k) / 16), sg = k > 0 ? -1 : 1;

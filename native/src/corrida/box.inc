@@ -59,18 +59,23 @@ private:
     }
     double na_vaga(int i, bool via) const { const Car &c = *car[i]; const Box &b = pista_->box; const double v = tipo && tem_garagem() ? b["gar_s0"] + b.vaga_gar(garagem_de(i)) + RAIO : b.vaga(vaga_de(i)); return via ? v - c.sp : dist(c.s, Autopilot::wrap(v, L_)); }     // metros ate parar
     bool no_box(int i) const { return estado_box(i) >= 2 && (car[i]->via || car[i]->lat > at(hi_, car[i]->s) + 1.6); }
+    // Junta, metro a metro, a aderencia com pneu liso e com sulco por onde este carro passa; fecha a conta a cada volta
+    void sente(int i) { Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->clima || c.speed() < 8 || no_box(i)) return; const double a = pista_->sente(c.s, c.lat, 0), b = pista_->sente(c.s, c.lat, 2); d.sl_ += a; d.ss_ += b; d.sp_ += a < .85 * b; d.sn_++; }
+    void fecha_volta(int i) { Driver &d = drv[i]; if (d.sn_ > 50) { d.liso = d.sl_ / d.sn_; d.sulco = d.ss_ / d.sn_; d.pocas = d.sp_ / d.sn_; } d.sl_ = d.ss_ = d.sp_ = 0; d.sn_ = 0; }
     // Quer parar? combustivel no fim, pneu gasto, dano, ou amarela com meio tanque
     void estrategia(int i) {
         if (tipo) return;
         Driver &d = drv[i]; const Car &c = *car[i]; if (!pista_->box.ok() || d.box || d.out || d.crash) return; if (d.lit0 > 0) { const double g = d.lit0 - c.tanque; if (g > 0) d.volta_l = d.volta_l > 0 ? .5 * (d.volta_l + g) : g; } d.lit0 = c.tanque; if (!bot(i)) return; if (d.fin > 0) { if (misto && (int)car.size() <= (int)pista_->box["vagas"]) d.box = 1; return; }      // depois da bandeirada: recolhe para o box
         const double faltam = voltas_que_faltam(i); if (faltam < 2) return; double g = 0; for (double x : c.gasto) g = std::max(g, x); if (g > d.gasto0 && d.gasto0 >= 0) d.volta_g = std::max(.6 * d.volta_g, g - d.gasto0); d.gasto0 = g;
-        const bool seco = d.volta_l > 0 && c.tanque < d.volta_l * (1.7 + .6 * d.fome + 1.25 * (1 + d.mao)) && c.tanque < d.volta_l * (faltam + (misto ? .8 : 0)), gasto = (g > .74 + .1 * d.fome && faltam > 4) || (d.volta_g > 0 && g + d.volta_g * (2.2 + .3 * d.fome) > 1 && g + d.volta_g * faltam > 1), dano = c.avaria() > .3, chuva = misto && de_chuva(c.composto) != (c.composto == 2), janela = phase == YELLOW && c.tanque < .55 * c.c.tanque && c.tanque < d.volta_l * faltam;
+        const bool seco = d.volta_l > 0 && c.tanque < d.volta_l * (1.7 + .6 * d.fome + 1.25 * (1 + d.mao)) && c.tanque < d.volta_l * (faltam + (misto ? .8 : 0)), gasto = (g > .74 + .1 * d.fome && faltam > 4) || (d.volta_g > 0 && g + d.volta_g * (2.2 + .3 * d.fome) > 1 && g + d.volta_g * faltam > 1), dano = c.avaria() > .3, chuva = misto && de_chuva(c.composto, i) != (c.composto == 2), janela = phase == YELLOW && c.tanque < .55 * c.c.tanque && c.tanque < d.volta_l * faltam;
         const bool freio = pode_trocar_disco() && c.freio_critico() && faltam > 10;   // disco no fim em endurance: para para trocar (10 min)
         if (seco || gasto || dano || chuva || janela || freio) d.box = 1;
     }
     double agua = 0;
     // Pneu de chuva ou liso? Olha a agua na pista, a chuva de agora e a que chega em poucos minutos; so troca com folga, para nao ficar entrando e saindo
-    bool de_chuva(int comp) const {
+    // i: o piloto decide pelo que sentiu na propria volta (aderencia que teria com cada pneu por onde passou), nao pela media da pista, que inclui a grama encharcada
+    bool de_chuva(int comp, int i = -1) const {
+        if (const Clima *k = pista_->clima.get(); k && i >= 0 && drv[i].liso > 0) { const Driver &d = drv[i]; const double ja = k->chuva, vem = std::max(k->chuva_em(k->cx, k->cy, 90), k->chuva_em(k->cx, k->cy, 180)), r = d.liso / d.sulco, f = .04 * (1 - d.fome); return comp == 2 ? !(r > 1.03 + f && d.pocas < .10 && ja < .3 && vem < 2) : (r < .94 - f && ja > .1) || (ja > .3 && vem > 6); }
         const Clima *k = pista_->clima.get(); if (!k) return agua > .35; const double ja = k->chuva, vem = std::max(k->chuva_em(k->cx, k->cy, 90), k->chuva_em(k->cx, k->cy, 180)); return comp == 2 ? agua > .045 || ja > .3 || vem > 2 : (agua > .10 && ja > .5) || (ja > .3 && vem > 6);
     }
     double piso_box(const Car &c, double v) const { return pista_->clima && !c.via ? pista_->confia(c.s, c.lat, v, c.composto) * (c.composto == 2 ? c.quente_ : 1) : 1; }
@@ -138,7 +143,7 @@ private:
         if (d.box == 3) {
             vt = 0; const double k = std::clamp((clock - d.serv0 - .9) / std::max(.1, d.tserv - d.serv0 - 1.2), 0., 1.); c.tanque = std::max(c.tanque, c.tanque + (d.enche - c.tanque) * std::min(1., dt * 1.2 * k + (k >= 1 ? 1 : 0)));
             bool livre = true; for (int j : near_[i]) if (const int e = estado_box(j); e >= 2 && e != 3) { const double x = dist(c.s, car[j]->s); if (x < -2 && x > -std::max(22., 6 + 1.7 * car[j]->speed()) && (car[j]->speed() > 4 || (e == 4 && x > -20 && clock < drv[j].tserv + 3))) livre = false; }
-            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); if (pode_trocar_disco() && c.alerta_freio()) c.troca_discos(); { const int q = misto && de_chuva(c.composto) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
+            if (clock > d.tserv && livre && d.fin <= 0) { c.tanque = std::max(c.tanque, d.enche); c.conserta(); if (pode_trocar_disco() && c.alerta_freio()) c.troca_discos(); { const int q = misto && de_chuva(c.composto, i) ? 2 : d.comp; c.pneus_novos(q, q == 2 ? 55 : 80); }      /* mesmos pneus de quem joga */ d.lit0 = 0; d.box = 4; }
         }
         if (d.box == 4) {
             const bool fim = via ? !c.via && c.sp > b["p_volta"] - 5 && dist(b["s_volta"], c.s) > 4 : dist(b["s_volta"], c.s) > 0 && dist(b["s_volta"], c.s) < 300;

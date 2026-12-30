@@ -99,8 +99,12 @@ void Track::sorteia_agua(uint32_t x) {
 int Track::liso(const TrackPoint &p) const {
     for (int e = 0; e < 2; e++) { const double x = (e ? 1 : -1) * p.lat - (e ? p.inner : -p.outer); if (x > -.16 && x < .02) return 1; if (x >= .02 && x < 3 && !line_.empty() && col(p.s, 6 + e) > .004 && x < kerb0 + col(p.s, 8 + e)) return 2; } return 0;
 }
+double Track::sente(double s, double lat, int comp) const {
+    if (!clima || !piso) return 1; const double w = .5 * (piso->le(piso->a, s, lat - .7) + piso->le(piso->a, s, lat + .7)); if (w < .004) return comp == 2 ? .775 : 1;
+    const double ag = std::min(1., w / 1.2); return (comp == 2 ? .80 - .07 * ag : 1 - .50 * std::sqrt(ag)) * .96;      // mesmos numeros de confia()
+}
 double Track::confia(double s, double lat, double v, int comp) const {
-    if (!clima || !piso) return 1; double w = piso->media * .8; for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return comp == 2 ? .775 : 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
+    if (!clima || !piso) return 1; double w = .5 * std::max(piso->le(piso->a, s + 15, lat - 1.2), piso->le(piso->a, s + 15, lat + 1.2)); /* o que esta em volta do pneu, nao a media da pista: ela conta a grama, que demora muito mais para secar */ for (double x : {8., 25., 50., 80., 115., 150.}) if (x < 12 + 3.2 * v) w = std::max(w, piso->le(piso->a, s + x, lat)); if (w < .004) return comp == 2 ? .775 : 1; const double ag = std::min(1., w / 1.2), se = 1 - std::min(1., ag / .15);
     const PneuRua prua = pneu_rua_fatores();
     const double lam = std::clamp((w - .12) / 1.35, 0., 1.) * std::clamp((v - 12) / 26, 0., 1.) * (comp == 2 ? .38 : comp == 3 ? prua.lamina : 1);
     const double sabao = (1 - se) * (.44 * piso->le(piso->b, s + 25, lat) + .15 * piso->le(piso->m, s + 25, lat));   // emborrachado molhado a frente, igual ao adere()

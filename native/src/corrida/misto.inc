@@ -4,7 +4,8 @@
     double vao(int i, int j, double x) const { return x >= 0 ? ficha_[i].m.frente + ficha_[j].m.tras : ficha_[i].m.tras + ficha_[j].m.frente; }      // entre os centros quando i encosta em j, que esta x metros a frente
     double largura(int i, int j) const { return std::max(0., ficha_[i].m.meia + ficha_[j].m.meia - 1.96); }      // carros mais largos que o comum pedem mais espaco de lado
     std::vector<double> ritmo_, lado_, ya_, guarda_; double s1_ = 200;      // ya_: posicao lateral absoluta na largada; s1_: comeco da primeira curva
-    std::vector<int> volta_pista_, fila_; std::vector<double> agua_l_;      // agua_l_: faixa molhada que cada um esta usando para esfriar o pneu (99 = nenhuma)
+    std::vector<int> volta_pista_, fila_; std::vector<double> agua_l_; long conta_sente_ = 0; double molhada_linha_ = 0;      // molhada_linha_: agua media na linha de corrida (mm); enquanto ela nao seca, todos ficam no trilho aberto no molhado
+         // agua_l_: faixa molhada que cada um esta usando para esfriar o pneu (99 = nenhuma)
 public:
     bool busca_agua = true; double na_agua(int i) const { return misto ? agua_l_[i] : 99; }
 private:
@@ -72,7 +73,7 @@ private:
         const bool contorna = perto < 1e8; if (contorna) vl = std::max(std::min(vl, std::sqrt((phase == YELLOW ? 7. * 7 : 9. * 9) + 2 * 5 * std::max(0., perto - 16))), 6.); const bool tampado = contorna && sobra < 1.95 && perto > 2; if (tampado) vl = std::min(vl, std::sqrt(2 * 3. * std::max(0., perto - 11)));      // sem passagem: espera o resgate abrir
         const double fd_ = contorna ? folga_d : 0, fe_ = contorna ? folga_e : 0; d.grama_d = fd_; d.grama_e = fe_;
         aquece(i, T); if (phase == YELLOW) { double ff = 0; vl = std::min(vl, std::min(hold(i, v, ff), std::max(15., .66 * ref(i).planned(c.s)))); if (std::fabs(dist(c.s, inc_s)) < 60 && inc_s >= 0 && !clear_) vl = std::min(vl, 16.); }
-        const double aqui = ref(i).planned(c.s), adiante = ref(i).planned(c.s + 25 + v * 1.1); double alvo = pista_->clima && phase == GREEN && clock > green + 20 ? base * (1 - .42 * std::min(1., agua * 3)) : base; double curva = 200; for (double x = 8; x < 60 + 1.5 * v; x += 8) curva = std::min(curva, ref(i).planned(c.s + x)); bool ladoalado = false; for (int j : near_[i]) if (!drv[j].out && !na_vaga(j) && !no_box(j) && std::fabs(dist(c.s, car[j]->s)) < vao(i, j, dist(c.s, car[j]->s)) + 1.5) ladoalado = true;
+        const double aqui = ref(i).planned(c.s), adiante = ref(i).planned(c.s + 25 + v * 1.1); double alvo = pista_->clima && phase == GREEN && clock > green + 20 ? base * (1 - .42 * std::clamp((molhada_linha_ - .05) / .3, 0., 1.)) : base; double curva = 200; for (double x = 8; x < 60 + 1.5 * v; x += 8) curva = std::min(curva, ref(i).planned(c.s + x)); bool ladoalado = false; for (int j : near_[i]) if (!drv[j].out && !na_vaga(j) && !no_box(j) && std::fabs(dist(c.s, car[j]->s)) < vao(i, j, dist(c.s, car[j]->s)) + 1.5) ladoalado = true;
         if (d.pass >= 0) { const double x = dist(c.s, car[d.pass]->s), lp = vao(i, d.pass, x); if (drv[d.pass].out || x < -lp - 3 || x > 45 || clock > d.cool || (curva < 48 && x > lp * .35)) { d.pass = -1; d.cool = clock + 7; guarda_[i] = d.off; } }
         if (guarda_[i] < 90 && (curva < 46 || phase != GREEN || contorna)) guarda_[i] = 99;            // depois da tentativa fica na faixa ate a freada: nao volta para a linha no meio da reta
         // Piloto do Muse (ia.h): um deslize raro por curva, ataque com criterio e bandeira azul. Defesa (pode_defender) desligada: ver ROADMAP. Nada de serpente aqui.
@@ -127,7 +128,13 @@ private:
         if (rodando(c)) { u = Controls(); u.brake = 1; u.clutch = 1; return; }
         d.up = !d.up && giro_troca(c) > c.c.rpm_max * .98 && c.gear < c.c.marchas && k < 1.3; u.up = d.up; d.dn = !d.dn && want_down(c); u.down = d.dn; if (c.c.cambio == 1) d.ap.pe.passo(u.up, u.down, c.gear, c.speed(), .01, u.clutch, u.throttle);
     }
+    // Vale com ou sem bandeira amarela: agua na linha de corrida e o que cada piloto sente por onde passa
+    void mede_piso() {
+        conta_sente_++; if (conta_sente_ % 100 == 0 && pista_->clima && pista_->piso) { double w = 0; int m = 0; for (double s = 0; s < L_; s += 12, m++) w += pista_->piso->le(pista_->piso->a, s, at(base_, s)); molhada_linha_ = w / std::max(1, m); }
+        for (int i = 0; i < (int)car.size(); i++) if (!drv[i].out && (conta_sente_ + i) % 10 == 0) sente(i);
+    }
     void controla_misto(const Track &t, bool human) {
+        mede_piso();
         if (phase != FORM && rule) { control(t, human); return; } const double T = .01; const int n = (int)car.size(); int lead = 0; for (int i = 0; i < n; i++) if (place[i] == 0) lead = i;
         // Voltas de aquecimento: formacao a VLARGA (serpenteando, pneu aquece pela fisica;
         // cobertor ligado sai quente, desligado sai frio e esquenta na volta). Le Mans: sai da
@@ -146,6 +153,6 @@ private:
                 if (livre || d.still > 14) { if (++volta_pista_[i] > 4 || c.q.m().z.z < .5 || c.avaria() > 1.2) d.crash = 2; else { d.re = 15; d.still = 0; } }
             }
             if (laps && !d.fin && phase == GREEN && (over || i == lead) && lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_) && (over || progress(i) >= laps * L_)) { d.fin = clock; d.vfim = (int)std::floor(progress(i) / L_); over = true; }
-            if (lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_)) estrategia(i); lastp_[i] = progress(i);
+            if (lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_)) { fecha_volta(i); estrategia(i); } lastp_[i] = progress(i);
         }
     }

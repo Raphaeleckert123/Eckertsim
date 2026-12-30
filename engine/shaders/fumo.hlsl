@@ -10,7 +10,7 @@ F vs_fumo(uint v : SV_VertexID, uint i : SV_InstanceID) {
 float4 ps_fumo(F s) : SV_Target {
 	if (s.x.z > 0) { float q = saturate(1 - length(s.q)); return float4(ar(s.cor.rgb * (amb_b.rgb.r * 9 + .5), s.dist), saturate(s.cor.a * q * q)); }      // luz de chuva: brilho proprio
 	float r = length(s.q), n = fbm(s.q * 1.6 + s.x.x * 37 + s.x.y * .35), a = s.cor.a * smoothstep(1, .15, r + (n - .5) * .9) * (.55 + .9 * n); if (a < .004) discard;
-	float3 l = amb_c.rgb * .95 + amb_b.rgb * .35 + corsol.rgb * .20; return float4(ar(s.cor.rgb * l, s.dist), saturate(a));
+	float3 l = amb_c.rgb * .95 + amb_b.rgb * .35 + corsol.rgb * .20; if (s.cor.r > .99) l = min(l * .62, veu() * .92);      /* agua: espalha a luz do ceu, nunca brilha mais que a nevoa do horizonte atras dela */ return float4(ar(s.cor.rgb * l, s.dist), saturate(a));
 }
 struct FM { float4 cor : SV_Target0; float4 z : SV_Target1; };
 FM ps_fumo_meio(F s) { float4 c = ps_fumo(s); FM r; r.cor = float4(c.rgb * c.a, c.a); r.z = float4(s.dist, 0, 0, 1); return r; }      // meia resolucao: cor premultiplicada e a distancia da nuvem, para compor com profundidade e borda macia

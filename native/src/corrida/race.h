@@ -28,6 +28,7 @@ struct Contramao { double t = 0, m = 0; int n = 0; bool aviso = false; };
 struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na saida do box: aderencia normal deste carro com o pneu em regime (aprendida nas voltas antes da primeira parada) e a menor da volta em curso
     Contramao contra; double excesso = 0; bool multado = false; double preso_box = 0; int vfim = 0; double sai_vaga = 0; double mao = 0;      // ritmo de curva deste piloto em relacao aos outros (-1 a 1)
     double re = 0;      // manobrando para sair do muro (s que restam)
+    double liso = 0, sulco = 0, pocas = 0, sl_ = 0, ss_ = 0, sp_ = 0; int sn_ = 0;      // ultima volta: aderencia media que teria com pneu liso e com sulco, e a parte da volta com poca; o resto e a soma da volta em curso
     double aq = 0, meio = 0, grama_d = 0, grama_e = 0;      // quanto esta serpenteando para aquecer pneu (0 a 1)
        
     double react = .2, headway = .25, bias = 0, limit = .84;          // reacao na largada (s); distancia ao da frente (s); gosto de linha (m); escorregamento da frente em que alivia
@@ -410,13 +411,13 @@ private:
         }
         // Incidentes: rodou, parou ou quebrou
         for (int i = 0; i < n; i++) if (!drv[i].out) {
-            Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(), al = v > 8 ? dot(c.q.m() * V3{1, 0, 0}, c.vel) / v : 1; if (d.crash == 4 && c.s > d.bate && c.s < d.bate + 40 && phase == GREEN) d.crash = 1; if (bot(i) && !d.crash && phase == GREEN && c.avaria() > .45) d.crash = 3; if (misto && d.crash == 3 && phase == GREEN && c.s > .43 * L_ && c.s < .60 * L_) d.crash = 2; if (d.crash == 3 && phase == GREEN && !misto && c.s > 1430 && c.s < 1950 && (d.ni == 0 && (d.no == 0 || c.avaria() > .45))) d.crash = 2; /* encosta na grama da reta oposta */ d.still = estado_box(i) >= 2 ? 0 : v < (misto ? 4 : 14) || al < .6 ? d.still + T : 0;
+            Driver &d = drv[i]; const Car &c = *car[i]; const double v = c.speed(), al = v > 8 ? dot(c.q.m() * V3{1, 0, 0}, c.vel) / v : 1; if (d.crash == 4 && c.s > d.bate && c.s < d.bate + 40 && phase == GREEN) d.crash = 1; if (bot(i) && !d.crash && phase == GREEN && c.avaria() > (misto && pista_->box.ok() ? .95 : .45)) d.crash = 3;      /* pista com box: ate 95% de dano vai se arrastando consertar (estrategia), so depois abandona */ if (misto && d.crash == 3 && phase == GREEN && c.s > .43 * L_ && c.s < .60 * L_) d.crash = 2; if (d.crash == 3 && phase == GREEN && !misto && c.s > 1430 && c.s < 1950 && (d.ni == 0 && (d.no == 0 || c.avaria() > .45))) d.crash = 2; /* encosta na grama da reta oposta */ d.still = estado_box(i) >= 2 ? 0 : v < (misto ? 4 : 14) || al < .6 ? d.still + T : 0;
             if (d.visto && v > 15) d.visto = false;      // visto: ja estava parado quando a corrida voltou, ou ja causou a amarela; so conta de novo depois de andar
             if (phase == GREEN && rule && !d.visto && (d.still > (misto ? 2.5 : al < .6 ? .35 : 1.5) || (d.crash == 1 && c.wall_gap < .1) || (d.crash == 2 && v < (misto ? 5 : 72)))) { if (bot(i) && !d.crash) d.crash = 1; yellow(c.s, c.lat); inc_car_ = i; d.visto = true; }
             else if (phase == YELLOW && bot(i) && !d.crash && d.still > (al < .6 ? 3 : c.avaria() > .45 ? 9 : 60)) { d.crash = 1; queue.erase(std::remove(queue.begin(), queue.end(), i), queue.end()); if (clear_) { clear_ = sent_ = inc_fixo_ = false; t_fim_ = 0; t_yellow = clock; work_ = 0; inc_car_ = i; step_y = 0; packed_ = -1; } }     // outro carro parado durante a amarela: novo resgate
             else if (phase == YELLOW && !bot(i) && d.still > 8 && queue.back() != i) { queue.erase(std::remove(queue.begin(), queue.end(), i), queue.end()); queue.push_back(i); d.volta = true; }
             if (laps && !d.fin && phase != FORM && (over || i == lead) && lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_) && (over || progress(i) >= laps * L_)) { d.fin = clock; d.vfim = (int)std::floor(progress(i) / L_); over = true; }
-            if (lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_)) estrategia(i);
+            if (lastp_[i] > 0 && std::floor(progress(i) / L_) > std::floor(lastp_[i] / L_)) { fecha_volta(i); estrategia(i); }
             lastp_[i] = progress(i);
         }
         if (phase == GREEN && rule) { const int k = dest.perigo(t); if (k >= 0) { yellow(dest.p[k].s, dest.p[k].lat); inc_car_ = -1; } else if (const int m = barr.perigo(); m >= 0) { yellow(barr.solto[m].s, barr.solto[m].lat); inc_car_ = -1; } }       // peca grande no asfalto: amarela
