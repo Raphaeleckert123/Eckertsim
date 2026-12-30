@@ -61,3 +61,6 @@ Asfalto: recape total em 2010 e nova obra em 2014, com mudancas em varios pontos
 - s agora comeca na largada: curva 1 em 590-850, 2 em 920-1080, Tunel 1405-1630, Radiador 1905-2045, Esses 2310-2560, Vitoria 2615-2840.
 
 Falta: malha visual (asfalto, zebra verde-branco-vermelho, brita, muro, pneu, guard-rail, tunel, boxes do projeto, mata), registro no menu e na lista de pistas da rede, abrir uma vez no jogo.
+
+## Referencia (usuario, 30/12/2026)
+A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e largura vem dela, como numeros (`tools/geo/guapore_ref.py`). Isso substitui as estimativas acima (1: 4,5 graus; 2: 3,4; Tunel 5,8; Radiador 1,5; Esses 5,7 e 2,9; Vitoria 5,8; largura 14 m, reta 18). Posicao, zebras e escapes novas continuam do satelite: o tracado dela sai ate 16 m do lugar. Nenhuma malha entra no repositorio.

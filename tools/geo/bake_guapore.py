@@ -1,5 +1,5 @@
 """Gera game/pistas/guapore/guapore.trk (TRK2) e guapore.box. Eixo, bordas, zebras, brita e muros medidos na foto (guapore_eixo.py; a foto nao entra no jogo). Relevo: ANA (guapore_relevo.py), alisado.
-ESTIMADOS: inclinacao (Nobres do Grid: mais de 10 graus na 1 e no Tunel, minima nos Esses), altura de zebra e barranco, escape nova do Tunel, pista dos boxes. s = 0 na largada, sentido anti-horario; + = esquerda."""
+Altura, inclinacao e largura: referencia indicada pelo usuario. ESTIMADOS: altura de zebra e barranco, escape nova do Tunel, pista dos boxes. s = 0 na largada, sentido anti-horario; + = esquerda."""
 import os, sys, json, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scipy.ndimage import gaussian_filter, gaussian_filter1d as g1, map_coordinates as mc
@@ -15,7 +15,10 @@ BRITA = [[(612, -9.5), (640, -11), (700, -11.5), (760, -11), (768, -16), (712, -
 MURO_R = [(0, 17), (90, 21), (180, 24), (210, 18), (340, 12), (420, 11), (605, 11), (640, 27), (655, 33), (692, 32.5), (712, 24.5), (770, 18), (850, 12.5), (875, 15), (885, 43), (1005, 43), (1015, 31), (1115, 25), (1150, 12.5), (1200, 10.5), (1345, 9), (1395, 9), (1425, 14), (1445, 20), (1480, 24), (1560, 23), (1600, 15), (1640, 10.5), (1840, 10.5), (1860, 14), (2020, 14), (2100, 17), (2250, 22), (2290, 43), (2480, 43), (2540, 16), (2620, 12.5), (2700, 12), (2800, 13), (2838, 15), (2850, 22), (2950, 19)]
 MURO_L = [(0, 40), (190, 40), (240, 25), (330, 25), (430, 43), (960, 43), (985, 30), (1055, 29), (1110, 20), (1165, 13), (1230, 10.5), (1370, 9.5), (1395, 43), (1700, 43), (1712, 32), (1760, 13.5), (1845, 10), (1900, 12.5), (1950, 14.5), (1975, 27), (2000, 35), (2110, 34), (2160, 43), (2850, 43), (2905, 24), (2950, 32), (2985, 40)]
 PIT = [(2885, 5.5), (2918, 11.5), (2950, 16), (3000, 16.5)]; PIT0 = [(0, 16.5), (180, 16.5), (230, 16.5), (330, 14.5), (390, 9.), (430, 5.5)]; MURO_BOX = 9.3
-INCL = [(590, 850, -10.5, 60), (920, 1080, 8., 45), (1405, 1630, -10.5, 55), (1905, 2045, 6., 45), (2310, 2435, -1.5, 40), (2475, 2560, 1.5, 40), (2615, 2840, -7.5, 60)]      # graus; negativo inclina para a esquerda
+# Altura (m, relativa), inclinacao (graus, + sobe para a esquerda) e largura: numeros medidos na referencia que o usuario indicou como a mais proxima (guapore_ref.py), arredondados.
+COTA = [(0, 12.3), (80, 12.6), (160, 12.8), (240, 12.1), (320, 11.2), (400, 10.4), (480, 9.8), (560, 9.7), (640, 10.), (720, 11.), (800, 11.4), (880, 10.7), (960, 10.8), (1040, 12.2), (1120, 12.9), (1200, 13.2), (1280, 13.1), (1360, 12.4), (1440, 11.9), (1520, 12.1), (1600, 12.4), (1700, 12.6), (1850, 12.7), (1990, 12.8), (2070, 13.4), (2150, 13.2), (2230, 12.8), (2310, 12.), (2390, 12.7), (2470, 13.), (2550, 12.8), (2700, 12.9), (2790, 12.), (2870, 11.7), (2950, 12.)]
+INCL = [(590, 850, -4.5, 60), (920, 1080, 3.4, 45), (1405, 1630, -5.8, 55), (1905, 2045, 1.5, 45), (2310, 2435, -5.7, 40), (2475, 2600, 2.9, 40), (2615, 2840, -5.8, 60)]
+LARG = [(0, 18), (270, 18), (380, 14), (2560, 14), (2680, 16.5), (2800, 18)]
 FUNDO_BRITA = .35      # brita funda (usuario)
 
 def terreno():
@@ -34,7 +37,7 @@ def main():
     e = np.load(os.path.join(D, 'eixo.npz')); q0 = e['eixo']; L0 = float(e['comprimento']); s0 = np.arange(len(q0)) * L0 / len(q0); B = np.array(BORDA); n0 = frame(q0)[1]; ip = lambda x, c: np.interp(x, B[:, 0], B[:, c], period=L0); q = q0 + n0 * ((ip(s0, 1) + ip(s0, 2)) / 2)[:, None]
     p = q[::8]; sp = s0[::8]; w = np.where((sp > 2900) | (sp < 560), .35, 1.); tck, _ = splprep(np.vstack([p, p[:1]]).T, w=np.r_[w, w[0]], s=len(p) * .30, per=1); q = np.array(splev(np.linspace(0, 1, 6001)[:-1], tck)).T; q, L = resample(q, 1.); N = len(q); ds = L / N; ss = np.arange(N) * ds; f = L0 / L; sm = ss * f      # sm: s medido na faixa
     t, n, k = frame(q); k = periodic(k, 25, ds); P = lambda T: np.interp(sm, *zip(*sorted(T)), period=L0); st = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); pu = lambda a, b, r: st((sm - a) / r + .5) * st((b - sm) / r + .5)
-    hw = periodic(np.clip((ip(sm, 1) - ip(sm, 2)) / 2, 6., 8.5), 120, ds, 2); lc = np.arange(-6, 6.1, 1.); z = periodic(np.median(chao(*(q[:, None] + n[:, None] * lc[None, :, None]).transpose(2, 0, 1)), 1), 260, ds, 3)
+    hw = periodic(P(LARG) / 2, 60, ds, 2); lc = np.arange(-6, 6.1, 1.); zt = np.median(chao(*(q[:, None] + n[:, None] * lc[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(P(COTA), 120, ds, 3); z += zt.mean() - z.mean()      # nivel medio do relevo publico, forma da referencia
     b = periodic(sum(np.tan(np.radians(g)) * pu(a, c, r) for a, c, g, r in INCL), 40, ds, 2); off = np.arange(-44., 44.01, 1.); X = q[:, None] + n[:, None] * off[None, :, None]; road = z[:, None] + b[:, None] * off
     far = np.full((N, 2), 99.)
     for i in range(N):
