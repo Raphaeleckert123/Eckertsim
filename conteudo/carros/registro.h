@@ -24,7 +24,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"aldee118", "aldee118", "native/src/carros/aldee.h", "SOM_ALDEE", nullptr, &cockpit_aldee()},
         {"mrx", "mrx", "native/src/carros/mrx.h", "SOM_SIGMA", nullptr, &cockpit_mrx()},
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
-        {"minelli_m3", nullptr, "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},      // sem glb ainda: espera o corpo
+        {"minelli_m3", "minelli_m3", "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }

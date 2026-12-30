@@ -1,6 +1,6 @@
 """Minelli M3: pecas feitas por medida (rodas, suspensao, cambio, asa traseira, piloto). O corpo do Tripo entra por cima quando chegar.
 Medidas e o que e estimado: docs/minelli_m3.md. f = 0 no eixo dianteiro, metros.
-Uso: minelli_m3_pecas.py <saida.glb> [foto.jpg minelli_cam.npy previa.png]   (com a foto: renderiza pela camera dela)"""
+Uso: minelli_m3.py <pasta com g.npz de minelli_m3_limpa.py> <saida.glb> [foto.jpg minelli_cam.npy previa.png]   (com a foto: renderiza pela camera dela)"""
 import math, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(AQUI)]
 import comum as Q; from comum import *
@@ -44,11 +44,33 @@ def pecas():
     P = K.rnd([(-2.900, .800), (-3.137, .821), (-3.157, .673), (-3.176, .398), (-3.008, .380), (-2.862, .364), (-2.843, .392), (-2.850, .457), (-2.890, .587), (-2.915, .722)], .016, 5)
     for s in (1, -1): plate("placa_t%d" % s, [tuple(p) for p in P], "l", s*.456-.002, s*.456+.002, "livery", .001)
     asa("asa_t1", perfil((-2.900, .430), (-3.150, .630), .15, .20), .455); asa("asa_t2", perfil((-2.985, .675), (-3.143, .790), .13, .13), .455)
-    tube("santantonio", [(-1.535, l, h) for l, h in K.suave([(x*1000, y*1000) for x, y in ((.150, .52), (.140, .68), (.122, .80), (.085, .895), (.030, .935), (-.030, .935), (-.085, .895), (-.122, .80), (-.140, .68), (-.150, .52))], 18, False)/1000], .024, "escuro", 18)
-    o = (-.900, 0, .520); piloto(o, (-1.14, .19), (-1.385, .530), (-1.330, .765), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.500, .69)); pedais(-.16, 0, .17)
+    o = (-1.000, 0, .565); piloto(o, (-1.17, .19), (-1.420, .545), (-1.365, .790), (-.66, .43), (-.20, .27), cor="suit", apoio=(-1.510, .72)); pedais(-.16, 0, .17)
 
 
-def previa(foto, cam, saida, n=24):
+def frente(D):
+    """Bico novo a partir do corte do corpo, asa dianteira e casulo. Referencia: carro da mesma categoria no grid (nobresdogrid.com.br), que nao esta identificado como M3. Tudo (E)."""
+    g = np.load(D+"g.npz"); V, F = g["V"]/1000, g["F"]; f0 = V[:, 0].max(); p = V[abs(V[:, 0]-f0) < 1e-5][:, 1:]; c = np.array([0, (p[:, 1].min()+p[:, 1].max())/2]); d = p-c; an = np.arctan2(d[:, 1], d[:, 0]); r = np.hypot(*d.T); n = 128; t = np.linspace(-math.pi, math.pi, n, endpoint=False); o = np.argsort(an); R = np.interp(t, an[o], r[o], period=2*math.pi); R = (R+R[(n//2-np.arange(n)) % n])/2
+    S0 = c+np.stack([np.cos(t), np.sin(t)], 1)*R[:, None]; topo, base = S0[:, 1].max(), S0[:, 1].min(); cs, sn = np.cos(t), np.sin(t); e = 2.5; q = (abs(cs)**e+abs(sn)**e)**(-1/e); U = []
+    f1 = .800; X = np.r_[0, np.linspace(.03, .80, 14), .88, .94, .975, 1.]
+    for x in X:                                          # x: do corte a ponta; o topo segue a queda do corpo e a ponta fecha redonda
+        w = x*x*(3-2*x); fecha = math.sqrt(max(0, 1-max(0, (x-.72)/.28)**2.2)); hz = .055*fecha+.002; hl = .150*fecha+.004; zc = .185-.010*x; alvo = np.stack([q*cs*hl, zc+q*sn*hz], 1)
+        alvo_l = np.stack([q*cs*.165, zc+q*sn*.060], 1) if x < .72 else alvo; S = S0*(1-w)+alvo_l*w; S = S if x < .72 else S0*(1-w)*fecha+np.array([0, zc])*(1-w)*(1-fecha)+alvo*w; U.append(np.c_[np.full(n, f0+(f1-f0)*x), S])
+    m = len(U); obj("bico", [tuple(v) for s in U for v in s], [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(m-1) for j in range(n)]+[tuple(range((m-1)*n, m*n))], "livery"); print("bico: corte", f0, "topo", topo.round(3), "base", base.round(3))
+    asa("asa_d1", perfil((.800, .088), (.590, .128), .11, .08), .640, "white")
+    for s in (1, -1):
+        S = perfil((.585, .142), (.505, .185), .10, .10); k = len(S); obj("flap_d%d" % s, [(p[0], l, p[1]) for l in (s*.21, s*.640) for p in S], [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)]+[tuple(range(k)), tuple(range(k, 2*k))], "white")
+        plate("placa_d%d" % s, [(.835, .045), (.835, .085), (.480, .235), (.460, .235), (.460, .060), (.500, .045)], "l", s*.642-.002, s*.642+.002, "escuro", .001)
+    N = [(.10, .150, .055, .34), (-.05, .195, .050, .43), (-.30, .215, .048, .46), (-.60, .235, .046, .45), (-.97, .245, .045, .42)]; V = []      # casulo: caixa escura entre o corpo e o chao
+    for a, w, b, h in N: V += [(a, -w, b), (a, -w, h), (a, w, h), (a, w, b)]
+    obj("casulo", V, [(i*4+j, i*4+(j+1) % 4, i*4+4+(j+1) % 4, i*4+4+j) for i in range(len(N)-1) for j in range(4)]+[(0, 1, 2, 3), tuple(range(len(V)-4, len(V)))], "escuro", smooth=False)
+    plate("assoalho", [(-.60, .30), (-.52, .655), (-1.50, .640), (-2.08, .625), (-2.08, -.625), (-1.50, -.640), (-.52, -.655), (-.60, -.30)], "z", .036, .046, "escuro", .001)
+
+
+def tripo(D, alvo=140000):
+    import tintas as TT; g = np.load(D+"g.npz"); V, F, cor = TT.corta(g["V"].astype(float), g["F"], g["cls"], 2); return corpo(V, F, cor, ["escuro", "livery"], alvo)
+
+
+def previa(foto, cam, saida, n=16):
     """Lado a lado: foto, pecas pela mesma camera e as duas misturadas."""
     from mathutils import Matrix, Vector; from PIL import Image; import minelli_cam as C
     p = np.load(cam); M = C.BASE@C.rot(p[1:4]); ax = lambda v: Vector((-v[1], v[0], v[2])); im = Image.open(foto).convert("RGB"); W, H = im.size
@@ -60,6 +82,6 @@ def previa(foto, cam, saida, n=24):
 
 
 if __name__ == "__main__":
-    pecas(); saida = os.path.abspath(sys.argv[1])
-    if len(sys.argv) > 4: previa(*map(os.path.abspath, sys.argv[2:5]))
+    D = sys.argv[1].rstrip("/")+"/"; pecas(); frente(D); tripo(D); saida = os.path.abspath(sys.argv[2])
+    if len(sys.argv) > 5: previa(*map(os.path.abspath, sys.argv[3:6]))
     grava(saida)

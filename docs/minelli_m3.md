@@ -4,10 +4,14 @@ Pedido do Raphael em 30/12/2026: aproveitar o corpo que o Tripo gerou e ir ajust
 
 ## Situação
 
-- Pronto: ficha (`native/src/carros/minelli_m3.h`), som (`SOM_MINELLI`), cockpit, registro e id do online (`minelli_m3`).
-- Pronto: peças por medida em `tools/tripo/carros/minelli_m3_pecas.py` (rodas, suspensão, câmbio, asa traseira, santantônio, volante e piloto), conferidas por cima da foto 3/4 traseira pela câmera calculada (`minelli_m3_camera.npy`). Rodas, placas da asa e pontas dos braços de trás batem com a foto; suspensão da frente, perfil das asas, câmbio e posição do piloto são (E).
-- Falta: corpo, bico e asa dianteira. Até ele existir, o carro **não aparece no menu** (`glb` nulo no registro); falta então a linha em `CARROS` (`menu.cpp`, spec 11) com a câmera do piloto.
-- O corpo do Tripo depende do GLB que o Raphael vai anexar. O bico dele saiu comprido (completado sem foto da ponta): cortar. As duas chapas no lugar das rodas e a asa traseira solta saem.
+- Pronto: ficha, som (`SOM_MINELLI`), cockpit, online, menu (spec 11), oponente customizado e modelo em `game/carros/minelli_m3/`.
+- Corpo: do Tripo, posto no lugar pela câmera da foto 3/4 traseira. Saíram a asa solta, as duas chapas (eram manchas da imagem), o piso raso do cockpit e a ponta do bico. Cores por material, sem logotipo.
+- Por medida: rodas, suspensão, câmbio, asas, ponta do bico, casulo, assoalho, volante e piloto.
+- **Estimado (E):** ponta do bico, asa dianteira, suspensão da frente, perfil das asas, câmbio, casulo, altura do assoalho e posição do piloto. Bico e asa dianteira seguem um carro da mesma categoria fotografado no grid (nobresdogrid.com.br, 2014), que não está identificado como M3.
+- Fora dos campeonatos CGST e Endurance. Sem farol: não corre à noite.
+- Não conferido: dentro do jogo no Windows, câmera do piloto, som de ouvido e online entre duas máquinas.
+
+Refazer: `descomprime.mjs` e `abre.py` (docs/carros_tripo.md), depois `tools/tripo/carros/minelli_m3_limpa.py <pasta>` e `minelli_m3.py <pasta> <saida.glb>`. O GLB do Tripo fica fora do repositório.
 
 ## Medidas
 
@@ -28,8 +32,8 @@ f: à frente do eixo traseiro. z: a partir do chão.
 | Tampa do motor, pico | f 0,52, z 0,89 m | idem |
 | Boca do cockpit | de f 1,26 a 1,53, z 0,56 a 0,67 m | idem |
 | Assoalho, meia largura | cerca de 630 mm (690 na ponta da frente) | foto, supondo 5 cm do chão |
-| Bico | na foto ainda segue 0,8 m à frente do eixo dianteiro, onde a imagem corta | foto; a ponta não aparece |
-| Asa dianteira | sem medida | falta foto de frente |
+| Bico | na foto ainda segue 0,8 m à frente do eixo dianteiro, onde a imagem corta | foto; a ponta não aparece; no modelo termina em 80 cm (E) |
+| Asa dianteira | 1.284 mm de largura, borda a 80 cm do eixo | (E) |
 
 ## Ficha
 
