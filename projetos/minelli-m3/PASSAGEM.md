@@ -2,10 +2,10 @@
 
 Trabalho em andamento, 30/12/2026. O Raphael rejeitou a carroceria do Tripo ("Muito ruim", "Gera denovo", "Sem o tripo"). A nova foi feita do zero e ele ainda não aprovou a forma.
 
-**Atenção:** `game/carros/minelli_m3/minelli_m3.glb` e `minelli_m3_azul.glb` ainda são a versão rejeitada. Não juntar o ramo antes de trocar os dois.
+**30/12:** forma aprovada pelo Raphael (um 3D so, duas pinturas). Os dois GLB do jogo ja sao os novos.
 
 ## Pronto
-- Carroceria nova sem Tripo: `minelli_m3_andamento.glb`, nesta pasta. Ainda não aberta no jogo. O arquivo sai com o material vermelho; o cinza das imagens é aplicado só no render.
+- Carroceria nova sem Tripo, em `game/carros/minelli_m3/`.
 - Ficha, som, cockpit, menu (spec 12), online, oponente e segunda entrada `minelli_m3_azul`. Compilado e testado com a versão antiga do modelo: `cockpit_test`, `som_carros_test` e `carros_novos_test` (75,40 s em Tarumã) passaram. `som_danos_test` já falhava numa linha do Aldee e do MRX.
 - `carros/sigma-v8` (74c7da1) e `carros/polimento-0612` (7c2213c) já estão neste ramo. Conflito esperado com a 0.6.1.2: `config.cpp`.
 
@@ -48,7 +48,7 @@ Não estão no repositório porque são de terceiros.
 2. **Asa simplificada:** `minelli_m3.py <saida.glb> [azul] simples`. Um plano, dois apoios finos no centro, placas pequenas. Leitura nao confirmada pelo Raphael.
 3. **Tampa do motor:** vinco em S visível no carro vermelho.
 4. Aprovação da forma em cinza pelo Raphael.
-5. **Pintura** vermelha e azul nº 2, sem logotipos. `pintura_azul()` foi medida no bico antigo; na foto, a faixa da frente vai de f 0,04 a 0,10 e o 2 fica entre ela e f 0,43.
+5. **Pintura:** feita, vermelha e azul no 2, sem logotipos.
 6. Trocar os dois GLB do jogo, abrir no jogo e refazer os testes.
 7. Conferir no PC com placa de vídeo, o som de ouvido e o online.
 

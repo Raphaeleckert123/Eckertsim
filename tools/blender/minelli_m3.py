@@ -49,16 +49,23 @@ def decalque(nome, alvo, faces, c, r, u, e, mat="branco", passo=.012, alt=.0015)
 
 def numero(txt, w, h):
     """Contorno do numero em triangulos 2D, centrado, na caixa w x h."""
-    t = bpy.data.curves.new("n", "FONT"); t.body = txt; t.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"); t.resolution_u = 6; o = bpy.data.objects.new("n", t); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
+    t = bpy.data.curves.new("n", "FONT"); t.body = txt; fd = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"; leve = not os.path.exists(fd); t.font = bpy.data.fonts.load(os.path.join(bpy.utils.system_resource("DATAFILES"), "fonts", "Inter.woff2") if leve else fd); t.offset = .035 if leve else 0; t.resolution_u = 6; o = bpy.data.objects.new("n", t); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
     me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = np.array([v.co[:2] for v in me.vertices]); a, b = V.min(0), V.max(0); V = (V-(a+b)/2)/(b-a)*[w, h]; F = [[tuple(V[k]) for k in q.vertices] for q in me.polygons]; bpy.data.objects.remove(o); return F
 
 
 def pintura_azul():
     """Faixas e numero 2 medidos na foto de frente; marcas de patrocinio ficam de fora."""
-    bico = bpy.data.objects["bico"]; y = -.13; F = []
-    for k in range(8): e = .058-.0055*k; F.append([(-.078, -y-0), (.078, -y-0), (.078, -y+e), (-.078, -y+e)]); y -= e+.012+.001*k
-    decalque("faixas", bico, F, (0, 0, .6), (0, 1, 0), (-1, 0, 0), (0, 0, -1)); decalque("num", bico, numero("2", .150, .245), (.142, 0, .45), (0, 1, 0), (-1, 0, 0), (0, 0, -1))
-    for s in (1, -1): decalque("num_t%d" % s, bpy.data.objects["placa_t%d" % s], numero("2", .13, .19), (-3.02, s*.430, .69), (-s, 0, 0), (0, 0, 1), (0, -s, 0))
+    ob = bpy.data.objects; f = .10; n = 0
+    for k in range(9):      # faixas: a da frente vai de f 0,10 a 0,04; afinam ate o cockpit
+        e = .060-.0052*k; F = [[(-.070, -f), (.070, -f), (.070, -f+e), (-.070, -f+e)]]
+        for alvo in ("bico", "casco"):
+            if alvo in ob:
+                try: decalque("faixa%d" % k, ob[alvo], F, (0, 0, .6), (0, 1, 0), (-1, 0, 0), (0, 0, -1)); n += 1; break
+                except RuntimeError: pass
+        f -= e+.013
+    print("FAIXAS", n); decalque("num", ob["bico"], numero("2", .128, .185), (.285, 0, .45), (0, 1, 0), (-1, 0, 0), (0, 0, -1))
+    if not SIMPLES:
+        for s in (1, -1): decalque("num_t%d" % s, ob["placa_t%d" % s], numero("2", .13, .19), (-3.02, s*.430, .69), (-s, 0, 0), (0, 0, 1), (0, -s, 0))
 
 
 _bracos = Q.C.bracos
@@ -67,7 +74,7 @@ Q.C.bracos = bracos_justos
 
 
 def pecas():
-    comeca(WB, .40); m = I.mat; m("livery", (.006, .045, .52) if AZUL else (.42, .006, .010), .28, 0, 1.); m("rim", *(((.02, .02, .022), .35) if AZUL else ((.78, .78, .79), .38))); m("branco", (.86, .87, .88), .32, 0, 1.); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.02, .02, .025) if AZUL else (.30, .02, .02), .85); m("gap", (.01, .01, .012), .6); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
+    comeca(WB, .40); m = I.mat; m("livery", (.004, .030, .42) if AZUL else (.42, .006, .010), .28, 0, 1.); m("rim", *(((.02, .02, .022), .35) if AZUL else ((.78, .78, .79), .38))); m("branco", (.86, .87, .88), .32, 0, 1.); m("braco", (.055, .055, .06), .42, .5); m("caixa", (.16, .16, .165), .55, .6); m("suit", (.02, .02, .025) if AZUL else (.30, .02, .02), .85); m("gap", (.01, .01, .012), .6); m("escuro", (.014, .014, .015), .62); m("preto_b", (.012, .012, .013), .18, 0, 1.); m("casulo", (.020, .020, .022), .42)
     rodas(RF, RR, T, T, .200, .228, .1745, "furos", li=.60)
     for t in ("FL", "FR", "RL", "RR"):                      # porca central vermelha, como na foto
         o = bpy.data.objects["wheel_"+t]; me = o.data; me.materials.append(I.MAT["accent"]); k = len(me.materials)-1
