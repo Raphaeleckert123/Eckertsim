@@ -15,7 +15,7 @@ Prioridade do usuario em 25/12/2026, nesta ordem:
 - [x] Spray: conferir com pesquisas e medicoes publicadas e corrigir o exagero (usuario)
 - [x] Pista enche demais de agua; pocas e veios de agua corrente sorteados nas pistas sem laser (Taruma) (usuario)
 - [x] Otimizar a chuva: farois por pedaco da tela, ruido em textura, calculo separado por material. Temporal em Taruma, 20 carros, detalhe maximo: de 42 para 64 q/s (usuario)
-- [~] Pesquisar e otimizar o projeto inteiro: carros, pista, texturas, LOD (usuario). Feito: vidro e materiais por familia, rivais IR-18 com malha de 6 mm, sombras com malha leve (nosso carro tambem), solidos do perto para o longe, paisagem distante de Indianapolis em pedacos maiores (14 mil para ~8 mil desenhos por quadro). Medido e descartado: aliviar a malha visivel do nosso carro (menos de 0,4 ms de 5,8 e o desenho perto da camera piora). Falta: nuvens de spray em meia resolucao (~1 ms no temporal)
+- [~] Pesquisar e otimizar o projeto inteiro: carros, pista, texturas, LOD (usuario). Feito: vidro e materiais por familia, rivais IR-18 com malha de 6 mm, sombras com malha leve (nosso carro tambem), solidos do perto para o longe, paisagem distante de Indianapolis em pedacos maiores (14 mil para ~8 mil desenhos por quadro). Medido e descartado: aliviar a malha visivel do nosso carro (menos de 0,4 ms de 5,8 e o desenho perto da camera piora). Nuvens de spray em meia resolucao: feito
 - [x] Godot descontinuado: fora do pacote e dos testes de lancamento (usuario)
 - [ ] Fisica a 720 Hz no lugar de 2000 Hz (usuario): refazer passo do carro, pneus, colisao, FFB e IA, e comparar volta, relargada e batida antes e depois. Muda o online
 - [ ] Volta de classificacao: o piloto aprende o limite por trecho (native/tests/aprende_volta, 1:03,3 no ensaio), mas dentro do jogo ainda roda; falta margem para vento e temperatura diferentes
@@ -104,7 +104,7 @@ Antes disso:
 
 - [ ] Replay gravado como no iRacing (corrida inteira, voltar, camera lenta, trocar de carro e camera)
 - [ ] Voltar para a corrida depois de queda da internet ou do servidor
-- [ ] Servidor que nao cai: dois servidores sincronizados, o reserva assume
+- [x] Servidor que nao cai: dois servidores sincronizados, o reserva assume (0.6.5; ensaio com 30 jogadores em node_test)
 - [x] depois da bandeirada levar o carro ao box; a sessao dura no minimo 3 minutos, salvo se todos derem Esc
 - [ ] Tudo pronto tambem para 24 horas
 - [ ] Multiplayer: Esc so volta ao box com o carro parado; em movimento fica bloqueado

@@ -6,9 +6,9 @@
 #include "hud.h"
 #include "servidor.h"
 struct PistaInfo { const char *id, *nome, *onde, *glb; int max; std::vector<const char *> carros; }; // Luzes do carro, em metros: x para o lado, y do chao, z atras do eixo dianteiro. farol e lanterna valem para os dois lados; cabine: por onde a claridade do vidro entra.
-struct LuzCarro { bool noite = false; F3 farol{.52f, .52f, -1.02f}, lanterna{.6f, .55f, 2.75f}, chuva{0, .388f, 3.84f}, cabine{.42f, 1.02f, .75f}; Suporte suporte{}; };
+struct LuzCarro { bool noite = false; F3 farol{.52f, .52f, -1.02f}, lanterna{.6f, .55f, 2.75f}, chuva{0, .388f, 3.84f}, cabine{.42f, 1.02f, .75f}; Suporte suporte{}; bool proprio = false; bool tem() const { return noite || proprio; } };      // proprio: farol do carro, achado no modelo 3D (Modelo::farol); suporte: extra, ou o unico de quem nao tem farol
 struct CarroInfo { const char *id, *nome, *glb; int spec; F3 olho, alto; float inclina; bool kmh; double ritmo; LuzCarro luz; };
-extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> CARROS; const PistaInfo &pista_info(const std::string &id); const CarroInfo &carro_info(const std::string &id); inline bool anda_de_noite(const CarroInfo &c, bool suporte) { return c.luz.noite || (suporte && c.luz.suporte.ha()); }
+extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> CARROS; const PistaInfo &pista_info(const std::string &id); const CarroInfo &carro_info(const std::string &id); inline bool anda_de_noite(const CarroInfo &c, bool suporte) { (void)suporte; return c.luz.tem() || c.luz.suporte.ha(); }
 enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA, PROXIMA, PRONTO };      // o que o menu pede ao jogo
 class Menu {
 public: void aplica_carro();

@@ -71,7 +71,7 @@ void Sim::tempo(const Clima &c) { Trava l(mx_); if (pronto_) pista_.faz_tempo(c)
 Clima Sim::clima() { Trava l(mx_); return pista_.clima ? *pista_.clima : Clima(); }
 // Para filmar: uma formacao so, com a borda a "dist" metros do centro da pista (negativo = ja em cima); encharca: segundos de chuva que a pista ja levou
 void Sim::cena(double dist, double r, double pico, double encharca, bool pneu) {
-    Trava l(mx_); if (!pista_.clima) return; Clima &c = *pista_.clima; const double u = std::hypot(c.ux(), c.uy()); for (Clima::Pancada &q : c.p) q = {}; c.p[0] = {c.cx - c.ux() / u * (dist + r), c.cy - c.uy() / u * (dist + r), r, pico, 400, 1e9, 2.5};
+    Trava l(mx_); if (!pista_.clima) return; Clima &c = *pista_.clima; const double u = std::hypot(c.ux(), c.uy()); for (Clima::Pancada &q : c.p) q = {}; c.p[0] = {c.cx - c.ux() / u * (dist + r), c.cy - c.uy() / u * (dist + r), r, pico, 400, 1e9, 2.5, 1};
     if (encharca > 0) { const Clima::Pancada q = c.p[0]; const double t = c.ritmo, h = c.hora; c.ritmo = 20; for (int i = 0; i < encharca * 50; i++) { pista_.tempo(.001); c.p[0] = q; for (int k = 1; k < 6; k++) c.p[k] = {}; } c.ritmo = t; c.hora = h; } if (pneu) for (Car *k : prova_.car) k->pneus_novos(2, 55);
 }
 void Sim::adianta(double q) { Trava l(mx_); if (!pista_.clima) return; Clima &c = *pista_.clima; const double r = c.ritmo, h = c.hora; c.ritmo = 20; for (int i = 0; i < 900000 && !(c.chuva_em(c.cx, c.cy) < .1 && c.chuva_em(c.cx, c.cy, q) > .5 && c.chuva_em(c.cx, c.cy, q + 70) > 12); i++) pista_.tempo(.001); c.ritmo = r; c.hora = h; if (c.chuva_em(c.cx, c.cy, q + 70) > 3) for (Car *k : prova_.car) k->pneus_novos(2, 55); }      // chuva a vista: todos ja saem com pneu de chuva

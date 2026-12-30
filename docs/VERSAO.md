@@ -1,21 +1,37 @@
-> **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa e Aldee 118) ainda estão em construção. Medidas, física, som e visual vão mudar.
+> **Atenção: Guaporé e os carros novos são BETA.** O Autódromo de Guaporé e todos os carros além do MC40 e do IR-18 (MRX, MRX P3, Sigma G5 Audi, Sigma G5 V8, Aldee Spyder, Vettore, Vettore Hayabusa, Aldee 118 e Minelli M3) ainda estão em construção. Medidas, física, som e visual vão mudar.
 
-**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.1.3-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.1.3-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
+**Para jogar no Windows 64 bits**, baixe `EckertSim-0.6.5-instalador.exe` e abra: ele instala sem pedir administrador. Quem preferir não instalar baixa `EckertSim-0.6.5-windows.zip`, extrai tudo e abre `JOGAR.bat`. Precisa de placa de vídeo com Direct3D 12.
 
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
-Novidades da 0.6.1.3:
+Novidades da 0.6.5:
+- **Segurança do online, atualize antes de abrir sala:** as versões 0.6.1.2 e 0.6.1.3 têm falhas graves no online. Agora todo pacote é assinado com a senha do convite, e só entra quem tem a mesma versão do jogo. Quem está em versão antiga não consegue entrar nas salas da 0.6.5
+- **Servidor reserva:** quem usa o servidor dedicado pode ligar um segundo. Se o principal cair, a corrida segue nele em cerca de 3 segundos, com cada um no mesmo lugar. Como ligar está em `docs/seguranca-online.md`
+- **Rivais online no lugar certo:** eles apareciam cerca de 0,3 s atrasados na tela; agora são cerca de 0,1 s
+- **Chuva em todas as superfícies:** muro, telhado, árvore, zebra, box e grama molham. O gramado empoça, e à noite o spray acende nos faróis
+- **A grama em 3D voltou:** desde a 0.6.1.2 um defeito deixava só a textura do chão, em todas as pistas
+- **Faróis:** Vettore, Vettore Hayabusa, Aldee 118 e Aldee Spyder acendem o farol do próprio carro. O suporte de faróis virou um extra; só o MRX, que não tem farol no modelo, usa o suporte à noite. A luz de freio ficou bem mais forte que a lanterna
+- **Secagem pelo clima:** sol, nuvem, temperatura, umidade e vento mandam na secagem, e os carros abrem o trilho seco. Em noite fria a pista não seca fora dele
+- **Limpador nos carros fechados:** duas velocidades, tecla M ou botão do volante, e automático na chuva
+- **Luz de chuva** piscando nos carros
+- **Asfalto refeito** nas pistas brasileiras, com melhor leitura à noite sob os faróis
+- **Minelli M3 (BETA)**, em duas pinturas
+- **Guaporé com até 50 carros**
+- **Piloto e equipe de box** com capacete e corpo novos no MC40
+
+O que ainda falha ou falta:
+- Os capacetes dos pilotos nos outros carros ainda são simples
+- No servidor reserva, a troca com carros parados no box em St. Petersburg e Long Beach não foi testada
+- Tempo do limpador, posição da luz de chuva e olhos de gato de Guaporé são estimados
+- Em Guaporé faltam a passagem do túnel e a batida nos veículos de serviço
+
+Já estava na 0.6.1.3:
 - **Autódromo de Guaporé (BETA):** feito do zero, com traçado, muros, brita, box, camping, clube e vegetação. Parte das medidas vem de foto aérea e parte é estimada
 - **Sigma P1 G5 V8 (BETA)**, com física ainda genérica
 - **Embreagem configurável em botão**, e ajudas de embreagem, autoblip e autolift para carro com câmbio em H
 - **Robôs:** personalidade por piloto, erros raros, ultrapassagem só quando há chance de chegar lado a lado antes da freada, e bandeira azul nas pistas mistas
 - **Painéis eletrônicos de bandeira** em Guaporé
 - **Câmera de TV em Guaporé:** câmeras fixas que esperam os carros passarem, e drone
-
-O que ainda falha ou falta:
-- O Sigma nº 12 dos robôs pode rodar na primeira freada
-- Em Guaporé faltam a passagem do túnel e a batida nos veículos de serviço. Corrida longa e online ainda não foram testadas nela
-- As mãos do piloto do Sigma V8 não seguram o volante direito
 
 Já estava na 0.6.1 beta:
 - **Sete carros novos**, em Tarumã, St. Petersburg e Long Beach, sozinho, contra os robôs ou online:
