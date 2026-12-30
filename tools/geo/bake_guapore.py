@@ -1,0 +1,73 @@
+"""Gera game/pistas/guapore/guapore.trk (TRK2) e guapore.box. Eixo, bordas, zebras, brita e muros medidos na foto (guapore_eixo.py; a foto nao entra no jogo). Relevo: ANA (guapore_relevo.py), alisado.
+Altura, inclinacao e largura: referencia indicada pelo usuario. ESTIMADOS: altura de zebra e barranco, escape nova do Tunel, pista dos boxes. s = 0 na largada, sentido anti-horario; + = esquerda."""
+import os, sys, json, struct, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scipy.ndimage import gaussian_filter, gaussian_filter1d as g1, map_coordinates as mc
+from scipy.interpolate import splprep, splev
+from bake_taruma import resample, frame, racing, speed, periodic
+from fetch_taruma_mdt import geo2sad, albers
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); D = os.path.join(R, 'data/guapore'); G = os.path.join(R, 'game/pistas/guapore'); LA0, LO0 = -28.8465, -51.8525; KX, KY = np.cos(np.radians(LA0)) * 111320, 110850.
+# Bordas do asfalto lidas na faixa retificada: (s, esquerda, direita) em relacao ao eixo automatico
+BORDA = [(0, 3., -9.), (50, 3.2, -8.), (100, 3.2, -9.9), (150, 2.1, -12.5), (185, 2.1, -13.5), (215, 6., -9.5), (250, 6.5, -8), (300, 5.9, -6.1), (400, 4., -5.6), (500, 4., -5.6), (550, 6.1, -5.9), (640, 8., -7.4), (700, 6.7, -9.3), (780, 6., -8.), (850, 5.5, -6.6), (900, 5.3, -6.6), (1000, 7.9, -7.4), (1050, 7., -6.), (1100, 5.3, -6.7), (1200, 5.5, -6.4), (1300, 5.8, -6.4), (1400, 5.3, -6.6), (1480, 7.9, -8.), (1550, 9.2, -8.), (1610, 7., -7.),
+         (1650, 5.3, -6.7), (1800, 5.3, -6.7), (1900, 8., -6.4), (2000, 9., -7.), (2050, 10.5, -4.2), (2200, 10.5, -4.2), (2300, 10., -4.8), (2350, 4., -10.5), (2400, 5., -9.), (2450, 9.5, -5.5), (2510, 11., -4.6), (2550, 10., -5.4), (2610, 8.7, -5.3), (2700, 5.3, -9.2), (2750, 3., -10.8), (2800, 5.2, -9.3), (2850, 3., -9.2), (2900, 4., -8.), (2950, 4., -8.)]
+KERBS = [(628, 784, 1, .045, .9), (828, 866, -1, .03, .9), (908, 918, 1, .03, .8), (965, 1050, -1, .045, .9), (1089, 1151, 1, .03, 1.), (1455, 1607, 1, .045, .9), (1590, 1640, -1, .03, .9), (1950, 2020, -1, .04, .9), (2107, 2125, 1, .03, .7), (2368, 2415, 1, .04, .9), (2479, 2525, -1, .04, .9), (2656, 2794, 1, .045, .9), (2830, 2912, -1, .03, 1.4)]
+BRITA = [[(612, -9.5), (640, -11), (700, -11.5), (760, -11), (768, -16), (712, -22), (690, -30), (662, -31), (645, -27)], [(985, 9.5), (1070, 9.2), (1160, 8.8), (1165, 10.5), (1100, 17), (1050, 25), (1005, 25), (985, 16)], [(1430, -9.3), (1500, -10), (1590, -9.8), (1592, -14), (1560, -20), (1480, -21), (1440, -16)], [(1978, 10), (2060, 12.2), (2154, 12), (2150, 17), (2110, 30), (2000, 31), (1980, 21)]]
+MURO_R = [(0, 17), (90, 21), (180, 24), (210, 18), (340, 12), (420, 11), (605, 11), (640, 27), (655, 33), (692, 32.5), (712, 24.5), (770, 18), (850, 12.5), (875, 15), (885, 43), (1005, 43), (1015, 31), (1115, 25), (1150, 12.5), (1200, 10.5), (1345, 9), (1395, 9), (1425, 14), (1445, 20), (1480, 24), (1560, 23), (1600, 15), (1640, 10.5), (1840, 10.5), (1860, 14), (2020, 14), (2100, 17), (2250, 22), (2290, 43), (2480, 43), (2540, 16), (2620, 12.5), (2700, 12), (2800, 13), (2838, 15), (2850, 22), (2950, 19)]
+MURO_L = [(0, 40), (190, 40), (240, 25), (330, 25), (430, 43), (960, 43), (985, 30), (1055, 29), (1110, 20), (1165, 13), (1230, 10.5), (1370, 9.5), (1395, 43), (1700, 43), (1712, 32), (1760, 13.5), (1845, 10), (1900, 12.5), (1950, 14.5), (1975, 27), (2000, 35), (2110, 34), (2160, 43), (2850, 43), (2905, 24), (2950, 32), (2985, 40)]
+PIT = [(2885, 5.5), (2918, 11.5), (2950, 16), (3000, 16.5)]; PIT0 = [(0, 16.5), (180, 16.5), (230, 16.5), (330, 14.5), (390, 9.), (430, 5.5)]; MURO_BOX = 9.3
+# Altura (m, relativa), inclinacao (graus, + sobe para a esquerda) e largura: numeros medidos na referencia que o usuario indicou como a mais proxima (guapore_ref.py), arredondados.
+COTA = [(0, 12.3), (80, 12.6), (160, 12.8), (240, 12.1), (320, 11.2), (400, 10.4), (480, 9.8), (560, 9.7), (640, 10.), (720, 11.), (800, 11.4), (880, 10.7), (960, 10.8), (1040, 12.2), (1120, 12.9), (1200, 13.2), (1280, 13.1), (1360, 12.4), (1440, 11.9), (1520, 12.1), (1600, 12.4), (1700, 12.6), (1850, 12.7), (1990, 12.8), (2070, 13.4), (2150, 13.2), (2230, 12.8), (2310, 12.), (2390, 12.), (2470, 11.7), (2550, 11.6), (2630, 12.2), (2700, 12.9), (2790, 12.), (2870, 11.7), (2950, 12.)]
+INCL = [(590, 850, -8., 60), (920, 1080, 7., 45), (1405, 1630, -8., 55), (1905, 2045, 5., 45), (2310, 2435, -5.5, 40), (2475, 2600, 2., 40), (2615, 2840, -7.5, 60)]      # 30/12/2026: refeito pela velocidade de um onboard (guapore_onboard.py), erro tipico 3 graus; Nobres do Grid da mais de 10 na 1 e no Tunel, a malha de referencia dava 4,5 e 5,8
+LARG = [(0, 18), (270, 18), (380, 14), (2280, 14), (2360, 16), (2540, 16), (2680, 16.5), (2800, 18)]
+FUNDO_BRITA = .35      # brita funda (usuario)
+
+def terreno():
+    """Grade de 5 m do relevo publico, 1.900 m de lado, em metros sobre o nivel do mar."""
+    f = os.path.join(D, 'mdt5.npy')
+    if os.path.exists(f): return np.load(f)
+    from concurrent.futures import ThreadPoolExecutor
+    from tif_remoto import Tif
+    t = Tif('https://metadados.snirh.gov.br/files/c83db2c2-bc0c-4a52-ac63-5cebe91e856f/dem_me_02m.tif'); q = t.g(33550)[0]; ox, oy = t.g(33922)[3:5]; g = np.arange(-950, 951, 5.); X, Y = np.meshgrid(g, g); ax, ay = albers(*geo2sad(LA0 + Y / KY, LO0 + X / KX)); c, r = (ax - ox) / q - .5, (oy - ay) / q - .5; c0, c1, r0, r1 = int(c.min()) - 3, int(c.max()) + 4, int(r.min()) - 3, int(r.max()) + 4
+    of = t.g(273, r0, r1 - r0).astype(np.int64)
+    with ThreadPoolExecutor(12) as ex: Z = np.array(list(ex.map(lambda o: np.frombuffer(t.r(int(o) + c0 * 4, (c1 - c0) * 4), '<f4'), of))).astype(float)
+    M = mc(gaussian_filter(Z, 1), [r - r0, c - c0], order=1); np.save(f, M.astype('f4')); return M
+
+def main():
+    M = terreno(); chao = lambda x, y: mc(M, [(np.asarray(y) + 950) / 5, (np.asarray(x) + 950) / 5], order=1, mode='nearest')
+    e = np.load(os.path.join(D, 'eixo.npz')); q0 = e['eixo']; L0 = float(e['comprimento']); s0 = np.arange(len(q0)) * L0 / len(q0); B = np.array(BORDA); n0 = frame(q0)[1]; ip = lambda x, c: np.interp(x, B[:, 0], B[:, c], period=L0); q = q0 + n0 * ((ip(s0, 1) + ip(s0, 2)) / 2)[:, None]
+    p = q[::8]; sp = s0[::8]; w = np.where((sp > 2900) | (sp < 560), .35, 1.); tck, _ = splprep(np.vstack([p, p[:1]]).T, w=np.r_[w, w[0]], s=len(p) * .30, per=1); q = np.array(splev(np.linspace(0, 1, 6001)[:-1], tck)).T; q, L = resample(q, 1.); N = len(q); ds = L / N; ss = np.arange(N) * ds; f = L0 / L; sm = ss * f      # sm: s medido na faixa
+    t, n, k = frame(q); k = periodic(k, 25, ds); P = lambda T: np.interp(sm, *zip(*sorted(T)), period=L0); st = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); pu = lambda a, b, r: st((sm - a) / r + .5) * st((b - sm) / r + .5)
+    hw = periodic(P(LARG) / 2, 60, ds, 2); lc = np.arange(-6, 6.1, 1.); zt = np.median(chao(*(q[:, None] + n[:, None] * lc[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(P(COTA), 120, ds, 3); z += zt.mean() - z.mean()      # nivel medio do relevo publico, forma da referencia
+    b = periodic(sum(np.tan(np.radians(g)) * pu(a, c, r) for a, c, g, r in INCL), 40, ds, 2); off = np.arange(-44., 44.01, 1.); X = q[:, None] + n[:, None] * off[None, :, None]; road = z[:, None] + b[:, None] * off
+    far = np.full((N, 2), 99.)
+    for i in range(N):
+        r = q - q[i]; al, la = r @ t[i], r @ n[i]; g = abs(ss - ss[i]); g = np.minimum(g, L - g) > 150
+        for j, sg in enumerate((-1, 1)):
+            c = g & (abs(al) < 6) & (la * sg > 0) & (la * sg < 90)
+            if c.any(): far[i, j] = (la * sg)[c].min() / 2
+    far = np.c_[[np.min([np.roll(far[:, j], o) for o in range(-9, 10, 3)], 0) for j in (0, 1)]].T
+    KB = np.zeros((N, 4))
+    for a, c, sg, h, wd in KERBS: j = int(sg > 0); KB[:, j] = np.maximum(KB[:, j], h * pu(a, c, 5)); KB[:, 2 + j] = np.where((sm > a - 6) & (sm < c + 6), wd, KB[:, 2 + j])
+    KB[:, 2:] = np.maximum(KB[:, 2:], .3); wr, wl = (np.maximum(periodic(np.minimum(np.minimum(P(T), 43.6), far[:, j] - .4), 10, ds, 2), hw + KB[:, 2 + j] + .8) for j, T in ((0, MURO_R), (1, MURO_L)))
+    box = (sm >= 2885) | (sm <= 430); pl = P(PIT + PIT0); patio = (sm >= 2960) | (sm <= 225); asl = np.where(box, np.where(patio, 28., pl + 4.), hw); asl = np.maximum(asl, hw); asl = np.where(box, np.minimum(np.maximum(g1(asl, 6, mode='wrap'), hw), wl), hw); asr = hw.copy(); mid = np.where((sm >= 2950) | (sm <= 190), MURO_BOX, 0.)
+    # secao: plano da pista ate 2 m alem do asfalto ou da brita; depois assenta no terreno ate o muro, e dali para fora e so terreno
+    A = np.abs(off)[None]; ter = gaussian_filter(chao(X[..., 0], X[..., 1]), (6, 1), mode=('wrap', 'nearest')); Z = road.copy(); OO, SS = np.meshgrid(off, sm); bri = np.zeros_like(OO, bool)
+    for V in BRITA:
+        V = np.array(V, float); c_ = np.zeros_like(bri)
+        for (ax, ay), (bx, by) in zip(V, np.roll(V, -1, 0)): c_ ^= ((ay > OO) != (by > OO)) & (SS < (bx - ax) * (OO - ay) / (by - ay + 1e-9) + ax)
+        bri |= c_
+    for j, sg in enumerate((-1, 1)):
+        a = off[None] * sg; as_ = (asl if sg > 0 else asr)[:, None]; mu = (wl if sg > 0 else wr)[:, None]; lb = np.where(bri & (a > 0), a, 0).max(1)[:, None]; lb = g1(np.maximum(np.maximum(as_, hw[:, None] + KB[:, 2 + j][:, None]), lb), 4, axis=0, mode='wrap') + 1.5; bo = np.interp(np.arange(N), np.arange(N), z)[:, None] + b[:, None] * sg * np.minimum(a, hw[:, None] + 2); plano = np.where(a > hw[:, None] + 2, bo + b[:, None] * sg * .25 * (a - hw[:, None] - 2), road); fx = st((a - lb) / np.maximum(np.maximum(mu + 6, lb + 10) - lb, 8)); alvo = np.clip(ter, plano - 9, plano + 9); rp = (pu(2860, L0 + 60, 50) + pu(-60, 470, 60))[:, None] if sg < 0 else 0.; alvo = alvo * (1 - rp) + (z[:, None] - .15) * rp      # direita da reta: plana, com o camping (usuario)
+        Z = np.where(a > 0, plano * (1 - fx) + alvo * fx, Z)
+    mask = (off[None] <= np.maximum(asl, hw + KB[:, 3])[:, None] + .3) & (off[None] >= -(np.maximum(asr, hw + KB[:, 2]))[:, None] - .3); mask = mask.astype('u1'); mask[bri & (mask == 0)] = 2; cova = gaussian_filter((mask == 2).astype(float), (1.2, .7), mode=('wrap', 'nearest')); Z = Z - FUNDO_BRITA * .5 * cova * (mask == 2)
+    gl, gr = np.maximum(asl - hw, np.where(KB[:, 1] > .003, KB[:, 3], .35)), np.where(KB[:, 0] > .003, KB[:, 2], .35)
+    a = racing(q, n, hw - 1.1, lim_dir=hw - 1.1); lq = q + n * a[:, None]; lk = periodic(frame(lq)[2], 14, ds); sl = (np.roll(z, -1) - np.roll(z, 1)) / (2 * ds); v = speed(lk, ds, sl); org = np.array([*q.mean(0), Z.min()]); PN = np.zeros(N); f_ = lambda x: round(x / f, 1)
+    for a0, a1, m in ((600, 880, 1), (1420, 1640, 1), (2610, 2850, 1), (985, 1230, 2), (1930, 2110, 2)): PN += m * ((sm >= a0) & (sm <= a1))
+    os.makedirs(G, exist_ok=True)
+    with open(os.path.join(G, 'guapore.trk'), 'wb') as h:
+        h.write(b'TRK2' + struct.pack('<ii3f3d', N, len(off), ds, off[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 2, 0, 0)); h.write(np.c_[q - org[:2], -hw, hw].astype('<f4').tobytes()); h.write((Z - org[2]).astype('<f4').tobytes()); h.write(np.c_[a, v, wr - hw, wl - hw, gr, gl, KB, mid, PN].astype('<f4').tobytes()); h.write(mask.tobytes())
+    open(os.path.join(G, 'guapore.box'), 'w', newline='\n').write(f'rug 2.0\nsorteio 1\nvia 0\ns_in {f_(2800)}\ns_ent {f_(2890)}\ns_volta {f_(435)}\nlim0 {f_(2935)}\nlim1 {f_(225)}\nvlim 16.7\nvagas 20\nvaga0 {f_(2975)}\npasso 9.5\nlat_vaga 22.5\nlat_via 16.5\nsai_off 3.6\nresg_s {f_(870)}\nresg_lat 14\n')
+    json.dump(org.tolist(), open(os.path.join(G, 'guapore_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), q=q - org[:2], n=n, t=t, k=k, Z=Z - org[2], off=off, wr=wr, wl=wl, far=far, line=a, KB=KB, gl=gl, gr=gr, hw=hw, mid=mid, asl=asl, asr=asr, mask=mask == 1, bri=mask == 2, b=b, ds=ds, org=org, sm=sm, v=v)
+    print(f'L {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa {sl.min()*100:.1f}..{sl.max()*100:.1f}%, inclinacao {np.degrees(np.arctan(b)).min():.1f}..{np.degrees(np.arctan(b)).max():.1f} graus, largura {2*hw.min():.1f}..{2*hw.max():.1f}, raio min {1/abs(k).max():.0f}, muro mais perto da borda {(wr-hw).min():.1f}/{(wl-hw).min():.1f}, degrau max entre celulas {abs(np.diff(Z,axis=1)).max():.2f}'); tl = np.hypot(*(np.roll(lq, -1, 0) - lq).T); print(f'volta prevista {np.sum(tl/v):.1f} s, v {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h')
+
+if __name__ == '__main__': main()

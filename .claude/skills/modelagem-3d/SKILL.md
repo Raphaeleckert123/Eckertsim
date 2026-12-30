@@ -71,4 +71,4 @@ Imagem de satélite comercial, malha de simulador e logotipo de marca servem de 
 
 ## IA de 3D por MCP (regra do usuario)
 
-So o necessario: gera a forma bruta de uma peca, uma vez, quando modelar por medida nao compensa. O polimento e do Claude: medida, malha, textura, niveis de detalhe e encaixe no jogo.
+So o necessario: gera a forma bruta de uma peca, uma vez, quando modelar por medida nao compensa. Limpeza da malha: Duet, enquanto ele tiver saldo (`docs/duet-limpeza-3d.md`). Conferencia de medida, acabamento e encaixe no jogo: Claude.
