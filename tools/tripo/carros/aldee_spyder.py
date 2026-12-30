@@ -39,6 +39,6 @@ for t in (.24,.66):
         D_=np.array(D_); lo=bate(c_+D_*(r-3),D_); print('suporte',t,c_.round(),None if lo is None else lo.round(),r.round()); fim=c_+D_*(r+80) if lo is None else lo+D_*10; tube('suporte',[tuple((c_+D_*(r-3))/1000),tuple(fim/1000)],.007,'inox2',12)
 # apoio de cabeca do santantonio e pontas da asa
 for s_ in (1,-1):
-    tube('esteio',[(-1.585,s_*.125,1.085),(-1.440,s_*.215,1.045)],.009,'preto',12); tube('esteio',[(-1.585,s_*.150,.930),(-1.440,s_*.255,.905)],.009,'preto',12)
+    tube('esteio',[(-1.585,s_*.125,1.085),(-1.440,s_*.215,1.045)],.009,'preto',12)
     plate('ponta_asa',[(-3.112,.852),(-3.100,.846),(-2.760,.862),(-2.744,.880),(-2.744,.990),(-2.760,1.006),(-3.100,.992),(-3.112,.980)],'l',*sorted((s_*.936,s_*.968)),'livery',.003)
 grava(saida)
