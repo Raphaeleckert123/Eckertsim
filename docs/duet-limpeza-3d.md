@@ -1,7 +1,10 @@
 # Tarefa para o Duet: limpar (sanitizar) os carros do Tripo
 
-Repositorio https://github.com/Raphaeleckert123/Eckertsim, branch `0.6.1.2` (nao criar outra). Um carro por vez; o primeiro e o DTR-01.
+Repositorio https://github.com/Raphaeleckert123/Eckertsim, branch `0.6.1.2` . Esta tarefa e so do DTR-01, que ainda nao comecou.
 O GLB original vem do usuario e **nao entra no repositorio**. Nao gerar nada novo no Tripo nem gastar credito dele.
+
+## Em andamento (usuario, 30/12/2026)
+Acabamento do Aldee Spyder, Vettore, Aldee 118, Sigma e MRX (para-brisas, pecas soltas, traseira do Sigma, cockpit) no ramo `carros/polimento-0612`, que o usuario autorizou. O Duet nao junta nada na `0.6.1.2`. Enquanto isso, ninguem mais mexe em `game/carros/` e `tools/tripo/carros/` desses cinco.
 
 ## Ler so isto
 `docs/carros_tripo.md` (passos e ferramentas em `tools/tripo/`) e `docs/dtr01.md`.
