@@ -125,6 +125,8 @@ struct PacoteCompartilha {
     }
     size_t pedacos(size_t tam = 1100) const { return (dados.size() + tam - 1) / tam; }
 };
+// Nome vindo de fora vira pedaco de nome de arquivo: so letra, numero e traco. Sem isso "..\\" gravaria fora da pasta.
+inline std::string nome_de_arquivo(const std::string &s) { std::string r; for (char c : s) { if (r.size() >= 32) break; r += (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' ? c : '_'; } return r.empty() ? "piloto" : r; }
 // Receptor: remonta pedacos fora de ordem; completo() quando fechou.
 struct RecebeCompartilha {
     std::vector<uint8_t> buf; std::vector<char> tenho; size_t total_bytes = 0, tam = 1100;
@@ -132,7 +134,8 @@ struct RecebeCompartilha {
         if (n < 12) return false;
         auto r32 = [&](size_t o) { uint32_t v; std::memcpy(&v, p + o, 4); return v; };
         const uint32_t i = r32(0), total = r32(4), bytes = r32(8);
-        if (total > 100000 || bytes > 64u << 20 || i >= total) return false;
+        if (bytes < 8 || bytes > 8u << 20 || total != (bytes + tam - 1) / tam || i >= total) return false;      // vem de outro PC: nada aqui e confiavel
+        if (n - 12 != std::min(tam, bytes - (size_t)i * tam)) return false;
         if (buf.size() != bytes) { buf.assign(bytes, 0); tenho.assign(total, 0); total_bytes = bytes; }
         const size_t de_ = (size_t)i * tam, q = std::min(n - 12, bytes - de_);
         std::memcpy(buf.data() + de_, p + 12, q); tenho[i] = 1;

@@ -10,15 +10,15 @@
 
 void Jogo::replay_quadro(double dt) {
     for (auto &chegou : menu_.cli.pega_compartilha()) {  // telemetria compartilhada recebida
-        static RecebeCompartilha rec; static std::string de_quem;
+        static RecebeCompartilha rec; static std::string de_quem; static int quantas = 0; if (quantas >= 40) continue;      // teto por sessao: ninguem enche o disco dos outros
         if (de_quem != chegou.first) { rec = {}; de_quem = chegou.first; }
         if (rec.poe(chegou.second.data(), chegou.second.size()) && rec.completo()) {
             CreateDirectoryA("config", nullptr); CreateDirectoryA("config/telemetria", nullptr);
-            const std::string arq = "config/telemetria/recebida_" + de_quem + ".ecshare";
+            const std::string arq = "config/telemetria/recebida_" + nome_de_arquivo(de_quem) + ".ecshare";
             FILE *f = std::fopen(arq.c_str(), "wb");
             if (f) { std::fwrite(rec.buf.data(), 1, rec.buf.size(), f); std::fclose(f); }
             hud_.aviso("Telemetria recebida de " + de_quem + " em " + arq);
-            rec = {}; de_quem.clear();
+            rec = {}; de_quem.clear(); quantas++;
         }
     }
     if (rep_.tocando) { rep_.avanca(dt); return; }
@@ -216,7 +216,7 @@ void Jogo::compartilha() {
         hud_.aviso("Telemetria enviada via servidor pra " + para);
     else {  // fora do online: arquivo pronto pra mandar
         CreateDirectoryA("config", nullptr); CreateDirectoryA("config/telemetria", nullptr);
-        const std::string arq = "config/telemetria/compartilha_" + para + ".ecshare";
+        const std::string arq = "config/telemetria/compartilha_" + nome_de_arquivo(para) + ".ecshare";
         FILE *f = std::fopen(arq.c_str(), "wb");
         if (f) { std::fwrite(p.dados.data(), 1, p.dados.size(), f); std::fclose(f); }
         hud_.aviso("Pacote de telemetria em " + arq);

@@ -141,6 +141,8 @@ Antes disso:
   - [x] Depois da bandeirada: levar o carro ao box, sessao aberta pelo menos 3 minutos, salvo se todos derem Esc
   - [x] Voltar ao proprio carro depois de queda, com voltas, combustivel, pneu e dano
   - [x] Alta estabilidade (pedido): servidor sob lixo, pacotes estragados e gente entrando e caindo sem parar (maus_tratos)
+  - [x] Segurança do online: pacotes selados com o convite, versão conferida no primeiro pacote, telemetria recebida validada (docs/seguranca-online.md, ataque_test)
+  - [ ] Equipe com senha: hoje basta escrever o nome da equipe para poder assumir o carro dela no box
   - [x] Demo em video dos menus (pedido): --video arquivo --menus
   - [ ] Teste pela internet, com pessoas em casas diferentes
   - [ ] Servidor dedicado para Linux

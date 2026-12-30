@@ -20,6 +20,7 @@ extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned
 #include <unistd.h>
 #endif
 #include <algorithm>
+#include <bitset>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -31,6 +32,7 @@ extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned
 #include <random>
 #include <string>
 #include <vector>
+#include "selo.h"
 namespace rede {
 using Bytes = std::vector<uint8_t>;
 inline double agora() { static const auto t0 = std::chrono::steady_clock::now(); return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); }
@@ -101,19 +103,33 @@ private:
 #endif
     struct At { double t; Lugar l; Bytes b; }; std::vector<At> fila_; S s_ = RUIM; void vai(const Lugar &l, const Bytes &b) { if (s_ != RUIM) ::sendto(s_, (const char *)b.data(), (int)b.size(), 0, (const sockaddr *)&l.a, sizeof l.a); }
 };
-enum Tipo : uint8_t { OLA = 1, BISCOITO, ABRE, ABERTO, CERTO, RECIBO, SOLTO, PING, PONG, TCHAU };
+enum Tipo : uint8_t { OLA = 1, BISCOITO, ABRE, ABERTO, CERTO, RECIBO, SOLTO, PING, PONG, TCHAU, RECUSA };
 static constexpr uint8_t MARCA_REDE = 0xEC; static constexpr size_t CABE = 1100;      // dados por pacote: cabe sem quebra em qualquer internet
+// Aperto de mao: OLA (com a versao) -> BISCOITO -> ABRE (prova de que tem a senha do convite) -> ABERTO (selado: o servidor tambem prova). A senha nunca viaja.
+static constexpr size_t PROVA = 16, SELO = 8, EXTRA = 4 + SELO;
+inline Bytes base_mao(uint64_t id, uint64_t biscoito, uint64_t versao) { return Escreve().u64(id).u64(biscoito).u64(versao).b; }
+inline Selo prova_convite(const std::string &senha, uint64_t id, uint64_t biscoito, uint64_t versao) { const Bytes b = base_mao(id, biscoito, versao); return Hmac(senha).selo("abre", b.data(), b.size()); }
+inline Hmac chave_sessao(const std::string &senha, uint64_t id, uint64_t biscoito, uint64_t versao) { const Bytes b = base_mao(id, biscoito, versao); const Selo s = Hmac(senha).selo("sessao", b.data(), b.size()); return Hmac(s.data(), s.size()); }
 // Uma ligacao: numera, repete e poe em ordem o que e certo
 class Linha {
 public:
     Lugar para; uint64_t id = 0; double ouvi = 0, ida_volta = .08; bool abarrotada = false;
+    void sela(const Hmac &k, bool servidor) { k_ = k; selado_ = true; eu_ = servidor ? "s" : "c"; ele_ = servidor ? "c" : "s"; }
+    // Todo pacote sai com um numero que nunca repete e o selo de tudo que vem antes
+    void manda(Tomada &t, Bytes b) { if (selado_) { poe32(b, ++saiu_); const Selo s = k_.selo(eu_, b.data(), b.size()); b.insert(b.end(), s.begin(), s.begin() + SELO); } t.manda(para, b); }
+    // Confere o selo e tira ele do tamanho. Falso: forjado, estragado ou repetido. novo: e o mais recente ate aqui
+    bool confere(const uint8_t *b, int &n, bool &novo) {
+        novo = false; if (!selado_ || n < 10 + (int)EXTRA) return false; const Selo s = k_.selo(ele_, b, n - SELO); if (!iguais(s.data(), b + n - SELO, SELO)) return false;
+        const uint32_t q = Leitor(b + n - EXTRA, 4).u32(); if (q > alto_) { const uint32_t d = q - alto_; if (d >= vistos_.size()) vistos_.reset(); else vistos_ <<= d; vistos_[0] = true; alto_ = q; novo = true; } else { const uint32_t d = alto_ - q; if (d >= vistos_.size() || vistos_[d]) return false; vistos_[d] = true; }
+        n -= (int)EXTRA; return true;
+    }
     void certo(const Bytes &m) { size_t i = 0; do { const size_t q = std::min(CABE, m.size() - i); Env e; e.n = prox_++; e.b = cab(CERTO); poe32(e.b, e.n); e.b.push_back(i + q >= m.size()); e.b.insert(e.b.end(), m.begin() + i, m.begin() + i + q); espera_.push_back(std::move(e)); i += q; } while (i < m.size()); if (espera_.size() > 4000) abarrotada = true; }
-    void solto(Tomada &t, const Bytes &m) { Bytes b = cab(SOLTO); b.insert(b.end(), m.begin(), m.end()); t.manda(para, b); }
-    void curto(Tomada &t, Tipo k) { t.manda(para, cab(k)); }
+    void solto(Tomada &t, const Bytes &m) { Bytes b = cab(SOLTO); b.insert(b.end(), m.begin(), m.end()); manda(t, b); }
+    void curto(Tomada &t, Tipo k) { manda(t, cab(k)); }
     void anda(Tomada &t) {
-        const double h = agora(); const double rto = std::clamp(ida_volta * 1.6 + .03, .06, 1.); int voo = 0, novos = 0; for (Env &e : espera_) { if (++voo > 96) break; if (e.t < 0 && ++novos > 24) break; if (e.t < 0 || h - e.t > rto * (1 + std::min(e.vezes, 6))) { e.t = h; e.vezes++; t.manda(para, e.b); } }
-        if (deve_) { deve_ = false; Bytes b = cab(RECIBO); poe32(b, quer_); uint32_t m = 0; for (int i = 0; i < 32; i++) if (fora_.count(quer_ + 1 + i)) m |= 1u << i; poe32(b, m); t.manda(para, b); }
-        if (h - tping_ > .5) { tping_ = h; Bytes b = cab(PING); poe32(b, (uint32_t)(int64_t)(h * 1e4)); t.manda(para, b); }
+        const double h = agora(); const double rto = std::clamp(ida_volta * 1.6 + .03, .06, 1.); int voo = 0, novos = 0; for (Env &e : espera_) { if (++voo > 96) break; if (e.t < 0 && ++novos > 24) break; if (e.t < 0 || h - e.t > rto * (1 + std::min(e.vezes, 6))) { e.t = h; e.vezes++; manda(t, e.b); } }
+        if (deve_) { deve_ = false; Bytes b = cab(RECIBO); poe32(b, quer_); uint32_t m = 0; for (int i = 0; i < 32; i++) if (fora_.count(quer_ + 1 + i)) m |= 1u << i; poe32(b, m); manda(t, b); }
+        if (h - tping_ > .5) { tping_ = h; Bytes b = cab(PING); poe32(b, (uint32_t)(int64_t)(h * 1e4)); manda(t, b); }
     }
     // Devolve os recados completos que este pacote liberou
     void chega(Tomada &t, uint8_t k, const uint8_t *d, size_t n, std::vector<Bytes> &certos, std::vector<Bytes> &soltos) {
@@ -121,13 +137,13 @@ public:
         if (k == CERTO) { const uint32_t q = l.u32(); const int fim = l.u8(); if (!l.ok || n - 5 > CABE) return; deve_ = true; if ((int32_t)(q - quer_) < 0 || q - quer_ > 256) return; fora_[q] = {fim != 0, Bytes(d + 5, d + n)}; for (auto i = fora_.find(quer_); i != fora_.end(); i = fora_.find(quer_)) { junta_.insert(junta_.end(), i->second.second.begin(), i->second.second.end()); const bool f = i->second.first; fora_.erase(i); quer_++; if (junta_.size() > (1u << 20)) { abarrotada = true; junta_.clear(); } if (f) { certos.push_back(std::move(junta_)); junta_ = {}; } } }
         else if (k == RECIBO) { const uint32_t q = l.u32(), m = l.u32(); if (!l.ok) return; for (size_t i = 0; i < espera_.size();) { const uint32_t x = espera_[i].n; if ((int32_t)(x - q) < 0 || (x - q >= 1 && x - q <= 32 && m >> (x - q - 1) & 1)) espera_.erase(espera_.begin() + i); else if (x - q > 40) break; else i++; } }
         else if (k == SOLTO) { if (n > 0 && n <= 1400) soltos.emplace_back(d, d + n); }
-        else if (k == PING) { Bytes b = cab(PONG); b.insert(b.end(), d, d + std::min<size_t>(n, 4)); t.manda(para, b); }
+        else if (k == PING) { Bytes b = cab(PONG); b.insert(b.end(), d, d + std::min<size_t>(n, 4)); manda(t, b); }
         else if (k == PONG) { const uint32_t x = l.u32(); if (l.ok) { const double r = (uint32_t)((uint32_t)(int64_t)(agora() * 1e4) - x) * 1e-4; if (r < 5) ida_volta = primeira_ ? r : ida_volta + (std::min(r, ida_volta + .1) - ida_volta) * .2; primeira_ = false; } }
     }
     bool vazia() const { return espera_.empty(); } size_t fila() const { return espera_.size(); }
     Bytes cab(Tipo k) const { Bytes b{MARCA_REDE, (uint8_t)k}; for (int i = 0; i < 8; i++) b.push_back((uint8_t)(id >> (8 * i))); return b; } static void poe32(Bytes &b, uint32_t v) { for (int i = 0; i < 4; i++) b.push_back((uint8_t)(v >> (8 * i))); }
 private:
-    struct Env { uint32_t n; Bytes b; double t = -1; int vezes = 0; }; std::deque<Env> espera_; std::map<uint32_t, std::pair<bool, Bytes>> fora_; Bytes junta_; uint32_t prox_ = 0, quer_ = 0; bool deve_ = false, primeira_ = true; double tping_ = -1;
+    struct Env { uint32_t n; Bytes b; double t = -1; int vezes = 0; }; std::deque<Env> espera_; std::map<uint32_t, std::pair<bool, Bytes>> fora_; Bytes junta_; uint32_t prox_ = 0, quer_ = 0; bool deve_ = false, primeira_ = true; double tping_ = -1; Hmac k_; bool selado_ = false; const char *eu_ = "c", *ele_ = "s"; uint32_t saiu_ = 0, alto_ = 0; std::bitset<512> vistos_;
 };
 inline bool cabeca(const uint8_t *b, int n, uint8_t &k, uint64_t &id) { if (n < 10 || b[0] != MARCA_REDE) return false; k = b[1]; id = 0; for (int i = 0; i < 8; i++) id |= (uint64_t)b[2 + i] << (8 * i); return id != 0; }
 

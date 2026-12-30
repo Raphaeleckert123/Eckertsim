@@ -9,7 +9,7 @@ CXX = R/"toolchain/llvm/bin/x86_64-w64-mingw32-clang++.exe"
 AR = R/"toolchain/llvm/bin/llvm-ar.exe"
 GC, OUT, SRC = R/"third_party/godot-cpp", R/"build", R/"native/src"
 JOBS = max(2, (os.cpu_count() or 4) - 4)      # deixa folga para o PC continuar usavel
-CORE = ["-std=c++17", "-O2", "-g0", "-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-iquote", SRC, *[x for r in (SRC, R/"engine/src") for d in sorted(r.iterdir()) if d.is_dir() for x in ("-iquote", d)]]
+CORE = ["-std=c++17", "-O2", "-fstack-protector-strong", "-g0", "-DNOMINMAX", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-iquote", SRC, *[x for r in (SRC, R/"engine/src") for d in sorted(r.iterdir()) if d.is_dir() for x in ("-iquote", d)]]
 GD = CORE + ["-fno-exceptions", "-DGDEXTENSION", "-DWINDOWS_ENABLED", "-DTHREADS_ENABLED", "-DNDEBUG",
              f"-I{GC/'include'}", f"-I{OUT/'gen/include'}"]
 LIBS = ["-lws2_32", "-liphlpapi", "-ldinput8", "-ldxguid", "-lole32", "-loleaut32", "-luser32", "-lwinmm", "-lwinhttp"]      # winhttp: meteorologia real (Open-Meteo/RainViewer) na abertura da sessao
@@ -81,7 +81,7 @@ def exe(name):
 
 def assina():
     """Assinatura da fisica: qualquer linha mudada nela separa quem corre junto online."""
-    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "meteo.h", "fiscal.h", "sala.h", "campeonato.h", "grade.h", "janela.inc", "carros/ir18.h", "carros/mc40.h", "carros/sigma.h", "carros/sigma_v8.h", "carros/vettore.h", "carros/vettore_hayabusa.h", "carros/spyder.h", "carros/aldee.h", "carros/mrx.h", "carros/minelli_m3.h", "fisica/pacejka.h", "fisica/aero_mapa.h", "fisica/suspensao.h", "fisica/termo_pneu.h", "fisica/drivetrain.h", "fisica/cambio_manual.h", "fisica/pneu_rua.h", "fisica/eletronica.h", "fisica/ffb.h"]
+    nomes = ["car.cpp", "car.h", "track.cpp", "track.h", "vec.h", "race.h", "misto.inc", "box.inc", "sessao.inc", "rede.inc", "autopilot.h", "pneus.h", "pecas.h", "piso.h", "clima.h", "meteo.h", "fiscal.h", "sala.h", "selo.h", "udp.h", "campeonato.h", "grade.h", "janela.inc", "carros/ir18.h", "carros/mc40.h", "carros/sigma.h", "carros/sigma_v8.h", "carros/vettore.h", "carros/vettore_hayabusa.h", "carros/spyder.h", "carros/aldee.h", "carros/mrx.h", "carros/minelli_m3.h", "fisica/pacejka.h", "fisica/aero_mapa.h", "fisica/suspensao.h", "fisica/termo_pneu.h", "fisica/drivetrain.h", "fisica/cambio_manual.h", "fisica/pneu_rua.h", "fisica/eletronica.h", "fisica/ffb.h"]
     h = hashlib.sha256(b"".join(next(SRC.rglob(n)).read_bytes().replace(b"\r\n", b"\n") for n in nomes)).hexdigest()[:24]; d = OUT/"gen"/"assinatura.h"; d.parent.mkdir(parents=True, exist_ok=True); s = f'#define FISICA "{h}"\n'
     if not d.exists() or d.read_text() != s: d.write_text(s)
 
