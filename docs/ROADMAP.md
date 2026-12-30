@@ -334,3 +334,10 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - [ ] Defesa de posicao do ia.h (Muse) nas pistas mistas: ligada, a semente 8 de Taruma foi ao muro; ficou desligada na 0.6.1.2 (misto.inc)
 - [x] Minelli M3 (Formula 1.6), vermelho e azul no 2: modelo novo aprovado e no jogo (docs/minelli_m3.md). Resta: fisica generica, a afinar
 - [ ] AJR gaucho (pausado): motor V8, LS (GM) ou Coyote (Ford 5.0), com a restricao do Gaucho de Endurance (usuario). Regra P1 2025: GM 1.000 kg e restritor 44 mm; Ford 5.0 a 5.2 32v 1.000 kg e 45 mm. Alvos: Taruma 1:00, Guapore 1:06
+
+## Fórmula RS: slick e radial (30/12/2026)
+
+- Feito: composto radial (tipo 2 em `pneu_rua.h`, valores estimados), campeonato "Fórmula RS" com classes SLICK e RADIAL, escolha por piloto no menu e na sala online, pneu radial em malha com gomos que baixam com o desgaste, torção da carcaça no desenho.
+- Feito na IA: ritmo e freada pelo pneu montado e pelo estado dele; não troca de faixa no meio da curva; alivia o freio quando a dianteira passa do pico.
+- Falta: decisões de disputa em cima dessa base, distância de 0,1 s entre carros, conferir a diferença de tempo entre slick e radial com quem conhece a categoria.
+- Defeito: gravação ou corrida com um carro só (`--carros 1`) fecha o programa.

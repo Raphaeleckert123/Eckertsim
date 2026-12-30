@@ -18,7 +18,7 @@
 #include "grade.h"
 #include "base.h"
 inline F3 g(V3 v) { return {(float)v.x, (float)v.z, (float)-v.y}; }      // mundo da fisica -> mundo do desenho
-struct CarroTela { bool radial = false; float gasto[4] = {};      /* pneu radial montado e desgaste por roda (0 a 1): altura dos gomos */ bool fantasma = false;      /* ghost no pit ativo contra nos: desenhar translucido */ M4 m; float u[4], giro[4], ester, pneu[4][3], disco[4] = {}, cam[4] = {}, toe[4] = {};   // u/cam/toe: curso, cambagem e convergencia efetivos da fisica      // disco: temperatura do freio por roda (C)
+struct CarroTela { bool radial = false; float gasto[4] = {}, torce[4] = {};      /* pneu radial montado e desgaste por roda (0 a 1): altura dos gomos */ bool fantasma = false;      /* ghost no pit ativo contra nos: desenhar translucido */ M4 m; float u[4], giro[4], ester, pneu[4][3], disco[4] = {}, cam[4] = {}, toe[4] = {};   // u/cam/toe: curso, cambagem e convergencia efetivos da fisica      // disco: temperatura do freio por roda (C)
     double s, lat, v, andou, melhor = 0; int lugar; bool dentro = false; float cg = .3f; float dano[4] = {}; int classe = -1, lugar_classe = 0; float agua = 0, fumaca = 0, terra = 0, motor = 0, jato[4] = {}, leque[4] = {}, sobe = 0, arrasta = .3f, eixo[2] = {1.4f, -1.4f}; bool aberta = false, freia = false, box = false; int paradas = 0; };
 struct OficialTela { int tipo; M4 m; float giro; bool luz; };
 struct PilhaTela { F3 p; bool inteira, cinta; }; struct SoltoTela { F3 p, eixo; float giro; }; struct PecaTela { int tipo; F3 p; float ang[3]; };
