@@ -64,3 +64,10 @@ Falta: malha visual (asfalto, zebra verde-branco-vermelho, brita, muro, pneu, gu
 
 ## Referencia (usuario, 30/12/2026)
 A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e largura vem dela, como numeros (`tools/geo/guapore_ref.py`). Isso substitui as estimativas acima (1: 4,5 graus; 2: 3,4; Tunel 5,8; Radiador 1,5; Esses 5,7 e 2,9; Vitoria 5,8; largura 14 m, reta 18). Posicao, zebras e escapes novas continuam do satelite: o tracado dela sai ate 16 m do lugar. Nenhuma malha entra no repositorio.
+
+## 30/12/2026: primeira versao no jogo
+- `tools/geo/modela_guapore.py` gera a malha (946 mil triangulos) e a mata (7.500 arvores). Guapore esta no menu e na lista da rede, ate 20 carros.
+- Refazer: `guapore_eixo.py` -> `bake_guapore.py` -> `modela_guapore.py`.
+- Aberta uma vez no jogo: quatro vistas certas; piloto automatico foi da largada ate s 2145 (passou por 1, 2, Tunel e Radiador). NAO testado: volta completa, corrida, boxes, online.
+- ESTIMADO: predio dos boxes (230 x 16 m, dois pisos, 40 vaos), torre, brita do Tunel, serra ao fundo. O tunel so tem as muretas: falta a passagem por baixo. Faltam kartodromo, lagos, casas, publico e arquibancada.
+- Nao ha passarela do box: foi demolida (usuario).
