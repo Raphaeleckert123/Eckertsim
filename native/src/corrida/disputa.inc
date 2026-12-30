@@ -46,10 +46,12 @@
     }
     int faixa_em(int i, double s, double y) const { int m = 100; double q = 1e9; for (int f = 100; f <= ultima(); f += 4) { const double e = std::fabs(linha_f(i, f, s) - y); if (e < q) q = e, m = f; } return m; }      // a faixa inteira mais perto de onde o carro esta
     int lado_f(int i, int f, double s) const { if (!f) return 0; const double z = linha_f(i, f, s) - ref(i).linha(s); return z > .4 ? 1 : z < -.4 ? -1 : 0; }
+    // Disputa da linha ideal: lado a lado, fica com ela quem esta na frente por um terco de carro (x: quanto o outro esta adiante)
+    bool manda(int i, int j, double x) const { return clock > green + 8 && x < -.33 * vao(i, j, x) && !drv[i].crash && car[i]->speed() > car[j]->speed() - 4; }
     void decide(int i) {
         sente_chuva(i); Driver &d = drv[i]; d.freio_chuva = auto_(i) && ((pista_->clima && pista_->agua >= .12) || std::fabs(d.off) > 1.2 || std::fabs(d.def_l) > .5) && !(ya_[i] < 90 && progress(i) < s1_ - 110) ? teto_chuva(i) : 1; const Car &c = *car[i];
         // Largada: cada fila guarda o seu lado ate sair da primeira curva; so quem ficou sem ninguem do outro lado vai para a linha ideal
-        if (phase == GREEN && !mans && !d.box && !d.crash && !d.out && progress(i) < s1_ + KN(7, 900) && clock < green + 45) { bool gente = false; for (int j : near_[i]) if (!drv[j].out && drv[j].lane * d.lane < 0) { const double x = dist(c.s, car[j]->s); const double z = 12; gente |= x > -z && x < z; } d.faixa_q = gente ? (d.lane > 0 ? 1 : -1) : 0; d.pass = -1; d.tec = NENHUMA; return; }
+        if (phase == GREEN && !mans && !d.box && !d.crash && !d.out && progress(i) < s1_ + 900 && clock < green + 45) { bool gente = false; for (int j : near_[i]) if (!drv[j].out && drv[j].lane * d.lane < 0) { const double x = dist(c.s, car[j]->s); const double z = 12; gente |= x > -z && x < z; } d.faixa_q = gente ? (d.lane > 0 ? 1 : -1) : 0; d.pass = -1; d.tec = NENHUMA; return; }
         if (phase != GREEN || d.box || d.crash || d.fin > 0 || c.speed() < 10 || (ya_[i] < 90 && progress(i) < s1_ - 110)) { d.faixa_q = 0; if (d.tec != NENHUMA) d.tec = NENHUMA; d.pass = -1; return; }
         Visao viz[8]; int nv = 0, frente = -1; double xf = 1e9; const double L0 = vao(i, i, 0);
         for (int j : near_[i]) { if (nv >= 8) break; if (drv[j].out || no_box(j) || na_vaga(j)) continue; const double x = dist(c.s, car[j]->s); if (x > 75 || x < -22) continue; const double dl = car[j]->lat - c.lat; const bool junto = std::fabs(x) < vao(i, j, x) + .5 && std::fabs(dl) > 1.4;
@@ -61,9 +63,9 @@
         for (int k = 0; k < nv; k++) { const double x = dist(c.s, car[viz[k].j]->s), z = vao(i, viz[k].j, x); perto |= x > -z - 3 && x < z + 6. + 2.2 * std::max(0., c.speed() - car[viz[k].j]->speed()); }
         bool oc_e = false, oc_d = false;      // emparelhado: a metade dele e dele. Cada um fica na sua ate um dos dois ficar para tras
         for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = car[j]->lat - c.lat; if (std::fabs(x) < vao(i, j, x) + 2. && std::fabs(dl) > 1.2 && std::fabs(dl) < 7) (dl > 0 ? oc_e : oc_d) = true; }
-        const bool par = oc_e || oc_d; const double s30 = Autopilot::wrap(c.s + 25, L_);
+        const bool par = oc_e || oc_d; bool dono = par; for (int k = 0; k < nv && dono; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = std::fabs(car[j]->lat - c.lat); if (std::fabs(x) < vao(i, j, x) + 2. && dl > 1.2 && dl < 7) dono = manda(i, j, x); } const double s30 = Autopilot::wrap(c.s + 25, L_);
         // Do outro lado do vizinho nao serve; e lado a lado cada um fica numa faixa inteira, com a dele livre e uns 25 cm entre os dois, como na vida real
-        auto serve = [&](int f, int gx) { if (gx < 2 && par) return false; if (!par) return true; if (f && f < 100) return false; for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = car[j]->lat - c.lat; if (std::fabs(x) > vao(i, j, x) + 2 || std::fabs(dl) < 1.2 || std::fabs(dl) > 7) continue; const int fj = drv[j].faixa_q >= 100 ? drv[j].faixa_q : faixa_em(j, car[j]->s, car[j]->lat); for (double q : {8., 30., 55., 85.}) { const double sq = Autopilot::wrap(c.s + q, L_); if ((linha_f(j, fj, sq) - linha_f(i, f, sq)) * (dl > 0 ? 1 : -1) < 1.96 + largura(i, j) + .25) return false; } } return true; };
+        auto serve = [&](int f, int gx) { if (gx < 2 && par) return false; if (!par) return true; if (f && f < 100) return false; for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = car[j]->lat - c.lat; if (std::fabs(x) > vao(i, j, x) + 2 || std::fabs(dl) < 1.2 || std::fabs(dl) > 7) continue; if (!f && manda(i, j, x)) continue;      /* na frente por um terco de carro: a linha ideal e dele, o outro que se arranje */ const int fj = drv[j].faixa_q >= 100 ? drv[j].faixa_q : manda(j, i, -x) ? 0 : faixa_em(j, car[j]->s, car[j]->lat); for (double q : {8., 30., 55., 85.}) { const double sq = Autopilot::wrap(c.s + q, L_); if ((linha_f(j, fj, sq) - linha_f(i, f, sq)) * (dl > 0 ? 1 : -1) < 1.96 + largura(i, j) + .25) return false; } } return true; };
         auto avalia = [&](int f, int gx) { if (!serve(f, gx)) return;
             double s[PASSOS], y[PASSOS], v[PASSOS]; preve(i, 0, f, std::max(.75, std::min(1., d.limit)), s, y, v, gx, ap - 6); double pena = 0, atraso = 0; bool bate = false; uint32_t cedeu = 0;
             for (int p = 0; p < PASSOS && !bate; p++) for (int k = 0; k < nv; k++) {
@@ -73,7 +75,7 @@
                 if (dx > lij * .55 && dx < lij + 1 + .10 * v[p]) { const double falta = lij + 1 + .10 * v[p] - dx; if (dy < lat + .1) atraso += std::min(falta, std::max(0., (v[p] - w.v[p]) * DT + falta * .25)); }      // ele na frente, na mesma faixa: tenho de esperar
                 else if (std::fabs(dx) <= lij * .55 + .6 || (std::fabs(dx) < lij + .3 && dy > lat - .5)) { const double z = 1 - (double)p / PASSOS; if (dy < lat) { pena += 25 + 60 * z; bate = true; break; } pena += 1.2 * z * (lat + .55 - dy); }
             }
-            const double muda = std::clamp(std::fabs(linha_f(i, f, s30) - linha_f(i, d.faixa_q, s30)) / 2.2, .15, 1.); double nota = s[PASSOS - 1] - atraso - pena - 1.5 * std::max(0., std::fabs(linha_f(i, f, Autopilot::wrap(c.s + 25, L_)) - c.lat) - 3) * (f != d.faixa_q) - (f == 0 && oc_e != oc_d ? 5 : 0) - muda * (f != d.faixa_q && clock < d.troca_f + 1.2 ? 5 : 0) - muda * (f != d.faixa_q ? (clock < green + 8 ? 5 : d.faixa_q && d.pass >= 0 && clock < d.troca_f + 2.5 ? 9 : d.faixa_q && clock < d.troca_f + 1.2 ? 4 : pista_->clima && pista_->agua >= .12 ? 3 : 1.4) : 0) - (f ? 1.1 - .9 * g : 0); if (frente >= 0 && f) for (int k = 0; k < nv; k++) if (viz[k].j == frente && s[PASSOS - 1] - atraso > viz[k].s[PASSOS - 1] + 1) nota += 7 + 8 * g; else if (viz[k].j == frente && (cedeu >> k & 1)) nota += (lado_f(i, f, cv->s) == cv->lado ? 6 : 2) * (1 + g);      /* chegar emparelhado na freada ja vale a curva, sobretudo por dentro */ if (cv2 && f && frente >= 0 && Autopilot::wrap(cv2->ini - cv->fim, L_) < 260 && (gx < 2 ? gx : lado_f(i, f, cv2->s)) == cv2->lado) nota += 1.2 + g; if (!f) nota0 = nota; if (nota > melhor) { melhor = nota; mf = f; mg = gx; }
+            const double muda = std::clamp(std::fabs(linha_f(i, f, s30) - linha_f(i, d.faixa_q, s30)) / 2.2, .15, 1.); double nota = s[PASSOS - 1] - atraso - pena - 1.5 * std::max(0., std::fabs(linha_f(i, f, Autopilot::wrap(c.s + 25, L_)) - c.lat) - 3) * (f != d.faixa_q) - (f == 0 && oc_e != oc_d ? (dono ? -4. : 5) : 0) - muda * (f != d.faixa_q && clock < d.troca_f + 1.2 ? 5 : 0) - muda * (f != d.faixa_q ? (clock < green + 8 ? 5 : d.faixa_q && d.pass >= 0 && clock < d.troca_f + 2.5 ? 9 : d.faixa_q && clock < d.troca_f + 1.2 ? 4 : pista_->clima && pista_->agua >= .12 ? 3 : 1.4) : 0) - (f ? 1.1 - .9 * g : 0); if (frente >= 0 && f) for (int k = 0; k < nv; k++) if (viz[k].j == frente && s[PASSOS - 1] - atraso > viz[k].s[PASSOS - 1] + 1) nota += 7 + 8 * g; else if (viz[k].j == frente && (cedeu >> k & 1)) nota += (lado_f(i, f, cv->s) == cv->lado ? 6 : 2) * (1 + g);      /* chegar emparelhado na freada ja vale a curva, sobretudo por dentro */ if (cv2 && f && frente >= 0 && Autopilot::wrap(cv2->ini - cv->fim, L_) < 260 && (gx < 2 ? gx : lado_f(i, f, cv2->s)) == cv2->lado) nota += 1.2 + g; if (!f) nota0 = nota; if (nota > melhor) { melhor = nota; mf = f; mg = gx; }
         };
         avalia(0, 9); if (perto) {
             if (dacruz) for (int o = 3; o < 5; o++) avalia(OPC[o][0], OPC[o][1]);
@@ -85,11 +87,6 @@
         }
         (void)nota0; (void)L0; if (mg < 2) { if (d.curva_s != cv->s || d.tec != CRUZA) conta_tec[CRUZA]++; d.tec = CRUZA; d.curva_s = cv->s; } else if (d.tec == CRUZA && (!cv || cv->s != d.curva_s || ap < 200)) { if (!cv || cv->s != d.curva_s || !(Autopilot::wrap(c.s - d.curva_s, L_) < 90)) d.tec = NENHUMA; } if (mf != d.faixa_q) { if (mf && frente >= 0 && xf < 30 && clock > d.cool) { const Curva *k = proxima(c.s); d.pass = frente; d.passes++; d.cool = clock + 3; if (k) { const bool finta = d.faixa_q && lado_f(i, d.faixa_q, k->s) == -lado_f(i, mf, k->s) && clock < d.troca_f + 2.2; conta_tec[finta ? FINTA : lado_f(i, mf, k->s) == k->lado ? DENTRO_ : FORA_]++; } } d.faixa_q = mf; d.troca_f = clock; if (!mf) d.pass = -1; }
         if (d.pass >= 0) { const double x = dist(c.s, car[d.pass]->s); if (x < -vao(i, d.pass, x) - 2 || x > 45 || drv[d.pass].out) d.pass = -1; }
-    }
-    // Chegar embalado: antes de uma reta de verdade, quem persegue abre um pouco na entrada da curva para acelerar mais cedo e sair no vacuo com velocidade sobrando
-    double folga_embalo(int i, double gap) const {
-        const Driver &d = drv[i]; if (phase != GREEN || clock < green + 30 || d.faixa_q || gap > 22) return 0; const double s = car[i]->s; const Curva *k = proxima(s); if (!k) return 0; const Curva *q = proxima(Autopilot::wrap(k->fim + 1, L_)); if (!q || Autopilot::wrap(q->ini - k->fim, L_) < 160) return 0;
-        const double ate = dist(s, k->s); return ate > -5 && ate < 110 ? (.03 + .03 * d.pers.agressividade) * car[i]->speed() : 0;
     }
     // Fora do trilho ha bolinhas e poeira: conta com a pista que vai pegar logo adiante, nao com a do trilho
     double sujeira(int i) const {
@@ -114,9 +111,10 @@
     }
     // Reta livre: nada para frear nos proximos metros. Ali se anda na caixa do outro, sem tocar no freio
 public:
+    double ideal(int i, double s) const { return ref(i).envelope(Autopilot::wrap(s, L_)); }
+    double na_faixa(int i, double s) const { return plano(i, s); }
     bool reta_livre(int i) const { const double v = car[i]->speed(); if (phase != GREEN || v < 15 || pista_->agua > .05) return false; for (double x = 0; x <= 25 + 1.3 * v; x += 12) if (ref(i).envelope(Autopilot::wrap(car[i]->s + x, L_)) * std::min(.95, drv[i].limit) < v + 1) return false; return true; }
 private:
-    bool colado(int i, int j, double g) const { return !drv[j].crash && !drv[j].out && drv[j].still < .5 && g > .2 && car[i]->speed() - car[j]->speed() < 4 && car[j]->air.def < .9 && drv[j].u.brake < .05 && reta_livre(i); }
     static double KN(int k, double v) { static double z[8]; static const bool ok = [] { for (double &q : z) q = -1; if (const char *e = getenv("KN")) std::sscanf(e, "%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf", z, z + 1, z + 2, z + 3, z + 4, z + 5, z + 6, z + 7); return true; }(); return ok && z[k] >= 0 ? z[k] : v; }
     // Cada piloto tem curvas em que anda bem e curvas em que sofre: sorteado por corrida, muda aos poucos de uma para outra. E dai que nasce a aproximacao num lugar e a defesa em outro
     double mao_na_curva(int i) const {
