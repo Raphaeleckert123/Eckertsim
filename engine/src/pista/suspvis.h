@@ -3,7 +3,7 @@
 // Pontos de fixacao ESTIMADOS por regra (nao ha desenho publico da suspensao destes carros); quem tiver medida troca em Medida.
 #pragma once
 #include "obras.h"
-struct MedidaSusp { float chassi = .30f, baixa = -.095f, alta = .095f, abre = .19f, topo = .23f; };      // meia largura do chassi; pivos de baixo e de cima em relacao ao cubo; metade da abertura da bandeja; alto do amortecedor
+struct MedidaSusp { float chassi = .30f, baixa = -.095f, alta = .095f, abre = .19f, topo = .23f; bool dianteira = false; };      // meia largura do chassi; pivos de baixo e de cima em relacao ao cubo; metade da abertura da bandeja; alto do amortecedor
 class SuspVis {
 public:
     void monta(Cena &c) {
@@ -22,7 +22,7 @@ public:
             const F3 lo = g.ponto({-s * .115f, d.baixa, 0}), hi = g.ponto({-s * .135f, d.alta, 0}), dir = g.ponto({-s * .13f, .02f, i < 2 ? .11f : -.12f});
             const float cx = s * std::min(d.chassi, std::fabs(h0.x) - .30f); const F3 b0{cx, h0.y + d.baixa + .012f, h0.z - d.abre}, b1{cx, h0.y + d.baixa + .012f, h0.z + d.abre}, a0{cx * 1.12f, h0.y + d.alta - .012f, h0.z - d.abre * .8f}, a1{cx * 1.12f, h0.y + d.alta - .012f, h0.z + d.abre * .8f};
             tubo(P[0], raiz, b0, lo, .0105f); tubo(P[0], raiz, b1, lo, .0105f); tubo(P[0], raiz, a0, hi, .0085f); tubo(P[0], raiz, a1, hi, .0085f); tubo(P[0], raiz, lo, hi, .019f); tubo(P[1], raiz, F3{cx, h0.y + .02f, h0.z + (i < 2 ? .11f : -.12f)}, dir, .0075f);
-            if (pronto) continue; if (i > 1) tubo(P[1], raiz, F3{s * .10f, h0.y + .01f, h0.z}, g.ponto({-s * .10f, 0, 0}), .0155f);
+            if (pronto) continue; if ((i < 2) == d.dianteira) tubo(P[1], raiz, F3{s * .10f, h0.y + .01f, h0.z}, g.ponto({-s * .10f, 0, 0}), .0155f);
             const F3 pe = lo * .72f + (b0 + b1) * .14f, to{cx + s * .035f, h0.y + d.topo, h0.z + .035f}, e = to - pe; const float L = std::sqrt(dot(e, e)); const F3 u = e * (1 / L); const float corpo = .150f;      // corpo preso em cima, haste entrando nele: so a haste muda de comprimento
             tubo(P[2], raiz, to - u * corpo, to, .0195f); tubo(P[1], raiz, pe, to - u * (corpo - .01f), .0065f); tubo(P[2], raiz, pe + u * .030f, pe + u * .038f, .031f); mola(P[3], raiz, pe + u * .038f, to - u * .030f, .027f);
         }

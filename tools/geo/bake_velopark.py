@@ -55,6 +55,8 @@ def main():
     a_ |= V.piso(pts) & ~V.piso(pts, 'terra'); a_ = a_.reshape(N, -1); OO = off[None]; mask = ((OO <= hl[:, None] + KB[:, 3:4] + .3) & (OO >= -hr[:, None] - KB[:, 2:3] - .3)) | a_; mask = mask.astype('u1')
     road = z[:, None] + b[:, None] * off; ter = gaussian_filter(chao(X[..., 0], X[..., 1]), (6, 1), mode=('wrap', 'nearest')); ab = np.abs(OO); mu = np.where(OO > 0, wl[:, None], wr[:, None]); fx = st((ab - mu - 1) / 14); lim_ = z[:, None] + b[:, None] * np.sign(OO) * np.minimum(ab, 16); Z = lim_ * (1 - fx) + np.clip(ter, lim_ - 5, lim_ + 5) * fx; Z = np.where(ab < 16, road, Z)
     aq = racing(q, n, hl - 1.1, lim_dir=hr - 1.1); lq = q + n * aq[:, None]; lk = periodic(frame(lq)[2], 14, ds); sl = (np.roll(z, -1) - np.roll(z, 1)) / (2 * ds); v = speed(lk, ds, sl); org = np.array([*q.mean(0), Z.min()]); Z = Z - org[2]
+    # reta principal: centro mais alto, cai para os dois muros (Raphael, 31/12/2026; so nela). 1,5% e estimativa
+    fr = st(np.minimum((s - 1905) / 45, 1)) + st(np.minimum((262 - s) / 45, 1)); c_ = (hl - hr)[:, None] / 2; H_ = (hl + hr)[:, None] / 2; e_ = np.sqrt((OO - c_) ** 2 + .8 ** 2); Z = Z + .015 * np.maximum(H_ - e_, 0) * fr[:, None]
     # pneu so onde a linha final do muro e mesmo a da pilha medida: sem isto o miolo das curvas, onde nao ha barreira nenhuma, ganhava pneus em laco (31/12/2026)
     def pilha(sg, w, h):
         e = mur(sg, 'pneus'); m = (e < lim - .5) & (abs(e - w) < .25) & (w < 40) & (w - h > 2.2); X = q + sg * n * w[:, None]; passo_ = np.hypot(*(np.roll(X, -1, 0) - X).T); m &= (passo_ < 2.2) & (np.roll(passo_, 1) < 2.2); r = m.copy(); i0 = int(np.argmin(m)); v = np.roll(m, -i0); k = 0

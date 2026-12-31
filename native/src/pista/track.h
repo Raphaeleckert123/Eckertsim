@@ -34,7 +34,8 @@ struct Box {
 };
 class Track {
 public:
-    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; std::shared_ptr<Agua> enxurrada; std::shared_ptr<Clima> clima; void emborracha(double nivel, double ritmo); void faz_tempo(const Clima &c); void enche_relevo(); void liga_agua(int i); double seco_z(double s, double l, const TrackPoint &q) const; std::vector<float> caimento_; void tempo(double dt); int liso(const TrackPoint &p) const;      // 1 linha pintada, 2 zebra: molhadas viram sabao
+    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; std::shared_ptr<Agua> enxurrada; std::shared_ptr<Clima> clima; void emborracha(double nivel, double ritmo); void faz_tempo(const Clima &c); void enche_relevo(); double nota_dreno(double s) const; bool na_faixa(double s, double a, double b) const; void liga_agua(int i); double seco_z(double s, double l, const TrackPoint &q) const; std::vector<float> caimento_; std::vector<uint8_t> rampa_;      /* zebras em rampa por fatia: bit 0 direita, bit 1 esquerda (.box, rampaN_) */
+    void tempo(double dt); int liso(const TrackPoint &p) const;      // 1 linha pintada, 2 zebra: molhadas viram sabao
     double sente(double s, double lat, int composto) const;      // aderencia no molhado so aqui, debaixo do carro: o que o piloto sente para decidir o pneu
     double confia(double s, double lat, double v, int composto) const;      // confia: parte da aderencia seca com que um piloto conta aqui e logo a frente      // piso vivo (nulo: aderencia igual em toda a pista)
     double agua = 0;     // agua: 0 seca, 1 encharcada

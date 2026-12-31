@@ -39,17 +39,20 @@ Filme de 0,3 mm: cerca de 20 min no verão, 26 min na primavera, 1 h 45 nublado.
 Manning: v = h^(2/3) S^0,5 / n. No asfalto, a 2% de caimento: 1 mm corre a 0,12 m/s; 3 mm, a 0,25 m/s; 10 mm, a 0,55 m/s. Na grama (n 0,10), 3 mm a 2% andam a 0,03 m/s. A vazão entre células resolve inércia, gravidade e atrito (Bates, 2010) e nunca passa da de Manning.
 
 ## Nota de drenagem (0 a 100)
-Nota = parte da chuva de referência (78 mm/h) que valetas e bocas de lobo levam. O relevo e o caimento já entram na simulação, não na nota. **Nenhum autódromo publica a capacidade: as notas são (E)**, puxadas para baixo onde há relato de água parada. Raphael (31/12/2026): as pistas do RS são precárias nisso.
+Nota = parte da chuva de referência (78 mm/h) que valetas e bocas de lobo levam. O relevo e o caimento já entram na simulação, não na nota. Nenhum autódromo publica a capacidade.
 
-| Pista | Nota | Aguenta | Base | Confiança |
-|---|---|---|---|---|
-| Guaporé | 25 | 20 mm/h | 12 Horas de 2022 encerradas antes por acúmulo de água; há bueiros nos baixos (Blog do Passatão, Nobres do Grid) | média |
-| Velopark | 30 | 23 mm/h | poças em alguns trechos (Hankook, 2025); largada atrasada em meia hora por chuva forte em 11/2026 | média |
-| Tarumã | 35 | 27 mm/h | sem relato específico achado; pista antiga | baixa |
-| Santa Cruz | 45 | 35 mm/h | sem relato de água parada achado; cancelamento de 12/2026 foi por vento e granizo; pista mais nova, reformada | baixa |
-| St. Petersburg | 55 | 43 mm/h | rua com rede urbana; prova de 2010 adiada por chuva | baixa |
-| Long Beach | 60 | 47 mm/h | rua com rede urbana | baixa |
-| Indianápolis | 85 | 66 mm/h | sem busca; não corre na chuva no oval | baixa |
+| Pista | Nota | Aguenta | Origem |
+|---|---|---|---|
+| Tarumã | 20 | 16 mm/h | Raphael, 31/12/2026 |
+| Guaporé | 40 | 31 mm/h | Raphael; as 12 Horas de 2022 acabaram antes por acúmulo de água |
+| Santa Cruz | 45 | 35 mm/h | Raphael |
+| Velopark | 60 | 47 mm/h | Raphael; poças em alguns trechos (Hankook, 2025) |
+| Velopark, reta principal | 20 | 16 mm/h | Raphael: a rede prioriza a arrancada, e a água dela satura a reta |
+| St. Petersburg, Long Beach, Indianápolis | 55, 60, 85 | 43, 47, 66 mm/h | (E) |
+
+## Onde a água para
+- **Zebra e muro colado na pista** seguram a água. Ela sai pela grelha do pé, por cima da zebra ou correndo ao longo dela. Em curva inclinada para dentro, a pista inteira escoa para a zebra interna. Conta (`poca_test`, 30 mm/h, 15 min, sem carros): em Guaporé, até 41 mm no pé da zebra entre s 1440 e 1620.
+- **Reta do Velopark:** centro mais alto (Raphael), caindo 1,5% para os dois muros (E). A faixa da arrancada tem 19 m; 12% da água dela transborda para a reta (E). Mesma conta: até 60 mm no muro do lado da arrancada e 48 mm no outro.
 
 ## Ainda estimado
 Quanto cada pneu tira (45% da lâmina por passagem), infiltração do solo, água presa no grão, nota de drenagem de cada autódromo, textura do asfalto de cada pista.

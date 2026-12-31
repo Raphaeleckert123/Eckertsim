@@ -31,4 +31,15 @@ ant1_s 1829.7
 ant1_lado -1
 ant1_pos 1.6
 ant1_n 4
-drenagem 35
+drenagem 20
+rampa0_a 674
+rampa0_b 786
+rampa0_lado -1
+rampa1_a 1908
+rampa1_b 1992
+rampa1_lado 1
+rampa2_a 2587
+rampa2_b 2675
+rampa2_lado -1
+rampas 3
+zebras2025 1

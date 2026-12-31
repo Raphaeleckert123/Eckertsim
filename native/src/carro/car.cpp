@@ -152,7 +152,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // alavanca recusa, raspa e acumula dano; dano 1 quebra o cambio no neutro.
         if (pendente_ativo_ && shift_t_ <= 0) {
             gear = pendente_; pendente_ativo_ = false;
-            const double giro_alvo = .5 * (wh[RL].w + wh[RR].w) * relacao(c, gear) * 60 / (2 * PI);
+            const double giro_alvo = giro_tracao() * relacao(c, gear) * 60 / (2 * PI);
             if (gear > 0 && giro_alvo > c.rpm_max * 1.05) { cambio_erros++; cambio_dano = std::min(1., cambio_dano + std::min(.5, (giro_alvo / c.rpm_max - 1.05) * 2) * danos); }   // money shift: reduziu cedo demais (E)
             if (cambio_dano >= 1) gear = 0;
         }
@@ -161,7 +161,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
             const int alvo = gear + (quer_subir ? 1 : -1);
             const bool cabe = quer_subir ? (gear >= 0 && gear < c.marchas) : (gear > 1 || (gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5)));
             if (cabe) {
-                const double giro_alvo = .5 * (wh[RL].w + wh[RR].w) * relacao(c, alvo) * 60 / (2 * PI);
+                const double giro_alvo = giro_tracao() * relacao(c, alvo) * 60 / (2 * PI);
                 const double dif = std::fabs(giro_alvo - rpm) / c.rpm_max;
                 if (alvo == 0 || gear == 0 || cambio_pode_engatar(in.clutch, in.throttle, quer_subir, dif)) {
                     pendente_ = alvo; pendente_ativo_ = true; gear = 0; shift_t_ = cambio_tempo_troca(quer_subir); toque_ = false;   // heel-and-toe e do piloto: sem toque automatico
@@ -175,7 +175,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     } else {
         if (in.up && !up_ && gear < c.marchas && shift_t_ <= 0 && (gear >= 0 || v.x > -3)) { gear++; shift_t_ = .045; toque_ = false; }
         if (in.down && !dn_ && gear <= 1 && gear >= 0 && std::fabs(v.x) < (gear ? 3. : 1.5) && shift_t_ <= 0) { gear--; shift_t_ = .12; toque_ = false; }       // 1a, neutro, re
-        else if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && .5 * (wh[RL].w + wh[RR].w) * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
+        else if (in.down && !dn_ && gear > 1 && shift_t_ <= 0 && giro_tracao() * c.gear[gear - 2] * 60 / (2 * PI) < c.rpm_max * 1.02) { gear--; shift_t_ = .06; toque_ = true; }
     }
     up_ = in.up; dn_ = in.down;
 
@@ -184,7 +184,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     // embreagem pelo pedal (manual) ou automatica na saida (sequencial);
     // o deslizamento aquece a embreagem e o eixo elastico entrega as rodas.
     // Motor <-> embreagem <-> eixo traseiro travado
-    const double wax = .5 * (wh[RL].w + wh[RR].w), ratio = relacao(c, gear), we = rpm * 2 * PI / 60;
+    const double wax = giro_tracao(), ratio = relacao(c, gear), we = rpm * 2 * PI / 60;
     double thr = std::clamp(in.throttle, 0., 1.);
     const bool cutting = shift_t_ > 0 && c.cambio != 1;   // manual: quem corta e o pe do piloto
     if (tanque <= 0) thr = 0;
@@ -192,7 +192,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     if (te > 0) tanque = std::max(0., tanque - te * we * c.queima * consumo * dt);
     if (in.boost && battery > 0 && !cutting && thr > .5 && v.x > 20) { te += c.hybrid / std::max(we, 300.); battery = std::max(0., battery - dt / 6.); }
     else if (thr < .05 && v.x > 20 && battery < 1) { battery = std::min(1., battery + dt / 9.); te -= .6 * c.hybrid / std::max(we, 300.); }        // recarrega na freada e segura um pouco o eixo
-    if (te > 0 && c.tc > 0) te *= 1 - tc_corte(std::max(wh[RL].kappa, wh[RR].kappa), c.peak_k, std::fabs(v.x), c.tc * elet_tc);   // TC corta o torque quando patina
+    if (te > 0 && c.tc > 0) te *= 1 - tc_corte(std::max(wh[c.fwd ? FL : RL].kappa, wh[c.fwd ? FR : RR].kappa), c.peak_k, std::fabs(v.x), c.tc * elet_tc);   // TC corta o torque quando patina
     double cap;
     if (c.cambio == 1) cap = c.emb_cap * drive.capacidade() * embreagem_acoplamento(std::clamp(in.clutch, 0., 1.), c.emb_ponto, c.emb_faixa) * (gear ? 1 : 0);   // pedal com ponto de acoplamento, sem saida automatica
     else {
@@ -208,7 +208,7 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
     // em 0,35..0,75) e a janela de temperatura do composto montado (duro,
     // macio, chuva ou rua) que as rodas vao usar. fs[] guarda a forca de
     // suspensao de cada roda para a integracao; hubF/fn, a forca no cubo.
-    double fs[4], trq = 0, tqp = 0, aqua_frente = 0; const double bias_vivo = std::clamp(c.brake_front + migracao_bias(.5*(freio[FL].fator()+freio[FR].fator()), .5*(freio[RL].fator()+freio[RR].fator())), .35, .75); V3 hubF[4]; double fn[4];
+    double fs[4], trq = 0, tqp = 0, aqua_frente = 0; const double bias_vivo = std::clamp(c.brake_front + migracao_bias(.5*(freio[FL].fator()+freio[FR].fator()), .5*(freio[RL].fator()+freio[RR].fator())), .35, c.fwd ? .90 : .75); V3 hubF[4]; double fn[4];
     const Piso *const chao = t.piso && !via ? t.piso.get() : nullptr;
     const bool pneu_rua_ = composto == 3 && c.pneu_rua; const PneuRua prua0 = pneu_rua_fatores(c.pneu_rua); const double tbom_ = pneu_rua_ ? prua0.t_bom : composto == 2 ? c.t_bom - 32 : c.t_bom, jan_ = pneu_rua_ ? prua0.janela : composto == 2 ? c.janela + 14 : c.janela, queda_ = pneu_rua_ ? prua0.queda : c.queda * (composto == 2 ? 1.7 : 1);
     // --- Rodas/pneu (uma por vez, FL/FR/RL/RR): geometria viva e raio
@@ -305,16 +305,16 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
         // Roda
         const double iw = f ? c.iw_f : c.iw_r + .5 * c.ie * ratio * 0, bt = std::clamp(in.brake, 0., 1.) * c.brake * (f ? bias_vivo : 1 - bias_vivo) / 2 * abs_fator(w.kappa, c.peak_k, std::fabs(vx), c.abs * elet_abs) * freio[i].fator();   // ABS solta a roda que trava; disco frio/fade morde menos
         freio[i].passo(bt, w.w, vx, tar, air.def, ag, f, dt);
-        double tw = -w.fx * r0 - (.012 * rolamento_fator(pr[i], tb[i], tbom_, w.fz / c.fz0) + .05 * (1 - pneu[i])) * w.fz * r0 * (std::fabs(w.w) > 11 ? std::copysign(1., w.w) : std::tanh(w.w * 2)) + (f ? 0 : taxle * .5);
+        double tw = -w.fx * r0 - (.012 * rolamento_fator(pr[i], tb[i], tbom_, w.fz / c.fz0) + .05 * (1 - pneu[i])) * w.fz * r0 * (std::fabs(w.w) > 11 ? std::copysign(1., w.w) : std::tanh(w.w * 2)) + (f == c.fwd ? taxle * .5 : 0);
         double nw = w.w + tw / iw * dt; const double db = bt / iw * dt;
         w.w = std::fabs(nw) <= db ? 0 : nw - std::copysign(db, nw);
         w.spin += w.w * dt; if (std::fabs(w.spin) >= 2 * PI) w.spin = std::fmod(w.spin, 2 * PI);
     }
     // --- Diferencial: eixo travado iguala as traseiras; autoblocante deixa
     // diferenca ate o que a pre-carga + rampa seguram neste passo.
-    const double mean = .5 * (wh[RL].w + wh[RR].w), dif = .5 * (wh[RL].w - wh[RR].w);
-    const double lock = c.spool ? 1e9 : (c.lsd_pre + c.lsd_k * std::fabs(taxle)) * diferencial_fator(taxle) / c.iw_r * dt, left = std::copysign(std::max(0., std::fabs(dif) - lock), dif);
-    wh[RL].w = mean + left; wh[RR].w = mean - left;           // eixo travado (oval) ou autoblocante
+    Wheel &te_ = wh[c.fwd ? FL : RL], &td_ = wh[c.fwd ? FR : RR]; const double mean = .5 * (te_.w + td_.w), dif = .5 * (te_.w - td_.w);
+    const double lock = c.spool ? 1e9 : (c.lsd_pre + c.lsd_k * std::fabs(taxle)) * diferencial_fator(taxle) / (c.fwd ? c.iw_f : c.iw_r) * dt, left = std::copysign(std::max(0., std::fabs(dif) - lock), dif);
+    te_.w = mean + left; td_.w = mean - left;           // eixo travado (oval) ou autoblocante
 
     // --- Suspensao: forca vertical de cada canto (N) = peso estatico + mola
     // + batente progressivo + amortecedor por curva + barra + weight jacker,

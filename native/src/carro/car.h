@@ -95,7 +95,8 @@ struct CarSpec {
     // spool: eixo traseiro travado (oval); sem spool vale o autoblocante:
     // lsd_pre = pre-carga (Nm) e lsd_k = fracao do torque do eixo que trava.
     // iw_f/iw_r: inercia da roda dianteira/traseira (kg.m2, com freio e cubo).
-    bool spool = true; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
+    // fwd: tracao dianteira. O torque, o diferencial e o freio motor passam para o eixo da frente (lsd_* valem para o eixo que puxa).
+    bool spool = true, fwd = false; double lsd_pre = 90, lsd_k = 0.35;       // (E) autoblocante quando nao ha eixo travado
     double iw_f = 0.95, iw_r = 1.35;                             // (E)
     // --- Piloto automatico (IA): fracoes da aderencia que ele usa; nao e fisica do carro ---
     double cautela = .95, aperta = 0, teme = 2.2;      // pilotos da IA em misto e rua: ritmo da primeira volta; quanto forcam a mais com pneu quente; quanto descontam da curva pelo ar sujo do carro da frente (E, medido com ritmo_test)
@@ -147,6 +148,7 @@ struct CarSpec {
 #include "carros/minelli_m3.h"
 #include "carros/mr18.h"
 #include "carros/techspeed.h"
+#include "carros/turismo.h"
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
 inline bool want_down(const CarSpec &c, double rpm, int gear) { return gear > 1 && rpm * c.gear[gear - 2] / c.gear[gear - 1] < c.rpm_max * c.down_at; }
 inline double relacao(const CarSpec &c, int g) { return g > 0 ? c.gear[g - 1] : g < 0 ? -1.08 * c.gear[0] : 0; }        // re negativa, neutro sem ligacao
@@ -236,6 +238,8 @@ public:
     // cobertor de pneu ligado; ambiente: temperatura do ar (C).
     // lap_time/last_lap/best_lap em s, laps voltas completas, lap_valid.
     double tanque = 70, consumo = 1, desgaste = 1, tq_pneu = 0, tq_geo = 0, tq_textura = 0, zebra = 0, zebra_viva = 0, zebra_roda_[4] = {}, ffb_g_zebra = 1, ffb_g_textura = 1; ColunaElastica coluna_;   // ganhos do jogador (FFB/onboard)      // tq: partes do torque no volante
+    double giro_tracao() const { return .5 * (wh[c.fwd ? FL : RL].w + wh[c.fwd ? FR : RR].w); }      // rad/s do eixo que puxa
+    double patina() const { return std::max(wh[c.fwd ? FL : RL].slip, wh[c.fwd ? FR : RR].slip); }      // escorregamento do eixo que puxa
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     bool cobertor = true; double ambiente = 24;   // cobertor de pneu: ligado sai quente; desligado sai frio de verdade (ambiente)
     void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = ti[i] = tc[i] = t; termo[i].inicia(t); faixa[i].reinicia(); estouro[i] = false; gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
@@ -291,5 +295,5 @@ private:
     double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
 };
 // Giro que decide a troca. No cambio em H o motor fica solto com a embreagem no fundo e o giro dele sobe ou cai a toa: vale o que as rodas pedem, senao vem outra troca logo atras e estoura o cambio.
-inline double giro_troca(const Car &c) { return c.c.cambio == 1 && c.gear > 0 ? .5 * (c.wh[RL].w + c.wh[RR].w) * c.c.gear[c.gear - 1] * 60 / (2 * 3.14159265) : c.rpm; }
+inline double giro_troca(const Car &c) { return c.c.cambio == 1 && c.gear > 0 ? c.giro_tracao() * c.c.gear[c.gear - 1] * 60 / (2 * 3.14159265) : c.rpm; }
 inline bool want_down(const Car &c) { return want_down(c.c, giro_troca(c), c.gear); }

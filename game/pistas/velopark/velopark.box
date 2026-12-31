@@ -115,4 +115,9 @@ ant10_s 1861.5
 ant10_lado -1
 ant10_pos 2.5
 ant10_n 4
-drenagem 30
+drenagem 60
+dren_nota 20
+dren_a 1900
+dren_b 270
+vem_m 19
+vem_parte 0.12

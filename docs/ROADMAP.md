@@ -35,18 +35,25 @@ Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais dif
 
 ### 5. Base de turismo dianteiro
 Abre caminho para todos os carros de turismo.
-- [ ] Tração dianteira e modelo de pneu pela medida real, em todos os carros
-- [ ] Primeiro carro 1.4 e, depois, o vídeo onboard com ele
+- [x] Tração dianteira na física, com semieixos na frente
+- [~] Turismo 1.4, MBR2000 e TNBR com o regulamento de 2026: sete carrocerias, três campeonatos ([fichas](turismo.md)). Falta: som próprio, roda de 15" na MBR e na TNBR, conferir com volante
+- [ ] Modelo de pneu pela medida real, em todos os carros
+- [ ] Vídeo onboard com um 1.4
 
 ### 6. Corrida confiável em Tarumã
+- [~] Zebras: saída da 2, interna e saída do Tala e saída da 9 com lugar e largura da foto aérea de 26/09/2025, perfil em rampa nas saídas e asfalto atrás da do Tala. Falta: altura real (hoje estimada) e conferir as outras 14 zebras do mesmo jeito
 - [ ] Relargada depois do safety car: demora ou se repete com o pelotão cheio
 - [ ] Robôs batendo quando a chuva forte chega de repente
 - [ ] Online com pessoas em casas diferentes, pela internet
 
-## Feito em 31/12/2026, ainda fora da versão publicada
+### 7. Autódromo de Chapecó
+- [ ] Pista inédita, do zero ([o que já se sabe e o plano](chapeco.md)). Começa pelo traçado em imagem de satélite recente e pelo pedido da planta ao Automóvel Clube Chapecó
+
+## Feito em 31/12/2026, na 0.6.6.1-beta
 - [x] Água simulada no terreno: corre pela gravidade, a drenagem segura chuva fraca e perde para a forte, umidade separada da água livre
 - [x] Água ligada à pista viva: pneus, sol, vento e temperatura do asfalto secam a mesma água (`vinculo_test`, em Santa Cruz). [Contas](agua-matematica.md)
-- [x] Nota de drenagem de 0 a 100 por autódromo (`tools/geo/drenagem.py`); valores estimados, à espera do Raphael
+- [x] Nota de drenagem de 0 a 100 por autódromo, com as notas do Raphael no RS: Tarumã 20, Guaporé 40, Santa Cruz 45, Velopark 60 e 20 na reta principal (`tools/geo/drenagem.py`)
+- [x] Zebra e muro seguram a água; reta principal do Velopark com o centro mais alto
 - [x] Asfalto úmido escuro com brilho sutil; poça tratada como água
 - [x] Chuva inclinada por vento e velocidade, respingos menores
 - [x] Correção de cor, com opção no menu

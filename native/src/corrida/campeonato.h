@@ -14,12 +14,15 @@ inline const std::vector<Campeonato> &campeonatos() {
     static const std::vector<Campeonato> C = {
         {"cgst", "Super Turismo RS (CGST)", "CGST", 2021, {"GT", "PROT", "TS", "T1", "T2", "TR", "TL"}, 120, 900, 240, 2, 6, 2, {100, 80, 65, 55, 45, 40, 35, 30, 25, 20}},
         {"endurance", "Gaúcho de Endurance", "ENDURANCE", 2022, {"P1", "P2", "P3", "GT1", "P4", "GT2", "GT"}, 120, 900, 240, 2, 15, 1, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}},
-        {"formula_rs", "Fórmula RS (slick e radial)", "FÓRMULA RS", 2026, {"SLICK", "RADIAL"}, 25, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}}};      // duracao da janela de Endurance: o regulamento deixa para cada etapa, usamos os 15 min do CGST (E)
+        {"formula_rs", "Fórmula RS (slick e radial)", "FÓRMULA RS", 2026, {"SLICK", "RADIAL"}, 25, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}},
+        {"turismo14", "Turismo 1.4", "TURISMO 1.4", 2026, {"1.4"}, 20, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}},
+        {"mbr", "Marcas Brasil Racing (MBR2000)", "MBR", 2026, {"MBR2000"}, 20, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}},
+        {"tnbr", "Turismo Nacional BR", "TNBR", 2026, {"TN"}, 20, 900, 240, 0, 6, 2, {100, 80, 65, 55, 50, 45, 40, 35, 30, 25}}};      // turismo: duracao e pontos (E). Duracao da janela de Endurance: o regulamento deixa para cada etapa, usamos os 15 min do CGST (E)
     return C;
 }
 inline const Campeonato *campeonato(int k) { const auto &c = campeonatos(); return k > 0 && k <= (int)c.size() ? &c[k - 1] : nullptr; }      // 0: corrida comum
 // classe[k]: classe no campeonato k (nulo: o regulamento nao aceita); proposta: bit k ligado = classe sugerida por nos, sem caso real achado
-struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[3] = {0, 0, 0}, folego[3] = {1, 1, 1}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo. folego: parte da potencia que sobra com o ajuste de equilibrio (o regulamento de 2022 permite para qualquer carro; o valor e nosso) (E)
+struct CarroProva { const char *id, *classe[2]; int proposta; Medida m; double peso[8] = {}, folego[8] = {}; };      // peso: minimo do regulamento para este carro e motor, sem piloto e de tanque vazio (kg); 0: fica o do jogo. folego: parte da potencia que sobra com o ajuste de equilibrio (o regulamento de 2022 permite para qualquer carro; o valor e nosso) (E)
 inline const std::vector<CarroProva> &carros_prova() {
     static const std::vector<CarroProva> C = {
         {"mc40", {"GT", "P2"}, 2, {2.68, 2.31, .975, false}},
@@ -42,11 +45,30 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"techspeed_21", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_12", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_44", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
-        {"techspeed_77", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}}};      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
+        {"techspeed_77", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
+        {"t14_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
+        {"mbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
+        {"tnbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
+        {"t14_ka", {nullptr, nullptr}, 0, {1.71, 2.17, .87, false}},
+        {"mbr_ka", {nullptr, nullptr}, 0, {1.71, 2.17, .87, false}},
+        {"t14_etios", {nullptr, nullptr}, 0, {1.75, 2.13, .87, false}},
+        {"mbr_etios", {nullptr, nullptr}, 0, {1.75, 2.13, .87, false}},
+        {"tnbr_etios", {nullptr, nullptr}, 0, {1.75, 2.13, .87, false}},
+        {"t14_onix", {nullptr, nullptr}, 0, {1.80, 2.36, .87, false}},
+        {"mbr_onix", {nullptr, nullptr}, 0, {1.80, 2.36, .87, false}},
+        {"tnbr_onix", {nullptr, nullptr}, 0, {1.80, 2.36, .87, false}},
+        {"t14_onix_sedan", {nullptr, nullptr}, 0, {1.87, 2.61, .87, false}},
+        {"mbr_onix_sedan", {nullptr, nullptr}, 0, {1.87, 2.61, .87, false}},
+        {"tnbr_onix_sedan", {nullptr, nullptr}, 0, {1.87, 2.61, .87, false}},
+        {"t14_celta", {nullptr, nullptr}, 0, {1.65, 2.09, .87, false}},
+        {"mbr_celta", {nullptr, nullptr}, 0, {1.65, 2.09, .87, false}},
+        {"t14_corsa", {nullptr, nullptr}, 0, {1.63, 2.12, .87, false}},
+        {"mbr_corsa", {nullptr, nullptr}, 0, {1.63, 2.12, .87, false}}};      // turismo: medidas do modelo. Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
     return C;
 }
 inline int camp_livre() { return (int)campeonatos().size() + 1; }      // "customizado" vem depois do ultimo campeonato
-inline constexpr int CAMP_FORMULA = 3;
+inline constexpr int CAMP_FORMULA = 3, CAMP_T14 = 4, CAMP_MBR = 5, CAMP_TNBR = 6;
+inline int camp_turismo(const std::string &id) { return id.rfind("t14_", 0) == 0 ? CAMP_T14 : id.rfind("mbr_", 0) == 0 ? CAMP_MBR : id.rfind("tnbr_", 0) == 0 ? CAMP_TNBR : 0; }      // 0: nao e turismo
 inline bool formula_rs(const std::string &id) { return id.rfind("minelli_m3", 0) == 0 || id.rfind("techspeed", 0) == 0; }
 inline const CarroProva *carro_prova(const std::string &id) { for (auto &c : carros_prova()) if (id == c.id) return &c; return nullptr; }
 inline Medida medida_de(const std::string &id) { if (const CarroProva *c = carro_prova(id)) return c->m; Medida m; if (id.rfind("ir18", 0)) { m.aberto = false; m.frente = 2.3; m.tras = 2.1; } return m; }      // carro sem ficha: um prototipo de tamanho medio
@@ -62,6 +84,7 @@ inline int classe_de(int k, const std::string &id, int composto = -1) {
     const Campeonato *c = campeonato(k); if (!c) return -1;
     if (k == 2 && pneu_define_classe(id) && composto >= 0 && composto != 2) return c->classe(composto == 3 ? "P4" : "P3");
     if (k == CAMP_FORMULA) return formula_rs(id) ? c->classe(composto == 3 ? "RADIAL" : "SLICK") : -1;      // quem escolhe a categoria e o pneu de cada piloto
+    if (k > CAMP_FORMULA) return camp_turismo(id) == k ? 0 : -1;
     const CarroProva *p = carro_prova(id); return p ? c->classe(p->classe[k - 1]) : -1;
 }
 // Trava da corrida: escolhida a categoria pelo pneu seco, na prova so troca
