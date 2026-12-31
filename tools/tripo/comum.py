@@ -53,6 +53,11 @@ def roda(tag, o, r, w, s, aro, estilo):
                 rr = r0+(r1-r0)*u; x = c0+(c1-c0)*u+.12; hw = (w0+(w1-w0)*u)*gr; yt = h*(y0+(y1-y0)*u**1.3); ca, sa = math.cos(x), math.sin(x)
                 for q, y in ((-hw, yt-.020), (-hw*.6, yt), (hw*.6, yt), (hw, yt-.020)): v.append((o[0]+rr*ca-q*sa, o[1]+s*y, o[2]+rr*sa+q*ca))
             add(v, [(i*4+c, i*4+(c+1) % 4, i*4+4+(c+1) % 4, i*4+4+c) for i in range(m-1) for c in range(4)], 5)
+        if len(estilo) > 3:                              # Y largo de forquilha rasa (roda de GT com porca grande): hastes vizinhas correm paralelas
+            add(*lathe([(0, h*.60), (.070, h*.60), (.084, h*.56), (.088, h*.48), (.088, h*.25), (0, h*.25)], 48, o, s), 5); add(*lathe([(0, h*.66), (.034, h*.66), (.048, h*.65), (.052, h*.62), (.052, h*.58)], 40, o, s), 6); add(*lathe([(0, h*.70), (.013, h*.70), (.017, h*.66)], 24, o, s), 1)
+            an = lambda r_: .10+(passo*.31-.10)*(r_-.115)/(a-.012-.115)
+            for j in range(P1): [raio_(j*passo+e*an(.070), j*passo+e*an(a-.012), .070, a-.012, .0250, .0140, .56, .88) for e in (1, -1)]
+            return obj("wheel_"+tag, V, F, ["rubber", "rim", "metal", "disc", "white", "rim_prata", "caliper"], M, origin=o)
         rm = .046+(a-.060)*meio
         for j in range(P1):
             x = j*passo; raio_(x, x, .044, rm+.006, .0105, .0085, .46, .56); [raio_(x, x+e*passo*.25, rm-.004, a-.012, .0068, .0056, .555, .86) for e in (1, -1)]
@@ -149,7 +154,9 @@ def grava(saida):
     ob = [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and not o.name.startswith(I.SOLTOS+("mirror_glass", "wheel_display", "carroceria", "vidro"))]
     for o in ob:                                         # aplica chanfro e quina antes de juntar
         if o.modifiers: me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
-    K.junta_obj("cabine", ob); bpy.ops.export_scene.gltf(filepath=saida, export_format="GLB", export_apply=True, export_image_format="AUTO", export_yup=True); print("GRAVADO", saida, round(os.path.getsize(saida)/1e6, 1), "MB", {o.name: L.n_tri(o) for o in bpy.data.objects if o.type == "MESH"})
+    c = K.junta_obj("cabine", ob); u = c.data.uv_layers.get("UVMap"); 
+    if u: u.active = u.active_render = True              # sem isso o glTF sai com texCoord -1 e o numero some
+    bpy.ops.export_scene.gltf(filepath=saida, export_format="GLB", export_apply=True, export_image_format="AUTO", export_yup=True); print("GRAVADO", saida, round(os.path.getsize(saida)/1e6, 1), "MB", {o.name: L.n_tri(o) for o in bpy.data.objects if o.type == "MESH"})
 
 
 def poco(tag, f, r, li, le, R, chao=.06):

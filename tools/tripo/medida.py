@@ -8,12 +8,12 @@ def camera(yaw, pit, dist, f, alvo):
 
 
 def resolve(obs, ini, cams, centro, preso={}):
-    """obs: por foto, [(ponto, lado 1/-1/0, x, y)]. ini: ponto -> (f, l, z) mm no bruto (serve de chute e de freio fraco). preso: ponto -> (eixo, valor, mm). Devolve nomes, pontos, cameras, erros em pixels, custo."""
+    """obs: por foto, [(ponto, lado 1/-1/0, x, y)]. ini: ponto -> (f, l, z) mm no bruto (serve de chute e de freio fraco). preso: ponto -> (eixo, valor, mm), ou lista deles. Devolve nomes, pontos, cameras, erros em pixels, custo."""
     nm = list(ini); ix = {k: i for i, k in enumerate(nm)}; X0 = np.array([ini[k] for k in nm], float); nc = len(cams); centro = np.broadcast_to(centro, (nc, 2))
     def r(p, solto=False):
         C, X = p[:7*nc].reshape(nc, 7), p[7*nc:].reshape(-1, 3)*1000; E = []
         for c, o, pp in zip(C, obs, centro): P = np.array([X[ix[k]]*[1, s, 1] for k, s, _, _ in o]); Q = Rt.from_rotvec(c[:3]).apply(P/1000)+c[3:6]*[1, 1, 10]; E.append(Q[:, :2]/Q[:, 2:]*c[6]*1000+pp-np.array([(a, b) for *_, a, b in o]))
-        return E if solto else np.r_[np.concatenate(E).ravel(), (X-X0).ravel()/250, [(X[ix[k]][a]-v)/w for k, (a, v, w) in preso.items()]]
+        return E if solto else np.r_[np.concatenate(E).ravel(), (X-X0).ravel()/250, [(X[ix[k]][a]-v)/w for k, q in preso.items() for a, v, w in (q if isinstance(q, list) else [q])]]
     o = least_squares(r, np.r_[np.array(cams).ravel(), X0.ravel()/1000], loss='soft_l1', f_scale=3, max_nfev=2000, x_scale='jac'); return nm, o.x[7*nc:].reshape(-1, 3)*1000, o.x[:7*nc].reshape(nc, 7), r(o.x, True), o.cost
 
 
