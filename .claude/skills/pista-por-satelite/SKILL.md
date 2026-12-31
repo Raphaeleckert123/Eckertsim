@@ -16,7 +16,7 @@ O código (`velopark_*.py`, `santacruz_*.py`, `bake_*.py`, `modela_*.py` em `too
 | Eixo inicial | OSM pela Overpass, `highway=raceway` (ODbL, citar) | erra metros; serve só para esticar a foto |
 | Foto aérea | Esri World Imagery, nível 19 ou 18 | ver a **data** pelo `identify` do serviço: tem de ser depois da última reforma. Nível sem imagem devolve ladrilho cinza "Map data not yet available" |
 | Relevo | ANA 1:25.000 (`tif_remoto.py`) e Copernicus GLO-30 | comparar os dois no eixo. Diferença pequena = confiável. Diferença grande = túnel, terraplenagem ou árvore |
-| Muro, pneu, barranco, cor | vistorias com foto do Nobres do Grid ("O Retorno a ..."): Tarumã, Guaporé, Santa Cruz, Velopark, Londrina, Cascavel, Curitiba, Campo Grande, Fortaleza, Caruaru, Paraíba | são de 2015 a 2017: cor e asfalto mudam. Procurar foto de corrida recente |
+| Muro, pneu, barranco, cor | vistorias com foto do Nobres do Grid ("O Retorno a ..."): Tarumã, Guaporé, Santa Cruz, Velopark, Londrina, Cascavel, Curitiba, Campo Grande, Fortaleza, Caruaru, Paraíba | são de 2015 a 2017: cor e asfalto mudam. No RS, o que mudou depois está em `docs/pistas-rs-conhecimento.md`. Procurar foto de corrida recente |
 | Números do projeto | nº de curvas, menor e maior raio, maior reta | é a prova do traçado, não a entrada |
 
 A foto aérea fica em `data/raw` (fora do git). Fotos de chão são só consulta. Nada de outro jogo entra.
