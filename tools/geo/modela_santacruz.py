@@ -1,0 +1,226 @@
+"""Malha visual de Santa Cruz do Sul, toda feita aqui a partir de data/santacruz/pista.npz (bake_santacruz.py) e dos pontos lidos no satelite. Saida: santacruz.glb e mato_scs.bin.
+Cores: foto de 10/09/2025 e foto de corrida de agosto de 2026 (muros verdes). ESTIMADOS: altura de predios, muros, cercas, tunel e arquibancadas."""
+import os, sys, io, json, struct, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates as mc
+from scipy.spatial import cKDTree
+from shapely.geometry import Polygon, box as sbox
+from shapely.ops import triangulate, unary_union
+import santacruz_tracado as V
+from bake_santacruz import dentro, st
+R, D = V.R, V.D; G = os.path.join(R, 'game/pistas/santacruz'); d = np.load(os.path.join(D, 'pista.npz')); rng = np.random.default_rng(5)
+C, NN, T, Z, OFF, KB, HL, HR, ORG, MASK = (d[k] for k in ('q', 'n', 't', 'Z', 'off', 'KB', 'hl', 'hr', 'org', 'mask')); BP, BN, BT, BZ, BO, BL, BR, G0, G1 = (d[k] for k in ('P', 'NN', 'T', 'Zb', 'bo', 'bhl', 'bhr', 'g0', 'g1')); N = len(C); DS = float(d['ds']); L = N * DS; ALL = np.arange(N); K = len(BP); O2 = ORG[:2]
+k3 = lambda a: (np.roll(a, 1, 0) + 4 * a + np.roll(a, -1, 0)) / 6
+P = k3(C); Zp = np.c_[2 * Z[:, :1] - Z[:, 1:2], Z, 2 * Z[:, -1:] - Z[:, -2:-1]]; Zs = k3((Zp[:, :-2] + 4 * Zp[:, 1:-1] + Zp[:, 2:]) / 6)      # a fisica usa B-spline: a malha segue a mesma conta
+def h_at(i, l): f = np.clip(l - OFF[0], 0, len(OFF) - 1.001); j = f.astype(int); f = f - j; return Zs[i, j] * (1 - f) + Zs[i, j + 1] * f
+def hb_at(i, l): f = np.clip(l - BO[0], 0, len(BO) - 1.001); j = f.astype(int); f = f - j; return BZ[i, j] * (1 - f) + BZ[i, j + 1] * f
+M = gaussian_filter(np.load(os.path.join(D, 'mdt5.npy')).astype(float), 1.2) - ORG[2]; ter = lambda p: mc(M, [(p[:, 1] + O2[1] + 850) / 5, (p[:, 0] + O2[0] + 1000) / 5], order=1, mode='nearest')
+tr, tb = cKDTree(P), cKDTree(BP[int(G0):int(G1)])
+def alt0(p, baixa=0.):
+    """Altura do chao em qualquer ponto: secao da fisica perto da pista e do box, relevo publico longe. baixa: quanto afunda debaixo do asfalto."""
+    p = np.asarray(p, float).reshape(-1, 2); r, i = tr.query(p); l = ((p - P[i]) * NN[i]).sum(1); u = st((r - 34) / 9); h = h_at(i, np.clip(l, -43.4, 43.4)) * (1 - u) + ter(p) * u; e = np.where(l > 0, HL[i], HR[i]); h = h - baixa * (np.abs(l) < e + 1.2) * (r < 16)
+    rb, j = tb.query(p); j = j + int(G0); lb = ((p - BP[j]) * BN[j]).sum(1); eb = np.where(lb > 0, BL[j], BR[j]); w = 1 - st((np.abs(lb) - eb - 1.5) / 16); w = w * (1 - st(np.sqrt(np.maximum(rb ** 2 - lb ** 2, 0)) / 22)); w = np.where((rb < 26) & (np.abs(l) > e + 1.5), w, 0) ; return h * (1 - w) + (hb_at(j, lb) - baixa * (np.abs(lb) < eb + 1.2)) * w
+# Tunel de acesso por baixo da pista: a estrada passa num corte de terra dos dois lados. Vao de 4,6 m ESTIMADO pelas fotos de 2016
+TY0, TY1 = -278.6, -255.2; _ac = V.reamostra(np.array(V.ACESSO, float), 1., False) - O2; _ac = _ac[(_ac[:, 1] + O2[1] > -360) & (_ac[:, 0] + O2[0] < -138)]; _ay = _ac[:, 1] + O2[1]; _kt = int(np.argmin(np.hypot(*(P + O2 - (-160.5, -267)).T))); ZT = float(Zs[_kt].mean()) - 5.7
+_ad = np.maximum(np.maximum(TY0 - _ay, _ay - TY1), 0); _az = gaussian_filter(np.minimum(alt0(_ac), ZT + .075 * _ad + .0006 * _ad ** 2), 4, mode='nearest'); _at = cKDTree(_ac)
+# Barranco atras dos muros e das barreiras do lado de fora: existe em toda a volta nas fotos; altura ESTIMADA (2,2 m atras do muro da reta, cerca de 1 m no resto)
+from santacruz_muros import MUROS, SOLTOS
+_b = np.vstack([w for l_, t_, w in MUROS if l_ == -1]) - O2; _bn = np.vstack([np.c_[-g[:, 1], g[:, 0]] / np.hypot(*g.T)[:, None] for g in (np.gradient(w, axis=0) for l_, t_, w in MUROS if l_ == -1)]); _bh = np.concatenate([np.full(len(w), {'concreto': 2.2, 'pneus': 1.1, 'cerca': .8}[t_]) for l_, t_, w in MUROS if l_ == -1]); _X = _b + O2; _bh = _bh * np.clip((np.hypot(_X[:, 0] + 160, _X[:, 1] + 278) - 38) / 30, 0, 1); _bh = gaussian_filter(_bh, 14, mode='nearest'); _bz = gaussian_filter(alt0(_b), 5, mode='nearest'); _bk = cKDTree(_b)
+def alt(p, baixa=0., corte=True):
+    """Altura do chao com barrancos e com o corte do tunel."""
+    p = np.asarray(p, float).reshape(-1, 2); h = alt0(p, baixa); r, i = _bk.query(p); fora = -((p - _b[i]) * _bn[i]).sum(1) > .3 * r; h = np.where(fora & (r > .4) & (r < 34) & (tr.query(p)[0] < 95), np.maximum(h, _bz[i] + _bh[i] * st((r - .6) / 4.6) * (1 - st((r - 11) / 20))), h)
+    if corte: y = p[:, 1] + O2[1]; d_, j = _at.query(p); h = np.where((d_ < 26) & ((y < TY0) | (y > TY1)), np.minimum(h, _az[j] + np.maximum(d_ - 4.7, 0) / 1.25), h)
+    return h
+cruz = lambda a, b: a[0] * b[1] - a[1] * b[0]
+MT, ME, IM = {}, {}, []
+def imagem(a): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(b, 'PNG'); IM.append(b.getvalue()); return len(IM) - 1
+def mat(n, cor=(1, 1, 1), asp=.85, metal=0., tex=None, alfa=None): MT[n] = (cor, asp, metal, tex, alfa); ME[n] = []
+def poe(m, v, f, uv=None):
+    v, f = np.asarray(v, float).reshape(-1, 3), np.asarray(f, int).reshape(-1, 3); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); nr = np.zeros_like(v)
+    for k in range(3): np.add.at(nr, f[:, k], fn)
+    ME[m].append((v, nr / np.maximum(np.linalg.norm(nr, axis=1), 1e-9)[:, None], v[:, :2] / 8 if uv is None else np.asarray(uv, float).reshape(-1, 2), f))
+def fita(m, A, Nn, h, ix, lats, dz, uv=(8, 8), abs_=False, s0=0.):      # faixa ao longo de um eixo; lats da direita para a esquerda
+    n, k = len(ix), len(lats); lt = np.stack([np.broadcast_to(l, len(A))[ix] for l in lats], 1).astype(float); y = np.stack([h(ix, lt[:, j]) + np.broadcast_to(dz[j], len(A))[ix] for j in range(k)], 1); v = np.dstack([A[ix][:, None] + Nn[ix][:, None] * lt[..., None], y]); i = np.arange(n - 1)[:, None] * k + np.arange(k - 1)[None]; f = np.stack([i, i + k, i + k + 1, i, i + k + 1, i + 1], -1).reshape(-1, 3); s = np.arange(n) * DS + s0
+    cr = np.c_[np.zeros(n), np.cumsum(np.hypot(np.diff(lt, axis=1), np.diff(y, axis=1)), 1)]; poe(m, v, f, np.dstack([np.repeat((s / 12)[:, None], k, 1), 1 - lt / 12]) if abs_ else np.dstack([np.repeat((s / uv[0])[:, None], k, 1), cr / uv[1]]))
+volta = np.r_[ALL, 0]; trecho = lambda a, b: (int(round(a / DS)) + np.arange(int(round(((b - a) % L) / DS)) + 1)) % N
+pista = lambda m, ix, lats, dz, **k: fita(m, P, NN, h_at, ix, lats, dz, **k); pit = lambda m, a, b, lats, dz, **k: fita(m, BP, BN, hb_at, np.arange(int(a), int(b) + 1), lats, dz, **k)
+def caixa(m, c, ax, sx, sy, z0, z1):
+    ax = np.asarray(ax, float); ay = np.array([-ax[1], ax[0]]); q = [np.asarray(c) + ax * a * sx / 2 + ay * b * sy / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for i in range(4): a, b = q[i], q[(i + 1) % 4]; poe(m, [(*a, z0), (*b, z0), (*b, z1), (*a, z1)], [(0, 1, 2), (0, 2, 3)], np.array([(0, 0), (1, 0), (1, 1), (0, 1)]) * [np.hypot(*(b - a)) / 4, (z1 - z0) / 4])
+    poe(m, [(*p, z1) for p in q], [(0, 1, 2), (0, 2, 3)]); poe(m, [(*p, z0) for p in q], [(0, 2, 1), (0, 3, 2)])
+def ruido(n, a, s): g = sum(gaussian_filter(rng.standard_normal((n, n)), q, mode='wrap') * q for q in s); return a * g / g.std()
+mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82, .80), .6); mat('line_am', (.78, .58, .08), .6); mat('grass'); mat('brita', (.55, .52, .47), .95); mat('concreto', (.56, .55, .52), .9); mat('white', (.80, .80, .78), .7); mat('dark', (.03, .03, .035), .5); mat('telhado', (.62, .61, .57), .55, .3); mat('parede', (.74, .73, .69), .85); mat('faixa_ed', (.70, .52, .10), .8); mat('steel', (.36, .35, .34), .5, .7); mat('verde', (.22, .48, .30), .75); mat('azul', (.05, .16, .42), .8); mat('borracha', (.035, .035, .037), .9)
+mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(rng.standard_normal((256, 1024)), (5, 9), mode='wrap'); nz_ /= nz_.std(); nf = gaussian_filter(rng.standard_normal((256, 1024)), .8, mode='wrap'); nf /= nf.std(); ve_ = gaussian_filter(rng.standard_normal((256, 1024)), (40, 1.6), mode='wrap'); ve_ /= ve_.std(); yy = np.linspace(0, 1, 256)[:, None]
+mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw))      # placas de 4 m com junta, escorrido e sujeira no pe
+g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); mat('conc_claro', asp=.92, tex=imagem(np.array([.60, .58, .54])[None, None] * (1 + g_[..., None])))
+zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.90, .90, .88); zb[:, 128:] = (.05, .22, .13); mat('kerb_vd', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
+lona = np.zeros((64, 256, 3)); lona[:, :128] = (.86, .86, .84); lona[:, 128:] = (.10, .34, .20); lona *= 1 + .06 * rng.standard_normal((64, 256, 1)); mat('lona', asp=.7, tex=imagem(lona)); g_ = ruido(256, .10, (.7, 3, 20)); mat('terra', asp=.95, tex=imagem(np.array([.45, .31, .22])[None, None] * (1 + g_[..., None])))
+cr = np.ones((1024, 1024, 3)) * np.array([.50, .475, .42]); g_ = gaussian_filter(rng.standard_normal((1024, 1024)), (30, 90), mode='wrap'); g_ /= g_.std(); g2 = gaussian_filter(rng.standard_normal((1024, 1024)), 1., mode='wrap'); g2 /= g2.std(); cr *= (1 + .05 * g_ + .05 * g2)[..., None]; cr[:, ::256] *= .55; cr[:, 1::256] *= .7; cr[::512] *= .6; mat('conc_reta', asp=.88, tex=imagem(cr))      # placas de 3 m com junta; o motor pinta de asfalto qualquer material chamado concreto_rua
+mv = mw / mw.mean() * np.array([.40, .66, .47]); mat('muro_vd', asp=.85, tex=imagem(mv))
+# ---- pista, concreto da reta, linhas e zebras
+ic = int(np.argmin(np.hypot(*(P + O2 - (-26.5, -183)).T))); rua = np.arange(ic, N + 1) % N; asf = np.arange(0, ic + 1); fr17 = [-HR + (HL + HR) * f for f in np.linspace(0, 1, 17)]
+pista('asphalt', asf, fr17, [0] * 17, abs_=True); pista('conc_reta', rua, fr17, [0] * 17, abs_=True)
+S_ = ALL * DS; eb = (S_ > 2985) & (S_ < 3078) | (S_ > 78) & (S_ < 172); k0 = int(round(172 / DS)); k1 = int(round(2985 / DS)); k2 = int(round(3078 / DS)); k3_ = int(round(58 / DS))
+pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); pista('line', np.arange(k0, k1 + 1), [HL - .22, HL - .08], [.010, .010]); pista('line', np.arange(k2, N + k3_ + 1) % N, [HL - .22, HL - .08], [.010, .010])
+so = lambda m: [q for q in (np.r_[t_, (t_[-1] + 1) % N] for t_ in np.split(np.flatnonzero(m), np.flatnonzero(np.diff(np.flatnonzero(m)) > 1) + 1)) if len(q) > 2]
+for j, sg in ((0, -1), (1, 1)):
+    for larga in (0, 1):
+        for ix in so((KB[:, j] > .003) & (d['zc'][:, j] == larga)):
+            w, h, e = KB[:, 2 + j], KB[:, j], HL if sg > 0 else HR; q = [0, .15, .4, .7, 1., 1.05]; a_ = [0, .45, .85, 1., .9, -2.5]; ls = [sg * (e + w * f) for f in q]; hs = [h * f + .004 for f in a_]
+            if sg < 0: ls, hs = ls[::-1], hs[::-1]
+            pista('kerb_br' if larga else 'kerb_vd', ix, ls, hs, uv=(3.5 if larga else 7., 1.))
+for sg, e, j in ((-1, HR, 0), (1, HL, 1)):      # saia de grama: emenda a borda da pista no terreno
+    w = np.where(KB[:, j] > .003, KB[:, 2 + j], 0); ls = [sg * (e + w), sg * (e + w + .8), sg * (e + w + 2.2)]; hs = [-.012, -.02, -.09]
+    if sg < 0: ls, hs = ls[::-1], hs[::-1]
+    for ix in ([volta] if sg < 0 else [np.arange(int(176 / DS), int(3012 / DS)), np.arange(int(3079 / DS), N + int(56 / DS)) % N]): pista('grass', ix, ls, hs)      # nos bicos do box e tudo asfalto
+def barra(m, A, Nn, Tt, h, i, l0, l1, e, z=.016, ds=0.): lx = np.linspace(l0, l1, max(2, int(abs(l1 - l0)) + 1)); n = len(lx); V_ = np.vstack([np.c_[A[i] + np.outer(lx, Nn[i]) + Tt[i] * (ds + o), h(np.full(n, i), lx) + z] for o in (-e / 2, e / 2)]); poe(m, V_, [t for k in range(n - 1) for t in ((k, k + n, k + n + 1), (k, k + n + 1, k + 1))][::1] if l1 > l0 else [t for k in range(n - 1) for t in ((k, k + n + 1, k + n), (k, k + 1, k + n + 1))])
+bp = lambda s, l0, l1, e, m='line': barra(m, P, NN, T, h_at, int(round((s % L) / DS)) % N, l0, l1, e); bb = lambda s, l0, l1, e, m='line': barra(m, BP, BN, BT, hb_at, int(s), l0, l1, e, .045)
+
+bp(0, -HR[0] + .2, HL[0] - .2, .45); bp(3.2, -HR[3] + .2, HL[3] - .2, .12)
+for l_ in (1.6, -1.5): pista('line', trecho(8, 230), [l_ - .07, l_ + .07], [.014, .014])
+for k in range(20):      # grid lido na foto: fila de 14 m, a da direita 7 m na frente
+    for s, c in ((-9.5 - 14 * k, -1.6), (-16.5 - 14 * k, 3.6)):
+        c = c - .5 * st((-s - 215) / 40); bp(s, c - 1.25, c + 1.25, .12)
+        for q in (-1.25, 1.25): pista('line', trecho((s - 1.2) % L, s % L), [c + q - .06, c + q + .06], [.014, .014])
+def poli(m, S, L_, e, z=.016): S = np.asarray(S, float); x = np.arange(S[0], S[-1] + .01, 1.); ix = np.round((x % L) / DS).astype(int) % N; l = np.interp(x, S, L_); full = np.zeros(N); full[ix] = l; pista(m, ix, [full - e / 2, full + e / 2], [z, z])
+poli('line', [3000, 3035], [3.0, 4.0], .16); poli('line', [3035, 3078], [4.0, 5.3], .16); poli('line', [82, 120, 165], [6.6, 5.6, 4.9], .16)
+def zebrado(s0, s1, lb, lt, n_, sg):      # setas pintadas dos bicos do box
+    for k in range(n_):
+        f = (k + .5) / n_; s = s0 + (s1 - s0) * f; b_, t_ = np.interp(f, [0, 1], lb), np.interp(f, [0, 1], lt); me = (b_ + t_) / 2
+        for q in (b_, t_):
+            lt_ = np.linspace(me, q, max(3, int(abs(q - me) * 2) + 2)); x_ = ((s - sg * abs(lt_ - me) * .9) % L) / DS; j_ = np.floor(x_).astype(int) % N; w_ = (x_ % 1)[:, None]; mi_ = lambda A: A[j_] * (1 - w_) + A[(j_ + 1) % N] * w_; X = np.vstack([np.c_[mi_(P) + mi_(NN) * lt_[:, None] + mi_(T) * o, h_at(j_, lt_) + .06] for o in (-.28, .28)]); m = len(lt_); f_ = np.array([t for a in range(m - 1) for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1))]); nz = np.cross(X[f_[0, 1]] - X[f_[0, 0]], X[f_[0, 2]] - X[f_[0, 0]])[2]; poe('line', X, f_ if nz > 0 else f_[:, ::-1])
+zebrado(3042, 3078, (4.4, 5.6), (5.0, 9.6), 11, -1); zebrado(61, 82, (7.4, 6.9), (9.6, 7.5), 6, 1)
+# ---- box
+g0, g1 = int(G0), int(G1); fr = np.linspace(0, 1, 9); _, ib = tr.query(BP); lb_ = ((BP - P[ib]) * NN[ib]).sum(1); ml_ = lb_ - HL[ib]; e0, e1 = int(np.flatnonzero(ml_ > 0)[0]), int(np.flatnonzero(ml_ > 0)[-1]); lad = np.sign(((P[ib] - BP) * BN).sum(1)); dist = np.maximum(ml_ + .1, .05); lo, hi = -BR.copy(), BL.copy()
+for m_ in (np.arange(K) < g0 + 25, np.arange(K) > g1 - 40): lo = np.where(m_ & (lad < 0), -np.minimum(BR, dist), lo); hi = np.where(m_ & (lad > 0), np.minimum(BL, dist), hi)
+_k = np.arange(K); _t = np.clip((_k - (e1 - 48)) / 48, 0, 1); hi = hi * (1 - _t) + .1 * _t; _t = np.clip((e0 + 34 - _k) / 34, 0, 1); hi = hi * (1 - _t) + .1 * _t      # as pontas do box afinam ate sumir na borda da pista
+pit('asphalt2', e0, e1, [lo + (hi - lo) * f for f in fr], [.040] * 9, abs_=True); pit('line', g0, g1, [lo + .12, lo + .26], [.055, .055]); pit('line', e0 + 6, 296, [hi - .26, hi - .12], [.055, .055])
+lp = np.interp(ALL, *(lambda o: (np.maximum.accumulate(ib[o] + np.arange(len(o)) * 1e-6), lb_[o]))(np.arange(g1 - 45, e1 + 1))); le_ = np.interp(ALL, *(lambda o: (np.maximum.accumulate(ib[o] + np.arange(len(o)) * 1e-6), lb_[o]))(np.arange(e0, g0 + 12)))
+bico = lambda ix, l1: pista('asphalt2', ix, [HL - .05 + (np.maximum(l1, HL) - HL + .05) * f for f in np.linspace(0, 1, 5)], [.004, .02, .03, .035, .035], abs_=True)
+BICOS = [Polygon(np.vstack([(P + NN * (HL - .3)[:, None])[a:b], (P + NN * np.maximum(l, HL)[:, None])[a:b][::-1]])).buffer(0).buffer(1.4) for a, b, l in ((int(56 / DS), int(178 / DS), lp), (int(3010 / DS), int(3080 / DS), le_))]
+bico(np.arange(int(56 / DS), int(178 / DS)), lp); bico(np.arange(int(3010 / DS), int(3080 / DS)), le_)
+b_ = json.loads('{' + ','.join('"%s":%s' % tuple(l.split()) for l in open(os.path.join(G, 'santacruz.box')) if l.strip()) + '}'); v0, ps, nv = b_['vaga0'], b_['passo'], int(b_['vagas']); pit('line_am', v0 - 6, v0 + (nv - 1) * ps + 6, [np.full(K, .38), np.full(K, .52)], [.055, .055])
+for a, z in ((e0, 268), (576, e1)): pit('grass', a, z, [hi, hi + 1.1, hi + 3.6], [.03, .0, -.10])
+pit('grass', g0, g1, [lo - 3.2, lo - 1.1, lo], [-.10, .0, .03])      # saia de grama do box
+for k in range(nv + 1): bb(v0 + (k - .5) * ps, .6, 3.6, .12)
+for s in (b_['lim0'], b_['lim1']): bb(s, lo[int(s)] + .1, hi[int(s)] - .1, .35)
+# ---- terreno
+PA = 2.5; gx, gy = np.arange(-642.5, 445.1, PA) - O2[0], np.arange(-492.5, 845.1, PA) - O2[1]; X, Y = np.meshgrid(gx, gy); q = np.c_[X.ravel(), Y.ravel()]; sob = V.piso(q + O2) | V.piso(q + O2, 'brita'); H = alt(q, .10).reshape(X.shape) - .04 * sob.reshape(X.shape); import shapely; nb_ = np.any([shapely.contains_xy(b_c, q[:, 0], q[:, 1]) for b_c in BICOS + [Polygon(np.vstack([BP[e0:e1 + 1] + BN[e0:e1 + 1] * lo[e0:e1 + 1, None], (BP[e0:e1 + 1] + BN[e0:e1 + 1] * hi[e0:e1 + 1, None])[::-1]])).buffer(0).buffer(1.9)]], 0).reshape(X.shape); H = H - .22 * nb_; n = len(gx); i = np.arange(len(gy) - 1)[:, None] * n + np.arange(n - 1)[None]; Fg = np.stack([i, i + 1, i + n + 1, i, i + n + 1, i + n], -1).reshape(-1, 3); Vg = np.dstack([X, Y, H]).reshape(-1, 3)
+cg = Vg[Fg].mean(1)[:, :2] + O2; dz_ = np.ptp(Vg[Fg][:, :, 2], axis=1); boca = (abs(cg[:, 0] + 160.7) < 13) & ((abs(cg[:, 1] - TY0) < 3.2) | (abs(cg[:, 1] - TY1) < 3.2)) & (dz_ > 1.2); poe('grass', Vg, Fg[~boca])      # abre a boca do tunel no terreno
+B0 = np.r_[np.c_[X[0], Y[0], H[0]], np.c_[X[1:, -1], Y[1:, -1], H[1:, -1]], np.c_[X[-1, -2::-1], Y[-1, -2::-1], H[-1, -2::-1]], np.c_[X[-2:0:-1, 0], Y[-2:0:-1, 0], H[-2:0:-1, 0]]]; ce = np.array([X.mean(), Y.mean()]); RR = [np.c_[ce + (B0[:, :2] - ce) * a, B0[:, 2] * (1 - b) + B0[:, 2].mean() * b] for a, b in ((1, 0), (1.5, .6), (3, 1), (7, 1))]; m = len(B0); i = np.arange(m); poe('grass', np.vstack(RR), np.vstack([np.r_[np.c_[a * m + i, (a + 1) * m + i, (a + 1) * m + (i + 1) % m], np.c_[a * m + i, (a + 1) * m + (i + 1) % m, a * m + (i + 1) % m]] for a in range(3)]))
+def area(m, S, z, tira=None):      # superficie assentada no chao, nos mesmos triangulos do terreno: nao afunda nem flutua
+    from shapely import STRtree, prepare, contains_properly, intersects, intersection
+    from shapely.affinity import translate
+    S = translate(S, -O2[0], -O2[1]); S = S.difference(tira) if tira is not None else S; prepare(S); x0, y0, x1, y1 = S.bounds; ia, ib_ = np.arange(int((x0 - gx[0]) // PA), int((x1 - gx[0]) // PA) + 1), np.arange(int((y0 - gy[0]) // PA), int((y1 - gy[0]) // PA) + 1); A_, B_ = (a.ravel() for a in np.meshgrid(ia, ib_)); x, y = gx[0] + PA * A_, gy[0] + PA * B_; vs = []
+    for t_ in (((0, 0), (PA, 0), (PA, PA)), ((0, 0), (PA, PA), (0, PA))):
+        T_ = np.stack([np.c_[x + a, y + b] for a, b in t_], 1); import shapely; G_ = shapely.polygons(T_); de = contains_properly(S, G_); vs.append(T_[de]); to = np.flatnonzero(~de & intersects(S, G_))
+        for g in intersection(S, G_[to]):
+            for q in getattr(g, 'geoms', [g]):
+                if q.geom_type != 'Polygon' or q.area < .003: continue
+                for u in ([q] if len(q.exterior.coords) == 4 and not q.interiors else triangulate(q)):
+                    if u is q or q.buffer(1e-6).contains(u.representative_point()): c_ = np.array(u.exterior.coords)[:3]; vs.append((c_ if cruz(c_[1] - c_[0], c_[2] - c_[0]) > 0 else c_[::-1])[None])
+    p = np.vstack(vs).reshape(-1, 2); u, iv = np.unique(np.round(p, 4), axis=0, return_inverse=True); f = iv.reshape(-1, 3); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; poe(m, np.c_[u, alt(u) + sobe(u, z)], f, u / 8); ed = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); ed, ct = np.unique(ed, axis=0, return_counts=True); ed = ed[ct == 1]; zt = alt(u) + sobe(u, z); a_, b2 = u[ed[:, 0]], u[ed[:, 1]]; k_ = len(ed); vq = np.vstack([np.c_[a_, zt[ed[:, 0]]], np.c_[b2, zt[ed[:, 1]]], np.c_[a_, zt[ed[:, 0]] - .14], np.c_[b2, zt[ed[:, 1]] - .14]]); o_ = np.arange(k_); fq = np.vstack([np.c_[o_, o_ + 2 * k_, o_ + 3 * k_], np.c_[o_, o_ + 3 * k_, o_ + k_]]); poe(m, vq, fq); poe(m, vq, fq[:, ::-1]); print('  %s: %.0f m2, %d triangulos' % (m, S.area, len(f)))
+zl_, zr_ = (np.where(np.convolve(np.r_[KB[-2:, j], KB[:, j], KB[:2, j]] > .003, np.ones(5), 'valid') > 0, KB[:, 2 + j] * 1.04, 0) for j in (1, 0))
+anel = Polygon(P + NN * (HL + zl_)[:, None]).buffer(0).symmetric_difference(Polygon(P - NN * (HR + zr_)[:, None]).buffer(0)).buffer(.02)
+def sobe(u, z): r, i = tr.query(u); l = ((u - P[i]) * NN[i]).sum(1); f = np.abs(l) - np.where(l > 0, HL[i] + zl_[i], HR[i] + zr_[i]); return z * np.where(r < 25, st(f / 1.5), 1.)
+bx = np.vstack([BP[e0:e1 + 1] + BN[e0:e1 + 1] * lo[e0:e1 + 1, None], (BP[e0:e1 + 1] + BN[e0:e1 + 1] * hi[e0:e1 + 1, None])[::-1]]); caixa_box = unary_union([Polygon(bx).buffer(0).buffer(-.05)] + [b_c.buffer(-1.4) for b_c in BICOS]); boca_ = sbox(-166 - O2[0], TY0 - .3 - O2[1], -155 - O2[0], TY1 + .3 - O2[1]); fx_p = Polygon(np.array(V.FAIXA) - O2)
+tira = unary_union([anel, caixa_box, boca_, fx_p]); area('asphalt2', V.PAV, .022, tira); area('brita', V.BRITA, .015, tira); area('terra', V.TERRA, .012, tira); area('white', Polygon(V.FAIXA), .03, anel)
+def murete(W, h=1.0, e=.30, m='muro', tela=0., pe=.0):
+    """Muro continuo: perfil varrido pela linha a cada 1 m, com a quina repartida e a sombra lisa ao longo."""
+    W = np.asarray(W, float)[::2] - O2 if len(W) > 4 else np.asarray(W, float) - O2; k = len(W); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; g = gaussian_filter(alt(W), 2., mode='nearest'); s = np.r_[0, np.cumsum(np.hypot(*np.diff(W, axis=0).T))]
+    q = [(-e / 2 - pe, -.4), (-e / 2 - pe, .08), (-e / 2, .30), (-e / 2, h - .04), (-e / 2 + .04, h), (e / 2 - .04, h), (e / 2, h - .04), (e / 2, .30), (e / 2 + pe, .08), (e / 2 + pe, -.4)]; i = np.arange(k - 1)
+    for (a, za), (b, zb_) in zip(q[:-1], q[1:]):
+        v = np.vstack([np.c_[W + n_ * a, g + za], np.c_[W + n_ * b, g + zb_]]); uv = np.vstack([np.c_[s / 4, np.full(k, 1 - np.clip(za, 0, 1) / 1.05)], np.c_[s / 4, np.full(k, 1 - np.clip(zb_, 0, 1) / 1.05)]]); f = np.vstack([np.c_[i, i + k + 1, i + 1], np.c_[i, i + k, i + k + 1]]); nz = np.cross(v[f[0, 1]] - v[f[0, 0]], v[f[0, 2]] - v[f[0, 0]]); fora = np.r_[n_[0] * -(zb_ - za), 0] + np.array([0, 0, b - a]); poe(m, v, f if nz @ fora > 0 else f[:, ::-1], uv)
+    for r in (0, k - 1): p = [(*(W[r] + n_[r] * a), g[r] + z) for a, z in q]; c = len(p); f = np.array([(0, x, x + 1) for x in range(1, c - 1)]); poe(m, p, f, np.zeros((c, 2))); poe(m, p, f[:, ::-1], np.zeros((c, 2)))
+    if tela:
+        v = np.vstack([np.c_[W, g + h - .02], np.c_[W, g + h + tela]]); uv = np.vstack([np.c_[s / 1.6, np.full(k, tela / 1.6)], np.c_[s / 1.6, np.zeros(k)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
+        for r in range(0, k, 3): caixa('steel', W[r], t_[r], .07, .07, g[r] + h - .05, g[r] + h + tela + .05)
+        for z in (h + tela,): v = np.vstack([np.c_[W + n_ * o, np.full(k, 0) + g + z + dz] for o, dz in ((-.03, 0), (0, .04), (.03, 0))]); poe('steel', v, np.vstack([np.c_[i, i + k, i + k + 1], np.c_[i, i + k + 1, i + 1], np.c_[i + k, i + 2 * k, i + 2 * k + 1], np.c_[i + k, i + 2 * k + 1, i + k + 1]])[:, ::-1])
+def pilhas(W):      # pilhas de tres pneus lado a lado, onde a fisica nao poe os pneus dela
+    W = V.reamostra(np.asarray(W, float) - O2, .63, False); z = alt(W); a = np.linspace(0, 2 * np.pi, 11)[:-1]; pf = [(r, .27 * k + h) for k in range(3) for r, h in ((.25, 0), (.31, .06), (.31, .21), (.25, .27))]; m = len(a)
+    for w, z_ in zip(W, z):
+        v = np.vstack([np.c_[w[0] + r * np.cos(a), w[1] + r * np.sin(a), np.full(m, z_ + h)] for r, h in pf] + [[[*w, z_ + .70]]]); i = np.arange(m); j = (i + 1) % m; f = np.vstack([np.r_[np.c_[k * m + i, k * m + j, (k + 1) * m + j], np.c_[k * m + i, (k + 1) * m + j, (k + 1) * m + i]] for k in range(len(pf) - 1)] + [np.c_[(len(pf) - 1) * m + i, (len(pf) - 1) * m + j, np.full(m, len(pf) * m)]]); poe('borracha', v, f)
+
+def cerca(W, h=2.0, passo=3):      # tela em mouroes de concreto
+    W = V.reamostra(np.asarray(W, float) - O2, 1., False); g = alt(W); k = len(W); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; i = np.arange(k - 1); v = np.vstack([np.c_[W, g + .05], np.c_[W, g + h]]); uv = np.vstack([np.c_[np.arange(k) / 1.6, np.full(k, h / 1.6)], np.c_[np.arange(k) / 1.6, np.zeros(k)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
+    for r in range(0, k, passo): caixa('concreto', W[r], t_[r], .12, .12, g[r] - .4, g[r] + h + .15)
+def fora(W, o): W = V.reamostra(np.asarray(W, float), 1., False); g = np.gradient(gaussian_filter(W, (3, 0), mode='nearest'), axis=0); g /= np.hypot(*g.T)[:, None]; return W + np.c_[g[:, 1], -g[:, 0]] * o
+def barreira(W, sg):      # pilhas em duas filas com a lona de borracha pintada na frente
+    W = np.asarray(W, float); f = V.reamostra(W, .5, False); g = np.gradient(gaussian_filter(f, (3, 0), mode='nearest'), axis=0); g /= np.hypot(*g.T)[:, None]; nt = np.c_[-g[:, 1], g[:, 0]] * (1 if sg < 0 else -1); fr_ = f + nt * 1.35 - O2; z = alt(f - O2); k = len(f); i = np.arange(k - 1); s = np.arange(k) * .5; v = np.vstack([np.c_[fr_, z + .02], np.c_[fr_, z + .95]]); uv = np.vstack([np.c_[s / 6, np.ones(k)], np.c_[s / 6, np.zeros(k)]]); q_ = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('lona', v, q_, uv); poe('lona', v, q_[:, ::-1], uv)
+    for o in (.32, .98): pilhas(f + nt * o)
+for l_, tp, W in MUROS:
+    if tp == 'concreto': murete(W, 1.0, .25, m='muro_vd', pe=.06, tela=0.)
+    elif tp == 'cerca': cerca(W)
+    else: murete(W, .95, .30, m='lona')      # os pneus da frente sao do jogo; aqui, a base pintada que os segura
+    if l_ == -1 and tp != 'cerca' and W[:, 1].min() > -230 or (l_ == -1 and tp == 'pneus' and len(W) > 100): cerca(fora(W, 6.), 2.0)
+for tp, W in SOLTOS: barreira(W, -1)
+_pw = np.array([P[i] + NN[i] * l + O2 for i, l in [(int(round((s % L) / DS)) % N, w) for s, w in ((-215, 9.1), (-150, 9.1), (-80, 9.1), (-20, 9.1), (-2, 9.1))]]); _pw = V.reamostra(_pw, 1., False)      # tablado e tela em cima do muro do box
+tb_ = _pw - O2; zt_ = alt(tb_); tg = np.gradient(tb_, axis=0); tg /= np.hypot(*tg.T)[:, None]; tn = np.c_[-tg[:, 1], tg[:, 0]]
+for r in range(0, len(tb_), 2): caixa('concreto', tb_[r] + tn[r] * .95, tg[r], 2.02, 1.5, zt_[r] - .2, zt_[r] + .35)
+v = np.vstack([np.c_[tb_, zt_ + 1.0], np.c_[tb_, zt_ + 3.2]]); k = len(tb_); i = np.arange(k - 1); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); uv = np.vstack([np.c_[np.arange(k) / 1.6, np.full(k, 1.4)], np.c_[np.arange(k) / 1.6, np.zeros(k)]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
+for r in range(0, k, 3): caixa('steel', tb_[r], tg[r], .07, .07, zt_[r] + .9, zt_[r] + 3.25)
+# ---- tunel
+zp = float(max(alt(np.array([[-160.5, TY0 + 1], [-160.5, TY1 - 1]]) - O2, corte=False))); ty0, ty1 = TY0 - O2[1], TY1 - O2[1]; xc = -160.7 - O2[0]; zb0 = ZT
+for y_, s_ in ((ty0, -1), (ty1, 1)):
+    for sg in (-1, 1): caixa('concreto', (xc + sg * 8.7, y_), (1, 0), 10., .5, zb0 - 1, zp + .1)
+    caixa('concreto', (xc, y_), (1, 0), 7.4, .5, zb0 + 4.6, zp + .1); caixa('muro_vd', (xc, y_), (1, 0), 27.4, .3, zp + .1, zp + .85)
+for sg in (-1, 1): caixa('concreto', (xc + sg * 3.85, (ty0 + ty1) / 2), (1, 0), .3, ty1 - ty0, zb0 - .5, zb0 + 4.7)
+caixa('concreto', (xc, (ty0 + ty1) / 2), (1, 0), 7.8, ty1 - ty0, zb0 + 4.6, zb0 + 4.9); caixa('asphalt2', (xc, (ty0 + ty1) / 2), (1, 0), 7.5, ty1 - ty0 + 1.5, zb0 - .3, zb0 + .02)
+# ---- predios
+def predio(q, h, forro='parede'):      # q: quatro cantos x, y
+    q = np.asarray(q, float) - O2; q = q if cruz(q[1] - q[0], q[2] - q[1]) > 0 else q[::-1]; z = float(np.median(alt(q))); u = q[1] - q[0]
+    for i in range(4): a, b = q[i], q[(i + 1) % 4]; poe(forro, [(*a, z - .5), (*b, z - .5), (*b, z + h), (*a, z + h)], [(0, 1, 2), (0, 2, 3)])
+    lon = np.hypot(*(q[1] - q[0])) > np.hypot(*(q[2] - q[1])); a, b, c, e = q if lon else np.roll(q, -1, 0); n_ = 7      # telhado curvo no comprimento
+    A = np.array([a + (e - a) * f for f in np.linspace(0, 1, n_)]); B = np.array([b + (c - b) * f for f in np.linspace(0, 1, n_)]); y = z + h + 1.3 * np.sin(np.linspace(0, np.pi, n_)); v = np.vstack([np.c_[A, y], np.c_[B, y]]); i = np.arange(n_ - 1); f = np.vstack([np.c_[i, i + n_, i + n_ + 1], np.c_[i, i + n_ + 1, i + 1]]); poe('telhado', v, f); poe('telhado', v - [0, 0, .06], f[:, ::-1])
+    for s_, W in ((-1, A), (1, B)): poe(forro, np.vstack([np.c_[W, y], np.c_[W, np.full(n_, z + h)]]), np.r_[np.vstack([np.c_[i, i + 1, i + n_], np.c_[i + 1, i + n_ + 1, i + n_]]), np.vstack([np.c_[i, i + n_, i + 1], np.c_[i + 1, i + n_, i + n_ + 1]])])
+def bloco(m, c, ang, sx, sy, z0, z1): c = np.asarray(c, float) - O2; z = float(alt(c)[0]); caixa(m, c, (np.cos(ang), np.sin(ang)), sx, sy, z + z0, z + z1)
+A0_, A1_ = (np.array(x, float) for x in V.BOXES); u_ = (A1_ - A0_) / np.hypot(*(A1_ - A0_)); nb = np.array([-u_[1], u_[0]]); LB = float(np.hypot(*(A1_ - A0_))); an = float(np.arctan2(u_[1], u_[0])); PF = 12.; pt = lambda a, b: A0_ + u_ * a + nb * b; zbx = float(np.median(alt(np.array([pt(a, 0) for a in np.linspace(5, LB - 5, 20)]) - O2)))
+def bl(m, a, b, sx, sy, z0, z1): caixa(m, pt(a, b) - O2, u_, sx, sy, zbx + z0, zbx + z1)
+bl('concreto', LB / 2, PF / 2, LB, PF, -1.2, .06); bl('concreto', LB / 2, PF / 2 - .6, LB, PF + 1.2, 3.5, 3.8); bl('faixa_ed', LB / 2, -1.25, LB, .2, 3.3, 4.5); bl('faixa_ed', LB / 2, PF + .1, LB, .2, 3.3, 4.5); bl('parede', LB / 2, PF - .1, LB, .2, 0, 3.5)
+for k in range(22): bl('parede', 3 + 8 * k, PF / 2, .25, PF - .5, 0, 3.5)
+bl('parede', LB - 12, 5, 22, 9, 3.8, 5.0); bl('dark', LB - 12, 5, 21.8, 8.8, 5.0, 6.6); bl('faixa_ed', LB - 12, 5, 23, 10, 6.6, 7.7)      # sala de imprensa em cima dos boxes, do lado da torre
+tw = (36.5, 26.5); bloco('parede', (31, 29), an, 9, 9, 0, 3.2); bloco('faixa_ed', tw, an, 13, 10, 3.2, 4.5); bloco('dark', tw, an, 12.4, 9.4, 4.5, 10.4); bloco('faixa_ed', tw, an, 13, 10, 10.4, 11.8)      # torre de tres andares
+for a, b in ((-5.6, -4.2), (0, -4.2), (5.6, -4.2)): c_ = np.array(tw) + u_ * a + nb * b; bloco('faixa_ed', c_, an, .8, .8, 0, 3.2)
+predio([(-9, 8), (-4, 20), (15, 15), (11, 0)], 3.6); predio([(43, 84), (56, 79.5), (96, 184), (84, 189)], 3.8); predio([(-338, 398), (-321, 403), (-298, 346), (-312, 344)], 3.6); predio([(-451, 30), (-432, 32), (-428, -24), (-445, -26)], 3.6)
+q_ = np.array([(-44, 48), (-24, 53), (-19, 32), (-39, 27)], float) - O2; z_ = float(alt(q_).max()); poe('azul', [(*p_, z_ + .12) for p_ in q_[::-1]], [(0, 1, 2), (0, 2, 3)]); [caixa('concreto', (q_[i] + q_[(i + 1) % 4]) / 2, (q_[(i + 1) % 4] - q_[i]) / np.hypot(*(q_[(i + 1) % 4] - q_[i])), np.hypot(*(q_[(i + 1) % 4] - q_[i])), .3, z_ - 1.5, z_ + .11) for i in range(4)]      # heliponto
+def degraus(a, b, larg, n_, alt_, base):      # arquibancada de concreto, sobe da esquerda para a direita de a-b
+    a, b = np.asarray(a, float) - O2, np.asarray(b, float) - O2; u = b - a; l = np.hypot(*u); u /= l; v = np.array([u[1], -u[0]]); w = larg / n_
+    for t0 in np.arange(0, l, 14.):
+        lt = min(14., l - t0); z = float(np.max(alt([a + u * t0, a + u * (t0 + lt)]))) + base
+        for k in range(n_): caixa('concreto', a + u * (t0 + lt / 2) + v * w * (k + .5), u, lt, w + .02, z + alt_ * k / n_ - .25, z + alt_ * (k + 1) / n_)
+        for e_ in ((0, lt) if t0 == 0 else (lt,)): caixa('parede', a + u * (t0 + np.clip(e_, .15, l)) + v * larg * .72, u, .25, larg * .5, z - base - 1.5, z + alt_ * .5)
+        caixa('parede', a + u * (t0 + lt / 2) + v * (larg - .1), u, lt, .2, z - base - 2, z + alt_)
+    c0, z0 = a + u * l / 2 + v * (larg + 3.5), float(np.median(alt([a + v * (larg + 4), b + v * (larg + 4)]))); caixa('telhado', c0, u, l, 7., z0 + 3.1, z0 + 3.3); [caixa('steel', a + u * t_ + v * (larg + 6.7), u, .16, .16, z0 - .5, z0 + 3.1) for t_ in np.arange(1, l, 6.)]
+    for g_ in (.02, larg - .1): z = float(np.max(alt([a, b]))) + base + (alt_ if g_ > 1 else .3); [caixa('steel', a + u * t_ + v * g_, u, .06, .06, z, z + 1.1) for t_ in np.arange(0, l, 2.)]; caixa('steel', a + u * l / 2 + v * g_, u, l, .06, z + 1.04, z + 1.1); caixa('steel', a + u * l / 2 + v * g_, u, l, .05, z + .5, z + .55)
+degraus((105, 14), (128, 65), 9., 11, 4.8, .9); degraus((232, 353), (248, 404), 9., 11, 4.8, .9)
+def poste(c, ang, h=10., br=2): c = np.asarray(c, float) - O2; z = float(alt(c)[0]); caixa('steel', c, (1, 0), .18, .18, z - .5, z + h); [(caixa('steel', c + np.array([np.cos(ang + o), np.sin(ang + o)]) * .9, (np.cos(ang + o), np.sin(ang + o)), 1.8, .08, z + h - .05, z + h + .05), caixa('white', c + np.array([np.cos(ang + o), np.sin(ang + o)]) * 1.9, (np.cos(ang + o), np.sin(ang + o)), .7, .3, z + h - .06, z + h + .06)) for o in ((0, np.pi) if br == 2 else (0,))]
+for s in range(-200, 1, 40): i = int(round((s % L) / DS)) % N; poste(P[i] + NN[i] * 10.4 + O2, an + np.pi / 2)
+for c in [(-52, -130), (-36, -92), (-20, -54), (-5, -16), (-105, -120), (-86, -80), (-68, -42), (62, 90), (78, 130), (94, 172), (108, 212)]: poste(c, an + np.pi / 2)
+i = 2; c_ = P[i] + NN[i] * 9.6; z_ = float(h_at(np.array([i]), np.array([0.]))[0]); caixa('steel', c_, u_, .22, .22, z_ - .3, z_ + 6.6); caixa('steel', c_ - NN[i] * 3.4, NN[i], 7., .14, z_ + 6.4, z_ + 6.55); caixa('dark', c_ - NN[i] * 6.3, NN[i], 1.7, .25, z_ + 5.5, z_ + 6.3)      # semaforo de largada no braco do muro do box
+# ---- arvores: so nas areas de mata marcadas a mao na foto (pixels da vista geral de 1 px = 0,844 m)
+_g = lambda W: [(-650 + x / 1.1847, 850 - y / 1.1847) for x, y in W]
+BOSQUE = [_g(W) for W in ([(0, 0), (690, 0), (700, 120), (690, 250), (680, 365), (610, 360), (600, 340), (520, 260), (410, 235), (350, 200), (290, 215), (235, 250), (205, 290), (195, 370), (215, 410), (235, 440), (300, 490), (345, 520), (370, 560), (385, 640), (330, 690), (280, 740), (255, 800), (240, 870), (262, 900), (250, 960), (235, 970), (235, 1040), (262, 1040), (285, 1070), (245, 1140), (255, 1200), (235, 1260), (250, 1310), (240, 1350), (0, 1190)], [(695, 262), (716, 262), (716, 362), (692, 362)], [(845, 0), (1085, 0), (1085, 180), (1060, 200), (1070, 225), (1000, 262), (905, 240), (915, 180), (890, 80), (850, 60)], [(1112, 195), (1200, 200), (1240, 250), (1245, 400), (1200, 410), (1150, 440), (1138, 450), (1134, 330)], [(1095, 10), (1190, 20), (1195, 165), (1100, 150)], [(1060, 660), (1303, 650), (1303, 1030), (1240, 1020), (1160, 930), (1090, 870), (1030, 820), (1040, 740), (1090, 760), (1140, 760), (1120, 700)], [(1060, 1190), (1110, 1210), (1220, 1260), (1303, 1180), (1303, 1600), (960, 1600), (920, 1500), (870, 1430), (860, 1340), (850, 1250), (880, 1260), (930, 1340), (1000, 1400), (1100, 1370)], [(645, 455), (690, 455), (780, 480), (785, 530), (760, 545), (700, 530), (665, 495)], [(553, 1350), (577, 1352), (577, 1375), (572, 1430), (550, 1420)], [(590, 1350), (610, 1345), (628, 1370), (628, 1425), (595, 1415)], [(958, 1035), (985, 1040), (985, 1055), (960, 1055)], [(0, 1230), (30, 1240), (30, 1600), (0, 1600)])]
+SOLTAS = _g([(222, 310), (227, 320), (227, 395), (300, 895), (283, 895), (300, 795), (305, 1010), (495, 1048), (473, 1148), (630, 1140), (582, 840), (667, 935), (820, 530), (855, 310), (925, 305), (970, 300), (855, 333), (275, 1240), (280, 1270), (270, 1300), (1160, 665), (470, 1490), (405, 785), (415, 1460), (850, 1255)])
+F = np.asarray(Image.open(os.path.join(R, 'data/raw/santacruz/foto.png')).resize((2200, 2700))).astype(float); lu = gaussian_filter(F.mean(-1), 3); q = rng.uniform((-648, -498), (448, 848), (150000, 2)); q = q[lu[np.clip(((850 - q[:, 1]) * 2).astype(int), 0, 2699), np.clip(((q[:, 0] + 650) * 2).astype(int), 0, 2199)] < 88] - O2; r, i = tr.query(q); l = ((q - P[i]) * NN[i]).sum(1); mu_ = np.vstack([w for *_, w in MUROS]) - O2
+ok = (r > 16) & np.any([dentro(q + O2, W) for W in BOSQUE], 0) & ~V.piso(q + O2) & (_at.query(q)[0] > 5.5) & (cKDTree(mu_).query(q)[0] > 5) & (tb.query(q)[0] > 14); ruas_ = cKDTree(np.vstack([V.reamostra(np.array(W, float), 2., False) for W, _ in V.RUAS]) - O2); ok &= ruas_.query(q)[0] > 6
+fica, ce_ = [], set()
+for k in np.flatnonzero(ok):
+    pe_ = 5.5 if min(r[k], ruas_.query(q[k])[0] + 30) < 170 else 8.; c = (int(q[k, 0] // pe_), int(q[k, 1] // pe_), pe_)
+    if c not in ce_: ce_.add(c); fica.append(k)
+q = np.vstack([np.array(SOLTAS) - O2, q[fica]]); u = rng.random(len(q)); sp = np.where(u < .34, 0, np.where(u < .62, 1, np.where(u < .70, 2, np.where(u < .82, 5, 3)))); np.c_[q[:, 0], alt(q) - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.7, 1.1, len(q)), sp].astype('<f4').tofile(os.path.join(G, 'mato_scs.bin')); na = len(q)
+# ---- GLB
+B = bytearray(); bv, ac, nos, mes, mj, tt = [], [], [], [], [], 0
+def grava(a, ct, ty, alvo): B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=a.nbytes, target=alvo)); B.extend(a.tobytes()); x = dict(bufferView=len(bv) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty); x.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if ty == 'VEC3' else {}); ac.append(x); return len(ac) - 1
+gira = lambda v: np.c_[v[:, 0], v[:, 2], -v[:, 1]].astype('<f4')
+for n_, (cor, asp, me_, tex, alfa) in MT.items():
+    if not ME[n_]: continue
+    o = np.cumsum([0] + [len(p[0]) for p in ME[n_]]); v, nr, uv = (np.vstack([p[c] for p in ME[n_]]) for c in range(3)); f = np.vstack([p[3] + a for p, a in zip(ME[n_], o)]); tt += len(f); pm = dict(baseColorFactor=[*map(float, cor), 1.], roughnessFactor=asp, metallicFactor=me_)
+    if tex is not None: pm['baseColorTexture'] = dict(index=tex)
+    mj.append(dict(name=n_, pbrMetallicRoughness=pm, **(dict(alphaMode='MASK', alphaCutoff=.5) if alfa else {}))); mes.append(dict(name=n_, primitives=[dict(attributes=dict(POSITION=grava(gira(v), 5126, 'VEC3', 34962), NORMAL=grava(gira(nr), 5126, 'VEC3', 34962), TEXCOORD_0=grava(uv.astype('<f4'), 5126, 'VEC2', 34962)), indices=grava(f.astype('<u4').ravel(), 5125, 'SCALAR', 34963), material=len(mj) - 1)])); nos.append(dict(name=n_, mesh=len(mes) - 1))
+im = []
+for b in IM: B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=len(b))); B.extend(b); im.append(dict(bufferView=len(bv) - 1, mimeType='image/png'))
+B.extend(b'\0' * (-len(B) % 4)); j = json.dumps(dict(asset=dict(version='2.0', generator='modela_santacruz.py'), scene=0, scenes=[dict(nodes=list(range(len(nos))))], nodes=nos, meshes=mes, materials=mj, accessors=ac, bufferViews=bv, buffers=[dict(byteLength=len(B))], images=im, textures=[dict(source=k) for k in range(len(im))])).encode(); j += b' ' * (-len(j) % 4)
+open(os.path.join(G, 'santacruz.glb'), 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B))
+for m_ in ('asphalt', 'asphalt2', 'conc_reta', 'line', 'line_am', 'grass'): nn = np.vstack([p[1][np.unique(p[3])] for p in ME[m_]]); print('%-10s normal para baixo %.2f%%' % (m_, 100 * (nn[:, 2] < 0).mean()))
+print('triangulos %d, %.1f MB, arvores %d' % (tt, (len(B) + len(j)) / 1e6, na))

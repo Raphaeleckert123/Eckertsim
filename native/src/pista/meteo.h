@@ -26,7 +26,7 @@ namespace meteo {
 inline const char *atribuicao() { return "Weather data by Open-Meteo.com (CC BY 4.0); radar RainViewer"; }
 struct Local { const char *id; double lat, lon, desconto; };      // desconto: graus abaixo da normal de Porto Alegre (Guapore, serra)
 // Coordenadas de listagem de lugar (docs secao 1), boas para grade de modelo e tile de radar; pistas dos EUA sao aproximadas (E), so para a API.
-inline const Local *local(const char *id) { static const Local L[] = {{"taruma", -30.0504, -51.0149, 0}, {"velopark", -29.8222, -51.3200, 0}, {"guapore", -28.8453, -51.8531, 2.5}, {"stpete", 27.8, -82.6, 0}, {"longbeach", 33.8, -118.2, 0}, {"ims", 39.8, -86.2, 0}};
+inline const Local *local(const char *id) { static const Local L[] = {{"taruma", -30.0504, -51.0149, 0}, {"velopark", -29.8222, -51.3200, 0}, {"santacruz", -29.8015, -52.4350, 0}, {"guapore", -28.8453, -51.8531, 2.5}, {"stpete", 27.8, -82.6, 0}, {"longbeach", 33.8, -118.2, 0}, {"ims", 39.8, -86.2, 0}};
     for (const Local &l : L) if (!std::strcmp(l.id, id)) return &l; return nullptr; }
 struct Celula { double dx = 0, dy = 0, r = 0, pico = 0, larga = 1, chega = 1e9, vx = 0, vy = 0; };      // dx leste, dy norte (m, relativo a pista); pico mm/h; chega: s ate a borda alcancar a pista (0 = ja sobre ela); vx/vy: deslocamento (m/s)
 struct Semente { bool ok = false; int tipo = Clima::PARCIAL, regime = Clima::REG_NENHUM, fonte = 0;      // fonte: 1 Open-Meteo, 2 + radar, 3 cache

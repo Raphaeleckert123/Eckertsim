@@ -1,0 +1,71 @@
+"""Gera game/pistas/santacruz: santacruz.trk (TRK2), santacruz_box.trk (box, superficie propria) e santacruz.box. s = 0 na largada, anti-horario, + = esquerda.
+Planta: santacruz_tracado.py (satelite e OSM). Altura: ANA e Copernicus, alisada. ESTIMADOS: inclinacao das curvas, altura das zebras, vagas do box, linhas de velocidade."""
+import os, sys, json, struct, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scipy.ndimage import gaussian_filter, gaussian_filter1d as g1, map_coordinates as mc
+from scipy.interpolate import splprep, splev
+from scipy.spatial import cKDTree
+from bake_taruma import resample, frame, racing, speed, periodic
+import santacruz_tracado as V
+from santacruz_muros import MUROS
+R, D = V.R, V.D; G = os.path.join(R, 'game/pistas/santacruz')
+INCL = .045      # inclinacao para dentro nas curvas de raio ate 62 m, proporcional nas mais abertas (o projeto publicado fala em 1,5 a 8 por cento; a de cada curva e ESTIMADA)
+def terreno():
+    """Grade de 5 m, x de -1000 a 800 e y de -850 a 1200, metros sobre o nivel do mar: ANA 1:25.000, corrigida perto da pista pela media com o Copernicus GLO-30 (os dois batem em cerca de 0,5 m no eixo)."""
+    return np.load(os.path.join(D, 'mdt5.npy')).astype(float)
+def dentro(p, W):
+    W = np.asarray(W, float); d = np.zeros(len(p), bool)
+    for a, b in zip(W, np.roll(W, -1, 0)): c = (a[1] > p[:, 1]) != (b[1] > p[:, 1]); d ^= c & (p[:, 0] < (b[0] - a[0]) * (p[:, 1] - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
+    return d
+st = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+def main():
+    os.makedirs(G, exist_ok=True); M = gaussian_filter(terreno(), 1.2); chao = lambda x, y: mc(M, [(np.asarray(y) + 850) / 5, (np.asarray(x) + 1000) / 5], order=1, mode='nearest')
+    q, _, _, _ = V.eixo(); q, L = resample(q, 1.); N = len(q); ds = L / N; s = np.arange(N) * ds; t, n, k = frame(q); k = periodic(k, 14, ds); perto = lambda p: int(np.argmin(np.hypot(*(q - p).T)))
+    E, Q = V.bordas(); hl, hr = (np.clip(periodic(V.raio(q, sg * n, W, 14, True), 5, ds, 4), 4., 13.) for sg, W in ((1, E), (-1, Q)))
+    off = np.arange(-44., 44.01, 1.); X = q[:, None] + n[:, None] * off[None, :, None]; tr = cKDTree(q)
+    zt = np.median(chao(*(q[:, None] + n[:, None] * np.arange(-6, 6.1, 2.)[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(zt, 90, ds, 3); b = periodic(-INCL * np.clip(k / .016, -1, 1), 40, ds, 2)
+    far = np.full((N, 2), 99.)
+    for i in range(N):
+        r = q - q[i]; al, la = r @ t[i], r @ n[i]; g = abs(s - s[i]); g = np.minimum(g, L - g) > 60
+        for j, sg in enumerate((-1, 1)):
+            c = g & (abs(al) < 6) & (la * sg > 0) & (la * sg < 90)
+            if c.any(): far[i, j] = (la * sg)[c].min() / 2
+    far = np.c_[[np.min([np.roll(far[:, j], o) for o in range(-9, 10, 3)], 0) for j in (0, 1)]].T
+    # por dentro das curvas fechadas a faixa nao pode passar do centro do raio
+    kk = periodic(k, 10, ds); cen = [np.where(sg * kk > 1 / 60, .85 / np.maximum(sg * kk, 1e-4), 99.) for sg in (-1, 1)]; cen = [np.min([np.roll(c, o) for o in range(-6, 7, 2)], 0) for c in cen]; far = np.minimum(far, np.array(cen).T)
+    KB = np.zeros((N, 4)); KB[:, 2:] = .3; ZB = []; ZC = np.zeros((N, 2), bool)
+    for a, c, sg, h, wd, *cor in V.ZEBRAS:
+        i0, i1 = perto(a), perto(c); m = ((i1 - i0) % N) + 1; ix = (i0 + np.arange(m)) % N; u = np.arange(m) * ds; f = st(np.minimum(u, u[-1] - u) / 4); j = int(sg > 0); KB[ix, j] = np.maximum(KB[ix, j], h * f); KB[(i0 - 5 + np.arange(m + 10)) % N, 2 + j] = wd; ZC[(i0 - 5 + np.arange(m + 10)) % N, j] = bool(cor); ZB.append((round(i0 * ds, 1), round(i1 * ds, 1), sg, h, wd))
+    lim = 43.6; mur = lambda sg, tp=None: np.min([V.raio(q, sg * n, w[::2] if len(w) > 9 else w, lim, False, 2.) for l_, t_, w in MUROS if l_ == sg and (tp is None or t_ == tp)] + [np.full(N, lim)], 0); wl, wr = mur(1), mur(-1); pne = {1: abs(mur(1, 'pneus') - wl) < .05, -1: abs(mur(-1, 'pneus') - wr) < .05}
+    hl, hr = np.minimum(hl, wl - .45), np.minimum(hr, wr - .45)      # onde o asfalto encosta no muro, a borda para na frente dele: o muro fica no lugar medido
+    wl, wr = (np.maximum(np.minimum(a, np.maximum(far[:, j] - .4, h + 2.5)), h + np.where(KB[:, j] > .003, KB[:, 2 + j], 0) + .35) for a, j, h in ((wl, 1, hl), (wr, 0, hr)))
+    wl, wr = np.maximum(wl, hl + .3), np.maximum(wr, hr + .3)
+    pts = X.reshape(-1, 2); a_ = np.zeros(len(pts), bool)
+    a_ |= V.piso(pts); a_ = a_.reshape(N, -1); OO = off[None]; mask = ((OO <= hl[:, None] + KB[:, 3:4] + .3) & (OO >= -hr[:, None] - KB[:, 2:3] - .3)) | a_; mask = mask.astype('u1')
+    road = z[:, None] + b[:, None] * off; ter = gaussian_filter(chao(X[..., 0], X[..., 1]), (6, 1), mode=('wrap', 'nearest')); ab = np.abs(OO); mu = np.where(OO > 0, wl[:, None], wr[:, None]); fx = st((ab - mu - 1) / 14); lim_ = z[:, None] + b[:, None] * np.sign(OO) * np.minimum(ab, 16); Z = lim_ * (1 - fx) + np.clip(ter, lim_ - 5, lim_ + 5) * fx; Z = np.where(ab < 16, road, Z)
+    aq = racing(q, n, hl - 1.1, lim_dir=hr - 1.1); lq = q + n * aq[:, None]; lk = periodic(frame(lq)[2], 14, ds); sl = (np.roll(z, -1) - np.roll(z, 1)) / (2 * ds); v = speed(lk, ds, sl); org = np.array([*q.mean(0), Z.min()]); Z = Z - org[2]
+    PN = 1. * (pne[-1] & (wr < 40) & (wr - hr > 2.2)) + 2. * (pne[1] & (wl < 40) & (wl - hl > 2.2))
+    # ---- box: superficie propria
+    p = np.array(V.BOX, float); se = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; tck, _ = splprep(p.T, u=se, s=len(p) * .03, k=3); c = np.array(splev(np.arange(0, se[-1], .25), tck)).T; a = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; K = int(a[-1]); S = np.arange(K) * 1.; P = np.c_[np.interp(S, a, c[:, 0]), np.interp(S, a, c[:, 1])]; T = np.gradient(P, axis=0); T /= np.hypot(*T.T)[:, None]; NN = np.c_[-T[:, 1], T[:, 0]]; kb = g1(np.gradient(np.unwrap(np.arctan2(T[:, 1], T[:, 0]))), 3)
+    d_, i_ = tr.query(P); la = ((P - q[i_]) * n[i_]).sum(1); ml = la - hl[i_]      # quanto o eixo do box esta fora da borda esquerda da pista
+    sp = lambda x: float(np.argmin(np.hypot(*(P - x).T))); meio = K // 2; e0 = float(np.nonzero(ml > 0)[0][0]); e1 = float(np.nonzero(ml > 0)[0][-1]); f = ml > 6.; g0 = float(np.nonzero(f)[0][0]); g1_ = float(np.nonzero(f)[0][-1])
+    NV, PASSO = 21, 8.; f0, f1 = (np.array(x, float) for x in V.BOXES); u_ = (f1 - f0) / np.hypot(*(f1 - f0)); v0 = sp(f0 + u_ * 7); bhl = np.full(K, 3.9); bhr = np.full(K, 3.9); est = np.array([V.raio(P, sg * NN, W, 20., False) for sg in (1, -1) for l_, t_, W in MUROS]).reshape(2, len(MUROS), K).min(1); bhl, bhr = (np.minimum(a, np.maximum(g1(np.min([np.roll(e, o) for o in range(-8, 9)], 0), 5) - .35, 1.8)) for a, e in ((bhl, est[0]), (bhr, est[1]))); print('box: menor distancia do eixo ao muro %.2f m' % est.min())      # faixa entre os boxes e o muro
+    bo = np.arange(-24., 24.01, 1.); XB = P[:, None] + NN[:, None] * bo[None, :, None]; zb = g1(np.median(chao(*(P[:, None] + NN[:, None] * np.arange(-3, 3.1, 1.)[None, :, None]).transpose(2, 0, 1)), 1), 18, mode='nearest') - org[2]; Zb = np.repeat(zb[:, None], len(bo), 1)
+    dd, ii = tr.query(XB.reshape(-1, 2)); lt = ((XB.reshape(-1, 2) - q[ii]) * n[ii]).sum(1); al = ((XB.reshape(-1, 2) - q[ii]) * t[ii]).sum(1); alt = mc(np.vstack([Z, Z, Z]), [N + ii + al / ds, np.clip(lt, -43.9, 43.9) + 44], order=1); fora = np.abs(lt) - np.where(lt > 0, hl[ii], hr[ii]); u = st((fora - 1.5) / 14).reshape(XB.shape[:2]); Zb = alt.reshape(XB.shape[:2]) * (1 - u) + Zb * u      # perto da pista, a mesma altura dela
+    lim0, lim1 = sp((-62, -234.8)), sp((62.6, 62.5))      # linhas de velocidade: posicao ESTIMADA (fim da curva de entrada e fim do muro do box)
+    vb = np.minimum(speed(np.r_[kb, np.zeros(400)], 1., np.zeros(K + 400))[:K] * .88, 45); vb = np.where((S > lim0) & (S < lim1), np.minimum(vb, 16.7), vb)
+    for i in range(K - 2, -1, -1): vb[i] = min(vb[i], np.sqrt(vb[i + 1] ** 2 + 2 * 7.))
+    for i in range(1, K): vb[i] = min(vb[i], np.sqrt(vb[i - 1] ** 2 + 2 * 5.))
+    livre = (S > g0) & (S < g1_); bl = np.where(livre, 1.6, 99.); br = np.where(livre, 1.6, 99.); bl, br = (np.where(livre, np.clip(e - h, .3, 1.6), 99.) for e, h in ((est[0], bhl), (est[1], bhr))); Kz = np.zeros((K, 4)); Kz[:, 2:] = .3
+    with open(os.path.join(G, 'santacruz_box.trk'), 'wb') as h: h.write(b'TRK2' + struct.pack('<ii3f3d', K, len(bo), 1., bo[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 0, 0, 0)); h.write(np.c_[P - org[:2], -bhr, bhl].astype('<f4').tobytes()); h.write(Zb.astype('<f4').tobytes()); h.write(np.c_[np.zeros(K), vb, br, bl, np.full(K, 1.), np.full(K, 1.), Kz, np.zeros((K, 2))].astype('<f4').tobytes())
+    ma = lambda x: float(((i_[int(x)] * ds) + float((P[int(x)] - q[i_[int(x)]]) @ t[i_[int(x)]])) % L)
+    ab_ = np.zeros(N, bool)
+    for x0, x1 in ((max(0, e0 - 16), g0 + 2), (g1_ - 2, min(K - 1, e1 + 16))): j0, j1 = i_[int(x0)], i_[int(x1)]; ab_[(j0 + np.arange((j1 - j0) % N + 1)) % N] = True
+    wl = np.where(ab_, np.maximum(wl, hl + 12.5), wl)      # vao no muro onde o box sai e volta
+    info = dict(via=1, via_esq=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(ma(e0), 1), p_sai=e0, s_volta=round(ma(e1), 1), p_volta=e1, p_bico0=g0, p_bico1=g1_, lim0=lim0, lim1=lim1, vlim=16.7, vagas=NV, vaga0=v0, passo=PASSO, lat_vaga=2.4, lat_via=-1.5, lat_muro=4.2, eco0=round(L - 300), eco1=60)
+    open(os.path.join(G, 'santacruz.box'), 'w', newline='\n').write('rug 2.0\nsorteio 1\n' + ''.join(f'{a} {b_}\n' for a, b_ in info.items()))
+    gl, gr = (np.where(KB[:, j] > .003, KB[:, 2 + j], .35) for j in (1, 0))
+    with open(os.path.join(G, 'santacruz.trk'), 'wb') as h: h.write(b'TRK2' + struct.pack('<ii3f3d', N, len(off), ds, off[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 2, 0, 0)); h.write(np.c_[q - org[:2], -hr, hl].astype('<f4').tobytes()); h.write(Z.astype('<f4').tobytes()); h.write(np.c_[aq, v, wr - hr, wl - hl, gr, gl, KB, np.zeros(N), PN].astype('<f4').tobytes()); h.write(mask.tobytes())
+    json.dump(org.tolist(), open(os.path.join(G, 'santacruz_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), q=q - org[:2], n=n, t=t, Z=Z, off=off, wr=wr, wl=wl, far=far, KB=KB, hl=hl, hr=hr, mask=mask, line=aq, v=v, ds=ds, org=org, P=P - org[:2], NN=NN, T=T, Zb=Zb, bo=bo, bhl=bhl, bhr=bhr, g0=g0, g1=g1_, aberto=ab_, zc=ZC)
+    tl = np.hypot(*(np.roll(lq, -1, 0) - lq).T); print(f'volta {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa {sl.min()*100:.1f}..{sl.max()*100:.1f}%, largura {(hl+hr).min():.1f}..{(hl+hr).max():.1f}, raio min {1/abs(k).max():.0f}; folga ao muro dir {(wr-hr).min():.1f} esq {(wl-hl).min():.1f}; degrau {abs(np.diff(Z,axis=1)).max():.2f}\nlinha: {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h; box {K} m, raio min {1/abs(kb).max():.0f}', info)
+if __name__ == '__main__': main()
