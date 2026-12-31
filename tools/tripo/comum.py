@@ -44,6 +44,18 @@ def roda(tag, o, r, w, s, aro, estilo):
             Q = [(.083, 5), (.083, 7), (.078, 7), (.078, 17), (.083, 17), (.083, 19), (.118, 19), (.118, 17), (.123, 17), (.123, 7), (.118, 7), (.118, 5)]; v = [pol(q, 2*math.pi*(c*24+j)/n, yy(q)+e) for e in (0, -.014) for q, j in Q]; add(v, [(i, (i+1) % 12, 12+(i+1) % 12, 12+i) for i in range(12)], 1)
         for c in range(4): x = 2*math.pi*c/4+.4; p = (o[0]+.040*math.cos(x), o[1], o[2]+.040*math.sin(x)); add(*lathe([(0, h*.60+.012), (.0085, h*.60+.012), (.0095, h*.60+.002), (.0095, h*.60-.004)], 6, p, s), 2)
         add(*lathe([(0, h*.60+.022), (.018, h*.60+.022), (.024, h*.60+.016), (.026, h*.60), (ri+.002, h*.60)], 32, o, s), 1)
+    elif isinstance(estilo, tuple) and estilo[0] == "y":       # raios finos que abrem em Y (roda de prototipo, porca central)
+        add(*lathe([(a, h*.93), (a+.004, h*.99), (a-.004, h*1.0), (a-.009, h*.94), (a-.013, h*.70), (a-.022, h*.30), (a-.028, -h*.8), (a, -h*.9)], k, o, s), 5); add(*lathe([(0, h*.50), (.046, h*.50), (.054, h*.44), (.056, h*.20), (0, h*.20)], 40, o, s), 5); add(*lathe([(0, h*.66), (.021, h*.66), (.026, h*.60), (.027, h*.50)], 6, o, s), 6); add(*lathe([(0, h*.69), (.012, h*.69), (.014, h*.66)], 24, o, s), 1)
+        P1 = estilo[1]; passo = 2*math.pi/P1; meio = .44
+        def raio_(c0, c1, r0, r1, w0, w1, y0, y1, m=6):
+            v = []
+            for u in np.linspace(0, 1, m):
+                rr = r0+(r1-r0)*u; x = c0+(c1-c0)*u+.12; hw = w0+(w1-w0)*u; yt = h*(y0+(y1-y0)*u**1.3); ca, sa = math.cos(x), math.sin(x)
+                for q, y in ((-hw, yt-.020), (-hw*.6, yt), (hw*.6, yt), (hw, yt-.020)): v.append((o[0]+rr*ca-q*sa, o[1]+s*y, o[2]+rr*sa+q*ca))
+            add(v, [(i*4+c, i*4+(c+1) % 4, i*4+4+(c+1) % 4, i*4+4+c) for i in range(m-1) for c in range(4)], 5)
+        rm = .046+(a-.060)*meio
+        for j in range(P1):
+            x = j*passo; raio_(x, x, .044, rm+.006, .0105, .0085, .46, .56); [raio_(x, x+e*passo*.25, rm-.004, a-.012, .0068, .0056, .555, .86) for e in (1, -1)]
     else:
         P1 = 5 if not isinstance(estilo, tuple) else estilo[1]
         add(*lathe([(a, h*.93), (a+.003, h*.99), (a-.006, h*1.0), (a-.014, h*.93), (a-.018, h*.55), (a-.030, h*.25), (a-.034, -h*.8), (a, -h*.9)], k, o, s), 5); add(*lathe([(0, h*.62), (.020, h*.62), (.026, h*.56), (.030, h*.50), (.056, h*.48), (.062, h*.42), (.060, h*.22), (0, h*.22)], 40, o, s), 5); add(*lathe([(0, h*.66), (.017, h*.66), (.019, h*.61)], 28, o, s), 1)
@@ -54,7 +66,7 @@ def roda(tag, o, r, w, s, aro, estilo):
                 for q, y in ((-hw, y1), (-hw*.75, y0), (hw*.75, y0), (hw, y1)): v.append((o[0]+rr*ca-q*sa, o[1]+s*y, o[2]+rr*sa+q*ca))
             add(v, [(i*4+c, i*4+(c+1) % 4, i*4+4+(c+1) % 4, i*4+4+c) for i in range(m-1) for c in range(4)], 5)
         for c in range(5): x = 2*math.pi*c/5; p = (o[0]+.044*math.cos(x), o[1], o[2]+.044*math.sin(x)); add(*lathe([(0, h*.52), (.007, h*.52), (.008, h*.47)], 6, p, s), 2)
-    return obj("wheel_"+tag, V, F, ["rubber", "rim", "metal", "disc", "white", "rim_prata"], M, origin=o)
+    return obj("wheel_"+tag, V, F, ["rubber", "rim", "metal", "disc", "white", "rim_prata", "caliper"], M, origin=o)
 
 
 def rodas(rf, rr, tf, tr, wf, wr, aro, estilo, li=.50):
@@ -196,7 +208,7 @@ def chapas(g):
     """Vidros novos do g.npz (lataria.janela): a chapa em 'glass', com espessura vista de dentro, e o aro escuro por cima."""
     for k in [k[:-2] for k in g.files if k.endswith("_v") and k[:-2]+"_m" in g.files]:
         V, F, m = g[k+"_v"]/1000, g[k+"_f"], g[k+"_m"]
-        for nome, q, mat in (("vidro_"+k, m == 0, "glass"), ("aro_"+k, m == 1, "friso")):
+        for nome, q, mat in (("vidro_"+k, m == 0, "farol_capa" if k.startswith("farol") and "farol_capa" in I.MAT else "glass"), ("aro_"+k, m == 1, "friso")):
             u, i = np.unique(F[q], return_inverse=True); i = i.reshape(-1, 3); P = [tuple(p) for p in V[u]]; T_ = [tuple(t) for t in i.tolist()]
             if mat == "friso": n = len(P); T_ += [tuple(x+n for x in t[::-1]) for t in T_]; P += [tuple(p) for p in V[u]*[1, 1, 1]-_dentro(V, F)[u]*.006]
             obj(nome, P, T_, mat)
@@ -213,3 +225,36 @@ def farol(g, nome, lampadas, fundo=.055, raio=.055):
     for i, (l, z) in enumerate(lampadas):
         q = np.argmin((abs(V[:, 1])-l)**2+(V[:, 2]-z)**2); p = V[q]; b = p+[-fundo, 0, 0]; a = p+[-.016, 0, 0]
         tube("farol_copo", [tuple(b), tuple(a)], [raio*.72, raio], "cromo", 28); tube("farol_l%d" % i, [tuple(a+[-.004, 0, 0]), tuple(a+[.004, 0, 0])], [raio*.86, raio*.80], "lampada", 28)
+
+
+def barra_led(g, nome, a, b, meia=.011, fundo=.030):
+    """Barra de luz deitada atras da capa do farol: de a ate b = (|l|, z) em m."""
+    V = g[nome+"_v"]/1000; s = np.sign(V[:, 1].mean()); P = []
+    for u in np.linspace(0, 1, 9):
+        l, z = a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u; q = np.argsort((abs(V[:, 1])-l)**2+(V[:, 2]-z)**2)[:4]; P.append((V[q, 0].mean()-fundo, s*l, z))
+    P = np.array(P); n = len(P); W = np.concatenate([P+[0, 0, -meia], P+[0, 0, meia], P+[-.012, 0, meia], P+[-.012, 0, -meia]]); F = [(j*n+i, j*n+i+1, ((j+1) % 4)*n+i+1, ((j+1) % 4)*n+i) for j in range(4) for i in range(n-1)]; obj("farol_barra", [tuple(p) for p in W], [t if s < 0 else t[::-1] for t in F], "lampada", smooth=False)
+
+
+def escala(antes, k, desce=0.):
+    """Leva para a escala nova (k = f, l, z) tudo que foi criado depois da lista antes (nomes): cabine e piloto medidos na escala antiga."""
+    from mathutils import Vector
+    e = Vector((k[1], k[0], k[2])); O = Vector((0, I.A, 0)); d = Vector((0, 0, -desce)); m = lambda a: Vector((a.x*e.x, a.y*e.y, a.z*e.z)); feito = set(); bpy.context.view_layer.update()
+    for o in [o for o in bpy.data.objects if o.name not in antes and o.parent is None and o.type == "MESH"]:
+        if o.data in feito: o.data = o.data.copy()
+        feito.add(o.data); solto = o.location.length > 1e-6; novo = m(o.location-O)+O+d; [setattr(v, "co", m(v.co)) for v in o.data.vertices]
+        if solto: o.location = novo
+        else: o.data.transform(__import__("mathutils").Matrix.Translation(novo))
+
+
+def retrovisor(s, c, base, w=.150, h=.066, prof=.075, mat="escuro"):
+    """Espelho externo limpo: caixa arredondada, haste fina e vidro virado para tras. s: 1 esquerdo, -1 direito; c, base = (f, |l|, z)."""
+    P = lambda f, l, z: (c[0]+f, s*(c[1]+l), c[2]+z); V = []; q = K.rnd([(-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2)], h*.32, 6); A = [(0, 1.), (prof*.45, .97), (prof*.8, .80), (prof, .52)]
+    for f, e in A: V += [P(f, x*e, y*e) for x, y in q]
+    n = len(q); F = [(i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j) for i in range(len(A)-1) for j in range(n)]+[tuple(range(n))[::-1], tuple(range(len(V)-n, len(V)))]; F = F if s > 0 else [f[::-1] for f in F]
+    obj("retrovisor", V, F, mat); tube("retrovisor_h", [P(prof*.4, -.01, -h*.35), P(prof*.3, -.03, -h*.9), (base[0], s*base[1], base[2]-.02)], [.007, .008, .011], mat, 12); espelho("L" if s > 0 else "R", (c[0]-.003, s*c[1], c[2]), (-1, -s*.12, .03), w*.88, h*.80)
+
+
+def aerofolio(nome, a, b, meia, esp, mat, curva=.045, n=26):
+    """Asa reta de ponta a ponta, perfil invertido (barriga para baixo): a, b = bordo de ataque e de fuga (f, z)."""
+    a, b = np.array(a), np.array(b); c = b-a; L = np.linalg.norm(c); u = c/L; v = np.array([-u[1], u[0]]); v = v*np.sign(v[1]); x = (1-np.cos(np.linspace(0, np.pi, n)))/2; y = 5*esp*(.2969*np.sqrt(x)-.126*x-.3516*x**2+.2843*x**3-.1015*x**4); f = -4*curva*L*x*(1-x); P = [a+u*L*q+v*(g+h) for q, g, h in zip(x, f, y)]+[a+u*L*q+v*(g-h) for q, g, h in list(zip(x, f, y))[::-1][1:-1]]; k = len(P); V = [(p[0], s*meia, p[1]) for s in (-1, 1) for p in P]
+    o = obj(nome, V, [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)]+[tuple(range(k))[::-1], tuple(range(k, 2*k))], mat); me = o.data; me.set_sharp_from_angle(angle=.7); import bmesh; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return o

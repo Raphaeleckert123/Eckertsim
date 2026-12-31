@@ -55,18 +55,45 @@ def metade(V, F, lado, meio=0.):
 def rodas_de(M, lado): return [(0., M['rf'], M['zf'], M['bf'][lado]), (-M['wb'], M['rr'], M['zr'], M['br'][lado])]
 
 
-def tira_rodas(V, F, R, folga=16., fundo=30., resto=0.):
+def tira_rodas(V, F, R, folga=8., fundo=30., resto=0.):
     """Tira roda e pneu fundidos e deixa o teto do para-lama, levantado ate folga do pneu. R = [(f, raio, z, banda)]. resto: apaga chapa solta sob a roda abaixo dessa altura."""
     for x, r, z, b in R: V, F = risca(V, F, np.maximum(np.hypot(V[:, 0]-x, V[:, 2]-z)-r-9, b[0]-fundo+V[:, 1]))
     m = V[F].mean(1); n = normal(V, F); mata = np.zeros(len(F), bool); teto = np.zeros(len(F), bool); ry = raios(V, F)
     for x, r, z, b in R:
         d = m-[x, 0, z]; d[:, 1] = 0; q = np.linalg.norm(d, axis=1); d /= np.maximum(q, 1e-9)[:, None]; k = (q < r+9) & (-m[:, 1] > b[0]-fundo); mata |= k
-        c = np.where(k & (q > r-45) & (d[:, 2] > .12) & ((d*n).sum(1) > .3))[0]; c = c[~ry.intersects_any(m[c]+d[c]*4, d[c])]; teto[c] = True; print('teto do para-lama', len(c))
+        c = np.where(k & (q > r-45) & (d[:, 2] > .12) & ((d*n).sum(1) > .3))[0]; c = c[~ry.intersects_any(m[c]+d[c]*4, d[c])]; teto[c] = True; d2 = np.array([0, .75, .66]); c = np.where(k & (n@d2 > .25) & (m[:, 2] > z*.9))[0]; c = c[~ry.intersects_any(m[c]+d2*4, np.broadcast_to(d2, (len(c), 3)))]; teto[c] = True; print('teto do para-lama', len(c))      # e a parede de dentro, vista do meio do carro
         if resto: mata |= (abs(m[:, 0]-x) < r*1.15) & (-m[:, 1] > b[0]-60) & (m[:, 2] < resto)
     F = F[~mata | teto]; V, F = usa(V, F); V, F = ilhas(V, F, 400)
     for x, r, z, b in R:
-        a, h = V[:, 0]-x, V[:, 2]-z; q = np.hypot(a, h); k = (-V[:, 1] > b[0]-fundo-60) & (h > 0) & (q < r+folga); g = np.clip(h/(.35*r), 0, 1)*np.clip((-V[:, 1]-b[0]+fundo+60)/50, 0, 1); t = 1+(np.where(k, r+folga, q)/np.maximum(q, 1e-9)-1)*g; V[:, 0], V[:, 2] = x+a*t, z+h*t
+        a, h = V[:, 0]-x, V[:, 2]-z; q = np.hypot(a, h); k = (-V[:, 1] > b[0]-10) & (h > 0) & (q < r+folga); g = np.clip(h/(.35*r), 0, 1)*np.clip((-V[:, 1]-b[0]+10)/50, 0, 1); t = 1+(np.where(k, r+folga, q)/np.maximum(q, 1e-9)-1)*g; V[:, 0], V[:, 2] = x+a*t, z+h*t
     return V, F
+
+
+def lapida(V, F, voltas=12, grau=18., passos=15):
+    """Alisa a chapa sem comer as quinas: filtra a normal das faces so com as vizinhas que olham para o mesmo lado (bilateral, grau em graus) e depois leva os pontos para as normais filtradas. As ondas e o pontilhado do Tripo somem; vinco e borda ficam."""
+    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, inv, c = T.arestas(E); f = np.tile(np.arange(len(F)), 3); o = np.argsort(inv, kind='stable'); ini = np.r_[0, np.cumsum(c)[:-1]]; k = c == 2; a, b = f[o[ini[k]]], f[o[ini[k]+1]]
+    x = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); A = np.linalg.norm(x, axis=1)/2; N = x/np.maximum(2*A, 1e-12)[:, None]; m = V[F].mean(1); L = np.linalg.norm(m[a]-m[b], axis=1); w0 = np.exp(-(L/np.median(L))**2/8); s2 = 2*np.sin(np.radians(grau)/2)**2*4; g = coo_matrix
+    for _ in range(voltas):
+        w = w0*np.exp(-((N[a]-N[b])**2).sum(1)/s2); W = g((np.r_[w*A[b], w*A[a]], (np.r_[a, b], np.r_[b, a])), (len(F),)*2).tocsr(); M = W@N+N*A[:, None]; N = M/np.maximum(np.linalg.norm(M, axis=1), 1e-12)[:, None]
+    n = np.bincount(F.ravel(), minlength=len(V)); beira = np.zeros(len(V), bool); beira[u[c == 1].ravel()] = True; V0 = V; V = V.copy()
+    for _ in range(passos):
+        m = V[F].mean(1); d = np.zeros_like(V)
+        for j in range(3): e = ((m-V[F[:, j]])*N).sum(1)[:, None]*N; [np.add.at(d[:, q], F[:, j], e[:, q]) for q in range(3)]
+        V += np.where(beira[:, None], 0, d/np.maximum(n, 1)[:, None])
+    D = V-V0; q = np.linalg.norm(D, axis=1); V = V0+D*np.minimum(1, 6/np.maximum(q, 1e-9))[:, None]; print('lapida: andou', np.percentile(q, [50, 95, 99.5]).round(2)); return V
+
+
+def faira(V, F, comp=70., vinco=26., alcance=9.):
+    """Chapa de verdade: energia de flexao minima, com cada ponto preso ao original. Painel aberto fica liso ate ondas de comp mm; onde a chapa vira mais que vinco graus em volta (alcance em passos da malha) o ponto fica quase no lugar, e a quina continua quina."""
+    from scipy.sparse import diags; from scipy.sparse.linalg import cg
+    n = len(V); i = np.r_[F[:, 0], F[:, 1], F[:, 2]]; j = np.r_[F[:, 1], F[:, 2], F[:, 0]]; A = coo_matrix((np.ones(2*len(i)), (np.r_[i, j], np.r_[j, i])), (n, n)).tocsr(); A.data[:] = 1; gr = np.asarray(A.sum(1)).ravel(); P = diags(1/np.maximum(gr, 1))@A
+    N = normal_ponto(V, F); M = N
+    for _ in range(int(alcance)): M = P@M
+    r = np.degrees(np.arccos(np.clip(np.linalg.norm(M, axis=1), 0, 1)))*1.4; k = np.clip((r-vinco*.45)/(vinco*.55), 0, 1)
+    for _ in range(4): k = np.maximum(k*.98, P@k)
+    E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); u, _, c = T.arestas(E); k[u[c == 1].ravel()] = 1; k = np.clip(np.nan_to_num(k, nan=1.), 0, 1); h = np.linalg.norm(V[u[:, 0]]-V[u[:, 1]], axis=1).mean()
+    lam = (comp/(2*np.pi*h*.8))**4*(1-k)**3; L = diags(np.ones(n))-P; S = diags(np.sqrt(lam))@L; Q = diags(np.ones(n))+S.T@S; q = diags(1/Q.diagonal()); X = np.stack([cg(Q, V[:, a], V[:, a], rtol=1e-7, maxiter=700, M=q)[0] for a in range(3)], 1)
+    D = ((X-V)*N).sum(1); D = np.clip(D, -9, 9); a_ = np.bincount(F.ravel(), np.repeat(np.linalg.norm(np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]), axis=1), 3), n); print('faira: quina (area)', (a_[k > .5].sum()/a_.sum()).round(2), 'andou', np.percentile(abs(D), [50, 95, 99.5]).round(2)); return V+D[:, None]*N
 
 
 def ilhas(V, F, minimo):
@@ -113,7 +140,21 @@ def assenta(V, F, vista, P, grau=3, faixa=40., prof=60., par=False, canto=0., re
     fo = Folha(x[k][v], y[k][v], d[k][v], grau, par, escala=escala); al = fo(x[k], y[k]); w = np.clip((faixa-s)/(faixa*.7), 0, 1); w = w*w*(3-2*w); m = abs(al-d[k]) < prof; V = V.copy(); V[k[m]] += n*((al-d[k])*w)[m][:, None]; c = np.zeros(len(V), bool); c[k[m & (w > .9)]] = True; F = F[~(c[F].all(1) & (normal(V, F)@n < .15))]; print('assenta', nome, len(k), 'desvio', fo.desvio.round(1)); return V, F, fo
 
 
-def janela(V, F, vista, P, grau=4, faixa=45., prof=60., par=False, canto=35., aro=20., alt=2.5, nome='', escala=8.):
+def saia(V, F, c, z0, z1, t0, t1, avanco=45., nome='', n=80, m=14):
+    """Refaz a parte de baixo de um para-lama: tira tudo que esta pregado entre z0 e z1 em volta do eixo vertical c = (f, l) e poe uma chapa que desce da secao de cima ate a de baixo. t0, t1: angulos (graus, 0 = para a frente, positivo = para a esquerda)."""
+    R = raios(V, F); t = np.radians(np.linspace(t0, t1, n)); D = np.c_[np.cos(t), np.sin(t), 0*t]
+    def secao(z):
+        P = np.c_[np.full(n, c[0]), np.full(n, c[1]), np.full(n, z)]; far = P+D*1500; q, ir, _ = R.intersects_location(far, -D, multiple_hits=False); r = np.full(n, np.nan); r[ir] = ((q-P[ir])*D[ir]).sum(1); return r
+    alto = np.nanmin([secao(z1+d) for d in (4, 10, 16)], 0); baixo = np.fmin(secao(z0-4), alto+avanco); baixo = np.fmax(baixo, alto-10)
+    def fit(r):
+        from scipy.ndimage import median_filter, gaussian_filter1d
+        k = ~np.isnan(r) & (r > 60) & (r < 700); r = np.interp(np.arange(n), np.where(k)[0], r[k]); return gaussian_filter1d(median_filter(r, 9, mode='nearest'), 2.5, mode='nearest')
+    ra, rb = fit(alto), fit(baixo); print('saia', nome, 'cima', ra[::16].round(), 'baixo', rb[::16].round())
+    p = V[F].mean(1); d = p[:, :2]-c; g = np.degrees(np.arctan2(d[:, 1], d[:, 0])); r = np.hypot(*d.T); h = np.clip((p[:, 2]-z0)/(z1-z0), 0, 1); lim = np.interp(g, np.degrees(t), rb)*(1-h)+np.interp(g, np.degrees(t), ra)*h; fora = (g > t0) & (g < t1) & (p[:, 2] > z0) & (p[:, 2] < z1) & (r > lim-55) & (r < lim+260); V, F = usa(V, F[~fora]); V, F = ilhas(V, F, 400)
+    H = np.linspace(-.05, 1.04, m); X = np.array([[c[0]+(rb[i]*(1-q)+ra[i]*q)*D[i, 0], c[1]+(rb[i]*(1-q)+ra[i]*q)*D[i, 1], z0+(z1-z0)*q] for q in H for i in range(n)]); G = np.array([f for j in range(m-1) for i in range(n-1) for f in ((j*n+i, j*n+i+1, (j+1)*n+i+1), (j*n+i, (j+1)*n+i+1, (j+1)*n+i))]); G = G if (normal(X, G)[:, 0].mean() > 0) else G[:, ::-1]; return np.r_[V, X], np.r_[F, G+len(V)]
+
+
+def janela(V, F, vista, P, grau=4, faixa=45., prof=60., par=False, canto=35., aro=20., alt=4., nome='', escala=8.):
     """Vidro novo: assenta a lataria em volta, abre o buraco e devolve a chapa (V, F, 1 = aro escuro) apoiada na mesma folha."""
     import bpy; from mathutils.geometry import delaunay_2d_cdt
     V, F, fo = assenta(V, F, vista, P, grau, faixa, prof, par, canto, nome='vidro '+nome, escala=escala); o, e, u, n = eixos(vista); p = contorno(P, canto); x, y, d = (V-o)@e, (V-o)@u, (V-o)@n; s = np.full(len(V), 1e9); a, b, c, g = p.bounds; k = np.where((x > a) & (x < c) & (y > b) & (y < g))[0]; k = k[abs(d[k]-fo(x[k], y[k])) < prof]; s[k] = sinal(p, x[k], y[k]); V, F = usa(V, F[~(s[F] < -aro*.45).all(1)])
