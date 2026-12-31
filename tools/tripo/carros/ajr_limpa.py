@@ -60,6 +60,11 @@ lo = lambda f, z: np.interp(f, [-1150, -1000, -800, -600, -400, -200, 0, 200, 30
 li = lambda f, z: np.interp(f, [-1150, -900, -600, -300, 0, 860], [704, 676, 650, 628, 614, 614])
 boca = oval((0, 306), 369, 308, 2.35, 42); Vp, Fp = paralama(C_, lo, li, boca, 42., lambda f: np.interp(f, [-1100, 100, 500, 850], [34, 33, 60, 62]), lambda f: np.interp(f, [-1100, 100, 500, 850], [30, 32, 50, 52]))
 for s in (1, -1): V, F = np.r_[V, Vp*[1, s, 1]], np.r_[F, (Fp if s > 0 else Fp[:, ::-1])+len(V)]
+# alisada final: alto do bico e ombro ao lado da cabine (mossas e emendas menores que uns 15 cm somem, a forma fica)
+sm = lambda x, a, b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); f_, l_, z_ = V[:, 0], abs(V[:, 1]), V[:, 2]; qb = np.interp(f_, [-420, -330, -200, -100, 0, 100, 200, 300, 380, 600, 900], [364, 359, 346, 335, 313, 286, 260, 230, 212, 160, 112])
+pb_ = sm(qb-l_, 14, 50)*sm(f_, -560, -480)*sm(700-f_, 0, 80)*sm(z_, 300, 330)*(z_ < 640)
+po_ = sm(f_, -2500, -2150)*sm(-f_, 420, 560)*sm(z_, 470, 520)*sm(900-z_, 0, 120)*sm(l_, 250, 330)*sm(790-l_, 0, 60)
+V0 = V.copy(); V = alisa(V, F, pb_, 20.); V = alisa(V, F, po_, 26.); print('alisada: andou', np.percentile(np.linalg.norm(V-V0, axis=1)[(pb_+po_) > .5], [50, 95, 100]).round(1))
 np.savez(D+'forma.npz', V=V, F=F)
 # contornos lidos nas fotos (pixels) e jogados na lataria pela camera de cada foto
 R = raios(V, F); lado, frente = [Foto(D+'ba.npz', i) for i in (0, 1)]; pega = lambda ft, P, s=1: np.array([ft.acerta(R, *p)*[1, s, 1] for p in P]); liso = lambda P, n=3: P if n == 0 else liso(np.stack([.75*P+.25*np.roll(P, -1, 0), .25*P+.75*np.roll(P, -1, 0)], 1).reshape(-1, 2), n-1); em = lambda P, v: np.c_[(P-eixos(v)[0])@eixos(v)[1], (P-eixos(v)[0])@eixos(v)[2]]
@@ -85,10 +90,10 @@ Y, U = np.linspace(FA, FB, 80), np.linspace(0, 1, 46); a, b = np.meshgrid(Y, U);
 for s in (1, -1): V, F = np.r_[V, P*[1, s, 1]], np.r_[F, (t if s > 0 else t[:, ::-1])+len(V)]
 V, F = tapa(V, F, (-3000, -2350, 480, 760, 420, 760)); f_, l_, z_ = [lambda V, k=k: abs(V[:, k]) if k == 1 else V[:, k] for k in range(3)]
 preto = [lambda V: mx(z_(V)-152, 690-f_(V), 560-l_(V)), lambda V: mx(z_(V)-74, f_(V)+1185), lambda V: mx(z_(V)-np.interp(f_(V), [-2300, -1185], [38, 128]), 505-l_(V), -2300-f_(V), f_(V)+1185), lambda V: mx(z_(V)-171, l_(V)-560, f_(V)-700, -420-f_(V)), lambda V: mx(l_(V)-134, 1026-z_(V), z_(V)-1091, f_(V)+870, -1030-f_(V))]
-# pintura do 46 de Guapore 2026: laranja no alto do bico com filete branco e o V preto embaixo do para-brisa; vermelho no flanco (2 laranja, 3 branco, 4 vermelho)
+# pintura do 46 (Velopark 2025 de lado, Guapore 2026 de frente): laranja no alto do bico com filete branco e o V preto embaixo do para-brisa; vermelho no flanco (2 laranja, 3 branco, 4 vermelho)
 qn = [-420, -330, -200, -100, 0, 100, 200, 300, 380, 450, 600, 750, 900]; ln = lambda f: np.interp(f, qn, [364, 359, 346, 335, 313, 286, 260, 230, 212, 195, 160, 135, 112]); zn = lambda f: np.interp(f, qn, [534, 539, 541, 533, 528, 521, 506, 483, 460, 438, 383, 319, 255])-30
 def bico_(rec): return lambda V: mx(l_(V)-ln(f_(V))+rec, zn(f_(V))+rec-z_(V), f_(V)-700+rec, 190+rec-400*(l_(V)/300)**2.4-f_(V), -250-f_(V))
-tinta = [(3, bico_(5)), (2, bico_(15)), (4, lambda V: mx(540-l_(V), z_(V)-452, f_(V)+1190, -2440-f_(V), np.interp(f_(V), [-2440, -1500, -1190], [80, 150, 235])-z_(V)))]
+tinta = [(3, bico_(5)), (2, bico_(15)), (4, lambda V: mx(540-l_(V), z_(V)-438, f_(V)+900, -2200-f_(V), np.interp(f_(V), [-2200, -1135, -1115, -900], [56, 185, 372, 385])-z_(V)))]
 for s in preto+[q for _, q in tinta]: V, F = risca(V, F, s(V))
 m = V[F].mean(1); cl = np.ones(len(F), int); 
 for c_, q in tinta: cl[q(m) < 0] = c_

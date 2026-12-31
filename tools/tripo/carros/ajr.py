@@ -122,7 +122,7 @@ for s in (1, -1):
 tube('gaiola', [(-1.55, .35, .22), (-1.52, -.22, .85)], .017, 'cinza', 12)
 # lanternas: barra de led de cada lado, entre o labio e as venezianas
 for s in (1, -1): plate('lanterna_%d' % s, [(-3.438*E, .458*E), (-3.447*E, .458*E), (-3.447*E, .480*E), (-3.438*E, .480*E)], 'l', *sorted((s*.665*E, s*.935*E)), 'lanterna', .002)
-if not CINZA:                                            # numero 46: amarelo no bico, branco na chapa de tras
+if not CINZA:                                            # numero 46: amarelo no bico, branco na placa da asa
     P_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ajr_46_%s.png'); placa('num_bico', co, (.812*E, 0, .30*E), .150*E, .118*E, P_ % 'amarelo', (-.45, 0, -.89), (-.89, 0, .45), .0015)
-    for s in (1, -1): placa('num_lado_%d' % s, co, (-3.205*E, s*.95*E, .285*E), .250*E, .195*E, P_ % 'branco', (0, -s, 0), (0, 0, 1), .0015)
+    for s in (1, -1): placa('num_lado_%d' % s, None, (-3.885*E, s*.9755*E, .50*E), .200*E, .156*E, P_ % 'branco', (0, -s, 0), (0, 0, 1), .0015)
 grava(os.path.abspath(sys.argv[3]))

@@ -135,13 +135,13 @@ def corpo(V, F, cor, mats, alvo, nome="carroceria", plana=False):
 
 
 def placa(nome, alvo, c, w, h, img, eixo=(0, 0, -1), cima=(-1, 0, 0), alt=.0012, n=24):
-    """Adesivo com desenho (numero): grade projetada na carroceria ao longo de eixo. c centro (f, l, z) m; cima: para onde aponta o topo do desenho."""
+    """Adesivo com desenho (numero): grade projetada na carroceria ao longo de eixo (sem alvo: plana em c). c centro (f, l, z) m; cima: para onde aponta o topo do desenho."""
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
-    B = BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); V, UV, ok = [], [], []; giro = lambda p: Vector((-p[1], p[0], p[2])); M = alvo.matrix_world; off = Vector((0, I.A, 0)); m = max(4, int(n*h/w))
+    B = alvo and BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); V, UV, ok = [], [], []; giro = lambda p: Vector((-p[1], p[0], p[2])); off = Vector((0, I.A, 0)); m = max(4, int(n*h/w))
     for j in range(m+1):
         for i in range(n+1):
-            x, y = i/n, j/m; p = giro(c+r*w*(x-.5)+u*h*(y-.5))+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6); ok.append(q is not None); V.append(q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt if q else p); UV.append((x, y))
+            x, y = i/n, j/m; p = giro(c+r*w*(x-.5)+u*h*(y-.5))+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6) if B else (p, -giro(e), 0, 0); ok.append(q is not None); V.append(q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt if q else p); UV.append((x, y))
     F = [(j*(n+1)+i, j*(n+1)+i+1, (j+1)*(n+1)+i+1, (j+1)*(n+1)+i) for j in range(m) for i in range(n)]; F = [f for f in F if all(ok[k] for k in f)]; me = bpy.data.meshes.new(nome); me.from_pydata([tuple(v) for v in V], [], F); uv = me.uv_layers.new(name="UVMap").data
     for l in me.loops: uv[l.index].uv = UV[l.vertex_index]
     if nome not in I.MAT: I.mat(nome, (1, 1, 1), .3, 0, 0.); t = I.MAT[nome].node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = bpy.data.images.load(img); t.links.new(x.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
@@ -197,9 +197,9 @@ def letreiro(nome, alvo, texto, c, h, eixo, cima, mat, fonte="/usr/share/fonts/o
         E_ = [x for x in bm.edges if x.calc_length() > passo]
         if not E_: break
         bmesh.ops.subdivide_edges(bm, edges=E_, cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces)
-    B = BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); giro = lambda p: Vector((-p[1], p[0], p[2])); off = Vector((0, I.A, 0)); ruim = []
+    B = alvo and BVHTree.FromObject(alvo, bpy.context.evaluated_depsgraph_get()); e, u = np.array(eixo, float), np.array(cima, float); e /= np.linalg.norm(e); u -= e*(u@e); u /= np.linalg.norm(u); r = np.cross(e, u); c = np.array(c, float); giro = lambda p: Vector((-p[1], p[0], p[2])); off = Vector((0, I.A, 0)); ruim = []
     for v in bm.verts:
-        p = giro(c+r*v.co.x+u*v.co.y)+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6)
+        p = giro(c+r*v.co.x+u*v.co.y)+off; q, nn, _, _ = B.ray_cast(p-giro(e)*.25, giro(e), .6) if B else (p, -giro(e), 0, 0)
         if q is None: ruim.append(v); continue
         v.co = q+(nn if nn.dot(giro(e)) < 0 else -nn)*alt
     if ruim: bmesh.ops.delete(bm, geom=ruim, context="VERTS")

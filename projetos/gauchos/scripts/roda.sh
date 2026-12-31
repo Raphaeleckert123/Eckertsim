@@ -1,0 +1,3 @@
+#!/bin/bash
+# roda.sh saida args...
+o=$1; shift; mkdir -p /root/w/$o; W_EXTRA="WINEDLLOVERRIDES=d3dcompiler_47=n,b" timeout 900 /root/w/w.sh motor.exe 'Z:\root\w\src0\game' --foto "Z:\\root\\w\\$o" --tam 1280 720 "$@" > /root/w/$o.log 2>&1; echo "rc $?" >> /root/w/$o.log

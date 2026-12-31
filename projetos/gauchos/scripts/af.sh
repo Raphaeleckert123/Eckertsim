@@ -1,0 +1,1 @@
+cd /home/user/eck; I=$(for d in native/src $(find native/src -type d); do echo -n "-iquote $d "; done); g++ -std=c++17 -O2 -w $I -include native/src/rede/sala.h -o /tmp/t/afina /home/user/w/afina.cpp native/src/*/car.cpp native/src/*/track.cpp 2>&1 | grep error | head

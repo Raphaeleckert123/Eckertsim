@@ -1,0 +1,3 @@
+#!/bin/bash
+# fo.sh glb folha vistas...
+g=$1;o=$2;shift 2;t=$(mktemp -d);i=0;for v in "$@";do python3 /home/user/w/shot.py $g $t/$i- $v >/dev/null 2>&1 & i=$((i+1));[ $((i%3)) = 0 ] && wait;done;wait;python3 /home/user/w/folha.py $o 2 900 $(for((k=0;k<i;k++));do echo $t/$k-0.png;done)

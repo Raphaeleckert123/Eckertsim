@@ -1,0 +1,3 @@
+#!/bin/bash
+# roda o motor no wine com ambiente limpo: w.sh args...
+cd /root/w/run; exec env -i HOME=/root/w/casa PATH=/usr/bin:/bin WINEPREFIX=/root/w/pfx WINEDEBUG=${DBG:--all} DISPLAY=:7 XDG_RUNTIME_DIR=/tmp VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json VKD3D_CONFIG=virtual_heaps $W_EXTRA wine "$@"
