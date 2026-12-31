@@ -4,6 +4,7 @@ import os, numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates as mc, gaussian_filter1d as g1, median_filter
 from scipy.interpolate import splprep, splev
+from borda_suave import suave
 import velopark_tracado as V
 F = None
 def brilho(X):
@@ -23,14 +24,24 @@ def segue(P, n, alcance, larg=.35, fecha=False, rig=6., zeb=None):
     i = np.arange(len(P)); a, b_, d = R[i, np.clip(j - 1, 0, m - 1)], R[i, j], R[i, np.clip(j + 1, 0, m - 1)]; sub = np.where(abs(a - 2 * b_ + d) > 1e-6, .5 * (a - d) / (a - 2 * b_ + d + 1e-12), 0); return x[j] + np.clip(sub, -.5, .5) * .05, R[i, j]
 def aplica(P, n, o, nit, minimo, fecha, s=3.):      # mistura: onde ha nitidez vale o medido; nos vaos, passa suave de um para o outro
     p = (median_filter(nit, 9, mode='wrap' if fecha else 'nearest') > minimo).astype(float); md = 'wrap' if fecha else 'nearest'; W = g1(p, 4., mode=md) + 1e-3; e = g1(p * o, 4., mode=md) / W; e = g1(median_filter(e, 41, mode=md), 11., mode=md); c = np.clip(W * 1.6, 0, 1); return P + n * (e * c)[:, None], p
+def curva(Q): t = V.quadro(Q)[0]; return g1(np.gradient(np.unwrap(np.arctan2(t[:, 1], t[:, 0]))), 5) / .5
+def mede(nome, sg, Q, alc):
+    m = V.quadro(Q)[1] * sg; ze = np.zeros(len(Q), bool)
+    for z in V.ZEBRAS:
+        if z[2] == sg: a, b = (int(np.argmin(np.hypot(*(Q - x).T))) for x in z[:2]); ze[(a + np.arange((b - a) % len(Q) + 1)) % len(Q)] = True
+    o, nit = segue(Q, m, alc, .22, True, zeb=ze); fora = ((Q[:, 0] < 80) & (Q[:, 1] > 165) & (Q[:, 1] < 312)) | ((Q[:, 0] > 90) & (Q[:, 0] < 198) & (Q[:, 1] > 398)) | ((Q[:, 0] > 71) & (Q[:, 0] < 80) & (Q[:, 1] > 296) & (Q[:, 1] < 336))      # sombra de arvore e muro enganam a busca
+    p = np.clip((median_filter(nit, 9, mode='wrap') - 3.) / 6, 0, 1); p[(abs(o) > alc - .06) | fora] = 0; kq = abs(curva(Q)); solto = np.clip((kq - .035) / .03, 0, 1); p = np.maximum(p, .15 * solto); o = np.where(p > .15, o, 0); return m, o, p, 1 - .97 * solto      # curva fechada: a borda acompanha o apice
 def main():
-    os.environ['VELO_BRUTO'] = '1'; P, n, l, r = V.eixo(); out = {}
-    for nome, sg, w in (('esq', 1, l), ('dir', -1, r)):
-        Q = V.reamostra(V.ESQ if sg > 0 else V.DIR, 3.); tk = splprep(np.vstack([Q, Q[:1]]).T, s=len(Q) * .04, per=True, k=3)[0]; Q = V.reamostra(np.array(splev(np.linspace(0, 1, 20000)[:-1], tk)).T, .5)      # curva continua no lugar da linha quebrada
-        m = V.quadro(Q)[1] * sg; ze = np.zeros(len(Q), bool)
-        for z in V.ZEBRAS:
-            if z[2] == sg: a, b = (int(np.argmin(np.hypot(*(Q - x).T))) for x in z[:2]); ze[(a + np.arange((b - a) % len(Q) + 1)) % len(Q)] = True
-        o, nit = segue(Q, m, .9, .22, True, zeb=ze); nit = np.where(((Q[:, 0] > 90) & (Q[:, 0] < 198) & (Q[:, 1] > 398)) | ((Q[:, 0] > 71) & (Q[:, 0] < 80) & (Q[:, 1] > 296) & (Q[:, 1] < 336)), -9, nit)      # sombra de arvore e muro enganam a busca: vale a leitura a mao
-        X, p = aplica(Q, m, o, nit, 5., True); X = V.alinha(X, V.RETAS[nome]); out[nome] = X; out[nome + '_ok'] = p; print('%s: medido em %.0f%%, correcao mediana %.2f m, p95 %.2f m' % (nome, 100 * p.mean(), np.median(abs(o[p > 0])), np.percentile(abs(o[p > 0]), 95)))
+    """Linha achada na foto -> curva suave (borda_suave.py) -> retas medidas."""
+    os.environ['VELO_BRUTO'] = '1'; out = {}
+    for nome, sg in (('esq', 1), ('dir', -1)):
+        Q = V.reamostra(V.ESQ if sg > 0 else V.DIR, 3.); tk = splprep(np.vstack([Q, Q[:1]]).T, s=len(Q) * .04, per=True, k=3)[0]; Q = V.reamostra(np.array(splev(np.linspace(0, 1, 20000)[:-1], tk)).T, .5)
+        for alc, on in ((.9, 45.), (.7, 55.), (.5, 60.)): m, o, p, sr = mede(nome, sg, Q, alc); Q = V.reamostra(Q + m * suave(Q, m, np.where(p > 0, o, 0), np.where(p > 0, p, .02), on, rig=sr)[:, None], .5)
+        m, o, p, sr = mede(nome, sg, Q, .5); ok = p > .3; print('%s: linha nitida em %.0f%%; distancia ate ela: media %.2f, p95 %.2f m' % (nome, 100 * ok.mean(), abs(o[ok]).mean(), np.percentile(abs(o[ok]), 95)))
+        X = V.reamostra(V.alinha(Q, V.RETAS[nome], 40.), .5)
+        if sg > 0:      # reta principal: o asfalto vai ate o muro, sem pintura; a borda e paralela ao muro (0,47 m)
+            from velopark_muros import MUROS; w = MUROS[0][2]; w = w[np.argsort(w[:, 1])]; na = (X[:, 0] > 30) & (X[:, 0] < 100); f = np.clip(np.minimum(290 - X[:, 1], X[:, 1] + 292) / 30, 0, 1) * na; f = f * f * (3 - 2 * f); X[:, 0] += f * (np.interp(X[:, 1], w[:, 1], w[:, 0]) - .47 - X[:, 0])
+        m = V.quadro(X)[1]; X = V.reamostra(X + m * suave(X, m, np.zeros(len(X)), np.full(len(X), .3), 35., rig=1 - .97 * np.clip((abs(curva(X)) - .035) / .03, 0, 1))[:, None], .5)      # emenda da reta com a curva sem quina
+        out[nome] = X; out[nome + '_ok'] = ok
     np.savez_compressed(os.path.join(V.D, 'fino.npz'), **out)
 if __name__ == '__main__': main()
