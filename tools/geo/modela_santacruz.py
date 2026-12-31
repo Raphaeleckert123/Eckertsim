@@ -55,8 +55,8 @@ mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(
 mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw))      # placas de 4 m com junta, escorrido e sujeira no pe
 g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); mat('conc_claro', asp=.92, tex=imagem(np.array([.60, .58, .54])[None, None] * (1 + g_[..., None])))
 zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.90, .90, .88); zb[:] = (.06, .26, .46); zb[:, 178:] = (.05, .30, .15); zb[:, 78:178] = (.90, .90, .88); mat('kerb_vd', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
-mat('salsicha', (.86, .86, .84), .6)
-lona = np.zeros((64, 256, 3)); lona[:, :128] = (.86, .86, .84); lona[:, 128:] = (.10, .34, .20); lona *= 1 + .06 * rng.standard_normal((64, 256, 1)); mat('lona', asp=.7, tex=imagem(lona)); g_ = ruido(256, .10, (.7, 3, 20)); mat('terra', asp=.95, tex=imagem(np.array([.45, .31, .22])[None, None] * (1 + g_[..., None])))
+mat('salsicha', (.86, .60, .04), .6)
+g_ = ruido(256, .10, (.7, 3, 20)); mat('terra', asp=.95, tex=imagem(np.array([.45, .31, .22])[None, None] * (1 + g_[..., None])))
 cr = np.ones((1024, 1024, 3)) * np.array([.50, .475, .42]); g_ = gaussian_filter(rng.standard_normal((1024, 1024)), (30, 90), mode='wrap'); g_ /= g_.std(); g2 = gaussian_filter(rng.standard_normal((1024, 1024)), 1., mode='wrap'); g2 /= g2.std(); cr *= (1 + .05 * g_ + .05 * g2)[..., None]; cr[:, ::256] *= .55; cr[:, 1::256] *= .7; cr[::512] *= .6; mat('conc_reta', asp=.88, tex=imagem(cr))      # placas de 3 m com junta; o motor pinta de asfalto qualquer material chamado concreto_rua
 mv = mw / mw.mean() * np.array([.40, .66, .47]); mat('muro_vd', asp=.85, tex=imagem(mv))
 # ---- pista, concreto da reta, linhas e zebras
@@ -71,7 +71,7 @@ for z in V.ZEB:      # cada zebra com os blocos brancos na posicao medida na fot
     if len(z['blocos']) > 3:
         c = np.array(z['blocos']) - O2; ic_ = tr.query(c)[1]; sb = ((ic_ - ix[0]) % N) * DS + ((c - P[ic_]) * T[ic_]).sum(1); sb = np.where(sb > L / 2, sb - L, sb); k_ = np.round((sb - sb[0]) / 6.2); ps, b_z = np.polyfit(k_, sb, 1); ps = float(np.clip(ps, 5.6, 6.8)); s0 = .5 * ps - float(np.median(sb - ps * k_))
     if sg < 0: ls, hs = ls[::-1], hs[::-1]
-    if z['larga']:      # S em descida: blocos e, atras, a salsicha branca; o mesmo perfil da fisica (track.cpp)
+    if z['larga']:      # S em descida: blocos e, atras, a salsicha amarela; o mesmo perfil da fisica (track.cpp)
         x_ = np.r_[np.linspace(0, 1.25, 8), np.linspace(1.25, 1.95, 13), 2., 2.06]; u_z = x_ / 2; sm = lambda a: np.clip(a, 0, 1) ** 2 * (3 - 2 * np.clip(a, 0, 1)); fk = sm(u_z / .35) * sm((1 - u_z) / .35); a0, a1 = (float(BX['sal%d_%s' % (n_sal, k_)]) for k_ in ('ini', 'fim')); d_ = (ALL * DS - a0) % L; cp = (a1 - a0) % L; en = np.where(d_ < cp, sm(np.minimum(d_, cp - d_) / .8), 0.); q_ = np.maximum(1 - ((x_ - 1.6) / .35) ** 2, 0); n_sal += 1
         ls = [sg * (e + v) for v in x_]; hs = [h * a + .08 * en * c + .004 - (.12 if v > 2.01 else 0) for v, a, c in zip(x_, fk, q_)]; s0 = 3.1 - 2.55 - 2 * DS
         for m_, c0, c1 in (('kerb_vd', 0, 8), ('salsicha', 8, len(x_))):
@@ -158,13 +158,13 @@ def cerca(W, h=2.0, passo=3):      # tela em mouroes de concreto
     W = V.reamostra(np.asarray(W, float) - O2, 1., False); g = alt(W); k = len(W); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; i = np.arange(k - 1); v = np.vstack([np.c_[W, g + .05], np.c_[W, g + h]]); uv = np.vstack([np.c_[np.arange(k) / 1.6, np.full(k, h / 1.6)], np.c_[np.arange(k) / 1.6, np.zeros(k)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
     for r in range(0, k, passo): caixa('concreto', W[r], t_[r], .12, .12, g[r] - .4, g[r] + h + .15)
 def fora(W, o): W = V.reamostra(np.asarray(W, float), 1., False); g = np.gradient(gaussian_filter(W, (3, 0), mode='nearest'), axis=0); g /= np.hypot(*g.T)[:, None]; return W + np.c_[g[:, 1], -g[:, 0]] * o
-def barreira(W, sg):      # pilhas em duas filas com a lona de borracha pintada na frente
-    W = np.asarray(W, float); f = V.reamostra(W, .5, False); g = np.gradient(gaussian_filter(f, (3, 0), mode='nearest'), axis=0); g /= np.hypot(*g.T)[:, None]; nt = np.c_[-g[:, 1], g[:, 0]] * (1 if sg < 0 else -1); fr_ = f + nt * 1.35 - O2; z = alt(f - O2); k = len(f); i = np.arange(k - 1); s = np.arange(k) * .5; v = np.vstack([np.c_[fr_, z + .02], np.c_[fr_, z + .95]]); uv = np.vstack([np.c_[s / 6, np.ones(k)], np.c_[s / 6, np.zeros(k)]]); q_ = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('lona', v, q_, uv); poe('lona', v, q_[:, ::-1], uv)
+def barreira(W, sg):      # pneus pretos em duas filas, sem pintura
+    W = np.asarray(W, float); f = V.reamostra(W, .5, False); g = np.gradient(gaussian_filter(f, (3, 0), mode='nearest'), axis=0); g /= np.hypot(*g.T)[:, None]; nt = np.c_[-g[:, 1], g[:, 0]] * (1 if sg < 0 else -1)
     for o in (.32, .98): pilhas(f + nt * o)
 for l_, tp, W in MUROS:
     if tp == 'concreto': murete(W, 1.0, .25, m='muro_vd', pe=.06, tela=0.)
     elif tp == 'cerca': cerca(W)
-    else: murete(W, .95, .30, m='lona')      # os pneus da frente sao do jogo; aqui, a base pintada que os segura
+    else: murete(W, .95, .30, m='borracha')      # os pneus da frente sao do jogo; aqui, o fundo preto que os segura
     if l_ == -1 and tp != 'cerca' and W[:, 1].min() > -230 or (l_ == -1 and tp == 'pneus' and len(W) > 100): cerca(fora(W, 6.), 2.0)
 for tp, W in SOLTOS: barreira(W, -1)
 _pw = np.array([P[i] + NN[i] * l + O2 for i, l in [(int(round((s % L) / DS)) % N, w) for s, w in ((-215, 9.1), (-150, 9.1), (-80, 9.1), (-20, 9.1), (-2, 9.1))]]); _pw = V.reamostra(_pw, 1., False)      # tablado e tela em cima do muro do box

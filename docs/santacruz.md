@@ -34,4 +34,4 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - Boxes e torre: verdes. Confirmado no satelite de 09/2025 (torre); o amarelo era de 2016.
 - Zebra: branca, verde e azul, confirmado pelo Raphael em 31/12/2026. Ordem (branco, verde, azul no sentido da volta) lida fraca na foto: conferir.
 - Salsicha no S em descida (curvas 2 e 3), apontada pelo Raphael: faixa branca continua na foto, centro a 1,6 m da borda, ~0,7 m de largura. ESTIMADOS: altura (8 cm acima da zebra) e perfil. Fica no `.box` (`salsichas`, `salK_*`), lida por track.cpp; teste `native/tests/salsicha_test.cpp`.
-- EM ABERTO: cor dos pneus (verde e branco aqui; azul e branco no skin de 2026).
+- Raphael, 31/12/2026: salsicha AMARELA (na foto de 09/2025 ela sai branca) e pneus PRETOS, sem pintura.
