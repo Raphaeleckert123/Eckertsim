@@ -58,9 +58,22 @@ O dono quer usar os materiais do jogo e refazer pintura e números, sem logotipo
 - **Referência de tempo:** recorde da F1.6 em Tarumã, 1:07,277 (30/06/2013).
 - **Fotos:** nº 17 e 18 em speedracing.com.br (2008/2009, Fórmula São Paulo); nº 33 enviadas pelo dono; F1.8 no Lexicar; Tarumã 2013 em nacarrerapneus. Endereços exatos não anotados.
 
+## Turismo 1.4: sete carros limpos (31/12/2026)
+
+- **Arquivos:** `<carro>/<carro>-limpo.glb` (abre direto no formato que `docs/tripo.md` pede) e `<carro>-limpo.json` (ficha com as medidas e de onde vieram). Imagem dos sete: `turismo14-limpos.png`. Os brutos continuam ao lado.
+- **Corsa e Celta são de 2 portas** (pedido do dono): usar `corsa-2p` e `celta-2p`. As pastas `corsa` e `celta` (5 portas) ficam só como histórico.
+  - Corsa: geração nova no Tripo (45 créditos), Corsa B antigo. Fotos: https://www.carsized.com/en-us/cars/opel-corsa-1997-3-door-hatchback/ (lado, front e rear). É a versão Opel; frente e traseira podem diferir do Chevrolet 2002.
+  - Celta: não achei foto reta de lado do 2 portas. A porta longa e a janela traseira foram refeitas à mão no modelo de 5 portas (`dois.py`), olhando https://carzin.com.br/comprar/carros/chevrolet/celta/373466.html. Posição da coluna ESTIMADA pelo Corsa B, que tem o mesmo entre-eixos.
+- **Feito em todos:** escala pelas medidas publicadas, metade esquerda espelhada, vidros lisos e separados, faróis, lanternas e grades com material próprio, sem emblema, placa, antena ou textura; rodas 14 com pneu 185/60 (raio 289 mm), caixas de roda, gaiola de seis pontos em tubo de 40 mm, banco concha, painel reto, volante, pedais, câmbio, chaves, rádio, extintor, tanque, piloto e espelhos.
+- **Rebaixados:** carroceria desce em relação às rodas (valor em `rebaixado_mm` na ficha) até o pneu encostar no para-lama. Menor vão até o chão: 70 mm (Polo, Ka e Onix hatch), 141 mm no Celta. Cambagem não está no arquivo: o jogo aplica a dele. Física, som e entrada no menu NÃO foram feitos.
+- **ESTIMADO:** `frente_peso` (0,63 nos hatches, 0,62 no sedan), altura e posição do piloto, desenho da gaiola e do painel (iguais em todos, sem foto de cabine real).
+- **confere.py:** passam rodas, chão, entre-eixos, medidas, triângulos (240 a 252 mil), simetria, nomes e vidro. Duas provas NÃO rodaram por falta do embreex (área escondida e lado das normais). Duas reprovam: furos pequenos (de 275 a 573 frestas abaixo de 60 mm por carro, em vincos e bordas) e pedaços soltos (21 a 23, os mesmos em todos, peças miúdas da cabine). O teto do Ka e do Etios ficou 3% abaixo do publicado, dentro dos 4% que a ficha aceita.
+- **A corrigir se incomodar:** calombo pequeno sob o vidro traseiro do Corsa, borda de baixo dos para-choques um pouco serrilhada, limpadores do para-brisa mantidos.
+- **Scripts:** `turismo14-scripts/` (ordem: `base.py`, `meio.py`, `filtra.py`, contornos em `f/`, `faz.sh`, `turismo14.py`, `foto.py`, `checa.py`). Usam `tools/tripo` e `tools/blender` do ramo `carros/mr18`; o caminho está fixo no começo de cada arquivo.
+
 ## Turismo 1.4: sete carros brutos (31/12/2026)
 
-- **Pedido do dono:** um modelo de cada, sem pintura, na resolução máxima; carro de rua da mesma geração que corre ("Usa de rua depois conversamos se for o caso"). Não limpar sem o ok dele.
+- **Pedido do dono:** um modelo de cada, sem pintura, na resolução máxima; carro de rua da mesma geração que corre ("Usa de rua depois conversamos se for o caso"). Ok para limpar dado em 31/12 às 09:35.
 - **Geração:** Tripo HD v3.5, geometria "detailed", sem textura, uma geração por carro, 45 créditos cada pela tabela do Tripo (315 no total; saldo não conferido). Cerca de 5 milhões de triângulos, 20 a 21 MB cada, `EXT_meshopt_compression`. Frente em +X, Y para cima, comprimento perto de 1 (falta pôr em escala).
 - **Limpeza que falta em todos:** pôr em escala, reduzir a malha para o jogo, separar vidros, rodas e faróis (veio uma peça só, com vidros fechados), tirar logotipos, placa, antena e limpadores, trocar as rodas pelas do jogo (regulamento: 14 polegadas, pneu 185/60-14).
 - **Proporção:** medida no modelo com o comprimento de fábrica. Medidas de fábrica do Polo, Ka e Corsa conferidas no carsized.com; as dos outros são de memória e precisam ser conferidas.

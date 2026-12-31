@@ -1,0 +1,97 @@
+{
+ "saida": "etios",
+ "frente": "auto",
+ "entre_eixos": 2460,
+ "frente_peso": 0.63,
+ "olho": [
+  -1450,
+  345,
+  960
+ ],
+ "furo": 60,
+ "rebaixado_mm": [
+  82,
+  87
+ ],
+ "regua": [
+  {
+   "nome": "diametro do pneu",
+   "eixo": "pneu",
+   "valor": 578,
+   "tol": 0.02,
+   "origem": "185/60-14, regulamento Turismo 1.4 da CBA 2025"
+  },
+  {
+   "nome": "ponta do bico",
+   "eixo": "f",
+   "pega": "max",
+   "caixa": {
+    "z": [
+     80,
+     800
+    ],
+    "l": [
+     -700,
+     700
+    ]
+   },
+   "valor": 837,
+   "tol": 0.03,
+   "origem": "autoo.com.br etios 2018; balanco dividido pela foto de perfil"
+  },
+  {
+   "nome": "fim da traseira",
+   "eixo": "f",
+   "pega": "min",
+   "caixa": {
+    "z": [
+     80,
+     1200
+    ],
+    "l": [
+     -700,
+     700
+    ]
+   },
+   "valor": -3047,
+   "tol": 0.01,
+   "origem": "autoo.com.br etios 2018 (comprimento)"
+  },
+  {
+   "nome": "altura do teto",
+   "eixo": "z",
+   "pega": "max",
+   "caixa": {
+    "f": [
+     -2000,
+     -1000
+    ],
+    "l": [
+     -200,
+     200
+    ]
+   },
+   "valor": 1426,
+   "tol": 0.04,
+   "origem": "autoo.com.br etios 2018, menos 84 mm de suspensao"
+  },
+  {
+   "nome": "meia largura",
+   "eixo": "l",
+   "pega": "max",
+   "caixa": {
+    "z": [
+     250,
+     560
+    ],
+    "f": [
+     -2660,
+     300
+    ]
+   },
+   "valor": 847,
+   "tol": 0.03,
+   "origem": "autoo.com.br etios 2018"
+  }
+ ]
+}
