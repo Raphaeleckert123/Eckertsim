@@ -21,7 +21,7 @@ description: Regras do dono do projeto para gastar poucos tokens no Eckert Sim. 
 - Para retomar um assunto, ler só a nota dele em `docs/` (ex.: `docs/guapore.md`).
 
 ## Git
-- Uma branch só: continuar na que está em uso, sem criar outras.
+- Uma branch só: continuar na `versao/...` aberta, sem criar outras. Nome de branch e número de versão: skill `nomes`.
 - `git fetch` antes de mexer: mais de um assistente trabalha aqui.
 - Pedido novo entra em `docs/ROADMAP.md`; decisão do dono entra na nota do assunto.
 - Nada de malha, textura ou som de outro jogo no repositório: servem só para medir.

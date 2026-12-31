@@ -36,7 +36,7 @@ O repositório é público e o usuário quer o PC e o GitHub sempre iguais.
 ## 5. Jogo pronto (Releases)
 
 1. Atualize `docs/VERSAO.md`.
-2. Envie uma etiqueta nova: `git tag vX.Y && git push origin vX.Y`. O GitHub monta e publica sozinho (`.github/workflows/pacote.yml`, usa `tools/pacote.py`).
+2. Envie uma etiqueta nova: `git tag vA.B.C.D && git push origin vA.B.C.D`, com o número da skill `nomes`. O GitHub monta e publica sozinho (`.github/workflows/pacote.yml`, usa `tools/pacote.py`).
 3. Confirme na página de Releases que o zip apareceu.
 
 ## Assinatura do online
