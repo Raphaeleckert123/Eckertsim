@@ -16,6 +16,8 @@ for i,v in enumerate(vs.split(',')):
         co.location=(.30,mid[1]-.80,1.08); alvo=Vector((-.22,mid[1]+.75,.60)); c.lens=17
     elif v=='piloto':
         h=bpy.data.objects['helmet']; co.location=(h.location.x,h.location.y+.02,h.location.z+.03); alvo=co.location+Vector((0,1,-.10)); c.lens=20
+    elif v in('pf','pt'):
+        q=1 if v=='pf' else -1; y=P[:,1].max() if q>0 else P[:,1].min(); alvo=Vector((-.25,y-q*.45,.33)); co.location=alvo+Vector((-1.9,q*4.6,.12)); c.lens=92
     else:
         a,e=math.radians(az),math.radians(el); alvo=Vector((0,mid[1],.62)); co.location=alvo+Vector((-math.sin(a)*math.cos(e),math.cos(a)*math.cos(e),math.sin(e)))*d; c.lens=f*d/4.7*.9
     esc=[x for x in bpy.data.objects if x.name in ('helmet','headpad')] if v=='piloto' else []; [setattr(x,'hide_render',True) for x in esc]

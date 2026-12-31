@@ -10,7 +10,7 @@
  ],
  "furo": 60,
  "rebaixado_mm": [
-  114,
+  115,
   108
  ],
  "regua": [
@@ -71,9 +71,9 @@
      200
     ]
    },
-   "valor": 1363,
+   "valor": 1362,
    "tol": 0.04,
-   "origem": "auto-data.net onix ii plus, menos 111 mm de suspensao"
+   "origem": "auto-data.net onix ii plus, menos 112 mm de suspensao"
   },
   {
    "nome": "meia largura",
