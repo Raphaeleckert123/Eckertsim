@@ -70,6 +70,26 @@ Endereço: `https://nobresdogrid.com.br/site/index.php?option=com_content&view=a
 
 Todos da Wikipedia (recordes de corrida). Guaporé: ? nesta busca.
 
+## Segunda busca (31/12/2026)
+As correções de pista descritas abaixo estão na `pistas/ajuste-rs`; ainda não entraram nesta versão.
+- **Datas das fotos de satélite usadas (Esri World Imagery):** Velopark 29/08/2025, Santa Cruz do Sul 10/09/2025, Guaporé 12/09/2025, Tarumã 26/09/2025. O que foi feito depois disso não aparece nelas. As fotos servem só para medir e não entram no repositório.
+- **Tarumã, curva 1:** a foto é posterior à reforma de 2024 e mostra o muro da área de escape até 3,9 m mais para fora do que estava no jogo (s 158 a 237). Corrigido. A torre nova citada pelo Blog do Passatão ainda não foi conferida no jogo.
+- **Guaporé:** o Blog do Passatão (12/02/2026) dá a escape da curva 2 como pronta e anuncia novas na 1, no Radiador e na Vitória. É tudo posterior à foto: sem medida, o jogo fica com o estado de setembro de 2025. Só o trecho da busca foi lido, a página não abriu.
+- **Santa Cruz do Sul:** o regulamento da M1GP de setembro de 2026 dá 3.530,7 m, sentido anti-horário e 21 boxes.
+- **Tarumã, curva 4 (vídeo da Copa Truck com a Fras-le):** caminhão de cerca de 170 para 60 km/h em cerca de 130 m e 4 s.
+- **Tarumã, histórico (racingcircuits.info):** recapeado em 1981 e 2012; chicane na curva 3 em 2014.
+- **Velopark:** o site do autódromo publica um mapa oficial (autodromofueltech.com.br/mapa-autodromo).
+
+### Medidas de Guaporé na foto (31/12/2026)
+Erro típico de 1 m; as tabelas estão em `tools/geo/bake_guapore.py`.
+- Eixo do asfalto: o Túnel estava até 3 m fora (tabela `CENTRO`), com desvios de 1 a 2 m antes da curva 2 e nos Esses.
+- Muros dos dois lados relidos, com as aberturas e os recuos da curva 1, da 2, dos Esses e do Radiador.
+- Brita da curva 1 termina em s 709, não em 768. Zebra da esquerda em s 884 a 930, que faltava.
+- **Não medido:** inclinação das curvas e altura das zebras. Foto de cima não mostra; continuam estimadas.
+
+### Ondulação
+O relevo medido é liso. O exagero vinha da textura aleatória somada pelo motor, com 2,0 mm (nível de rua). Ficou em 0,9 em Tarumã e Guaporé, 0,8 no Velopark e 0,7 em Santa Cruz: a 180 km/h o chassi cai de 0,12 g para 0,06 g. É ajuste estimado, sem laser do asfalto.
+
 ## Como cobrir o que falta
 
 1. Pedir a quem anda lá: Raphael em dia de prova, uma foto por poste, com o celular na linha branca, olhando para a frente e para fora de cada curva. É o track walk que não existe publicado.
