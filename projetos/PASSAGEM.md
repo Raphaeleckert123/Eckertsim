@@ -8,8 +8,15 @@ Trabalho parado aqui a pedido do dono e passado ao Claude Code. Esta pasta guard
 | `ajr-gaucho` | `ajr-tripo.glb` | só gerado, montagem não começada |
 | `gt40-p2` | `gt40-p2-tripo.glb` | só gerado, montagem não começada |
 | `techspeed` | `techspeed-tripo.glb` | só gerado; forma vista e aceita, montagem não começada |
+| `polo` | `polo-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `ka` | `ka-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `corsa` | `corsa-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `celta` | `celta-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `etios` | `etios-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `onix-sedan` | `onix-sedan-tripo.glb` | só gerado (31/12), limpeza não começada |
+| `onix-hatch` | `onix-hatch-tripo.glb` | só gerado (31/12), limpeza não começada |
 
-Todos: Tripo HD v3.5, sem textura, cerca de 990 mil triângulos, uma geração cada, comprimidos com `EXT_meshopt_compression` (abre com `tools/tripo/descomprime.mjs`). MR18, AJR e GT40 têm a frente em +X e Y para cima. Eixos do Techspeed não anotados. Crédito do Tripo só é gasto com o ok do dono, a cada geração.
+MR18, AJR, GT40 e Techspeed: Tripo HD v3.5, sem textura, cerca de 990 mil triângulos, uma geração cada, comprimidos com `EXT_meshopt_compression` (abre com `tools/tripo/descomprime.mjs`). MR18, AJR e GT40 têm a frente em +X e Y para cima. Eixos do Techspeed não anotados. Crédito do Tripo só é gasto com o ok do dono, a cada geração.
 
 O dono quer usar os materiais do jogo e refazer pintura e números, sem logotipos.
 
@@ -50,6 +57,31 @@ O dono quer usar os materiais do jogo e refazer pintura e números, sem logotipo
 - **Regulamento FGA 2017, art. 6, p. 7:** desenho da asa livre. Traseira até 90 cm de largura, 95 cm do chão e 80 cm atrás do semieixo; dianteira até 140 cm. O desenho mostra a asa em dois apoios no centro; não há foto de um Techspeed com ela.
 - **Referência de tempo:** recorde da F1.6 em Tarumã, 1:07,277 (30/06/2013).
 - **Fotos:** nº 17 e 18 em speedracing.com.br (2008/2009, Fórmula São Paulo); nº 33 enviadas pelo dono; F1.8 no Lexicar; Tarumã 2013 em nacarrerapneus. Endereços exatos não anotados.
+
+## Turismo 1.4: sete carros brutos (31/12/2026)
+
+- **Pedido do dono:** um modelo de cada, sem pintura, na resolução máxima; carro de rua da mesma geração que corre ("Usa de rua depois conversamos se for o caso"). Não limpar sem o ok dele.
+- **Geração:** Tripo HD v3.5, geometria "detailed", sem textura, uma geração por carro, 45 créditos cada pela tabela do Tripo (315 no total; saldo não conferido). Cerca de 5 milhões de triângulos, 20 a 21 MB cada, `EXT_meshopt_compression`. Frente em +X, Y para cima, comprimento perto de 1 (falta pôr em escala).
+- **Limpeza que falta em todos:** pôr em escala, reduzir a malha para o jogo, separar vidros, rodas e faróis (veio uma peça só, com vidros fechados), tirar logotipos, placa, antena e limpadores, trocar as rodas pelas do jogo (regulamento: 14 polegadas, pneu 185/60-14).
+- **Proporção:** medida no modelo com o comprimento de fábrica. Medidas de fábrica do Polo, Ka e Corsa conferidas no carsized.com; as dos outros são de memória e precisam ser conferidas.
+
+| Pasta | Carro | Corre na 1.4? | Proporção | A corrigir |
+|---|---|---|---|---|
+| `polo` | VW Polo 2018, 5 portas | sim, nº 53 | largura 0%, entre-eixos -1% | riscos leves no capô |
+| `ka` | Ford Ka 2018 (versão europeia Ka+) | sim, nº 48 e 78 | largura -7%, altura -6% | alargar; conferir para-choques com o Ka brasileiro |
+| `corsa` | Corsa C, 5 portas | só visto no grid gaúcho, sem foto que confirme a geração | largura -1%, entre-eixos 0% | emblema e frente de Opel; conferir com o Chevrolet |
+| `celta` | Celta 2013 a 2015, 5 portas | só visto no grid gaúcho, sem foto que confirme a geração | largura -4%, entre-eixos -3%, altura +3% | corrigir as proporções |
+| `etios` | Etios hatch 2018 | sim, nº 02 e 96 | largura -5%, entre-eixos -1% | alargar |
+| `onix-sedan` | Onix Plus | sim, nº 12, 188 e 189 | largura -3%, entre-eixos 0% | rodas dianteiras viradas, aba solta embaixo |
+| `onix-hatch` | Onix hatch (segunda geração) | sim, a maior parte do grid | largura -3%, entre-eixos -1% | roda dianteira direita virada para fora, rodas lisas (trocar pelas do jogo), nervuras no teto a conferir |
+
+- **Fotos (só links):**
+  - Polo: https://www.carsized.com/en/cars/volkswagen-polo-2018-5-door-hatchback/ (lado, front e rear)
+  - Ka: https://www.carsized.com/en/cars/ford-ka-2018-5-door-hatchback/ (lado, front e rear)
+  - Corsa: https://www.carsized.com/en/cars/opel-corsa-2000-5-door-hatchback/ (lado, front e rear)
+  - Celta: https://www.car.blog.br/2012/08/celta-lt-2013-fotos-consumo-preco.html (frente e traseira) e https://www.autoo.com.br/chevrolet/celta/fotos/1280_960/40_3.html (lado)
+  - Etios: https://www.autoo.com.br/teste-toyota-etios-x-13-2019/ (frente e traseira) e https://www.autoo.com.br/toyota/etios/fotos/1280_960/387_16.html (lado)
+  - Onix sedan e hatch: https://autopapo.com.br/noticia/onix-plus-surpreendente/ (frente e traseira); lado pelos carros de corrida nº 12 (sedan) e nº 55 (hatch), galerias de turismo14br.com.br
 
 ## CGST: 20 carros brutos, nenhum gerado
 
