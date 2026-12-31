@@ -20,6 +20,47 @@ MR18, AJR, GT40 e Techspeed: Tripo HD v3.5, sem textura, cerca de 990 mil triân
 
 O dono quer usar os materiais do jogo e refazer pintura e números, sem logotipos.
 
+## COMECE AQUI: Turismo 1.4 pintada, trabalho parado em 31/12/2026 às 11:51
+
+O dono passou os sete carros para uma sessão nova do Claude Code. O que está nesta seção vale por cima da seção "sete carros limpos" abaixo. Nada foi juntado ao main nem etiquetado. Imagem do estado atual: `turismo14-pintura.png`.
+
+**Pedidos dele, com as palavras dele:** "Precisa ser da 1.4"; "1 modelo de cada"; "Usa de rua depois conversamos se for o caso"; "Não esqueça do rollcage"; "Interior de carro de corrida do tipo padrão pra todos"; "São os de 2 portas" (Corsa e Celta); "Continua, 2002" (Corsa); "Os carros precisam ser colados por ajuste de suspensão no chão igual real"; "Acerta os detalhes"; "Números no para brisa é comum"; "Faltou modelar faróis e luzes do carro"; "Pintar" (resposta a: pintar os sete com as cores de carros reais da 1.4). Pintura sem logotipo nem patrocinador. Créditos do Tripo só com o ok dele. Ele ainda NÃO viu esta pintura.
+
+| Carro | Copia o carro real | Estado | Conferência automática |
+|---|---|---|---|
+| polo | nº 117, verde-limão | pintado | passou nesta versão |
+| ka | nº 01, branco, azul e vermelho | pintado; faixas laterais ESTIMADAS pela foto de 3/4 | passou nesta versão |
+| etios | nº 02, laranja e verde | pintado | passou nesta versão |
+| onix-hatch | nº 55, branco com faixas | pintado | passou nesta versão |
+| onix-sedan | nº 12, branco, vermelho e preto | pintado; traseira preta ESTIMADA | NÃO rodou (interrompida) |
+| celta-2p | nº 29, prata azulado e laranja | pintado; faixa lateral inventada no lugar do patrocínio | NÃO rodou |
+| corsa-2p | nº 125, branco com para-choque preto | pintado | NÃO rodou |
+
+**Consertos já feitos, a olhar de perto:** borda de baixo do Ka e dos dois Onix trocada por peça nova reta (`labio` em `acaba.py`); manchas pretas do para-choque do Celta pintadas; número do Corsa saiu do friso da porta e foi para o vidro lateral traseiro (em todos); calombo sob o vidro traseiro do Corsa alisado, ainda com uma marca leve; refletores dos faróis menos espelhados.
+
+**Falta:**
+1. Rodar `checa.py` no Onix sedã, Celta e Corsa, e de preferência o `confere.py` com embreex nos sete.
+2. Conferir de perto o farol do Onix hatch e a ponta do spoiler do Corsa, apontados como defeito e não revistos.
+3. Número lateral: a placa no vidro tem 27,5 cm, mas os algarismos têm uns 15 cm ou menos. O regulamento pede 22 cm. Falta também a letra da classe (P, E ou M).
+4. Corsa com frente e traseira do Chevrolet 2002: a foto do nº 125 abaixo mostra a frente Chevrolet, mas pode ser de outro ano.
+5. Entrada no jogo (física, som, menu), não pedida ainda. Os arquivos nunca foram abertos no jogo.
+6. Luzes acesas: depende de `LuzCarro` em `menu.h`.
+
+**Regra do número:** regulamento desportivo 2026 da CBA, art. 7: para-brisa com pelo menos 30 cm, branco; laterais traseiras com pelo menos 22 cm, fora da porta. https://cba.org.br/upload/downloads//855/turismo-1-4-regulamento-desportivo-2026-.pdf
+
+**Fotos (só links, nenhuma no repositório):**
+- Onix 55, Onix sedã 12 e Etios 02, de lado: https://www.turismo14br.com.br/pilotos
+- Polo 117: https://www.turismo14br.com.br/portfolio-collections/temporada-2025/o-melhor-de-2025
+- Celta 29 e Corsa 125: https://racingonline.com.br/wp-content/uploads/2021/09/leal-2.jpg
+- Ka 01: https://racingonline.com.br/wp-content/uploads/2021/09/leal-4.jpg
+
+**Pintura:** `pinta.py` desenha cada carro em metros e grava `num/<carro>/pintura.png` (4096 x 3136: lados, teto, frente e traseira), material `livery`. Trocar essa imagem troca a pintura; `numero_parabrisa.png`, `numero_lado.png` e `faixa_parabrisa.png` trocam os números e a faixa. O número grande na porta do Onix 55 e do Celta 29 fica dentro da pintura.
+
+**Como rodar** (Python com bpy, numpy, scipy e Pillow, dentro de `turismo14-scripts/`):
+1. Copiar `corpo/*.npz` para essa pasta e compilar `ras.c` como `ras.so` (`gcc -O3 -shared -fPIC ras.c -o ras.so`).
+2. Trocar o caminho `FERR` no começo de `turismo14.py` para `tools/tripo` do ramo `carros/mr18`. As fontes do `pinta.py` são Inter ExtraBold; acertar o caminho.
+3. `python turismo14.py <carro> <saida.glb> <carro>.blend` monta um carro; `bash tudo.sh "polo ka" 34,lado` monta e fotografa; `python checa.py <carro>` confere (lê `<carro>.json`, que é a ficha `<carro>-limpo.json`).
+
 ## MR18 (Metalmoro, nº 4, Audi 20V turbo)
 
 - **Ramo `carros/mr18` (e1f235d):** carroceria, vidros, cabine, piloto, luzes, ficha, som, menu e oponentes. Contém também `carros/sigma-v8` e a versão antiga do Minelli M3, recusada pelo dono e substituída pelo que estiver em `carros/minelli-m3`.

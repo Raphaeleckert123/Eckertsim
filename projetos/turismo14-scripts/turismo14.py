@@ -3,7 +3,7 @@ Uso: turismo14.py <carro> <saida.glb>. Metros (f a frente do eixo dianteiro, l p
 import sys,os; FERR='/home/user/ferr/tools/tripo'; sys.path[:0]=[FERR,os.path.dirname(os.path.abspath(__file__))]
 import math,numpy as np,bpy,comum as Q; from comum import *; from vista import mapa
 from limpo import bil
-import acaba as Z
+import acaba as Z,pinta as PT
 c=sys.argv[1]; saida=os.path.abspath(sys.argv[2])
 # borda do para-lama (z,l) em mm: dianteira, traseira. LABIO manda onde a medida automatica pega sobra da roda
 LABIO={'onix-hatch':((690,864),(693,864)),'corsa-2p':((612,785),(592,804))}
@@ -25,7 +25,10 @@ F,Nc,tag=F[k],Nc[k],tag[k]
 rw=z_['R'][:,1]/1000                                       # arco da roda: circulo limpo no lugar do corte serrilhado
 for f0,r_,d in zip((0,-WB),rw,desce): p=np.hypot(V[:,0]-f0,V[:,2]-(r_-d))-(r_+.021); V,F,Nc,tag=Z.corta(V,F,Nc,tag,np.where((V[:,1]>.30)&(abs(V[:,0]-f0)<.6),p,1.))
 SAIA=[]
-for f0,s in {'ka':((.335,1),),'onix-hatch':((.335,1),),'onix-sedan':((.335,1),)}.get(c,()): g_,x_,(ka_,kb_)=Z.saia(V,F,f0,s); SAIA.append(g_); d_=(V[:,0]-f0)*s; V,F,Nc,tag=Z.corta(V,F,Nc,tag,np.where(d_>.03,V[:,2]-np.interp(np.degrees(np.arctan2(V[:,1],np.maximum(d_,1e-6))),ka_,kb_)-.006,1.)); print('saia cobre ate mm',round(x_*1000))
+LAB={'ka':(.203,.112),'onix-hatch':(.193,.105),'onix-sedan':(.203,.105)}.get(c)
+if LAB: SAIA.append(Z.labio(V,F,*LAB)); V,F,Nc,tag=Z.corta(V,F,Nc,tag,np.where(V[:,0]>.315,V[:,2]-LAB[0]+.004,1.))
+if c=='celta-2p': cm=V[F].mean(1); tag[(tag==5)&(cm[:,0]>.3)&(cm[:,2]<.215)]=0
+if c=='corsa-2p': k_=(V[:,0]<-WB-.2)&(V[:,1]<.156)&(V[:,2]>.668)&(V[:,2]<.925); print('calombo',k_.sum()); V=Z.aplaina(V,F,k_)
 NEB=[(l,z-desce[0],r) for l,z,r in {'etios':((.654,.356,.036),),'ka':((.690,.376,.040),)}.get(c,())]; NF=[]
 for l,z,r in NEB:
     k=(np.hypot(V[:,1]-l,V[:,2]-z)<r)&(V[:,0]>.3); fx=np.percentile(V[k,0],60); NF.append(fx); V,F,Nc,tag=Z.corta(V,F,Nc,tag,np.where((V[:,0]>fx-.05)&(V[:,0]>.3),np.hypot(V[:,1]-l,V[:,2]-z)-r,1.))
@@ -43,11 +46,16 @@ def raio(f,g,d=.050,c0=.78):
 def lado(f,z,d=.05): return bil(Ds,os_,5.,np.array([f*1e3]),np.array([z*1e3]))[0]/1e3-d
 def teto(f,l=0.01,d=.05): return bil(Dt,ot,5.,np.array([f*1e3]),np.array([max(abs(l),.03)*1e3]))[0]/1e3-d
 comeca(WB,FRENTE); m=I.mat
-m('livery',(.74,.75,.77),.26,0,1.); m('friso',(.012,.012,.013),.18,0,.6); m('escuro',(.014,.014,.015),.60); m('lente',(.80,.84,.88),.03,0,0,.14); m('lanterna',(.62,.006,.010),.05,0,0,.66); m('farol_fundo',(.035,.037,.041),.40,.3); m('lanterna_fundo',(.30,.012,.014),.35,.2); m('refletor',(.80,.81,.83),.10,1.); m('lampada',(.95,.95,.93),.2,0,0,1,.35); m('gaiola',(.62,.63,.65),.38); m('chapa',(.20,.205,.215),.62); m('banco',(.016,.016,.018),.72); m('cuba',(.030,.030,.033),.35,0,.5)
+m('livery',(.74,.75,.77),.26,0,1.); m('friso',(.012,.012,.013),.18,0,.6); m('escuro',(.014,.014,.015),.60); m('lente',(.80,.84,.88),.03,0,0,.14); m('lanterna',(.62,.006,.010),.05,0,0,.66); m('farol_fundo',(.035,.037,.041),.40,.3); m('lanterna_fundo',(.30,.012,.014),.35,.2); m('refletor',(.80,.81,.83),.30,1.); m('lampada',(.95,.95,.93),.2,0,0,1,.35); m('gaiola',(.62,.63,.65),.38); m('chapa',(.20,.205,.215),.62); m('banco',(.016,.016,.018),.72); m('cuba',(.030,.030,.033),.35,0,.5)
 # carroceria
 n=len(V); V2=np.r_[V,V*[1,-1,1]]; F2=np.r_[F,F[:,::-1]+n]; N2=np.r_[Nc,Nc[:,::-1]*[1,-1,1]]; t2=np.r_[tag,tag]
+def poe_uv(me,T,n):
+    k=PT.uv(T.mean(1),n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)); me.uv_layers.new(name='UVMap').data.foreach_set('uv',PT.folha(T,k[:,None]).reshape(-1).astype('f4'))
+Vp,Fp=V,F
+for g_ in SAIA: i_=np.arange(g_.shape[0]*g_.shape[1]).reshape(g_.shape[:2])+len(Vp); q_=np.stack([i_[:-1,:-1],i_[:-1,1:],i_[1:,1:],i_[1:,:-1]],-1).reshape(-1,4); Vp=np.r_[Vp,g_.reshape(-1,3)]; Fp=np.r_[Fp,q_[:,:3],q_[:,[0,2,3]]]
+PASTA=PT.faz(c,Vp,Fp); IMG=bpy.data.images.load(PASTA+'/pintura.png'); t_=I.MAT['livery'].node_tree; x_=t_.nodes.new('ShaderNodeTexImage'); x_.image=IMG; t_.links.new(x_.outputs[0],t_.nodes['Principled BSDF'].inputs['Base Color'])
 def malha_(nome,sel,mats,idx):
-    Va,f,Na,idx=Z.tapa(V2,F2[sel],N2[sel],idx); u,i=np.unique(f,return_inverse=True); P=Va[u]; me=bpy.data.meshes.new(nome); me.from_pydata(np.c_[-P[:,1],P[:,0]+I.A,P[:,2]].tolist(),[],i.reshape(-1,3).tolist()); [me.materials.append(I.MAT[x]) for x in mats]; me.polygons.foreach_set('material_index',idx.astype('i4')); me.shade_smooth(); X=Na.reshape(-1,3); me.normals_split_custom_set(np.c_[-X[:,1],X[:,0],X[:,2]].tolist()); o=bpy.data.objects.new(nome,me); bpy.context.collection.objects.link(o); return o
+    Va,f,Na,idx=Z.tapa(V2,F2[sel],N2[sel],idx); u,i=np.unique(f,return_inverse=True); P=Va[u]; me=bpy.data.meshes.new(nome); me.from_pydata(np.c_[-P[:,1],P[:,0]+I.A,P[:,2]].tolist(),[],i.reshape(-1,3).tolist()); [me.materials.append(I.MAT[x]) for x in mats]; me.polygons.foreach_set('material_index',idx.astype('i4')); me.shade_smooth(); X=Na.reshape(-1,3); me.normals_split_custom_set(np.c_[-X[:,1],X[:,0],X[:,2]].tolist()); T_=Va[f]; poe_uv(me,T_,np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0])); o=bpy.data.objects.new(nome,me); bpy.context.collection.objects.link(o); return o
 s=t2!=6; malha_('carroceria',s,['livery','friso','glass','lente','lanterna','escuro'],t2[s])
 for t,e in (('L',1),('R',-1)): s=(t2==6)&((V2[F2].mean(1)[:,1]*e)>0); malha_('mirror_glass_'+t,s,['metal'],t2[s]*0)
 for g_ in SAIA:
@@ -133,15 +141,19 @@ C.extras([('radio',fd,-.42,zs-.12),('extintor',-1.02+x0,-.36,ZF)])
 if c in ('corsa-2p','celta-2p'): zz_=float(np.percentile(V[(V[:,0]<-WB-.40)&(abs(V[:,1]-.42)<.05),2],1)); fe=V[:,0].min(); tube('escape',[(-WB-.20,-.42,zz_-.012),(fe+.02,-.42,zz_-.012)],.026,'metal',20); tube('escape_f',[(fe+.03,-.42,zz_-.012),(fe+.021,-.42,zz_-.012)],.022,'dark',20)
 # lugar dos numeros: cada um tem material e imagem proprios; trocar a imagem troca o numero (regulamento 2026: 30 cm branco no para-brisa, 22 cm nas laterais traseiras)
 AQ=os.path.dirname(os.path.abspath(__file__)); co=bpy.data.objects['carroceria']
-def numero(nome,mat_,c_,w,h,eixo,cima,alt):
-    o_=placa(nome,co,c_,w,h,os.path.join(AQ,'num',mat_+'.png'),eixo,cima,alt,16); me=o_.data; me.materials.clear()
+def numero(nome,mat_,c_,w,h,eixo,cima,alt,alvo=None,n=16):
+    o_=placa(nome,alvo or co,c_,w,h,os.path.join(PASTA,mat_+'.png'),eixo,cima,alt,n); me=o_.data; me.materials.clear()
     if mat_ not in I.MAT:
-        I.mat(mat_,(1,1,1),.35); t=I.MAT[mat_].node_tree; x=t.nodes.new('ShaderNodeTexImage'); x.image=bpy.data.images.load(os.path.join(AQ,'num',mat_+'.png')); q=t.nodes.new('ShaderNodeMath'); q.operation='ROUND'; p=t.nodes['Principled BSDF']; t.links.new(x.outputs['Color'],p.inputs['Base Color']); t.links.new(x.outputs['Alpha'],q.inputs[0]); t.links.new(q.outputs[0],p.inputs['Alpha'])
+        I.mat(mat_,(1,1,1),.35); t=I.MAT[mat_].node_tree; x=t.nodes.new('ShaderNodeTexImage'); x.image=bpy.data.images.load(os.path.join(PASTA,mat_+'.png')); q=t.nodes.new('ShaderNodeMath'); q.operation='ROUND'; p=t.nodes['Principled BSDF']; t.links.new(x.outputs['Color'],p.inputs['Base Color']); (t.links.new(x.outputs['Alpha'],q.inputs[0]),t.links.new(q.outputs[0],p.inputs['Alpha'])) if mat_=='numero_parabrisa' else None
     me.materials.append(I.MAT[mat_]); print(nome,'faces',len(me.polygons)); return o_
 gp=wv[abs(wv[:,1])<.55]; n_=np.linalg.svd(gp-gp.mean(0),full_matrices=False)[2][2]; n_*=np.sign(n_[2]); n_[1]=0; n_/=np.linalg.norm(n_); up=np.array([-n_[2],0,n_[0]]); up*=np.sign(up[2]); zc_=BZ+.36*(zt-BZ); fc_=float(np.median(gp[(abs(gp[:,2]-zc_)<.03)&(abs(gp[:,1]-.30)<.08),0])) if ((abs(gp[:,2]-zc_)<.03)&(abs(gp[:,1]-.30)<.08)).any() else float(np.interp(zc_,[BZ,zt],[BF,FT]))
 numero('adesivo_parabrisa','numero_parabrisa',(fc_,-.30,zc_),.50,.3125,-n_,up,.002)
-fl_=-WB+.60; zl_=.565
-for s in (1,-1): numero('adesivo_lado_'+('L' if s>0 else 'R'),'numero_lado',(fl_,s*lado(fl_,zl_,0),zl_),.40,.25,(0,-s,0),(0,0,1),.0016)
+zf_=zt-.058; ff_=float(np.interp(zf_,[BZ,zt],[BF,FT])); 
+fg=F2[(t2==2)]; g_=V2[fg]; m_=np.cross(g_[:,1]-g_[:,0],g_[:,2]-g_[:,0]); m_/=np.maximum(np.linalg.norm(m_,axis=1,keepdims=True),1e-12); fg=fg[(m_[:,0]>.30)&(m_[:,2]>.3)&(g_.mean(1)[:,0]>-1.6)]; tm=bpy.data.meshes.new('tmp'); tm.from_pydata(np.c_[-V2[:,1],V2[:,0]+I.A,V2[:,2]].tolist(),[],fg.tolist()); to=bpy.data.objects.new('tmp',tm); bpy.context.collection.objects.link(to)
+numero('adesivo_faixa','faixa_parabrisa',(ff_,0,zf_),1.44,.150,-n_,up,.003,to,120); bpy.data.objects.remove(to)
+fl_,zl_={'polo':(-1.02,1.155),'ka':(-1.02,1.155),'etios':(-1.10,1.150),'onix-hatch':(-1.00,1.155),'onix-sedan':(-1.05,1.145),'celta-2p':(-1.10,1.085),'corsa-2p':(-1.13,1.095)}[c]; fl_-=I.A
+fl_+=.0
+for s in (1,-1): numero('adesivo_lado_'+('L' if s>0 else 'R'),'numero_lado',(fl_,s*lado(fl_,zl_,0),zl_),.255,.275,(0,-s,0),(0,0,1),.002)
 # pecas de cabine: chapas com mais pontos (as chaves ficam presas nelas) e furos miudos fechados
 import bmesh
 for o_ in list(bpy.data.objects):                       # chapa solta ganha 7 mm de espessura: tem frente dos dois lados
@@ -178,5 +190,7 @@ for o_ in [x for x in bpy.data.objects if x.type=='MESH' and x.name!='carroceria
             i+=1
         if sum(e.calc_length() for e in g_)<.062: bmesh.ops.holes_fill(b,edges=g_,sides=0)
     b.to_mesh(o_.data); b.free()
+for o_ in [x for x in bpy.data.objects if x.name.startswith('saia')]:
+    me=o_.data; b=bmesh.new(); b.from_mesh(me); bmesh.ops.triangulate(b,faces=b.faces); b.to_mesh(me); b.free(); P_=np.array([v.co for v in me.vertices]); P_=np.c_[P_[:,1]-I.A,-P_[:,0],P_[:,2]]; T_=P_[np.array([l.vertex_index for l in me.loops]).reshape(-1,3)]; [me.uv_layers.remove(u) for u in list(me.uv_layers)]; poe_uv(me,T_,np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]))
 grava(saida); print('tri',sum(len(x.data.polygons) and sum(len(p.vertices)-2 for p in x.data.polygons) for x in bpy.data.objects if x.type=='MESH'))
 if len(sys.argv)>3: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[3]))

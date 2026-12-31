@@ -61,3 +61,14 @@ def lampada(V,F,tag,q,s,cap):
         l=(o[0]+(j[1]-2+.5)*2.)/1000*(-1 if s>0 else 1); z=(o[1]-(j[0]-2+.5)*2.)/1000; w=np.hypot(yy-j[0],xx-j[1])*.002<r+.004; h=D[w&~np.isnan(D)]/1000; circ.append((l,z,r,h.min(),h.max())); M=M&~(np.hypot(yy-j[0],xx-j[1])*.002<r+.010)
     dep=max([b-a for *_,a,b in circ] or [0])+.062; dep=min(dep,.20); E,_=bordas(f); G=u+[-s*dep,-.018,0]; n=len(u); W=np.r_[f[:,::-1]+n]; par=[(a,b,b+n,a+n) for a,b in E]
     return u,f,G,W,par,[(l,z,r,(a-.008)*s,s) for l,z,r,a,b in circ]
+def labio(V,F,zt,zb,x0=.325):
+    """peca nova embaixo do para-choque: topo e fundo retos, contorno liso tirado do proprio para-choque na altura zt. grade (altura x angulo), so metade; o corpo e cortado em zt-.004 por quem chama"""
+    K=np.arange(0,84.,1.); C=V[F]; C=np.concatenate([C.reshape(-1,3),C.mean(1),(C[:,0]+C[:,1])/2,(C[:,1]+C[:,2])/2,(C[:,0]+C[:,2])/2]); C=C[(C[:,0]>.12)&(abs(C[:,2]-zt-.008)<.014)&(C[:,1]>-.01)]; ra=np.hypot(C[:,0],C[:,1]); aa=np.degrees(np.arctan2(C[:,1],C[:,0]))
+    r=np.array([np.percentile(ra[m],97) if (m:=abs(aa-k)<1.6).sum()>2 else np.nan for k in K]); ok=~np.isnan(r); r=np.interp(K,K[ok],r[ok]); r=gaussian_filter1d(np.r_[r[24:0:-1],r,2*r[-1]-r[-2:-26:-1]],2.2)[24:-24]
+    k1=K[r*np.cos(np.radians(K))>x0].max(); an=np.linspace(0,k1,64); r=np.interp(an,K,r); an=np.radians(an); PR=[(zt+.003,-.016),(zt+.003,.0005),(zt-.001,.0035),(zt-.030,.0045),(zb+.022,.0035),(zb+.008,.000),(zb+.001,-.008),(zb,-.018),(zb,-.075)]
+    return np.stack([np.c_[(r+o)*np.cos(an),(r+o)*np.sin(an),0*r+z] for z,o in PR])
+def aplaina(V,F,k):
+    """alisa um calombo: pontos marcados por k passam para a superficie dos vizinhos em volta (ajuste de segundo grau de f por l e z)"""
+    i=np.where(k)[0]; c=V[i].mean(0); q=np.abs(V[:,1:]-c[1:]); R=np.ptp(V[i][:,1:],axis=0)/2; v=(q<R+.14).all(1)&~k&(abs(V[:,0]-np.median(V[i,0]))<.14); A=lambda P:np.c_[np.ones(len(P)),P[:,1]**2,P[:,2],P[:,2]**2]; w=np.ones(v.sum())
+    for _ in range(12): s=np.linalg.lstsq(A(V[v])*w[:,None],V[v,0]*w,rcond=None)[0]; e=V[v,0]-A(V[v])@s; w=1/(1+(e/.004)**2)
+    V=V.copy(); V[i,0]=A(V[i])@s; return V
