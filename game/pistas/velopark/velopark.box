@@ -6,7 +6,7 @@ s_in 1246.3
 p_in 20
 s_sai 1355.3
 p_sai 129.0
-s_volta 619.4
+s_volta 619.3
 p_volta 1407.0
 p_bico0 271.0
 p_bico1 1334.0
@@ -19,5 +19,5 @@ passo 10.0
 lat_vaga 4.9
 lat_via 0
 lat_muro 6.9
-eco0 1916
+eco0 1915
 eco1 60

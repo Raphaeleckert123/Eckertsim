@@ -49,5 +49,5 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 
 ## Viaduto, oposta e linhas do box (31/12/2026, apontados pelo Raphael)
 - **Viaduto sem puxada para a direita**: do grampo sul ate depois da ponte o eixo e uma reta (`VIADUTO`). A linha pintada da esquerda que abre ali e a beira da arrancada, nao a borda da pista: ela continua pintada (`BOCA`), mas a pista segue reta. A borda direita foi suavizada ate ~1,5 m fora da linha da foto debaixo da ponte: conferir com ele.
-- **Oposta**: borda esquerda e eixo sao uma reta so ate a freada; a barriga antiga era a boca do box. A borda direita abre depois de y 258 porque a zebra abre na foto.
+- **Oposta**: borda esquerda e eixo sao uma reta so ate a freada; a barriga antiga era a boca do box. A borda direita tambem e reta ate a curva (Raphael, 31/12/2026); no satelite a zebra dali abre ate ~2,6 m para fora, e a daqui acompanha a reta.
 - **Entrada e saida do box**: todas as linhas lidas na foto ampliada (`BOCA`, `ENTRADA_E`): faixa atravessada na oposta (y 164), linha grossa que separa a entrada, faixa onde comeca o limitador (y 280, `lim0`), faixa atravessada na saida, linha de saida comprida.

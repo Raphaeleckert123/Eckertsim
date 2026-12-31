@@ -29,7 +29,7 @@ def mede(nome, sg, Q, alc):
     m = V.quadro(Q)[1] * sg; ze = np.zeros(len(Q), bool)
     for z in V.ZEBRAS:
         if z[2] == sg: a, b = (int(np.argmin(np.hypot(*(Q - x).T))) for x in z[:2]); ze[(a + np.arange((b - a) % len(Q) + 1)) % len(Q)] = True
-    o, nit = segue(Q, m, alc, .22, True, zeb=ze); fora = ((Q[:, 0] < 80) & (Q[:, 1] > 165) & (Q[:, 1] < 312)) | ((Q[:, 0] > 90) & (Q[:, 0] < 198) & (Q[:, 1] > 398)) | ((Q[:, 0] > 71) & (Q[:, 0] < 80) & (Q[:, 1] > 296) & (Q[:, 1] < 336))      # sombra de arvore e muro enganam a busca
+    o, nit = segue(Q, m, alc, .22, True, zeb=ze); fora = ((Q[:, 0] > 306) & (Q[:, 1] > 250) & (Q[:, 1] < 354)) | ((Q[:, 0] < 80) & (Q[:, 1] > 165) & (Q[:, 1] < 312)) | ((Q[:, 0] > 90) & (Q[:, 0] < 198) & (Q[:, 1] > 398)) | ((Q[:, 0] > 71) & (Q[:, 0] < 80) & (Q[:, 1] > 296) & (Q[:, 1] < 336))      # sombra de arvore e muro enganam a busca
     p = np.clip((median_filter(nit, 9, mode='wrap') - 3.) / 6, 0, 1); p[(abs(o) > alc - .06) | fora] = 0; kq = abs(curva(Q)); solto = np.clip((kq - .035) / .03, 0, 1); p = np.maximum(p, .15 * solto); o = np.where(p > .15, o, 0); return m, o, p, 1 - .97 * solto      # curva fechada: a borda acompanha o apice
 def main():
     """Linha achada na foto -> curva suave (borda_suave.py) -> retas medidas."""
