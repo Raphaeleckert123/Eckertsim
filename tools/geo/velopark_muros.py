@@ -42,7 +42,13 @@ def _fino():      # concreto: topo claro achado na foto, abaixo do pixel, e real
     for i, (l, t, p) in enumerate(MUROS):
         if t != 'concreto': continue
         T = np.gradient(p, axis=0); n = np.c_[-T[:, 1], T[:, 0]] / np.hypot(*T.T)[:, None]; o, q = segue(p, n, 1.3, .6, rig=30.); ok = q > 12; m = np.convolve(np.pad(ok.astype(float), 15, 'edge'), np.ones(31) / 31, 'valid'); u = np.arange(len(p))
-        if ok.mean() > .25: g_ = lambda a: np.convolve(np.pad(a, 12, 'edge'), np.hanning(27)[1:-1] / np.hanning(27).sum(), 'valid'); o = g_(np.interp(u, u[ok], o[ok])); MUROS[i] = (l, t, p + n * o[:, None]); print('  muro %d: topo visto em %.0f%%, ajuste mediano %.2f m, max %.2f' % (i, 100 * ok.mean(), np.median(abs(o)), abs(o).max()))
+        if ok.mean() > .25:
+            g_ = lambda a: np.convolve(np.pad(a, 12, 'edge'), np.hanning(27)[1:-1] / np.hanning(27).sum(), 'valid'); o = g_(np.interp(u, u[ok], o[ok]))
+        if len(p) > 300 and ok.mean() > .25:      # muro comprido: so desvio de grau baixo; o resto e ruido da foto, nao muro torto
+            x_ = u / len(u) * 2 - 1; w_ = ok.astype(float)
+            for _ in range(8): f_ = np.polyfit(x_, o, 3, w=w_ + 1e-6); w_ = ok / (1 + ((o - np.polyval(f_, x_)) / .15) ** 2)
+            o = np.polyval(f_, x_)
+        if ok.mean() > .25: MUROS[i] = (l, t, p + n * o[:, None]); print('  muro %d: topo visto em %.0f%%, ajuste mediano %.2f m, max %.2f' % (i, 100 * ok.mean(), np.median(abs(o)), abs(o).max()))
 _f = os.path.join(V.D, 'muros.npz')
 if __name__ == '__main__': _fino(); np.savez_compressed(_f, **{'m%d' % i: p for i, (_, _, p) in enumerate(MUROS)})
 elif os.path.exists(_f):

@@ -40,3 +40,14 @@ So dentro de `BOSQUE` (areas marcadas a mao) e `SOLTAS`, em `modela_velopark.py`
 
 ## Falta para ficar no nivel de Taruma e Guapore no motor
 Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquivos `ambiente_vel.bin`, `publico_vel.bin`, `postos_vel.json`, `luzes_vel.bin` e `tv.txt`, e texturas proprias para telhado, parede e concreto.
+
+## Ondulacao lateral corrigida (31/12/2026, a pedido do Raphael)
+- `velopark_fino.py` usa agora `borda_suave.py` (o mesmo ajuste de Santa Cruz): rigido em reta e arco, solto na transicao e no apice fechado. Trocas de curvatura: esquerda 26 -> 16, direita 25 -> 11 (sao 13 curvas).
+- Eram leitura errada da foto: um S na borda esquerda na entrada da reta principal (cruzamento da arrancada, sem pintura; agora reta paralela a direita) e 0,56 m para dentro logo depois da largada (agora paralela ao muro, 0,47 m).
+- Muros com mais de 150 m: so desvio de grau baixo, sem seguir o ruido da foto.
+- Borda direita da reta principal, trecho norte (y 165 a 312): sem pintura, abertura suave ESTIMADA. Canto norte sob as arvores continua incerto.
+
+## Viaduto, oposta e linhas do box (31/12/2026, apontados pelo Raphael)
+- **Viaduto sem puxada para a direita**: do grampo sul ate depois da ponte o eixo e uma reta (`VIADUTO`). A linha pintada da esquerda que abre ali e a beira da arrancada, nao a borda da pista: ela continua pintada (`BOCA`), mas a pista segue reta. A borda direita foi suavizada ate ~1,5 m fora da linha da foto debaixo da ponte: conferir com ele.
+- **Oposta**: borda esquerda e eixo sao uma reta so ate a freada; a barriga antiga era a boca do box. A borda direita tambem e reta ate a curva (Raphael, 31/12/2026); no satelite a zebra dali abre ate ~2,6 m para fora, e a daqui acompanha a reta.
+- **Entrada e saida do box**: todas as linhas lidas na foto ampliada (`BOCA`, `ENTRADA_E`): faixa atravessada na oposta (y 164), linha grossa que separa a entrada, faixa onde comeca o limitador (y 280, `lim0`), faixa atravessada na saida, linha de saida comprida.

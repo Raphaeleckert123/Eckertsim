@@ -66,8 +66,9 @@ zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_
 # ---- pista, linhas de borda e zebras
 pista('asphalt', volta, [-HR + (HL + HR) * f for f in np.linspace(0, 1, 17)], [0] * 17, abs_=True)
 aberto = d['aberto']; so = lambda m: [np.r_[t_, (t_[-1] + 1) % N] for t_ in ([volta[:-1]] if m.all() else [q for q in np.split(np.roll(ALL, -int(np.flatnonzero(~m)[0])), np.flatnonzero(np.diff(np.roll(m, -int(np.flatnonzero(~m)[0])).astype(int))) + 1) if m[q[0]]])]
-pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); j0, j1 = (int(np.argmin(np.hypot(*(P + NN * HL[:, None] + O2 - x).T))) for x in ((14, -476.6), (64, -449.7)))      # onde o box volta nao ha linha de borda pintada: so a linha comprida de fora (RISCOS)
-pista('line', np.arange(j1, N + j0 + 1) % N, [HL - .22, HL - .08], [.010, .010])
+pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); j0, j1 = (int(np.argmin(np.hypot(*(P + NN * HL[:, None] + O2 - x).T))) for x in ((-1.5, -482.2), (92, -444.4)))      # onde o box volta nao ha linha de borda pintada: so a linha comprida de fora (RISCOS)
+jb, jc = (int(np.argmin(np.hypot(*(P + NN * HL[:, None] + O2 - x).T))) for x in ((288.6, 118), (298.3, 281)))      # na boca do box a linha da borda e a de V.BOCA
+for a_, z_ in ((j1, jb), (jc, N + j0)): pista('line', np.arange(a_, z_ + 1) % N, [HL - .22, HL - .08], [.010, .010])
 for j, sg in ((0, -1), (1, 1)):
     for ix, cor_ in [(x, c_) for c_ in (0, 1) for x in so((KB[:, j] > .003) & (d['zc'][:, j] == c_))]:
         w, h, e = KB[:, 2 + j], KB[:, j], HL if sg > 0 else HR; q = [0, .15, .4, .7, 1., 1.05]; a_ = [0, .45, .85, 1., .9, -2.5]; ls = [sg * (e + w * f) for f in q]; hs = [h * f + .004 for f in a_]
@@ -95,9 +96,10 @@ lo, hi = -BR.copy(), BL.copy(); ini = np.arange(K) < g0 + 25; fim_ = np.arange(K
 for m_ in (ini, fim_): lo = np.where(m_ & (lad < 0), -np.minimum(BR, dist), lo); hi = np.where(m_ & (lad > 0), np.minimum(BL, dist), hi)
 fl = int(np.argmin(np.hypot(*(BP + O2 - (18, -473)).T))); A0, A1 = int(d['arr0']), int(d['arr1'])      # dentro da arrancada as marcas do box somem e so voltam na saida
 for a_, z_ in ((e0, A0), (A1, e1)): pit('asphalt2', a_, z_, [lo + (hi - lo) * f for f in fr], [.040] * 9, abs_=True)
-for a_, z_ in ((e0 + 6, A0), (A1, fl)): pit('line_am', a_, z_, [lo + .12, lo + .26], [.055, .055])
+pb, pf = (int(np.argmin(np.hypot(*(BP + O2 - x).T))) for x in ((294.9, 280), (-4, -477.7)))      # entre as faixas atravessadas da entrada e da saida; fora delas, V.BOCA
+for a_, z_ in ((pb, A0), (A1, pf)): pit('line_am', a_, z_, [lo + .12, lo + .26], [.055, .055])
 b_ = json.loads('{' + ','.join('"%s":%s' % tuple(l.split()) for l in open(os.path.join(G, 'velopark.box')) if l.strip()) + '}'); v0, ps, nv = b_['vaga0'], b_['passo'], int(b_['vagas'])
-for a, z in ((e0 + 6, v0 - 18), (v0 + (nv - 1) * ps + 18, A0), (A1, fl)): pit('line_am', a, z, [hi - .26, hi - .12], [.045, .045])
+for a, z in ((pb, v0 - 18), (v0 + (nv - 1) * ps + 18, A0), (A1, pf)): pit('line_am', a, z, [hi - .26, hi - .12], [.045, .045])
 pit('line', v0 - 8, v0 + (nv - 1) * ps + 8, [np.full(K, 3.22), np.full(K, 3.36)], [.045, .045])
 for k in range(nv + 1): bb(v0 + (k - .5) * ps, 3.4, 6.5, .12)
 for k in range(nv): bb(v0 + k * ps + 2.4, 3.9, 5.9, .12, 'line_am')
@@ -107,6 +109,9 @@ def risco(m, W, e=.14, z=.03):      # linha pintada em x, y
 for W in V.ZEBRADO: risco('line', W, .22, .036)
 from velopark_muros import curva
 for W in V.RISCOS: risco('line', curva(W, .1), .15, .036)
+yb = np.arange(106, 158, 2.); eb = P + NN * HL[:, None] + O2; ob = np.flatnonzero((eb[:, 0] > 270) & (eb[:, 0] < 310) & (eb[:, 1] > 60) & (eb[:, 1] < 200)); ob = ob[np.argsort(eb[ob, 1])]; xd = np.interp(yb, eb[ob, 1], eb[ob, 0]) + .15; en = np.array(V.ENTRADA_E); xe = np.minimum(np.interp(yb, en[:, 1], en[:, 0]) - .1, xd - .01)      # boca do box: asfalto entre a borda da pista e a beira do infield, antes de a faixa comecar
+v = np.vstack([np.c_[u_, alt(u_) + z_] for u_, z_ in ((np.c_[xe, yb] - O2, .035), (np.c_[xd, yb] - O2, .006))]); k_ = len(yb); i = np.arange(k_ - 1); poe('asphalt2', v, np.vstack([np.c_[i, i + k_, i + k_ + 1], np.c_[i, i + k_ + 1, i + 1]]))
+for c_, e_, W in V.BOCA: risco(c_, curva(W, .06) if len(W) > 3 else W, e_, .064)
 for W in ([(257, 364.5), (259, 368)], [(260.6, 362.8), (262.8, 366.3)], [(264.6, 361.8), (266.6, 364.6)]): risco('line_am', W, .9, .036)
 # ---- terreno
 PATIO = [[(172, 335), (196, 341), (200, 322), (240, 322), (228, 290), (232, 262), (214, 236), (226, 200), (220, 110), (242, 98), (238, 0), (233, -100), (206, -112), (203, -10), (180, -12), (171, -130), (143, -133), (147, 0), (155, 110), (168, 250), (170, 310)], [(112, -60), (137, -62), (141, -20), (118, -20)]]
