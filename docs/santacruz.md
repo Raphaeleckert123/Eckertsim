@@ -17,7 +17,7 @@ Feita do zero em 30/12/2026, com o box atual. Nada de outro jogo. **Ainda nao ab
 - `velopark_test` com o arquivo de Santa Cruz: tudo certo.
 
 ## Estimado, conferir com o Raphael
-Inclinacao das curvas (ate 4,5%; o projeto fala em 1,5 a 8%), altura das zebras e dos barrancos, linhas de velocidade do box, vagas (21 de 8 m), cor atual dos boxes e da torre (amarelo e de 2016), vao do tunel, posicao dos postes. O "bump" antes da entrada do box, citado em 2016, nao foi feito: a pista foi recapeada depois.
+Inclinacao das curvas (ate 4,5%; o projeto fala em 1,5 a 8%), altura das zebras e dos barrancos, linhas de velocidade do box, vagas (21 de 8 m), vao do tunel, posicao dos postes. O "bump" antes da entrada do box, citado em 2016, nao foi feito: a pista foi recapeada depois.
 
 ## Falta
 Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, guaritas dos fiscais, texturas dos predios. Robos so com autorizacao.
@@ -28,3 +28,8 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - **Zebras**: 20, cada uma com inicio, fim, largura e blocos medidos (`zebras.json`). Bloco branco de ~2,4 m a cada 6,2 m.
 - **Chao** (`santacruz_chao.py`): copas de arvore e terra exposta pela cor da foto, vias centradas na faixa escura (pista dupla leste, anel, ramos, rodovia). Arvore so nasce onde ha copa.
 - **Motor**: Santa Cruz usa o mapa de solo do jogo (`solo_santacruz.png`, G = terra, 1120 x 980 m a partir de x -560, y 690), como Taruma; grama um pouco mais seca (`relva[1]` .45).
+
+## Mods de outros simuladores (31/12/2026)
+- O mod de Santa Cruz mais usado no Assetto (vhe_santacruz) e conversao da pista da Reiza. So consulta visual por fotos publicas; nenhum numero, malha ou textura entrou aqui. Nao usar para altura nem inclinacao sem o Raphael pedir: seria medir a Reiza.
+- Boxes e torre: verdes. Confirmado no satelite de 09/2025 (torre); o amarelo era de 2016.
+- Zebra: um skin de 2026 mostra branco, verde e azul. No satelite de 09/2025 a parte escura e verde, sem azul separado. EM ABERTO: perguntar ao Raphael ou achar foto real de 2026.
