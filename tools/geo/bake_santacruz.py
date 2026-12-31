@@ -11,7 +11,7 @@ from santacruz_muros import MUROS
 R, D = V.R, V.D; G = os.path.join(R, 'game/pistas/santacruz')
 INCL = .045      # inclinacao para dentro nas curvas de raio ate 62 m, proporcional nas mais abertas (o projeto publicado fala em 1,5 a 8 por cento; a de cada curva e ESTIMADA)
 def terreno():
-    """Grade de 5 m, x de -1000 a 800 e y de -850 a 1200, metros sobre o nivel do mar: Copernicus GLO-30 perto da pista, ANA 1:25.000 longe (santacruz_relevo.py)."""
+    """Grade de 5 m, x de -1000 a 800 e y de -850 a 1200, metros sobre o nivel do mar: ANA 1:25.000, corrigida perto da pista pela media com o Copernicus GLO-30. A troca de santacruz_relevo.py (so Copernicus perto da pista) foi desfeita a pedido do Raphael em 31/12/2026: nao rodar."""
     return np.load(os.path.join(D, 'mdt5.npy')).astype(float)
 def dentro(p, W):
     W = np.asarray(W, float); d = np.zeros(len(p), bool)
@@ -26,7 +26,7 @@ def main():
     for sg, h in ((1, hl), (-1, hr)):
         W = q + sg * n * h[:, None]; A = np.c_[g1(W[:, 0], 13, mode='wrap'), g1(W[:, 1], 13, mode='wrap')]; ab_k = g1(np.abs(k), 12, mode='wrap'); p_ = np.clip((1 / 70 - ab_k) / (1 / 70 - 1 / 220), 0, 1); d_ = np.clip(((A - W) * n).sum(1) * sg, -.7, .7); h += g1(d_ * p_, 4, mode='wrap')
     off = np.arange(-44., 44.01, 1.); X = q[:, None] + n[:, None] * off[None, :, None]; tr = cKDTree(q)
-    zt = np.median(chao(*(q[:, None] + n[:, None] * np.arange(-6, 6.1, 2.)[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(zt, 50, ds, 3); b = periodic(-INCL * np.clip(k / .016, -1, 1), 40, ds, 2)
+    zt = np.median(chao(*(q[:, None] + n[:, None] * np.arange(-6, 6.1, 2.)[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(zt, 90, ds, 3); b = periodic(-INCL * np.clip(k / .016, -1, 1), 40, ds, 2)
     far = np.full((N, 2), 99.)
     for i in range(N):
         r = q - q[i]; al, la = r @ t[i], r @ n[i]; g = abs(s - s[i]); g = np.minimum(g, L - g) > 60
