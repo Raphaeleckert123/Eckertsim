@@ -43,13 +43,21 @@ def _liso(W, v=3):      # arredonda os bicos do poligono lido a mao (Chaikin)
     for _ in range(v): B = np.roll(W, -1, 0); W = np.stack([.78 * W + .22 * B, .22 * W + .78 * B], 1).reshape(-1, 2)
     return Polygon(W).buffer(0)
 PAV = unary_union([Polygon(W).buffer(0) for W in _ESC + _PAT] + [_rua(W, l) for W, l in RUAS]); BRITA = unary_union([_liso(W) for W in _BRI]).difference(PAV); CASCALHO = CASCALHO.difference(PAV)
+TOL_S, TOL_PONTA = 2.5, 8.      # asfalto de tolerancia atras da salsicha das curvas 2 e 3 (Raphael, 31/12/2026; nao aparece na foto de 09/2025): largura e sobra na saida ESTIMADAS (m)
+def _tolerancia():
+    r = []
+    for z in ZEB:
+        if not z['larga']: continue
+        X = reamostra(bordas()[0 if z['lado'] > 0 else 1], .5); n = quadro(X)[1] * z['lado']; a, b = (int(np.argmin(np.hypot(*(X - np.array(z[k])).T))) for k in ('ini', 'fim')); m = (b - a) % len(X); u = np.arange(-6, m + int(2 * TOL_PONTA) + 1); i = (a + u) % len(X)
+        f = np.clip(np.minimum((u + 6) / 16, (u[-1] - u) / 20), 0, 1); f = f * f * (3 - 2 * f); r.append(Polygon(np.vstack([X[i] - n[i] * .3, (X[i] + n[i] * ((2. + TOL_S) * f)[:, None])[::-1]])).buffer(0))
+    return unary_union(r)
 CONC = [(-55, -186), (-30, -194), (-14, -188), (68, 13), (54, 19)]      # reta em concreto: a malha usa so o que cai dentro da pista
-_PF = PAV.union(Polygon(FAIXA))
 def piso(p, m='pav'): p = np.asarray(p, float); return shapely.contains_xy({'pav': _PF, 'brita': BRITA, 'cascalho': CASCALHO}[m], p[:, 0], p[:, 1])
 def bordas():
     f = os.path.join(D, 'fino.npz')
     if os.path.exists(f) and not os.environ.get('SCS_BRUTO'): z = np.load(f); return z['esq'], z['dir']
     z = np.load(os.path.join(D, 'bruto.npz')); c = z['c'].astype(float); n = quadro(c)[1]; return c + n * z['e'][:, None], c + n * z['d'][:, None]
+PAV = PAV.union(_tolerancia()); _PF = PAV.union(Polygon(FAIXA))
 def eixo():
     """Centro do asfalto (passo ~1 m, s = 0 na largada) e distancia ate cada borda."""
     E, Q = bordas(); s_ = lambda a, k: np.c_[g1(a[:, 0], k, mode='wrap'), g1(a[:, 1], k, mode='wrap')]; P = reamostra(REF, 1.)

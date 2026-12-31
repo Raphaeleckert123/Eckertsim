@@ -35,3 +35,5 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - Zebra: branca, verde e azul, confirmado pelo Raphael em 31/12/2026. Ordem (branco, verde, azul no sentido da volta) lida fraca na foto: conferir.
 - Salsicha no S em descida (curvas 2 e 3), apontada pelo Raphael: faixa branca continua na foto, centro a 1,6 m da borda, ~0,7 m de largura. ESTIMADOS: altura (8 cm acima da zebra) e perfil. Fica no `.box` (`salsichas`, `salK_*`), lida por track.cpp; teste `native/tests/salsicha_test.cpp`.
 - Raphael, 31/12/2026: salsicha AMARELA (na foto de 09/2025 ela sai branca) e pneus PRETOS, sem pintura.
+- Raphael, 31/12/2026: ha asfalto de tolerancia atras das zebras do S. Feito com 2,5 m alem da salsicha e 8 m de sobra na saida, em asfalto no visual e na fisica. MEDIDAS ESTIMADAS (`TOL_S`, `TOL_PONTA`): a foto de 09/2025 nao mostra.
+- Conferido em 31/12/2026 atras das 20 zebras no satelite de 09/2025: asfalto alem da zebra so por fora da curva 1 (ja estava no modelo). Nas outras a foto mostra grama, terra ou brita. O Raphael desconfia que haja mais tolerancia de asfalto feita depois: falta ele dizer as curvas ou uma foto de 2026.
