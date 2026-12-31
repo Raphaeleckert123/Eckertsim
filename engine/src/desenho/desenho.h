@@ -10,7 +10,7 @@ struct Texturas { uint32_t asf, asf_n, pista, remendo, grama, grama_n, solo, ter
 struct Grafico { float escala = 1; int sombra = 2048; float grama = 1; int espelho = 2; int msaa = 4, aniso = 8; bool taa = false; double meta = 10.3, detalhe = 1; int volume = 1; bool reflexo = true, refracao = true, cor = true; bool operator==(const Grafico &) const = default; };      // volume: luz espalhada no ar (0 desligada, 1 leve, 2 completa); escala: lado da cena sobre o da janela; espelho: um quadro a cada tantos; meta: tempo de placa a manter (0: detalhe fixo)
 class Desenho {
 public:
-    Desenho(Gpu &g, Janela &j, const std::string &shaders); ~Desenho() { gpu_.espera_tudo(); }
+    Desenho(Gpu &g, Janela &j, const std::string &shaders); ~Desenho() { gpu_.espera_tudo(); if (troca_) troca_->SetFullscreenState(FALSE, nullptr); }
     void quadro(const Cena &c, const Camera &cam, bool vsync, const Tela2D *ui = nullptr, const Tela2D *painel = nullptr, const Camera *espelho = nullptr); void refaz(); void ajusta(const Grafico &g); int cena_w() const { return rw_; } Imagem foto();      // foto: a ultima imagem pronta
     Texturas tex{}; float solo[4] = {0, 0, 0, 3014}, relva[2] = {.06f, .7f};      // relva: altura da grama (m) e quanto e verde
     Ceu ceu = Ceu::da_hora(10, -30); std::vector<Lampada> lampadas; float adapta = 1;      // adapta: quanto a exposicao anda por quadro

@@ -147,11 +147,16 @@ void Sim::passo() {                                      // 1 ms
     if (prova_.on()) { prova_.step(pista_, ia ? nullptr : &u); if (ia) u = prova_.drv[0].u; } else { if (!ia) { const int antes = contra_.n; if (Race::anda_contra(contra_, carro_, pista_, .001) || contra_.aviso || contra_.n != antes) carro_.lap_valid = false; } eu_.assign(1, &carro_); carro_.push = carro_.twist = {}; prova_.barr.passo(pista_, eu_, .001); carro_.step(pista_, u, .0005); carro_.step(pista_, u, .0005); prova_.dest.passo(pista_, eu_, .001); }
     if (carro_.laps != volta_n_) { const double g = volta_lit_ - carro_.tanque; if (volta_lit_ > 0 && carro_.laps == volta_n_ + 1 && g > .05 && carro_.laps > 1) volta_l_ = volta_l_ > 0 ? .5 * (volta_l_ + g) : g; volta_n_ = carro_.laps; volta_lit_ = carro_.tanque; }      // consumo medido volta a volta; abasteceu no meio: aquela nao conta
     pista_.tempo(.001); if (pista_.clima) prova_.molha(pista_.agua); usado_ = u; vel_ += ((u.steer - ue_) * 1000 - vel_) * .06; ue_ = u.steer;
-    const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049; double fbr = (br + (br - liso_) * det_) * ganho_; if (curva_ != 1) fbr = std::copysign(std::pow(std::fabs(fbr), curva_), fbr);   // curva de forca (expo)
+    const double br = carro_.col_torque / carro_.c.ffb_ref; liso_ += (br - liso_) * .049; double fbr = br + (br - liso_) * det_; pic_f_ += (std::fabs(fbr) - pic_f_) * .2;
+    if (!robo_ && !pad_ && !teste_ && !carro_.via && carro_.speed() > 12 && carro_.hit < .05 && !carro_.wh[0].grass && !carro_.wh[1].grass) { if (const double q_ = carro_.c.ffb_ref * 1e3 + carro_.c.power; pic_carro_ != q_) { pic_carro_ = q_; pic_.fill(0); pic_n_ = 0; } pic_[std::clamp((int)(pic_f_ * 100), 0, 799)]++; if (++pic_n_ > 600000) { pic_n_ = 0; for (int &x : pic_) pic_n_ += x /= 2; } }      // so conta dirigindo na pista: batida e grama nao mandam na forca
+    fbr *= ganho_; if (curva_ != 1) fbr = std::copysign(std::pow(std::fabs(fbr), curva_), fbr);   // curva de forca (expo)
     if (minimo_ > 0 && std::fabs(fbr) > .002) fbr += std::copysign(minimo_ * (1 - std::exp(-std::fabs(fbr) / .02)), fbr);   // forca minima contra zona morta da base
-    fx_ = fbr - amort_ * vel_ / 6; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .8 ? a : .8 + .2 * std::tanh((a - .8) / .2));
+    fx_ = fbr - amort_ * vel_ / 6; const double lm = std::max(teto_, .01), a = std::fabs(fx_) / lm, f = lm * (a < .95 ? a : .95 + .05 * std::tanh((a - .95) / .05));      // reto ate 95% do teto: o AUTO poe o pico ai
     vol_.set_torque(teste_ != 0 ? (float)teste_ : robo_ || pad_ ? 0.f : (float)((inv_ ? 1 : -1) * std::copysign(f, fx_)));
 }
+double Sim::ffb_pico() { Trava l(mx_); if (pic_n_ < 20000) return 0; int s = 0; for (int i = 799; i >= 0; i--) if ((s += pic_[i]) > pic_n_ / 2000) return (i + 1) * .01; return 0; }      // o maior nivel que durou de verdade: fora 1 em 2000
+double Sim::ffb_uso() { const double q = ffb_pico(); Trava l(mx_); return (std::pow(q * ganho_, curva_) + minimo_) / std::max(teto_, .01); }
+double Sim::ffb_ideal(double teto) { const double q = ffb_pico(); Trava l(mx_); return q <= 0 ? 0 : std::pow(std::max(.01, .95 * teto - minimo_), 1 / curva_) / q; }
 Sim::Pose Sim::de(const Car &c) { Pose a; a.p = c.pos; a.q = c.q; for (int k = 0; k < 4; k++) { a.u[k] = c.wh[k].u; a.giro[k] = c.wh[k].spin; a.cam[k] = c.wh[k].cam; a.toe[k] = c.wh[k].toe; } return a; }
 void Sim::guarda() { auto &a = anel_[nq_++ % 64]; a.clear(); if (prova_.on()) for (Car *c : prova_.car) a.push_back(de(*c)); else a.push_back(de(carro_)); }
 Sim::Pose Sim::pose(size_t i, const Car &c) const {      // entre dois passos da fisica, no instante do quadro

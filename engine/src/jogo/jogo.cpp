@@ -93,6 +93,7 @@ void Jogo::bordo_monta() {
     std::snprintf(b, sizeof b, "%.1f", cfg_["ffb.zebra"]); poe(4, "FFB zebra", b);
     std::snprintf(b, sizeof b, "%.1f", cfg_["ffb.textura"]); poe(5, "FFB textura", b);
     std::snprintf(b, sizeof b, "%.1f", cfg_["detalhe"]); poe(6, "FFB detalhe", b);
+    if (sim_.ffb_pico() > 0) std::snprintf(b, sizeof b, "pico %.0f%%", sim_.ffb_uso() * 100); else std::snprintf(b, sizeof b, "dirija %.0f s", std::ceil(sim_.ffb_falta())); poe(7, "FFB AUTO", b);
     hud_.linha_bordo = std::clamp(hud_.linha_bordo, 0, (int)bordo_ids_.size() - 1);
 }
 void Jogo::bordo_ajusta(int d) {
@@ -105,6 +106,7 @@ void Jogo::bordo_ajusta(int d) {
     else if (id == 4) { reg("ffb.zebra", .1, 0, 3); menu_.aplica(); }
     else if (id == 5) { reg("ffb.textura", .1, 0, 3); menu_.aplica(); }
     else if (id == 6) { reg("detalhe", .1, 0, 3); menu_.aplica(); }
+    else if (id == 7) menu_.ffb_auto();
     cfg_.grava(); bordo_monta();
 }
 void Jogo::teclas() {
