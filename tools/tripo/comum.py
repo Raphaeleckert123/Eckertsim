@@ -190,3 +190,26 @@ def letreiro(nome, alvo, texto, c, h, eixo, cima, mat, fonte="/usr/share/fonts/o
 def chao(V, F, f, l, de=.60, raio=.06):
     """Altura (m) do que ha embaixo do ponto (f, l), para apoiar uma peca: o mais alto em volta."""
     import trimesh; R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False)); O = np.array([((f+a)*1000, (l+b)*1000, de*1000) for a in (-raio, 0, raio) for b in (-.14, -.07, 0, .07, .14)]); lo, ir, _ = R.intersects_location(O, np.broadcast_to([0, 0, -1.], O.shape), multiple_hits=False); z = np.median(lo[:, 2])/1000; print("chao", f, l, z.round(3), (lo[:, 2].min()/1000).round(3), (lo[:, 2].max()/1000).round(3)); return float(z)
+
+
+def chapas(g):
+    """Vidros novos do g.npz (lataria.janela): a chapa em 'glass', com espessura vista de dentro, e o aro escuro por cima."""
+    for k in [k[:-2] for k in g.files if k.endswith("_v") and k[:-2]+"_m" in g.files]:
+        V, F, m = g[k+"_v"]/1000, g[k+"_f"], g[k+"_m"]
+        for nome, q, mat in (("vidro_"+k, m == 0, "glass"), ("aro_"+k, m == 1, "friso")):
+            u, i = np.unique(F[q], return_inverse=True); i = i.reshape(-1, 3); P = [tuple(p) for p in V[u]]; T_ = [tuple(t) for t in i.tolist()]
+            if mat == "friso": n = len(P); T_ += [tuple(x+n for x in t[::-1]) for t in T_]; P += [tuple(p) for p in V[u]*[1, 1, 1]-_dentro(V, F)[u]*.006]
+            obj(nome, P, T_, mat)
+
+
+def _dentro(V, F): n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); N = np.zeros_like(V); [np.add.at(N, F[:, i], n) for i in range(3)]; return N/np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+
+
+def farol(g, nome, lampadas, fundo=.055, raio=.055):
+    """Farol atras da capa transparente (chapa nome do g.npz): fundo preto e canecas. lampadas = [(|l|, z)] em m, na vista de frente; vale para os dois lados pelo sinal da chapa."""
+    V, F = g[nome+"_v"]/1000, g[nome+"_f"]; s = np.sign(V[:, 1].mean()); n = -_dentro(V, F); m = n.mean(0); m /= np.linalg.norm(m)
+    E = np.sort(np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]], 1); u, c = np.unique(E, axis=0, return_counts=True); u = u[c == 1]; W = V+m*fundo; k = len(V)
+    obj("farol_fundo_"+nome, [tuple(p) for p in np.r_[V+m*.004, W]], [tuple(t+k) for t in F]+[(a, b, b+k, a+k) for a, b in u]+[(b, a, a+k, b+k) for a, b in u], "dark", smooth=False)
+    for i, (l, z) in enumerate(lampadas):
+        q = np.argmin((abs(V[:, 1])-l)**2+(V[:, 2]-z)**2); p = V[q]; b = p+[-fundo, 0, 0]; a = p+[-.016, 0, 0]
+        tube("farol_copo", [tuple(b), tuple(a)], [raio*.72, raio], "cromo", 28); tube("farol_l%d" % i, [tuple(a+[-.004, 0, 0]), tuple(a+[.004, 0, 0])], [raio*.86, raio*.80], "lampada", 28)

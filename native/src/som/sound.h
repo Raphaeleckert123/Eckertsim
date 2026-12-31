@@ -109,10 +109,11 @@ private:
     // A turbina no caminho do escape: com pressao a descarga fica abafada e cheia; sem pressao (pe recem-posto) fica fina e mais baixa. E o que separa do aspirado (niveis E)
     double descarga(Voice &v, int e, double x) { if (eco_novo) x = v.cano[e].roda(x, std::clamp((v.rpm - 2500) / 2000, 0., 1.)); const double p = std::min(1., v.pres); v.ab[e] += (x - v.ab[e]) * .165; return (x * (1 - .25 * p) + v.ab[e] * .40 * p) * (.86 + .16 * p); }
     // Som da turbina: ar da admissao, chiado do compressor e o espirro da valvula (com o "chu-chu" curto do fim). Sem apito puro: quem apita e o GT40 P2, nao o MC40
+    static bool audi(int som) { return som == SOM_SIGMA || som == SOM_MR18; }      // Audi 20V turbo: o turbo manda na assinatura
     double sopro(Voice &v, double nz) {
         if (v.cyl == 6 || !som_motor(v.som).turbo) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * 27 * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / .15) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
         if (v.passo-- <= 0) { v.passo = 63; v.ar.set(750 + 1100 * v.turbo, .8); v.chia.set(3400 + 2800 * v.turbo, 5); }
-        const double t2 = v.turbo * v.turbo; return (v.som == SOM_SIGMA ? 1.5 + .7 * v.pres : 1.) /* Sigma: sopro/alivio mandam na assinatura, modulados por boost (E) */ * std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
+        const double t2 = v.turbo * v.turbo; return (audi(v.som) ? 1.5 + .7 * v.pres : 1.) /* Sigma: sopro/alivio mandam na assinatura, modulados por boost (E) */ * std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
     }
     // A bordo, giro baixo: simulacao dos gases com a curva do motor real parado
     void interno(const double *q, double g, int mic, int j, std::vector<double> &L, std::vector<double> &R, std::vector<double> &own) {
@@ -147,7 +148,7 @@ private:
     double receita(Voice &v, int e, double x, double carga, bool dentro, double nz) {
         const double rr = std::clamp(v.rpm / v.rmax, 0., 1.), cg = std::clamp(carga, 0., 1.);
         switch (v.som) {
-        case SOM_SIGMA: {   // Audi 1.9 turbo: turbina amortece o pulso, mais escuro com boost (sopro/alivio em sopro())
+        case SOM_SIGMA: case SOM_MR18: {   // Audi 1.9 turbo: turbina amortece o pulso, mais escuro com boost (sopro/alivio em sopro())
             const double p = std::min(1., v.pres); v.rec[e] += (x - v.rec[e]) * (.20 - .11 * p);
             return x * (.74 - .20 * p) + v.rec[e] * (.36 + .30 * p); }
         case SOM_MRX: {     // Duratec aspirado: harmonicos altos rastreando o giro + whine Hewland (mais em reducao)

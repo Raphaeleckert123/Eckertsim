@@ -14,6 +14,7 @@
 #include "mrx/cockpit.h"
 #include "minelli_m3/cockpit.h"
 #include "techspeed/cockpit.h"
+#include "mr18/cockpit.h"
 struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
 inline const CarroConteudo *carros_conteudo(int &n) {
     static const CarroConteudo C[] = {
@@ -29,6 +30,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
         {"minelli_m3", "minelli_m3", "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},
         {"techspeed", "techspeed", "native/src/carros/techspeed.h", "SOM_MINELLI", nullptr, &cockpit_techspeed()},
+        {"mr18", "mr18", "native/src/carros/mr18.h", "SOM_MR18", nullptr, &cockpit_mr18()},
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }
@@ -40,5 +42,6 @@ inline const Cockpit *cockpit_do_carro(const char *id) {
     if (!std::strncmp(id, "mc40", 4)) return &cockpit_mc40();
     if (!std::strncmp(id, "minelli_m3", 10)) return &cockpit_minelli_m3();
     if (!std::strncmp(id, "techspeed", 9)) return &cockpit_techspeed();
+    if (!std::strncmp(id, "mr18", 4)) return &cockpit_mr18();
     return nullptr;
 }
