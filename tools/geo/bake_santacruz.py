@@ -63,6 +63,8 @@ def main():
     for x0, x1 in ((max(0, e0 - 16), g0 + 2), (g1_ - 2, min(K - 1, e1 + 16))): j0, j1 = i_[int(x0)], i_[int(x1)]; ab_[(j0 + np.arange((j1 - j0) % N + 1)) % N] = True
     wl = np.where(ab_, np.maximum(wl, hl + 12.5), wl)      # vao no muro onde o box sai e volta
     info = dict(via=1, via_esq=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(ma(e0), 1), p_sai=e0, s_volta=round(ma(e1), 1), p_volta=e1, p_bico0=g0, p_bico1=g1_, lim0=lim0, lim1=lim1, vlim=16.7, vagas=NV, vaga0=v0, passo=PASSO, lat_vaga=2.4, lat_via=-1.5, lat_muro=4.2, eco0=round(L - 300), eco1=60)
+    sz = [z for z in V.ZEB if z['larga']]; info['salsichas'] = len(sz)      # S em descida: lombada branca continua atras dos blocos; lugar e largura da foto, altura ESTIMADA
+    for i_, w_ in enumerate(sz): info.update({f'sal{i_}_ini': round(perto(w_['ini']) * ds + 1.5, 1), f'sal{i_}_fim': round(perto(w_['fim']) * ds - 1.5, 1), f'sal{i_}_lado': w_['lado'], f'sal{i_}_pos': 1.6, f'sal{i_}_larg': .7, f'sal{i_}_alt': .08})
     open(os.path.join(G, 'santacruz.box'), 'w', newline='\n').write('rug 2.0\nsorteio 1\n' + ''.join(f'{a} {b_}\n' for a, b_ in info.items()))
     gl, gr = (np.where(KB[:, j] > .003, KB[:, 2 + j], .35) for j in (1, 0))
     with open(os.path.join(G, 'santacruz.trk'), 'wb') as h: h.write(b'TRK2' + struct.pack('<ii3f3d', N, len(off), ds, off[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 2, 0, 0)); h.write(np.c_[q - org[:2], -hr, hl].astype('<f4').tobytes()); h.write(Z.astype('<f4').tobytes()); h.write(np.c_[aq, v, wr - hr, wl - hl, gr, gl, KB, np.zeros(N), PN].astype('<f4').tobytes()); h.write(mask.tobytes())

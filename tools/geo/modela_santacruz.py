@@ -54,8 +54,8 @@ mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82
 mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(rng.standard_normal((256, 1024)), (5, 9), mode='wrap'); nz_ /= nz_.std(); nf = gaussian_filter(rng.standard_normal((256, 1024)), .8, mode='wrap'); nf /= nf.std(); ve_ = gaussian_filter(rng.standard_normal((256, 1024)), (40, 1.6), mode='wrap'); ve_ /= ve_.std(); yy = np.linspace(0, 1, 256)[:, None]
 mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw))      # placas de 4 m com junta, escorrido e sujeira no pe
 g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); mat('conc_claro', asp=.92, tex=imagem(np.array([.60, .58, .54])[None, None] * (1 + g_[..., None])))
-zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.90, .90, .88); zb[:] = (.05, .22, .13); zb[:, 78:178] = (.90, .90, .88); mat('kerb_vd', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
-zl = np.ones((64, 256, 3)) * .88; zl[4:28] = (.10, .20, .17); zl[4:28, 60:196] = .88; zl *= 1 + .04 * rng.standard_normal((64, 256, 1)); mat('kerb_be', asp=.6, tex=imagem(zl)); mat('kerb_bd', asp=.6, tex=imagem(zl[::-1]))
+zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.90, .90, .88); zb[:] = (.06, .26, .46); zb[:, 178:] = (.05, .30, .15); zb[:, 78:178] = (.90, .90, .88); mat('kerb_vd', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
+mat('salsicha', (.86, .86, .84), .6)
 lona = np.zeros((64, 256, 3)); lona[:, :128] = (.86, .86, .84); lona[:, 128:] = (.10, .34, .20); lona *= 1 + .06 * rng.standard_normal((64, 256, 1)); mat('lona', asp=.7, tex=imagem(lona)); g_ = ruido(256, .10, (.7, 3, 20)); mat('terra', asp=.95, tex=imagem(np.array([.45, .31, .22])[None, None] * (1 + g_[..., None])))
 cr = np.ones((1024, 1024, 3)) * np.array([.50, .475, .42]); g_ = gaussian_filter(rng.standard_normal((1024, 1024)), (30, 90), mode='wrap'); g_ /= g_.std(); g2 = gaussian_filter(rng.standard_normal((1024, 1024)), 1., mode='wrap'); g2 /= g2.std(); cr *= (1 + .05 * g_ + .05 * g2)[..., None]; cr[:, ::256] *= .55; cr[:, 1::256] *= .7; cr[::512] *= .6; mat('conc_reta', asp=.88, tex=imagem(cr))      # placas de 3 m com junta; o motor pinta de asfalto qualquer material chamado concreto_rua
 mv = mw / mw.mean() * np.array([.40, .66, .47]); mat('muro_vd', asp=.85, tex=imagem(mv))
@@ -65,12 +65,19 @@ pista('asphalt', asf, fr17, [0] * 17, abs_=True); pista('conc_reta', rua, fr17, 
 S_ = ALL * DS; eb = (S_ > 2985) & (S_ < 3078) | (S_ > 78) & (S_ < 172); k0 = int(round(172 / DS)); k1 = int(round(2985 / DS)); k2 = int(round(3078 / DS)); k3_ = int(round(58 / DS))
 pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); pista('line', np.arange(k0, k1 + 1), [HL - .22, HL - .08], [.010, .010]); pista('line', np.arange(k2, N + k3_ + 1) % N, [HL - .22, HL - .08], [.010, .010])
 so = lambda m: [q for q in (np.r_[t_, (t_[-1] + 1) % N] for t_ in np.split(np.flatnonzero(m), np.flatnonzero(np.diff(np.flatnonzero(m)) > 1) + 1)) if len(q) > 2]
+BX = dict(x.split() for x in open(os.path.join(G, 'santacruz.box'))); n_sal = 0
 for z in V.ZEB:      # cada zebra com os blocos brancos na posicao medida na foto
     sg, j = z['lado'], int(z['lado'] > 0); i0, i1 = (int(tr.query(np.array(z[k_]) - O2)[1]) for k_ in ('ini', 'fim')); ix = (i0 - 2 + np.arange((i1 - i0) % N + 5)) % N; w, h, e = KB[:, 2 + j], KB[:, j], HL if sg > 0 else HR; q = [0, .15, .4, .7, 1., 1.05]; a_ = [0, .45, .85, 1., .9, -2.5]; ls = [sg * (e + w * f) for f in q]; hs = [h * f + .004 for f in a_]; ps, s0 = 6.2, 0.
     if len(z['blocos']) > 3:
         c = np.array(z['blocos']) - O2; ic_ = tr.query(c)[1]; sb = ((ic_ - ix[0]) % N) * DS + ((c - P[ic_]) * T[ic_]).sum(1); sb = np.where(sb > L / 2, sb - L, sb); k_ = np.round((sb - sb[0]) / 6.2); ps, b_z = np.polyfit(k_, sb, 1); ps = float(np.clip(ps, 5.6, 6.8)); s0 = .5 * ps - float(np.median(sb - ps * k_))
     if sg < 0: ls, hs = ls[::-1], hs[::-1]
-    pista(('kerb_be' if sg > 0 else 'kerb_bd') if z['larga'] else 'kerb_vd', ix, ls, hs, uv=(ps, 2.02 if z['larga'] else 1.), s0=s0)
+    if z['larga']:      # S em descida: blocos e, atras, a salsicha branca; o mesmo perfil da fisica (track.cpp)
+        x_ = np.r_[np.linspace(0, 1.25, 8), np.linspace(1.25, 1.95, 13), 2., 2.06]; u_z = x_ / 2; sm = lambda a: np.clip(a, 0, 1) ** 2 * (3 - 2 * np.clip(a, 0, 1)); fk = sm(u_z / .35) * sm((1 - u_z) / .35); a0, a1 = (float(BX['sal%d_%s' % (n_sal, k_)]) for k_ in ('ini', 'fim')); d_ = (ALL * DS - a0) % L; cp = (a1 - a0) % L; en = np.where(d_ < cp, sm(np.minimum(d_, cp - d_) / .8), 0.); q_ = np.maximum(1 - ((x_ - 1.6) / .35) ** 2, 0); n_sal += 1
+        ls = [sg * (e + v) for v in x_]; hs = [h * a + .08 * en * c + .004 - (.12 if v > 2.01 else 0) for v, a, c in zip(x_, fk, q_)]; s0 = 3.1 - 2.55 - 2 * DS
+        for m_, c0, c1 in (('kerb_vd', 0, 8), ('salsicha', 8, len(x_))):
+            l1, h1 = (ls[c0:c1], hs[c0:c1]) if sg > 0 else (ls[c0:c1][::-1], hs[c0:c1][::-1]); pista(m_, ix, l1, h1, uv=(6.2, 1.), s0=s0)
+        continue
+    pista('kerb_vd', ix, ls, hs, uv=(ps, 1.), s0=s0)
 for sg, e, j in ((-1, HR, 0), (1, HL, 1)):      # saia de grama: emenda a borda da pista no terreno
     w = np.where(KB[:, j] > .003, KB[:, 2 + j], 0); ls = [sg * (e + w), sg * (e + w + .8), sg * (e + w + 2.2)]; hs = [-.012, -.02, -.09]
     if sg < 0: ls, hs = ls[::-1], hs[::-1]

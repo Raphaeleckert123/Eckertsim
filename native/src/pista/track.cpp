@@ -37,6 +37,7 @@ bool Track::load(const std::string &p, std::string &err) { arquivo = p;
         if (groove_ && !kit) for (int r = 0; r < 2; r++) { std::vector<float> q(n_); const int h = std::max(1, (int)(26 / ds_)); double m = 0; for (int i = -h; i <= h; i++) m += line_[(size_t)COL * ((i + n_) % n_)]; for (int i = 0; i < n_; i++) { q[i] = (float)(m / (2 * h + 1)); m += line_[(size_t)COL * ((i + h + 1) % n_)] - line_[(size_t)COL * ((i - h + n_) % n_)]; } for (int i = 0; i < n_; i++) line_[(size_t)COL * i] = q[i]; } }      // sem quina
     if (p.size() > 4 && p.find("_box.") == std::string::npos) {
         const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x; box.le_entrada(); rug = box["rug"] * .001;
+        sals_.clear(); for (int i = 0; i < std::clamp((int)box["salsichas"], 0, 64); i++) { const std::string q = "sal" + std::to_string(i) + "_"; const double L = length(), a = box[(q + "ini").c_str()]; Salsicha z{a, std::fmod(std::fmod(box[(q + "fim").c_str()] - a, L) + L, L), box[(q + "lado").c_str()], box[(q + "pos").c_str()], box[(q + "larg").c_str()], box[(q + "alt").c_str()]}; if (z.larg > .05 && z.alt > 0 && z.comp > 1) sals_.push_back(z); }
         if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
     }
     prepara(); marca_quinas(); return true;
@@ -188,6 +189,8 @@ TrackPoint Track::query(double x, double y, double &hint) const {
         const double a = std::min(1., u / .35), b = std::min(1., (1 - u) / .35), fa = a * a * (3 - 2 * a), fb = b * b * (3 - 2 * b);
         p.z += (hk + rib * std::sin(s * 2 * 3.14159265 / .45)) * fa * fb; zl += sg * hk / wk / .35 * (6 * a * (1 - a) * fb - 6 * b * (1 - b) * fa);
     } }
+    for (const Salsicha &z : sals_) { const double L_ = length(), a = std::fmod(p.s - z.ini + L_, L_); if (a >= z.comp) continue; const double sg = z.lado > 0 ? 1 : -1, x = (sg * lat - (sg > 0 ? p.inner : -p.outer) - z.pos) / (z.larg * .5); if (std::fabs(x) >= 1) continue;
+        const double e = std::min(1., std::min(a, z.comp - a) / .8), q = 1 - x * x, fe = e * e * (3 - 2 * e); p.z += z.alt * fe * q; zl += sg * z.alt * fe * -2 * x / (z.larg * .5); }      // topo arredondado, pontas em rampa
     p.dir = {tx, ty, 0};
     double gs = zs / (h * std::max(.3, 1 - k * lat));
     p.n = unit({-(gs * tx - zl * ty), -(gs * ty + zl * tx), 1});

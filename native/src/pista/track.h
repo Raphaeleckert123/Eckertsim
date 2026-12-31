@@ -60,7 +60,7 @@ public:
     double no_muro(V3 p, double s, bool dir, V3 &nw) const;      // quanto o ponto passou do muro no plano do chao (0 = dentro da pista) e para que lado o muro empurra
     void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
 private:
-    bool zebra_ = false;
+    bool zebra_ = false; struct Salsicha { double ini, comp, lado, pos, larg, alt; }; std::vector<Salsicha> sals_;      // lombada estreita atras da zebra (.box: salsichas N, salK_ini/fim/lado/pos/larg/alt); pos = centro, da borda para fora (m)
     enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
     double col(double s, int k) const; int volta_(long i) const { return i >= 0 && i < n_ ? (int)i : (int)((i % n_ + n_) % n_); }      // fatia dentro da volta; a divisao so quando passa da emenda
     std::vector<uint8_t> quina_; void marca_quinas();

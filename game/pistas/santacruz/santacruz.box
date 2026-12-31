@@ -21,3 +21,16 @@ lat_via -1.5
 lat_muro 4.2
 eco0 3154
 eco1 60
+salsichas 2
+sal0_ini 688.4
+sal0_fim 726.4
+sal0_lado 1
+sal0_pos 1.6
+sal0_larg 0.7
+sal0_alt 0.08
+sal1_ini 725.4
+sal1_fim 767.4
+sal1_lado -1
+sal1_pos 1.6
+sal1_larg 0.7
+sal1_alt 0.08

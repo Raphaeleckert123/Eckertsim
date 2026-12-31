@@ -32,4 +32,6 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 ## Mods de outros simuladores (31/12/2026)
 - O mod de Santa Cruz mais usado no Assetto (vhe_santacruz) e conversao da pista da Reiza. So consulta visual por fotos publicas; nenhum numero, malha ou textura entrou aqui. Nao usar para altura nem inclinacao sem o Raphael pedir: seria medir a Reiza.
 - Boxes e torre: verdes. Confirmado no satelite de 09/2025 (torre); o amarelo era de 2016.
-- Zebra: um skin de 2026 mostra branco, verde e azul. No satelite de 09/2025 a parte escura e verde, sem azul separado. EM ABERTO: perguntar ao Raphael ou achar foto real de 2026.
+- Zebra: branca, verde e azul, confirmado pelo Raphael em 31/12/2026. Ordem (branco, verde, azul no sentido da volta) lida fraca na foto: conferir.
+- Salsicha no S em descida (curvas 2 e 3), apontada pelo Raphael: faixa branca continua na foto, centro a 1,6 m da borda, ~0,7 m de largura. ESTIMADOS: altura (8 cm acima da zebra) e perfil. Fica no `.box` (`salsichas`, `salK_*`), lida por track.cpp; teste `native/tests/salsicha_test.cpp`.
+- EM ABERTO: cor dos pneus (verde e branco aqui; azul e branco no skin de 2026).
