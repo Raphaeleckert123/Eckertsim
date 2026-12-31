@@ -19,7 +19,7 @@ struct PneuSolto { V3 pos, vel, eixo{0, 0, 1}; double hint = -1, s = 0, lat = 0,
 class Barreira {
 public:
     static constexpr double PASSO = .64, RAIO = .31, FUNDO = Track::PNEU_FUNDO, MP = 34, MS = 8.5, ALT = .84; static constexpr int MAXS = 320;
-    std::vector<Pilha> p; std::vector<PneuSolto> solto; int arrebentou = 0; long vp = 0, vs = 0;      // vp, vs: sobem quando muda algo nas pilhas ou nos pneus soltos; o desenho so refaz o que mudou
+    std::vector<Pilha> p; std::vector<PneuSolto> solto; int arrebentou = 0; bool anticorte = false; long vp = 0, vs = 0;      // vp, vs: sobem quando muda algo nas pilhas ou nos pneus soltos; o desenho so refaz o que mudou
     void monta(const Track &t) {
         p.clear(); solto.clear(); arrebentou = 0; const double L = t.length();
         for (int lado = 0; lado < 2; lado++) for (int fila = 0; fila < 4; fila++) { double s = 0,      /* fila 0 encostada no muro; as outras tres, so onde a barreira e reforcada, na frente dela */
@@ -30,6 +30,10 @@ public:
                 if (antes) { u = len(x - q0); if (u < PASSO) { s += std::max(.01, (PASSO - u) * .9); continue; } p.back().cinta = u < PASSO * 1.25; }
                 Pilha a; a.casa = a.pos = x; a.s = s; a.lat = l; a.hint = s; const V3 e{-q.dir.y, q.dir.x, 0}; a.fora = lado ? e : e * -1; a.fila = fila; p.push_back(a); q0 = x; antes = true; s += PASSO * .8;
             }
+        }
+        if (anticorte) for (int k = 0; k < std::min(48, (int)t.box["anti"]); k++) {      // opcional: fardos soltos por dentro da curva, atras da zebra, para quem corta (.box: anti N, antK_s, _lado, _pos da borda, _n pilhas); amarrados entre si, sem muro atras
+            const std::string q = "ant" + std::to_string(k) + "_"; const auto le = [&](const char *c) { return t.box[(q + c).c_str()]; }; double s = le("s"); const double sg = le("lado") > 0 ? 1 : -1; const int n = std::clamp((int)le("n"), 1, 12);
+            for (int i = 0; i < n; i++) { const V3 c = t.at(s, 0); double h = s; const TrackPoint g = t.query(c.x, c.y, h); const double l = sg > 0 ? g.inner + le("pos") : g.outer - le("pos"); Pilha a; a.casa = a.pos = t.at(s, l); a.s = std::fmod(s + L, L); a.lat = l; a.hint = s; a.fora = V3{-g.dir.y, g.dir.x, 0} * sg; a.cinta = i + 1 < n; p.push_back(a); double ds = PASSO; for (int r = 0; r < 4; r++) { const double u = len(t.at(s + ds, l) - a.casa); if (u > .05) ds *= PASSO / u; } s += std::clamp(ds, .1, 4.); }
         }
         zonas(L); vp++; vs++; ativas_ = false;
         for (size_t i = 0; i < p.size(); i++) { const int z = (int)(p[i].s / 20), nz = (int)zona_.size(); int n = 0; std::vector<std::pair<double, int>> o;      // encosto entre fileiras: as tres pilhas mais perto da fileira ao lado

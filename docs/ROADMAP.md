@@ -10,10 +10,10 @@ Pedido novo entra aqui antes de começar. O texto antigo está em [roadmap-histo
 ### 1. Fechar a versão com o que já foi feito
 Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais difícil juntar.
 - [ ] Medir o desempenho na RTX 4060: água do terreno, chuva em 3D e materiais novos (precisa do PC do Raphael)
-- [ ] Repetir os testes de água em Tarumã, Santa Cruz e Velopark, e a corrida que começa molhada e seca (`seca_test`)
-- [ ] Corrida ou gravação com um carro só (`--carros 1`) fecha o programa
-- [ ] Refazer os shaders compilados (`.cso`) para o pacote
-- [ ] Juntar os ramos de luz, pistas do RS, números e Tubarão IX (só com o ok do Raphael)
+- [~] Testes de água passam em Tarumã, Santa Cruz e Velopark; a corrida que seca voltou ao normal. Falta repetir tudo no PC depois do ajuste do balanço de calor
+- [~] Um carro só (`--carros 1`) fechava o programa: corrida em Tarumã não fechou mais; falta testar gravando vídeo
+- [x] Shaders compilados (`.cso`) refeitos
+- [x] Ramos de luz, pistas do RS, números e Tubarão IX juntos em `rede/numeros`; falta entrar na versão depois dos testes no PC
 
 ### 2. Terminar Velopark e Santa Cruz
 - [~] Prédios, torre e boxes: forma feita, falta detalhe e conferir de perto
@@ -26,7 +26,6 @@ Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais dif
 
 ### 3. Suspensão e materiais dos carros
 - [~] Braços, amortecedores e semieixos ligados à física: vistos em foto no Minelli e no Sigma; falta conferir em movimento e nos outros carros
-- [ ] Minelli: ponta de uma barra dianteira aparece fora da carenagem
 - [~] Fibra pintada e carbono com trama: feitos; falta o Raphael dizer quem usa asa de carbono e quais partes do Sigma são de carbono
 - [ ] Naturalidade: frestas entre painéis, sujeira, sombra de contato
 
@@ -46,7 +45,8 @@ Abre caminho para todos os carros de turismo.
 
 ## Feito em 31/12/2026, ainda fora da versão publicada
 - [x] Água simulada no terreno: corre pela gravidade, a drenagem segura chuva fraca e perde para a forte, umidade separada da água livre
-- [x] Água ligada à pista viva: pneus, sol, vento e temperatura do asfalto secam a mesma água (`vinculo_test`, em Santa Cruz)
+- [x] Água ligada à pista viva: pneus, sol, vento e temperatura do asfalto secam a mesma água (`vinculo_test`, em Santa Cruz). [Contas](agua-matematica.md)
+- [x] Nota de drenagem de 0 a 100 por autódromo (`tools/geo/drenagem.py`); valores estimados, à espera do Raphael
 - [x] Asfalto úmido escuro com brilho sutil; poça tratada como água
 - [x] Chuva inclinada por vento e velocidade, respingos menores
 - [x] Correção de cor, com opção no menu

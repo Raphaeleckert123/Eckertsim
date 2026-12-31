@@ -1,0 +1,24 @@
+# MC Tubarão IX: carro novo, do zero (31/12/2026)
+Decidido pelo Raphael: não usar o MRX do jogo. Base: fotos da internet. As fotos ficam fora do repositório, só para medir.
+
+## Fatos (Blog do Passatão)
+- Apresentado em abril de 2012. Dois santoantônios e barbatana longa até o aerofólio. Ford Duratec 2.0 16v turbo; ficha de 2016: cerca de 450 cv, carroceria própria em fibra de carbono e de vidro. Tarumã em 59 s, máxima de cerca de 240 km/h.
+- Venceu as 12 Horas de Tarumã de 2018, com o nº 5 (Tiel Andrade, Júlio Martini, Matheus Stumpf), 591 voltas.
+- O V8 é o **Tubarão X**: 7.0 LS7 de Corvette, 620 cv, shakedown em 14/11/2014 no Velopark (56 s, contra 54 s do IX), venceu os 800 km de Pinhais em 2015. Confirmado pelo Raphael em 31/12/2026 como a versão V8 a fazer.
+
+## Nuvem de pontos: teste
+- Fotos: 17 do nº 5 preto e vermelho (2017 e 2018), 9 do nº 78 azul e branco (2016), 6 do X V8 (2014 e 2015).
+- Sem limitar a lente, a conta encaixa 14 fotos com distância focal impossível: forma errada. Com 5000 px fixos nas teleobjetivas e 1250 a 1500 nas fotos de perto, encaixa as 17, erro médio 0,97 ponto de imagem, 589 pontos.
+- O lado de cima bate em quase todas. Três frontais (225, 228 e 239) caíram atrás do carro: erradas. 235 e 271 a conferir.
+- Resultado: serve de esqueleto (adesivos, placas, faróis), não de superfície. Pintura preta e brilhante não gera ponto.
+
+## Medidas (31/12/2026), `tools/carros/marcas_tubarao9.py`
+19 pontos marcados à mão em 7 fotos do nº 5, resolvidos com a simetria do carro. Erro mediano de 3 a 5 pixels por foto, perto de 1 cm. Escala: entre-eixos do MRX, 2,76 m, por ordem do Raphael (E; no MRX ele tem 35 a 60 mm de incerteza). O círculo das rodas projetado cai em cima dos pneus nas fotos.
+- Raio do pneu 0,258 m. Face da roda dianteira a 0,81 m do meio, traseira 0,80 m.
+- Santoantônio 1,08 m de altura, 0,17 m para a esquerda, z 1,58. Barbatana z 1,88 a 3,56, topo 0,97 a 0,98 m.
+- Asa: z 3,36 a 3,70, altura 0,70 a 0,86 m, meia largura 0,785 m. Farol: 0,66 m do meio, altura 0,30 m, z -0,51.
+- Mais fracos: faróis e placa do nariz (até 20 px na foto 233), soleira dianteira.
+Câmeras e pontos em `data/tubarao9/cameras.json`.
+
+## Próximo
+Carroceria do zero por cima destas câmeras, conferindo o contorno foto a foto. Depois rodas, cockpit e o Tubarão X V8. Fraco em foto: cockpit por dentro e traseira de perto (só a 235).

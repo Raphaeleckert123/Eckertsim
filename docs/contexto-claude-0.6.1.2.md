@@ -648,3 +648,12 @@ selecionado, "Suporte múltiplas telas e VR". Detalhe em
   foram desenterrados (desenho, menu, online, sim, race, servidor etc.) —
   comportamento pretendido voltou; conferir no Windows, em especial menu e
   desenho, que ganharam linhas que não executavam.
+
+## Luz volumétrica, reflexos e refração (31/12/2026, branch `motor/luz`)
+- `engine/shaders/volume.hlsl`: marcha em meia resolução (16 ou 32 passos), sol com a sombra dele e faróis pela lista por pedaço da tela; alisa 4x4 e compõe antes do brilho. Neblina rasa (`Desenho::nevoa`): manhã fria e noite úmida, só imagem, a física não lê. Força, fase e neblina são (E).
+- Reflexo (`espelha`, em `cena.hlsl`): procura no quadro anterior. Vale para pintura, vidro e película de água do asfalto; a lanterna desce em risca com três raios.
+- Refração: a cena é copiada antes do vidro (`Pos::fundo`), do quadro atual. Usam: gotas paradas (lente invertida), água que corre, vidro visto de fora. A poça desloca o grão do fundo. Gotas na pintura: `perolas`.
+- Menu Gráficos, LUZ: `graf.volume`, `graf.reflexo`, `graf.refracao`; na primeira vez seguem o nível do jogador (baixa: tudo desligado).
+- Visto em Wine com desenho por software, Tarumã, MRX e Sigma: dia, manhã fria, chuva de dia, noite com chuva e temporal. Falta: medir na RTX 4060 (`--mede`), outras pistas e recompilar `game/bin/EckertSim.exe`.
+- Limites: farol sem sombra própria (o facho atravessa carro e muro); reflexo só do que está na tela.
+- O modo `--foto` não lê os ajustes do menu sem `--qualidade`.

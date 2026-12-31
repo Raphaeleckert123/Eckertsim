@@ -3,14 +3,16 @@
 #include <array>
 #include <map>
 #include "glb.h"
+#include "placas.h"
 struct Material { float cor[4]; float metal, aspero, verniz, corte; float brilho[3]; int tex; int tipo, normal; float sobra[2]; };      // igual ao Mat do shader
 struct Malha { uint32_t ini, n; int32_t base; int mat; F3 mi, ma; };      // faixa de indices, material e caixa
 struct Suporte { float y = 0, z = 0, passo = .25f, pe = 0, pex = 0, recuo = 0, ponta = 0, vao = 0; static constexpr float RAIO = .082f; bool ha() const { return y > 0; } float x(int k) const { return (k - 1.5f) * passo + (k < 2 ? -vao : vao); } };      // farois no bico, no eixo do modelo: altura e z das lentes, distancia entre elas, onde as hastes pousam (altura, x, recuo) meia largura da travessa (0: so ate os farois) e quanto cada par se afasta do meio; ficam abaixo da linha do capo para nao tapar a pista de dentro do carro
 enum class Passe { OPACO, RECORTE, MISTURA };
 class Modelo {
 public:
-    std::vector<NoGlb> nos; std::vector<char> some; std::map<int, F3> pneu; std::map<int, float> disco; std::map<int, std::array<float, 16>> roda; std::map<int, float> meia;      /* tabela de desgaste e meia largura da banda, por no de roda */ bool radial = false;      /* mostra o pneu radial em vez do slick */ float dano[4] = {};      // dano: amassado visual por regiao (dano_visual.h); disco: temperatura/1000 por no de roda
+    std::vector<NoGlb> nos; bool aberto = false; float curso[9] = {};      /* roda descoberta: os bracos do proprio modelo seguem o curso (ligado, 4 cursos, z e x dos cubos) */ std::vector<char> some; std::map<int, F3> pneu; std::map<int, float> disco; std::map<int, std::array<float, 16>> roda; std::map<int, float> meia;      /* tabela de desgaste e meia largura da banda, por no de roda */ bool radial = false;      /* mostra o pneu radial em vez do slick */ float dano[4] = {};      // dano: amassado visual por regiao (dano_visual.h); disco: temperatura/1000 por no de roda
     std::vector<std::vector<Malha>> malhas; M4 raiz; bool sombra = true, fora = false; bool chao = false, so_sombra = false; float alcance = 0; std::vector<std::vector<Malha>> leves[3], sombras[4];      // leves: tres niveis de detalhe; sombras: por nivel (0 e a malha inteira), os opacos de cada peca num desenho so; chao: entra no mapa da relva; so_sombra: de perto sempre inteiro
+    uint32_t placa = 0; const LugarPlaca *onde = nullptr;      // numero do carro (numero.h) e onde ele vai; por cima de qualquer pintura
     float fantasma = 0;      // 0 opaco; senao o alfa do modelo inteiro (ghost no pit), por desenho e nao pelo material, que e compartilhado
     std::vector<int> lanterna[4]; int suporte[3] = {-1, -1, -1}; F3 freio{}, farol{}; std::vector<int> chuva[3]; F3 luzc{}; void acende(bool freia, bool noite, bool rack, bool farol, bool pisca = false);      // chuva: luz de chuva apagada, de dia, de noite; luzc: centro dela
          // lanterna: nos por estado (apagada, lanterna, freio de dia, freio de noite); suporte: ferragem, lentes apagadas, acesas; freio: centro da luz do lado direito
@@ -32,7 +34,7 @@ public:
     void pneus(Modelo &m, bool com_radial);      // marca a borracha das rodas para o desgaste e, na Formula RS, junta o pneu radial, em todos os niveis; depois de reduzir a malha e antes de copiar
     void luzes(Modelo &m, const Suporte &s);      // depois de reduzir a malha e antes de copiar
     void fecha();                                       // manda tudo para a placa
-    Gpu &gpu; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
+    Gpu &gpu; int digitos = -1; std::vector<std::unique_ptr<Modelo>> modelos; std::vector<Planta> plantas; std::vector<Material> mats; std::vector<std::string> nomes; std::vector<Passe> passe; Buffer vert, ind, mat; uint32_t nv = 0, ni = 0;
     Malha poe(const Parte &p, int mat); void fatia(const Parte &p, int mat, float lado, std::vector<Malha> &saida);      // fatia: a mesma malha em pedacos de terreno, para so desenhar os que aparecem
 private:
     std::vector<Parte> solta(const Modelo &m, const std::vector<int> &nos, const std::vector<M4> &w); std::vector<Vertice> v_; std::vector<uint32_t> i_; void sombras();

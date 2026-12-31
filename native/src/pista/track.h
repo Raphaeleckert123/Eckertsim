@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 #include "piso.h"
+#include "agua.h"
 #include "vec.h"
 struct TrackPoint {
     double s = 0, lat = 0, z = 0;  // distancia, afastamento (+ = interno), altura
@@ -33,7 +34,7 @@ struct Box {
 };
 class Track {
 public:
-    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; std::shared_ptr<Clima> clima; void emborracha(double nivel, double ritmo); void faz_tempo(const Clima &c); void sorteia_agua(uint32_t semente); void tempo(double dt); int liso(const TrackPoint &p) const;      // 1 linha pintada, 2 zebra: molhadas viram sabao
+    Box box; std::shared_ptr<Track> via; std::shared_ptr<Piso> piso; std::shared_ptr<Agua> enxurrada; std::shared_ptr<Clima> clima; void emborracha(double nivel, double ritmo); void faz_tempo(const Clima &c); void enche_relevo(); void liga_agua(int i); double seco_z(double s, double l, const TrackPoint &q) const; std::vector<float> caimento_; void tempo(double dt); int liso(const TrackPoint &p) const;      // 1 linha pintada, 2 zebra: molhadas viram sabao
     double sente(double s, double lat, int composto) const;      // aderencia no molhado so aqui, debaixo do carro: o que o piloto sente para decidir o pneu
     double confia(double s, double lat, double v, int composto) const;      // confia: parte da aderencia seca com que um piloto conta aqui e logo a frente      // piso vivo (nulo: aderencia igual em toda a pista)
     double agua = 0;     // agua: 0 seca, 1 encharcada
@@ -50,6 +51,7 @@ public:
     bool has_line() const { return !line_.empty() && kit; }
     bool has_groove() const { return groove_ && !kit; }     // oval: linha de corrida medida na borracha do asfalto
     double mid(double s) const;      // muro entre pista e boxes (afastamento da face da pista; 0 = nao ha)
+    double zebra_alta(double s, bool esq) const { return line_.empty() ? 0 : col(s, esq ? 7 : 6); }      // altura da zebra de cada lado (m), para o drone desenhar
     double soft(double s) const;     // 1 = barreira SAFER
     static constexpr double PNEU_FUNDO = .95; int pneus(double s) const;      // barreira de pneus: 1 = lado direito, 2 = esquerdo (so em circuito misto); fundo: da frente dos pneus ate o muro
     bool grass(double s, double lat, double outer, double inner) const; bool brita(double s, double lat) const { return classe(s, lat) == 2; } bool terra(double s, double lat) const { return classe(s, lat) == 3; } int classe(double s, double lat) const;      // mapa de pavimento: 0 grama, 1 asfalto, 2 brita, 3 terra
@@ -59,7 +61,7 @@ public:
     double no_muro(V3 p, double s, bool dir, V3 &nw) const;      // quanto o ponto passou do muro no plano do chao (0 = dentro da pista) e para que lado o muro empurra
     void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
 private:
-    bool zebra_ = false;
+    bool zebra_ = false; struct Salsicha { double ini, comp, lado, pos, larg, alt; }; std::vector<Salsicha> sals_; struct Placa { double x, y, c, s, a, b, alt, r2; }; std::vector<Placa> placas_;      // lombada estreita atras da zebra (.box: salsichas N, salK_ini/fim/lado/pos/larg/alt); pos = centro, da borda para fora (m)
     enum { COL = 12 };                   // linha, v, muro d/e, inicio da grama d/e, altura zebra d/e, largura zebra d/e
     double col(double s, int k) const; int volta_(long i) const { return i >= 0 && i < n_ ? (int)i : (int)((i % n_ + n_) % n_); }      // fatia dentro da volta; a divisao so quando passa da emenda
     std::vector<uint8_t> quina_; void marca_quinas();

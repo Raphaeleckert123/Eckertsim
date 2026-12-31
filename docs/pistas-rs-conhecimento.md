@@ -71,7 +71,6 @@ Endereço: `https://nobresdogrid.com.br/site/index.php?option=com_content&view=a
 Todos da Wikipedia (recordes de corrida). Guaporé: ? nesta busca.
 
 ## Segunda busca (31/12/2026)
-As correções de pista descritas abaixo estão na `pistas/ajuste-rs`; ainda não entraram nesta versão.
 - **Datas das fotos de satélite usadas (Esri World Imagery):** Velopark 29/08/2025, Santa Cruz do Sul 10/09/2025, Guaporé 12/09/2025, Tarumã 26/09/2025. O que foi feito depois disso não aparece nelas. As fotos servem só para medir e não entram no repositório.
 - **Tarumã, curva 1:** a foto é posterior à reforma de 2024 e mostra o muro da área de escape até 3,9 m mais para fora do que estava no jogo (s 158 a 237). Corrigido. A torre nova citada pelo Blog do Passatão ainda não foi conferida no jogo.
 - **Guaporé:** o Blog do Passatão (12/02/2026) dá a escape da curva 2 como pronta e anuncia novas na 1, no Radiador e na Vitória. É tudo posterior à foto: sem medida, o jogo fica com o estado de setembro de 2025. Só o trecho da busca foi lido, a página não abriu.

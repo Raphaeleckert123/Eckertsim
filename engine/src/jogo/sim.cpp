@@ -64,6 +64,7 @@ bool Sim::volta_garagem() { Trava l(mx_); if (!prova_.on() || !prova_.tipo) retu
 void Sim::encerra() { Trava l(mx_); esquece(); prova_.stop(); }
 void Sim::volta_pista() { { Trava l(mx_); if (prova_.on() && prova_.papel == 2) { if (carro_.speed() > 1.5) return; const auto b = Race::faz_mala(carro_); prova_.rejoin(pista_); Race::abre_mala(carro_, b.data(), b.size()); return; } } bool em; double s; { Trava l(mx_); em = prova_.on(); s = carro_.s; if (em) prova_.rejoin(pista_); } if (!em) solo(s, 0, 0); }
 void Sim::tanque(double li, int p, double c, double d) { Trava l(mx_); uso_[0] = li; uso_[1] = p == 3 && !base_.pneu_rua ? 0 : p; /* rua so onde a ficha libera */ if (p == 3) cat_rua_ = true; else if (p == 0 || p == 1) cat_rua_ = false; /* chuva nao redefine a categoria */ uso_[2] = c; uso_[3] = d; }
+void Sim::anticorte(bool x) { Trava l(mx_); prova_.barr.anticorte = x; }
 void Sim::danos(double x) { Trava l(mx_); danos_ = carro_.danos = lim(x, 0, 1);      // fracao do seletor 0-100%: 0 sem dano, 1 dano total como antes
     for (Car *c : prova_.car) c->danos = danos_; }
 void Sim::piso(double n, double r) { Trava l(mx_); if (pronto_) pista_.emborracha(lim(pista_.has_groove() ? std::max(n, .85) : n, 0, 1), lim(r, 0, 100)); }      // oval: sempre bem emborrachado, com duas faixas
@@ -91,6 +92,13 @@ bool Sim::piso_mapa(std::vector<uint8_t> &o, int &de, int quantas) {      // con
         de += n; if (de >= N) { de = 0; fim = true; }
     }
     return fim;
+}
+// Agua no terreno para o desenho: agua livre (raiz da profundidade, 0 a 10 cm) e umidade presa no chao (1 a 255; 0: fora do mapa); linhas viradas porque o z do desenho e -y
+bool Sim::enxurrada(std::vector<uint8_t> &o, float *de, long &v) {
+    static std::vector<float> h, u; static std::vector<uint8_t> so; double x0, y0, dx; { Trava l(mx_); if (!pista_.enxurrada || !pista_.enxurrada->pronta) { de[2] = 0; return false; } const Agua &w = *pista_.enxurrada; if (w.versao == v) return false; v = w.versao; h = w.h; u = w.preso; so = w.solo; x0 = w.x0; y0 = w.y0; dx = w.dx; }
+    constexpr int K = Agua::K; o.resize(K * K * 2); de[0] = (float)x0; de[1] = (float)-(y0 + K * dx); de[2] = (float)(1 / (K * dx)); de[3] = 1;
+    for (int j = 0; j < K; j++) for (int i = 0; i < K; i++) { const int k = (K - 1 - j) * K + i; uint8_t *p = &o[2 * (j * K + i)]; p[0] = (uint8_t)std::min(255.f, 255 * std::sqrt(h[k] * 10)); p[1] = so[k] == Agua::FORA ? 0 : (uint8_t)(1 + std::min(254.f, 254 * u[k] / (float)Agua::grao(so[k]))); }
+    return true;
 }
 // ---- Box de quem joga
 double Sim::falta_vaga() const { const Box &b = pista_.box; if (prova_.on()) return prova_.falta_vaga(0); return pista_.via ? b.vaga(vaga_) - carro_.sp : std::remainder(b.vaga(vaga_) - carro_.s, pista_.length()); }

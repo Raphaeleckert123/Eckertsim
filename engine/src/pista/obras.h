@@ -7,10 +7,10 @@
 #include "sim.h"
 class Obras {
 public:
-    void monta(Cena &c, Sim &s, Modelo *pista, const std::string &postos, bool capa = false) {
+    void monta(Cena &c, Sim &s, Modelo *pista, const std::string &postos, bool capa = false, bool preto = false) {      // preto: pilhas sem pintura (Santa Cruz)
         capa_ = capa; led_ = 0; aceso_ = -1; antes_ = 0; verde_ = -1;
         base_ = c.plantas.size(); postos_.clear(); gente.clear(); borda_.clear(); suja_ = true; vp_ = vs_ = -1; for (size_t i = 0; i < pista->nos.size(); i++) if (pista->nos[i].nome.rfind("tyres", 0) == 0) pista->some[i] = 1;      // a parede pintada da lugar aos pneus de verdade
-        const int ver = mat(c, "pneu_v", {.46f, .05f, .035f}, .82f), bra = mat(c, "pneu_b", {.66f, .65f, .61f}, .82f), fita = mat(c, "fita", {.045f, .045f, .05f}, .55f), carb = mat(c, "caco", {.02f, .02f, .022f}, .35f);
+        const F3 pt{.03f, .03f, .032f}; const int ver = preto ? mat(c, "pneu_p", pt, .9f) : mat(c, "pneu_v", {.46f, .05f, .035f}, .82f), bra = preto ? ver : mat(c, "pneu_b", {.66f, .65f, .61f}, .82f), fita = mat(c, "fita", {.045f, .045f, .05f}, .55f), carb = mat(c, "caco", {.02f, .02f, .022f}, .35f);
         for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 4)); for (int k = 0; k < 2; k++) c.plantas.push_back(pilha(c, k ? bra : ver, 1));
         { Planta p; Parte q; for (float y : {.30f, .62f}) for (float z : {-.318f, .318f}) caixa(q, {.5f, y, z}, {.5f, .032f, .004f}); const Malha m = c.poe(q, fita); for (auto &n : p.nivel) n = {m}; p.longe = 260; c.plantas.push_back(p); }
         { Planta p; Parte q; for (float y : {.30f, .62f}) roda(q, {{.317f, -.032f}, {.319f, .032f}}, 14, y); const Malha m = c.poe(q, fita); for (auto &n : p.nivel) n = {m}; p.longe = 160; c.plantas.push_back(p); }
@@ -57,7 +57,7 @@ public:
     std::vector<float> gente;      // fiscal de cada posto, no formato do publico
     std::vector<F3> olhos;
     const std::vector<M4> &postos() const { return postos_; }
-private:
+public:
     static M4 eixo(F3 u, float a) { const float c = std::cos(a), s = std::sin(a), k = 1 - c; return M4::de({c + u.x * u.x * k, u.x * u.y * k + u.z * s, u.x * u.z * k - u.y * s}, {u.x * u.y * k - u.z * s, c + u.y * u.y * k, u.y * u.z * k + u.x * s}, {u.x * u.z * k + u.y * s, u.y * u.z * k - u.x * s, c + u.z * u.z * k}, {0, 0, 0}); }      // giro em volta de um eixo qualquer
     static int mat(Cena &c, const char *n, F3 cor, float asp) { c.mats.push_back(Material{{cor.x, cor.y, cor.z, 1}, 0, asp, 0, 0, {0, 0, 0}, -1, 0, -1, {}}); c.passe.push_back(Passe::OPACO); c.nomes.push_back(n); return (int)c.mats.size() - 1; }
     static void caixa(Parte &q, F3 o, F3 h) { for (int a = 0; a < 3; a++) for (int s = -1; s < 2; s += 2) { F3 n{}, u{}, v{}; float *N = &n.x, *U = &u.x, *V = &v.x; N[a] = (float)s; U[(a + 1) % 3] = 1; V[(a + 2) % 3] = 1; const uint32_t b = (uint32_t)q.v.size(); auto k = [&](const F3 &d) { return F3{d.x * h.x, d.y * h.y, d.z * h.z}; }; for (int i = 0; i < 4; i++) q.v.push_back({o + k(n) + k(u) * (i == 1 || i == 2 ? 1.f : -1.f) + k(v) * (i > 1 ? 1.f : -1.f), n}); for (uint32_t i : {0u, 1u, 2u, 0u, 2u, 3u}) q.i.push_back(b + i); } }

@@ -1,0 +1,53 @@
+# Velopark: estado e decisoes
+
+Feito do zero em 30/12/2026. Nada do mod VHE (conversao da pista da Reiza) foi usado, nem numeros. Do pacote do Grok so entrou o eixo do OSM, como ponto de partida.
+
+## Refazer
+`tools/geo/velopark_foto.py` (foto em data/raw) -> `velopark_piso.py` -> `velopark_fino.py` -> `velopark_muros.py` -> `bake_velopark.py` -> `modela_velopark.py`. Os pontos lidos na foto ficam em `velopark_tracado.py`: bordas, zebras, box, marcas pintadas e trilhas. `velopark_muros.py` tem os muros (as listas MURO_E/MURO_D antigas so servem de base para ele): a fisica e a malha usam a mesma linha. `fino.npz` = bordas ajustadas na linha branca; `piso.npz` = asfalto e terra separados por cor.
+
+## Decidido pelo usuario
+- Box: o atual, no infield. Sai pela esquerda na reta leste, passa na frente dos galpoes, cruza para a faixa da arrancada e volta por dentro do grampo sul. **Dentro da arrancada nao ha marca de box**: a pintura termina na entrada e reaparece na saida. **O limitador tambem acaba ali** (`lim1`) e nao volta na saida.
+- **Robos so depois, com autorizacao dele.** Nada foi treinado (falta a pasta `ia`) nem testado com robo. O carro de seguranca e os fiscais ainda supoem box a direita (`race.h`, `misto.inc`).
+
+- **So existe muro e barreira de pneu no autodromo, nenhum guard-rail** (corrigido por ele em 30/12).
+- **As retas sao retas**: `RETAS` em `velopark_tracado.py`, medidas na linha pintada (residuo de 2 a 10 cm). Nao deixar a leitura automatica curvar nada ali.
+- Ha barranco por fora da reta oposta e no fim dela. O relevo da ANA so mostra a subida no trecho norte; altura (2,2 a 2,8 m acima do pe do muro) e forma sao ESTIMADAS ate ele confirmar lado e altura. No trecho norte (freada da curva da vitoria) o barranco passa do alto da tela: 3,2 a 4,7 m, visto em foto.
+
+## Motor
+- `via_esq 1` no `.box`: o box separado sai e volta pelo lado esquerdo (`car.cpp`).
+- Modo drone (`engine/src/jogo/drone.cpp`), tecla F em qualquer pista. As marcas ficam em `config/correcoes_<pista>.csv`: tipo, s, lateral, x, y, altura. **Para corrigir uma pista, ler esse arquivo primeiro.**
+- `car.cpp`, `track.h` e `sala.h` mudaram: a assinatura da fisica muda, entao quem joga online precisa da mesma versao.
+
+## Testado
+`velopark_test` (superficie, muros, emenda com o box, troca de superficie nos dois sentidos). O motor compila e liga para Windows com GCC. **Nao foi aberto no jogo**: ver `docs/velopark-abrir.md`.
+
+## Atencao
+- O infield fica cerca de 4 m acima da reta principal: e o que o relevo da ANA da, e o box ja segue isso.
+- No miolo do grampo sul e nas pontas dos muros, a fisica do motor ainda para o carro no meio do caminho entre dois trechos de pista (limite `far` do bake), antes do muro visivel.
+
+## Falta
+Zebras do canto norte (arvores tapam), inclinacao real das curvas, placas de frenagem, postos, publico, luzes, camera de TV, boxes abertos na frente dos galpoes.
+
+## Comparar com onboard
+`tools/geo/nuvem_onboard.py video.mp4 pasta` monta a nuvem de pontos quadro a quadro (COLMAP), encaixa na pista e compara as alturas. Testado em 30/12 com uma volta renderizada: achou o trecho com 3 m de erro. Falta rodar no onboard real da Daytona 675R (youtu.be/RUkL5clEMp8): o YouTube nao tocou na nuvem, precisa do arquivo.
+
+## Fotos de chao
+Nobres do Grid, "O Retorno ao Velopark em 2016" (nobresdogrid.com.br, artigo 1821): vistoria com foto de cada curva. **So consulta; nenhuma foto entra no repositorio.** De la vieram: viaduto de aco laranja com cerca, linhas amarelas do box, muro de concreto com tela e pneus aparafusados nas escapes, barranco norte, zebra da chicane em blocos compridos, faixa verde atras da zebra do canto nordeste. As fotos sao de 2016: conferir com o Raphael o que mudou depois da compra pela FuelTech.
+Ainda nao feito: borrachao na frente dos pneus, topo da tela inclinado para a pista, placas de distancia (150, 100, 50), postes de luz, caixa de brita na saida do tunel, posto de fiscal na escape do tunel.
+
+## Arvores
+So dentro de `BOSQUE` (areas marcadas a mao) e `SOLTAS`, em `modela_velopark.py`. A busca por cor sozinha plantava em cima de muro, vala, cerca e na escape de dentro da chicane norte. **Nunca plantar entre a pista e os muros.**
+
+## Falta para ficar no nivel de Taruma e Guapore no motor
+Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquivos `ambiente_vel.bin`, `publico_vel.bin`, `postos_vel.json`, `luzes_vel.bin` e `tv.txt`, e texturas proprias para telhado, parede e concreto.
+
+## Ondulacao lateral corrigida (31/12/2026, a pedido do Raphael)
+- `velopark_fino.py` usa agora `borda_suave.py` (o mesmo ajuste de Santa Cruz): rigido em reta e arco, solto na transicao e no apice fechado. Trocas de curvatura: esquerda 26 -> 16, direita 25 -> 11 (sao 13 curvas).
+- Eram leitura errada da foto: um S na borda esquerda na entrada da reta principal (cruzamento da arrancada, sem pintura; agora reta paralela a direita) e 0,56 m para dentro logo depois da largada (agora paralela ao muro, 0,47 m).
+- Muros com mais de 150 m: so desvio de grau baixo, sem seguir o ruido da foto.
+- Borda direita da reta principal, trecho norte (y 165 a 312): sem pintura, abertura suave ESTIMADA. Canto norte sob as arvores continua incerto.
+
+## Viaduto, oposta e linhas do box (31/12/2026, apontados pelo Raphael)
+- **Viaduto sem puxada para a direita**: do grampo sul ate depois da ponte o eixo e uma reta (`VIADUTO`). A linha pintada da esquerda que abre ali e a beira da arrancada, nao a borda da pista: ela continua pintada (`BOCA`), mas a pista segue reta. A borda direita foi suavizada ate ~1,5 m fora da linha da foto debaixo da ponte: conferir com ele.
+- **Oposta**: borda esquerda e eixo sao uma reta so ate a freada; a barriga antiga era a boca do box. A borda direita tambem e reta ate a curva (Raphael, 31/12/2026); no satelite a zebra dali abre ate ~2,6 m para fora, e a daqui acompanha a reta.
+- **Entrada e saida do box**: todas as linhas lidas na foto ampliada (`BOCA`, `ENTRADA_E`): faixa atravessada na oposta (y 164), linha grossa que separa a entrada, faixa onde comeca o limitador (y 280, `lim0`), faixa atravessada na saida, linha de saida comprida.

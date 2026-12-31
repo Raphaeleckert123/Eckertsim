@@ -1,0 +1,13 @@
+{
+ "pista": "santacruz",
+ "configuracao": "tracado de 14 curvas com o box atual, anti-horario, asfalto de 2025",
+ "s0": "linha branca no fim do concreto, sob o semaforo; 3.448 m no centro do asfalto, publicado 3.531",
+ "elementos": {
+  "eixo_e_bordas": {"fonte": "satelite Esri/Vantor 10/09/2025 (0,34 m): leitura a mao e ajuste na linha branca, nitida em 80 a 86% da volta", "precisao_m": 0.4, "obs": "relativa a foto; posicao absoluta da foto: 5 m"},
+  "zebras_posicao": {"fonte": "satelite", "precisao_m": 1.0},
+  "muros_e_pneus": {"fonte": "satelite", "precisao_m": 0.7, "cercas_m": 3.0},
+  "pit_lane": {"fonte": "satelite e fotos de 2016", "precisao_m": 0.7},
+  "altura": {"fonte": "ANA e Copernicus GLO-30, media no eixo, alisada em 90 m", "precisao_m": 1.0},
+  "inclinacao_zebras_barrancos_predios": {"fonte": "ESTIMADO"}
+ }
+}

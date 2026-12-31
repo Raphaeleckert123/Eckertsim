@@ -87,7 +87,7 @@ struct Clima {
     double altura() const { const double G = .017453293, H = (hora - 12) * 15 * G, de = (lat < 0 ? -10 : 10) * G, f = lat * G; return std::max(0., std::sin(f) * std::sin(de) + std::cos(f) * std::cos(de) * std::cos(H)); }      // seno da altura do sol
     double calor(double n) const { const double e = altura(); return e <= 0 ? 0 : 1000 * e * std::exp(-.12 / std::max(e, .06)) * (1 - .78 * n * n); } double calor() const { return calor(nuvem); }      // W/m2 no chao
     double densidade() const { const double es = 6.11 * std::exp(17.3 * ar / (ar + 237)) * umid; return (press - .378 * es) / (287.05 * (ar + 237.15)) * 100 / 1.189; }      // em relacao ao ar de 22 C em que os carros foram acertados
-    double orvalho() const { return ar - (1 - umid) * 21; }      // ponto de orvalho (C)
+    double orvalho() const { const double g = std::log(std::max(umid, .02)) + 17.27 * ar / (ar + 237.3); return 237.3 * g / (17.27 - g); }      // ponto de orvalho (C)
     double perde() const { return 45 + (altura() <= 0 ? 60 * (1 - .85 * nuvem) : 0); }      // calor que o chao manda para o ceu: noite limpa esfria mais
     double umido() const { return std::clamp((umid_base_ >= 0 ? umid_base_ : .50) + .22 * nuvem + .03 * chuva - .012 * (ar - 22) + (altura() <= 0 ? .34 : altura() < .25 ? .34 * (1 - altura() / .25) : 0), .2, .98); }      // umid_base_: regiao umida (0,6+) ou minuano seco (0,3)
     double vx() const { return -vento * std::cos(vd_); } double vy() const { return -vento * std::sin(vd_); }      // para onde o ar anda no chao (m/s)

@@ -20,7 +20,7 @@ Malha Cena::poe(const Parte &p, int m) {
 }
 // troca: textura do jogo no lugar da que veio no modelo, pelo nome do material
 Modelo *Cena::modelo(const std::string &arq, bool pista, const std::map<std::string, int> &troca, const std::map<std::string, int> &medidas) {      // medidas: mapa do laser por material (Indianapolis)
-    Glb g = Glb::le(arq, !medidas.empty()); auto m = std::make_unique<Modelo>(); const int b = (int)mats.size(); std::vector<int> t; for (const Imagem &i : g.imagens) t.push_back(gpu.textura(i, true));
+    Glb g = Glb::le(arq, !medidas.empty()); auto m = std::make_unique<Modelo>(); if (!pista) { for (const char *q : {"ir18", "minelli", "techspeed"}) m->aberto |= arq.find(q) != std::string::npos; const size_t a_ = arq.find_last_of("/\\") + 1; m->onde = lugar_placa(arq.substr(a_, arq.rfind('.') - a_)); } const int b = (int)mats.size(); std::vector<int> t; for (const Imagem &i : g.imagens) t.push_back(gpu.textura(i, true));
     for (const MaterialGlb &x : g.mats) {
         std::string nome = x.nome; if (nome.size() > 4 && nome[nome.size() - 4] == '.') nome.resize(nome.size() - 4); Material r{}; std::memcpy(r.cor, x.cor, 16); r.metal = x.metal; r.aspero = x.aspero; r.verniz = x.verniz; std::memcpy(r.brilho, x.brilho, 12); r.tex = x.imagem >= 0 ? t[x.imagem] : -1; r.normal = -1; if (auto q = troca.find(nome); q != troca.end()) { r.tex = q->second; r.cor[0] = r.cor[1] = r.cor[2] = 1; } Passe p = x.alfa == MaterialGlb::MISTURA ? Passe::MISTURA : x.alfa == MaterialGlb::RECORTE ? Passe::RECORTE : Passe::OPACO;
         if (pista) { const std::string &n = nome; if (n == "asphalt" && (!troca.empty() || arq.find("ims") == std::string::npos) || n == "asphalt2" || (n == "apron" && arq.find("ims") == std::string::npos) || n == "asf_escuro" || n == "concreto_rua") { r.tipo = 1; r.sobra[0] = n == "asphalt" ? 2.f : 0.f;      /* pista: a agua vem do mapa do piso, com o trilho; o resto usa a media */
@@ -29,7 +29,9 @@ Modelo *Cena::modelo(const std::string &arq, bool pista, const std::map<std::str
         if (!pista && nome == "disc") r.tipo = 17;      // disco de freio: brilho termico no shader
         if (pista && nome == "foto") r.tipo = 15; if (pista && nome == "agua") r.tipo = 16; if (pista && nome.rfind("zebra", 0) == 0) { r.tipo = 11; r.tex = -1; r.verniz = 0; }
         if (auto q = medidas.find(nome); q != medidas.end()) { r.tipo = nome == "ortho" ? 8 : nome == "faixa" ? 9 : 10; r.normal = q->second; if (r.tipo != 8) r.tex = -1; }
-        if (pista) {} else if (nome == "display") { r.tipo = 6; r.tex = -1; r.sobra[0] = 1; } else if (nome == "espelho") { r.tipo = 7; r.tex = -1; r.verniz = 0; } else if (nome == "livery" || nome == "paint" || nome == "accent") { r.verniz = 1; r.aspero = .42f; }
+        if (pista) {} else if (nome == "display") { r.tipo = 6; r.tex = -1; r.sobra[0] = 1; } else if (nome == "espelho") { r.tipo = 7; r.tex = -1; r.verniz = 0; } else if (nome == "livery" || nome == "paint" || nome == "accent") { r.verniz = 1; r.aspero = .42f; r.sobra[0] = 1; }      // sobra[0]: 1 fibra de vidro pintada, 2 carbono a vista, 5 fibra preta com carbono so na asa
+        else if (nome.rfind("carbon", 0) == 0) { const auto tem = [&](const char *q) { return arq.find(q) != std::string::npos; }; const bool todo = tem("sigma") || tem("ir18"), asa = tem("mc40") || tem("mrx");      // quais usam carbono so na asa: ESTIMADO, falta o Raphael confirmar
+            r.verniz = todo ? .85f : .45f; r.aspero = std::min(r.aspero, .5f); if (r.tex < 0) r.sobra[0] = todo ? 2.f : asa ? 5.f : 1.f; }
         mats.push_back(r); passe.push_back(p); nomes.resize(mats.size()); nomes.back() = nome;
     }
     const float FATIAS = 40;      // paisagem de varios km em pedacos de 90 m dava 10 mil desenhos por quadro

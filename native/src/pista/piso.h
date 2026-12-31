@@ -19,11 +19,12 @@
 struct Piso {
     static constexpr int N = 1024, M = 64; static constexpr double DL = .5, GRAO = .08;      /* GRAO: mm que o asfalto segura sem escorrer; com ele a lamina fica perto da formula de Flintsch e outros (FHWA) */      // fatias na volta; faixas de meio metro, de -16 a +16 m
     double L, ds, ritmo = 1; std::vector<float> b, m;                            // b: borracha 0..1; m: bolinhas 0..1; ritmo: quantas vezes mais depressa a pista evolui
-    std::vector<float> a, T, z, fl; std::vector<char> fora, solo; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa; solo: 0 asfalto, 1 grama/terra, 2 brita
+    std::vector<float> a, T, z, fl, tirou;      // tirou: mm que os pneus levaram (ou jogaram, negativo) desde a ultima conta com a agua do terreno
+    std::vector<char> fora, solo; double px[N] = {}, py[N] = {};      // px, py: lugar de cada fatia no mapa; solo: 0 asfalto, 1 grama/terra, 2 brita
     struct Nasce { int i, j; float area; }; std::vector<Nasce> nasc;      // onde a enxurrada do gramado entra na pista: fatia, faixa e quantas vezes a chuva que cai na celula
     static double enxurra(double ch) { return std::max(0., ch - 3); }      // chuva fraca a terra bebe
     int vez_ = 0; double entorno = 0, charco = 0, media = 0, tmed = 37;      /* entorno: agua (mm, ate 0,5) no que nao e pista: muro, zebra, grama, telhado, arvore; ninguem passa ali, so o tempo seca */      // a: lamina de agua (mm); T: temperatura do asfalto (C); z: altura do piso (mm); fl: agua correndo; fora: lugar que ja nao e asfalto
-    explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), fora(N * M, 0), solo(N * M, 0) {}
+    explicit Piso(double comp) : L(comp), ds(comp / N), b(N * M, 0.f), m(N * M, 0.f), a(N * M, 0.f), T(N * M, 37.f), z(N * M, 0.f), fl(N * M, 0.f), tirou(N * M, 0.f), fora(N * M, 0), solo(N * M, 0) {}
     static double faixa(double lat) { return std::clamp((lat + 16) / DL - .5, 0., M - 1.001); }
     struct Lugar { int a, b; double f, g; };      // a, b: celulas das duas fatias; f, g: quanto entre elas. O pneu le varias camadas no mesmo ponto
     Lugar lugar(double s, double lat) const { double x = s / ds - .5; x -= std::floor(x / N) * N; const int i = (int)x % N, k = (i + 1) % N; const double y = faixa(lat); const int j = (int)y; return {i * M + j, k * M + j, x - std::floor(x), y - j}; }
@@ -43,7 +44,7 @@ struct Piso {
     double equilibrio(const Clima &c) const { return c.ar + (.92 * c.calor() - c.perde()) / (17 + 4 * c.vento) * (c.chuva > 0 ? .3 : 1); }      // sol e ceu contra o vento
     void comeca(const Clima &c) {
         const float t = (float)equilibrio(c); std::fill(T.begin(), T.end(), t); tmed = t; entorno = c.chuva > .3 ? .5 : 0; charco = std::clamp(.22 * c.chuva, 0., 6.);      // charco: mm parados no gramado; a terra bebe uns 5 mm/h (E), acima disso empoca
-        double s = 0; std::fill(fl.begin(), fl.end(), 0.f);
+        double s = 0; std::fill(fl.begin(), fl.end(), 0.f); std::fill(tirou.begin(), tirou.end(), 0.f);
         for (int i = 0; i < N * M; i++) a[i] = c.chuva_em(px[i / M], py[i / M]) > 0 ? (float)GRAO : (float)(.16 * std::clamp((c.orvalho() + 2.5 - t) / 3., 0., 1.) * std::max(0., 1 - 1.6 * b[i]));      // sereno: onde os carros passam o piso ja esta seco
         if (c.chuva > 0) for (int k = 0; k < 160; k++) for (int i = 0; i < N; i++) { const float ch = (float)(c.chuva_em(px[i], py[i], (k - 160) * 4.) / 3600 * 4); for (int j = 0; j < M; j++) a[i * M + j] += ch; for (const Nasce &q : nasc) if (q.i == i) a[i * M + q.j] += (float)(enxurra(ch * 900) / 900 * q.area); corre(i, 4); }      // ja vinha chovendo ha uns dez minutos
         for (float x : a) s += x; media = s / (N * M);
@@ -59,13 +60,14 @@ struct Piso {
     // em noite fria e umida a diferenca some e fora do trilho nao seca: so os pneus tiram a agua. Coeficiente .11: Penman, agua aberta.
     static double satura(double T) { return .6108 * std::exp(17.27 * T / (T + 237.3)); }      // kPa
     static double seca(double piso, double ar, double umid, double vento) { return .11 * (1 + .54 * vento) * std::max(0., satura(piso) - umid * satura(ar)); }
+    // Balanco de calor do asfalto (W/m2): sol .92 - ceu - vento e irradiacao - agua da chuva (4186 J/kg K, na temperatura do ar) - evaporacao inteira (2,45 MJ/kg). 1,1e5 J/m2 K = 5 cm de asfalto. Contas em docs/agua-matematica.md
     // Chamar a cada 1 ms: atualiza uma fatia por vez, a volta inteira em ~1 s.
     void tempo(const Clima &c) {
         const int i = vez_; vez_ = (vez_ + 1) % N; const double dt = N * 1e-3 * c.ritmo, ch = c.chuva_em(px[i], py[i]), q = .92 * c.calor(c.nuvem_em(px[i], py[i])), h = 12 + 4 * c.vento; double s = 0, g = 0; float *A = &a[i * M], *t = &T[i * M];
         for (int j = 0; j < M; j++) {
             const double frio = c.orvalho() - t[j], w = A[j], es = seca(t[j], c.ar, c.umid, c.vento), evap = w > 0 ? std::min(w, dt / 3600 * es) : 0;
             A[j] = (float)std::clamp(w + (ch + (frio > 0 && w < .2 ? .06 * std::min(frio, 4.) : 0)) / 3600 * dt - evap, 0., 12.);
-            t[j] += (float)std::clamp((q - c.perde() - h * (t[j] - c.ar) - 5 * (t[j] - c.ar) - (w > .02 ? 60 * (t[j] - c.ar) : 0) - evap * 2.4e6 / dt * .5) * dt / 1.1e5, -3., 3.);
+            t[j] += (float)std::clamp((q - c.perde() - h * (t[j] - c.ar) - 5 * (t[j] - c.ar) - ch / 3600 * 4186 * (t[j] - c.ar) - evap * 2.45e6 / dt) * dt / 1.1e5, -3., 3.);
             if (ch > 0) { m[i * M + j] *= (float)std::exp(-dt * ch * 4e-4); b[i * M + j] *= (float)std::exp(-dt * ch * 2.2e-5); } s += A[j]; g += t[j];
         }
         if (ch > 3) for (const Nasce &q : nasc) if (q.i == i) A[q.j] = (float)std::min(12., A[q.j] + enxurra(ch) / 3600 * dt * q.area);
@@ -73,7 +75,7 @@ struct Piso {
     }
     // Pneu na agua: empurra a lamina para os lados e aquece o piso. E assim que nasce o trilho seco.
     double varre = .45, volta = .25; int longe = 5;      // cada pneu tira 45% da lamina e metade disso cai a 2,5 m, fora do trilho; o resto vira nevoa (E, acertado para o trilho secar antes do lado: seca_test)
-    void corta(double s, double lat, double anda, double energia) { const int i = celula(s), j = (int)faixa(lat); float &x = a[i * M + j]; if (x > 0) { const float q = (float)(x * std::min(1., anda / ds * varre)); x -= q; const float d = q * (float)volta; a[i * M + std::max(0, j - longe)] += d; a[i * M + std::min(M - 1, j + longe)] += d; } T[i * M + j] += (float)(energia / (ds * DL * 1.1e5)); }
+    void corta(double s, double lat, double anda, double energia) { const int i = celula(s), j = (int)faixa(lat); float &x = a[i * M + j]; if (x > 0) { const float q = (float)(x * std::min(1., anda / ds * varre)); x -= q; tirou[i * M + j] += q; const float d = q * (float)volta; for (int k : {std::max(0, j - longe), std::min(M - 1, j + longe)}) { a[i * M + k] += d; tirou[i * M + k] -= d; } } T[i * M + j] += (float)(energia / (ds * DL * 1.1e5)); }
     template <class F> void usada(double nivel, F linha, double meia = 1.9) {      // meia: meia largura emborrachada; no oval sao duas faixas
         const double longe = meia + 2.3;
         for (int i = 0; i < N; i++) { double la, v, k; linha((i + .5) * ds, la, v, k); const double g = std::min(1., v * v * std::fabs(k) / 16), sg = k > 0 ? -1 : 1;

@@ -1,0 +1,41 @@
+{
+ "pista": "velopark",
+ "configuracao": "tracado e box do infield como no satelite atual, anti-horario",
+ "s0": "linha branca com o grid pintado atras (satelite); 2.247 m no centro do asfalto, oficial 2.278",
+ "elementos": {
+  "eixo_e_bordas": {
+   "fonte": "satelite Esri z19: leitura a mao e ajuste automatico na linha branca (nitida em 85% da volta)",
+   "precisao_m": 0.3,
+   "obs": "relativa a foto; a posicao absoluta da foto pode estar deslocada alguns metros"
+  },
+  "zebras_posicao": {
+   "fonte": "satelite",
+   "precisao_m": 0.7
+  },
+  "muros": {
+   "fonte": "satelite; concreto alinhado pelo topo claro, cercas e pneus lidos a mao",
+   "precisao_m": 0.4,
+   "cercas_e_pneus_m": 1.0
+  },
+  "pit_lane": {
+   "fonte": "linhas e barreiras no satelite, trajeto confirmado pelo usuario como infield",
+   "precisao_m": 0.7
+  },
+  "altura": {
+   "fonte": "ANA 2,5 m, alisada em 220 m",
+   "precisao_m": 1.0
+  },
+  "patios_acessos_estacionamento": {
+   "fonte": "separacao por cor no satelite (0,5 m), trilhas de terra a mao",
+   "precisao_m": 1.5
+  }
+ },
+ "estimado": [
+  "inclinacao das curvas (1,5 grau)",
+  "altura das zebras (4 a 7 cm)",
+  "24 vagas de 10 m e limite de 60 km/h",
+  "altura de predios, muros, passarela, viaduto e arquibancadas",
+  "cores das zebras do canto norte, escondidas por arvores",
+  "altura do piso da passarela e do viaduto (6,8 m) e forma dos aterros"
+ ]
+}

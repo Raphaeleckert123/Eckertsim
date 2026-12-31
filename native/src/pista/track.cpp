@@ -1,13 +1,13 @@
 // GUIA DE LEITURA -- Track, implementacao (carga do arquivo e consultas)
 // Faz: le o binario da pista (TRK1/TRK2), o .box em texto e a via de box; prepara splines, rugosidade, relevo para a
-//   agua (faz_tempo/sorteia_agua), muros/pavimento e as consultas query/at/racing/confia declaradas em track.h.
+//   agua (faz_tempo/enche_relevo), muros/pavimento e as consultas query/at/racing/confia declaradas em track.h.
 // Nao faz: gerar nem editar pista (isso e ferramenta de fora), desenhar, nem decidir aderencia do pneu.
 // Entradas: caminho .trk, Clima para faz_tempo, dt (s) em tempo. Saidas: estado da Track, piso/clima ligados e
 //   err em texto quando o arquivo nao serve (load devolve false sem meia pista pronta).
 // Unidades: m e m/s nas consultas; no .box, rug vem em mm e vira m; relevo do Piso (z) e guardado em mm.
 // Parametros: COL = colunas por fatia da linha (layout do TRK2); perfil_() e a rugosidade sorteada fixa (igual em todo PC);
 //   em confia(), composto muda quanto da lamina/borracha molhada o piloto teme. Mudar layout quebra pista ja gravada.
-// Onde mexer: validacao em load, textura em rugosidade, pocas/veios em sorteia_agua, geometria em line/height/query/at.
+// Onde mexer: validacao em load, textura em rugosidade, agua do terreno em enche_relevo/liga_agua, geometria em line/height/query/at.
 // Teto: formato sem versao alem da assinatura e do tamanho exato; spline nao inventa detalhe que o arquivo nao tem.
 #include <filesystem>
 #include "track.h"
@@ -37,6 +37,8 @@ bool Track::load(const std::string &p, std::string &err) { arquivo = p;
         if (groove_ && !kit) for (int r = 0; r < 2; r++) { std::vector<float> q(n_); const int h = std::max(1, (int)(26 / ds_)); double m = 0; for (int i = -h; i <= h; i++) m += line_[(size_t)COL * ((i + n_) % n_)]; for (int i = 0; i < n_; i++) { q[i] = (float)(m / (2 * h + 1)); m += line_[(size_t)COL * ((i + h + 1) % n_)] - line_[(size_t)COL * ((i - h + n_) % n_)]; } for (int i = 0; i < n_; i++) line_[(size_t)COL * i] = q[i]; } }      // sem quina
     if (p.size() > 4 && p.find("_box.") == std::string::npos) {
         const std::string raiz = p.substr(0, p.size() - 4); box.v.clear(); via.reset(); std::ifstream g(std::filesystem::u8path(raiz + ".box")); std::string k; double x; while (g >> k >> x) box.v[k] = x; box.le_entrada(); rug = box["rug"] * .001;
+        sals_.clear(); for (int i = 0; i < std::clamp((int)box["salsichas"], 0, 64); i++) { const std::string q = "sal" + std::to_string(i) + "_"; const double L = length(), a = box[(q + "ini").c_str()]; Salsicha z{a, std::fmod(std::fmod(box[(q + "fim").c_str()] - a, L) + L, L), box[(q + "lado").c_str()], box[(q + "pos").c_str()], box[(q + "larg").c_str()], box[(q + "alt").c_str()]}; if (z.larg > .05 && z.alt > 0 && z.comp > 1) sals_.push_back(z); }
+        placas_.clear(); for (int i = 0; i < std::clamp((int)box["placas"], 0, 64); i++) { const std::string q = "pla" + std::to_string(i) + "_"; const double g = box[(q + "ang").c_str()], a = box[(q + "comp").c_str()] * .5, b = box[(q + "larg").c_str()] * .5; if (a > .1 && b > .1) placas_.push_back({box[(q + "x").c_str()], box[(q + "y").c_str()], std::cos(g), std::sin(g), a, b, box[(q + "alt").c_str()], a * a + b * b}); }      // placas de concreto da chicane, para impedir o corte
         if (box["via"] > 0) { via = std::make_shared<Track>(); std::string e2; if (!via->load(raiz + "_box.trk", e2)) { err = e2; return false; } }
     }
     prepara(); marca_quinas(); return true;
@@ -68,33 +70,42 @@ void Track::racing(double s, double &lat, double &v) const {
     double f = s / ds_, i0 = std::floor(f), t = f - i0; const size_t i = ((long)i0 % n_ + n_) % n_, j = (i + 1) % n_;
     lat = std::clamp(lat, (double)(c_[4 * i + 2] * (1 - t) + c_[4 * j + 2] * t) + margem, (double)(c_[4 * i + 3] * (1 - t) + c_[4 * j + 3] * t) - margem);
 }
-// Relevo para a agua: altura medida da superficie, mais depressoes sorteadas de ate 7 mm e o trilho gasto pelos pneus (E)
-void Track::faz_tempo(const Clima &c) {
-    clima = std::make_shared<Clima>(c); if (!piso) emborracha(.5, 1); Piso &p = *piso; auto h = [](int i, int j) { uint32_t x = (uint32_t)(i * 73856093) ^ (uint32_t)(j * 19349663); x ^= x >> 13; x *= 0x5bd1e995; x ^= x >> 15; return (x & 0xffff) / 65535.; };
-    const bool sorteio = box["sorteio"] > 0;      // pista sem laser: o relevo fino nao foi medido, entao pocas e veios sao sorteados a cada sessao
-    for (int i = 0; i < Piso::N; i++) { const double s = (i + .5) * p.ds; const V3 o = at(s, 0); double hi = s; const TrackPoint q = query(o.x, o.y, hi); for (int j = 0; j < Piso::M; j++) { const double l0 = (j + .5) * Piso::DL - 16, l = std::clamp(l0, q.outer - 1, q.inner + 1), x = i / 5., y = j / 7.; const int a = (int)x, b = (int)y; const double u = x - a, v = y - b, n = sorteio ? 0 : (h(a, b) * (1 - v) + h(a, b + 1) * v) * (1 - u) + (h(a + 1, b) * (1 - v) + h(a + 1, b + 1) * v) * u;
-        const double canto = std::min(std::fabs(l0 - q.outer), std::fabs(l0 - q.inner));      // valeta do canto: junto a zebra o piso rebaixa e a agua fica (Raphael, 2026-12-29)
-        const double trecho = .30 + .70 * std::pow(.5 + .5 * std::sin(i / 23. + 2.1 * std::sin(i / 61.)), 2);      // valeta so em trechos, nao a volta inteira
-        const double valeta = trecho * (4.5 * std::exp(-std::pow((canto - .55) / .85, 2)) + 2.5 * std::exp(-std::pow((canto - 1.8) / 1.1, 2)));
-        p.z[i * Piso::M + j] = (float)(at(s, l).z * 1000 - 7 * std::max(0., n - .55) / .45 - 1.8 * p.b[i * Piso::M + j] - valeta);
-        p.fora[i * Piso::M + j] = l0 < q.outer - .2 || l0 > q.inner + .2;
-        const int cl = classe(s, l0); p.solo[i * Piso::M + j] = cl == 2 ? 2 : (p.fora[i * Piso::M + j] || cl == 3) ? 1 : 0; } }
-    p.nasc.clear(); if (sorteio) sorteia_agua(c.semente());
-    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int i = 0; i < Piso::N; i++) { const V3 o = at((i + .5) * p.ds, 0); p.px[i] = o.x; p.py[i] = o.y; x0 = std::min(x0, o.x); x1 = std::max(x1, o.x); y0 = std::min(y0, o.y); y1 = std::max(y1, o.y); }
-    clima->onde((x0 + x1) / 2, (y0 + y1) / 2, std::hypot(x1 - x0, y1 - y0) / 2); p.comeca(*clima); agua = std::min(1., p.media / 1.2);
+// Caimento para escoar: o relevo publico nao resolve a secao da pista e as retas saem planas; toda pista e feita com 1,5 a 2% de caimento (E). So a agua usa: 1,2% no minimo, para o lado que ja e mais baixo, mudando de lado aos poucos
+double Track::seco_z(double s, double l, const TrackPoint &q) const {
+    const double f = s / length() * caimento_.size() - .5; const long n = (long)caimento_.size(), i = ((long)std::floor(f) % n + n) % n; const double t = f - std::floor(f), e = caimento_[i] * (1 - t) + caimento_[(i + 1) % n] * t; return at(s, l).z + e * (std::clamp(l, q.outer - 2.5, q.inner + 2.5) - .5 * (q.outer + q.inner));
 }
-// Poca: o piso fica plano e rebaixado ali, por isso segura agua mesmo com a pista inclinada. Veio: a enxurrada entra pela borda alta e atravessa num sulco raso. Quantidade e tamanho (E)
-void Track::sorteia_agua(uint32_t x) {
-    Piso &p = *piso; auto u = [&] { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (x & 0xffffff) / 16777216.; }; const int M = Piso::M; for (int k = 0; k < 8; k++) u();
-    const int np = (int)(length() / 150), nv = (int)(length() / 105); auto borda = [&](double s, double &e, double &d) { const long i = ((long)(s / ds_) % n_ + n_) % n_; e = c_[4 * i + 2]; d = c_[4 * i + 3]; };
-    for (int k = 0; k < np; k++) { const double s = length() * u(), cs = 2 + 3 * u(), cl = .45 + .6 * u(), f = 1.5 + 2.5 * u() * u(); double e, d; borda(s, e, d); const double l = e + .6 + (d - e - 1.2) * u(); const int i0 = (int)(s / p.ds), j0 = std::clamp((int)Piso::faixa(l), 0, M - 1), r = (int)(cs * 1.4 / p.ds) + 1; const double z0 = p.z[i0 % Piso::N * M + j0];
-        for (int a = -r; a <= r; a++) for (int j = 0; j < M; j++) { const int c = ((i0 + a + Piso::N) % Piso::N) * M + j; const double q = std::hypot(a * p.ds / cs, ((j + .5) * Piso::DL - 16 - l) / cl), w = 1 - std::clamp((q - .6) / .7, 0., 1.); if (w > 0 && !p.fora[c]) p.z[c] = (float)(p.z[c] * (1 - w) + (z0 - f) * w); } }
-    const int nc = (int)(length() / 130);      // pocas de canto: encostadas na zebra, um pouco para dentro e para fora dela
-    for (int k = 0; k < nc; k++) { const double s = length() * u(), cs = 3 + 5 * u(), cl = .5 + .7 * u(), f = 2.5 + 3.5 * u() * u(); double e, d; borda(s, e, d); const double l = (u() < .5 ? e : d) + (u() - .38) * 2.2; const int i0 = (int)(s / p.ds), j0 = std::clamp((int)Piso::faixa(l), 0, M - 1), r = (int)(cs * 1.4 / p.ds) + 1; const double z0 = p.z[i0 % Piso::N * M + j0];
-        for (int a = -r; a <= r; a++) for (int j = 0; j < M; j++) { const int c = ((i0 + a + Piso::N) % Piso::N) * M + j; const double q = std::hypot(a * p.ds / cs, ((j + .5) * Piso::DL - 16 - l) / cl), w = 1 - std::clamp((q - .6) / .7, 0., 1.); if (w > 0) p.z[c] = (float)(p.z[c] * (1 - w) + (z0 - f) * w); } }
-    for (int k = 0; k < nv; k++) { const double s = length() * u(), area = 16 + 34 * u(), f = 2.2 + 2.2 * u(), fase = 6.28 * u(); double e, d; borda(s, e, d); const int i = (int)(s / p.ds) % Piso::N, a = (int)Piso::faixa(e + .4), b = (int)Piso::faixa(d - .4); const bool dir = p.z[i * M + a] > p.z[i * M + b]; p.nasc.push_back({i, dir ? a : b, (float)area});
-        for (int j = a; j <= b; j++) { const double t = (double)(j - a) / std::max(1, b - a), desvio = std::sin(fase + t * 5.2) * 1.6;      // veio fino (1-2 faixas) serpenteando ao atravessar, nao sulco na largura inteira
-            for (int di = -2; di <= 2; di++) { const int ii = ((i + (int)std::lround(desvio) + di) % Piso::N + Piso::N) % Piso::N; p.z[ii * M + j] -= (float)(f * std::exp(-di * di / 1.4)); } } }
+// Relevo para a agua: so a altura medida da superficie e o trilho gasto pelos pneus. Nada sorteado (Raphael, 31/12/2026: agua so onde a gravidade deixa).
+void Track::faz_tempo(const Clima &c) {
+    clima = std::make_shared<Clima>(c); if (!piso) emborracha(.5, 1); Piso &p = *piso; p.nasc.clear();
+    { const int n = 512; std::vector<double> tem(n), alvo(n), m(n); for (int i = 0; i < n; i++) { const double s = (i + .5) * length() / n; const V3 o = at(s, 0); double h = s; const TrackPoint q = query(o.x, o.y, h); tem[i] = (at(s, q.inner - .5).z - at(s, q.outer + .5).z) / std::max(4., q.inner - q.outer - 1); const double fora_ = (at(s, q.inner + 5).z - at(s, q.outer - 5).z) / (q.inner - q.outer + 10); m[i] = tem[i] * 3 + fora_; }
+        for (int i = 0; i < n; i++) { double v = 0; for (int k = -8; k <= 8; k++) v += m[(i + k + n) % n]; alvo[i] = v >= 0 ? .012 : -.012; } caimento_.assign(n, 0); for (int i = 0; i < n; i++) { double v = 0; for (int k = -5; k <= 5; k++) { const int j = (i + k + n) % n; v += std::fabs(tem[j]) >= .012 && tem[j] * alvo[j] > 0 ? 0 : alvo[j] - tem[j]; } caimento_[i] = (float)(v / 11); } }
+    for (int i = 0; i < Piso::N; i++) { const double s = (i + .5) * p.ds; const V3 o = at(s, 0); double hi = s; const TrackPoint q = query(o.x, o.y, hi); for (int j = 0; j < Piso::M; j++) { const double l0 = (j + .5) * Piso::DL - 16, l = std::clamp(l0, q.outer - 1, q.inner + 1); const int k = i * Piso::M + j, cl = classe(s, l0);
+        p.z[k] = (float)(seco_z(s, l, q) * 1000 - 1.8 * p.b[k]); p.fora[k] = l0 < q.outer - .2 || l0 > q.inner + .2; p.solo[k] = cl == 2 ? 2 : (p.fora[k] || cl == 3) ? 1 : 0; } }
+    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int i = 0; i < Piso::N; i++) { const V3 o = at((i + .5) * p.ds, 0); p.px[i] = o.x; p.py[i] = o.y; x0 = std::min(x0, o.x); x1 = std::max(x1, o.x); y0 = std::min(y0, o.y); y1 = std::max(y1, o.y); }
+    clima->onde((x0 + x1) / 2, (y0 + y1) / 2, std::hypot(x1 - x0, y1 - y0) / 2); if (!mask_.empty()) { if (!enxurrada || !enxurrada->pronta) { enxurrada = std::make_shared<Agua>(); enxurrada->comeca(x0 - 44, y0 - 44, x1 + 44, y1 + 44); enche_relevo(); } Agua &w = *enxurrada; std::fill(w.h.begin(), w.h.end(), 0.f); std::fill(w.qx.begin(), w.qx.end(), 0.f); std::fill(w.qy.begin(), w.qy.end(), 0.f); std::fill(w.umido.begin(), w.umido.end(), 0.f); std::fill(w.preso.begin(), w.preso.end(), 0.f);
+        if (c.chuva > .3) { for (size_t k = 0; k < w.h.size(); k++) if (w.solo[k] != Agua::FORA) w.umido[k] = (float)(Agua::guarda(w.solo[k]) * std::min(.9, .25 + c.chuva / 60)); for (int k = 0; k < 400; k++) w.passo(1.5, *clima); } }      // ja vinha chovendo ha uns dez minutos
+    p.comeca(*clima); if (enxurrada) for (int i = 0; i < Piso::N; i++) liga_agua(i); agua = std::min(1., p.media / 1.2);
+}
+// Malha do terreno: cada celula fica com a altura do ponto mais perto do eixo que cai nela. Drenagem estimada (E): grelha no pe do muro onde ele cola na pista, valetas e bocas de lobo
+void Track::enche_relevo() {
+    Agua &w = *enxurrada; const double L = length(); std::vector<float> perto((size_t)Agua::K * Agua::K, 1e9f);
+    for (double s = 0; s < L; s += .7) { const V3 m_ = at(s, 0); double h_ = s; const TrackPoint q_ = query(m_.x, m_.y, h_); for (double l = -43; l <= 43.01; l += 1.) { const V3 o = at(s, l); const int c = w.celula(o.x, o.y); if (c < 0 || std::fabs(l) >= perto[c]) continue; perto[c] = (float)std::fabs(l); w.z[c] = (float)seco_z(s, l, q_); w.solo[c] = (uint8_t)classe(s, l); } }
+    for (int v = 0; v < 2; v++) for (int j = 1; j < Agua::K - 1; j++) for (int i = 1; i < Agua::K - 1; i++) { const int c = j * Agua::K + i; if (w.solo[c] != Agua::FORA) continue; int n = 0; double z = 0; int so = 0; for (int d : {-1, 1, -Agua::K, Agua::K}) if (w.solo[c + d] != Agua::FORA) { n++; z += w.z[c + d]; so = w.solo[c + d]; } if (n >= 3) { w.z[c] = (float)(z / n); w.solo[c] = (uint8_t)so; } }      // furo entre amostras no lado de fora da curva
+    const double PASSO = 4, FAIXA = 26;      // valeta corrida dos dois lados, de 1,5 a 4 m da borda, com grelha a cada 4 m: cada lado atende meia pista e o talude dele, ate `projeto` mm/h: a nota da pista sobre a chuva de referencia
+    const double projeto = Agua::REF * std::clamp(box["drenagem"] > 0 ? box["drenagem"] : 45., 1., 100.) / 100;
+    for (double s = 0; s < L; s += PASSO) { const V3 o = at(s, 0); double h = s; const TrackPoint q = query(o.x, o.y, h); double r, e; walls(s, r, e); for (int k = 0; k < 2; k++) { const double ini_ = k ? q.inner : -q.outer, vao = k ? e : r; int m = -1; for (double u = vao < .9 ? -.5 : std::min(1.5, vao * .7); u <= std::clamp(vao, -.4, 4.); u += .8) { const V3 x = at(s, (k ? 1 : -1) * (ini_ + u)); const int c = w.celula(x.x, x.y); if (c >= 0 && w.solo[c] != Agua::FORA && (m < 0 || w.z[c] < w.z[m])) m = c; } if (m >= 0) w.ralo.push_back({m, (float)(projeto / 3.6e6 * PASSO * FAIXA)}); } }
+    // ponto baixo junto do asfalto, onde a agua nao teria para onde ir: ali o projetista poe uma boca de lobo
+    for (int j = 2; j < Agua::K - 2; j++) for (int i = 2; i < Agua::K - 2; i++) { const int c = j * Agua::K + i; if (w.solo[c] == Agua::FORA) continue; bool baixo = true, asf = w.solo[c] == 1; for (int b = -1; b <= 1 && baixo; b++) for (int a = -1; a <= 1; a++) { const int k = c + b * Agua::K + a; if (k == c) continue; if (w.solo[k] == Agua::FORA || w.z[k] < w.z[c]) { baixo = false; break; } asf |= w.solo[k] == 1; } if (baixo && asf) w.ralo.push_back({c, (float)(projeto / 3.6e6 * 350)}); }
+    w.fecha();
+}
+// Poca do terreno alcancando a pista: a faixa fina (Piso) enche ate a altura que a malha deu; quem anda nela abre o sulco e a agua volta em segundos
+void Track::liga_agua(int i) {
+    Agua &w = *enxurrada; Piso &p = *piso; const V3 a = at((i + .5) * p.ds, 0), b = at((i + .5) * p.ds, 1); const double dx = b.x - a.x, dy = b.y - a.y;
+    for (int j = 0; j < Piso::M; j++) {
+        const int k = i * Piso::M + j; const double l = (j + .5) * Piso::DL - 16, X = a.x + dx * l, Y = a.y + dy * l; const int c = w.celula(X, Y); float &x = p.a[k];
+        if (c >= 0 && w.solo[c] == 1 && !p.fora[k]) { if (p.tirou[k] != 0) w.pneu(c, p.tirou[k], p.ds * Piso::DL); const float ev = (float)Piso::seca(p.T[k], clima->ar, clima->umid, clima->vento); w.evap[c] = w.evap[c] < 0 ? ev : w.evap[c] + (ev - w.evap[c]) * .2f; } p.tirou[k] = 0;      // varios lugares do piso por celula: a media anda
+        if (p.fora[k]) continue;      // fora do asfalto a conta e so do terreno: encher aqui tambem fazia a grama devolver agua a pista sem fim (seca_test)
+        const double d = w.prof(X, Y); if (d > 2.5 && x < d) x += (float)((std::min(d, 12.) - x) * std::min(1., .22 * std::max(1., clima->ritmo))); }
 }
 int Track::liso(const TrackPoint &p) const {
     for (int e = 0; e < 2; e++) { const double x = (e ? 1 : -1) * p.lat - (e ? p.inner : -p.outer); if (x > -.16 && x < .02) return 1; if (x >= .02 && x < 3 && !line_.empty() && col(p.s, 6 + e) > .004 && x < kerb0 + col(p.s, 8 + e)) return 2; } return 0;
@@ -110,7 +121,7 @@ double Track::confia(double s, double lat, double v, int comp) const {
     const double sabao = (1 - se) * (.44 * piso->le(piso->b, s + 25, lat) + .15 * piso->le(piso->m, s + 25, lat));   // emborrachado molhado a frente, igual ao adere()
     return (comp == 2 ? .80 - .07 * ag : comp == 3 ? 1 - prua.molhado * std::sqrt(ag) : 1 - .50 * std::sqrt(ag)) * (1 - sabao) * (1 - .92 * lam) * .96;
 }
-void Track::tempo(double dt) { if (!clima) return; clima->passo(dt); if (via && via->clima != clima) via->clima = clima; if (via) via->agua = agua; if (piso) { piso->tempo(*clima); agua = std::min(1., piso->media / 1.2); } }
+void Track::tempo(double dt) { if (!clima) return; clima->passo(dt); if (via && via->clima != clima) via->clima = clima; if (via) via->agua = agua; if (piso) { const int i = piso->vez_; piso->tempo(*clima); if (enxurrada) { enxurrada->tempo(dt, *clima); liga_agua(i); } agua = std::min(1., piso->media / 1.2); } }
 void Track::emborracha(double nivel, double ritmo) {
     piso = std::make_shared<Piso>(length()); piso->ritmo = ritmo; if (nivel <= 0) return; if (!has_line() && !has_groove()) { std::fill(piso->b.begin(), piso->b.end(), .5f); return; }
     piso->usada(nivel, [&](double s, double &la, double &v, double &k) { racing(s, la, v); const double h = 9; double a[3], w; for (int i = 0; i < 3; i++) racing(s + (i - 1) * h, a[i], w); const V3 p = at(s - h, a[0]), q = at(s, a[1]), r = at(s + h, a[2]); const double x1 = q.x - p.x, y1 = q.y - p.y, x2 = r.x - q.x, y2 = r.y - q.y; k = 2 * (x1 * y2 - y1 * x2) / std::max(1e-6, std::hypot(x1, y1) * std::hypot(x2, y2) * std::hypot(r.x - p.x, r.y - p.y)); }, has_groove() ? 4.6 : 1.9);
@@ -188,9 +199,13 @@ TrackPoint Track::query(double x, double y, double &hint) const {
         const double a = std::min(1., u / .35), b = std::min(1., (1 - u) / .35), fa = a * a * (3 - 2 * a), fb = b * b * (3 - 2 * b);
         p.z += (hk + rib * std::sin(s * 2 * 3.14159265 / .45)) * fa * fb; zl += sg * hk / wk / .35 * (6 * a * (1 - a) * fb - 6 * b * (1 - b) * fa);
     } }
+    for (const Salsicha &z : sals_) { const double L_ = length(), a = std::fmod(p.s - z.ini + L_, L_); if (a >= z.comp) continue; const double sg = z.lado > 0 ? 1 : -1, x = (sg * lat - (sg > 0 ? p.inner : -p.outer) - z.pos) / (z.larg * .5); if (std::fabs(x) >= 1) continue;
+        const double e = std::min(1., std::min(a, z.comp - a) / .8), q = 1 - x * x, fe = e * e * (3 - 2 * e); p.z += z.alt * fe * q; zl += sg * z.alt * fe * -2 * x / (z.larg * .5); }      // topo arredondado, pontas em rampa
+    double gx = 0, gy = 0; if (!placas_.empty()) { double o[4], d2[2], c2[2]; line(s, o, d2, c2); const double px = o[0] - lat * ty, py = o[1] + lat * tx;
+        for (const Placa &q : placas_) { const double dx = px - q.x, dy = py - q.y; if (dx * dx + dy * dy > q.r2) continue; const double u = (dx * q.c + dy * q.s) / q.a, v = (-dx * q.s + dy * q.c) / q.b; if (std::fabs(u) >= 1 || std::fabs(v) >= 1) continue; const auto f = [](double w, double &g) { const double e = std::min(1., (1 - std::fabs(w)) / .45); g = e < 1 ? (w > 0 ? -1 : 1) * 6 * e * (1 - e) / .45 : 0; return e * e * (3 - 2 * e); }; double gu, gv; const double fu = f(u, gu), fv = f(v, gv); p.z += q.alt * fu * fv; const double hu = q.alt * gu * fv / q.a, hv = q.alt * fu * gv / q.b; gx += hu * q.c - hv * q.s; gy += hu * q.s + hv * q.c; } }
     p.dir = {tx, ty, 0};
     double gs = zs / (h * std::max(.3, 1 - k * lat));
-    p.n = unit({-(gs * tx - zl * ty), -(gs * ty + zl * tx), 1});
+    p.n = unit({-(gs * tx - zl * ty) - gx, -(gs * ty + zl * tx) - gy, 1});
     return p;
 }
 V3 Track::at(double s, double lat) const {

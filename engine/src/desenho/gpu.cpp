@@ -18,7 +18,7 @@ Gpu::Gpu(bool depura) {
     if (depura) { Com<ID3D12InfoQueue> q; if (SUCCEEDED(dev->QueryInterface(IID_PPV_ARGS(q.novo())))) { D3D12_MESSAGE_SEVERITY nao[] = {D3D12_MESSAGE_SEVERITY_INFO, D3D12_MESSAGE_SEVERITY_MESSAGE}; D3D12_INFO_QUEUE_FILTER f{}; f.DenyList.NumSeverities = 2; f.DenyList.pSeverityList = nao; q->PushStorageFilter(&f); std::puts("camada de depuracao do D3D12 ligada"); } }
     D3D12_COMMAND_QUEUE_DESC q{}; exige(dev->CreateCommandQueue(&q, IID_PPV_ARGS(fila.novo())), "fila");
     D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, TEXTURAS, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(tabela.novo())), "tabela");
-    h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 32, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
+    h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 40, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0}; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(rtv.novo())), "rtv");
     h.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV; exige(dev->CreateDescriptorHeap(&h, IID_PPV_ARGS(dsv.novo())), "dsv");
     ps_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV); pr_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV); pd_ = dev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     exige(dev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(aloc_.novo())), "alocador");

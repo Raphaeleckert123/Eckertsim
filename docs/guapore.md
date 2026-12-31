@@ -98,3 +98,6 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 - Reta (usuario): linha esquerda a 9,02 m junto do muro, sem quebra na chegada (s 2912 a 3012); no meio da reta ESTREITA de 9 para 5,5 m entre s 206 e 236, com canteiro: existe no real, nao tirar. Pista alarga so depois de s 580. Inclinacao pela metade (max 4 graus).
 - Escape (usuario): segue o plano da pista ate o muro; so atras dele desce para o terreno. Brita afunda e sobe em 5 m. Conferir com `escape_test`.
 - Resgate (usuario): safety car, duas caminhonetes e ambulancia ficam no fim do box, atras do muro (`resg_s` no .box). Conferir com `resgate_test`.
+
+## 31/12/2026: ajuste pela foto de 12/09/2025
+Eixo do Tunel, muros, brita da 1 e zebra antes da 2 corrigidos no `bake_guapore.py`; ver `docs/pistas-rs-conhecimento.md`. `escape_test` passou (154 saidas, pior 0,09 m). `carros_novos_test`: so o spyder falha, e ja falhava com a pista antiga. Inclinacao e altura de zebra seguem estimadas.

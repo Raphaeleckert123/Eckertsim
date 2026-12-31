@@ -6,7 +6,7 @@
 #include "tela2d.h"
 namespace cores { const Cor FUNDO{.035f, .045f, .075f, .86f}, CLARO{.93f, .95f, .98f}, FRACO{.72f, .77f, .86f}, MARCA{.96f, .42f, .06f}, VERDE{.10f, .74f, .32f}, AMARELO{1, .80f, .06f}, VERMELHO{.93f, .16f, .14f}, AZUL{.30f, .55f, 1}, ESCURO{.04f, .04f, .06f}; }
 inline Cor cor_classe(int k) { static const Cor C[7] = {{.95f, .30f, .25f}, {.35f, .62f, 1}, {.98f, .80f, .20f}, {.35f, .80f, .42f}, {.80f, .55f, .98f}, {.98f, .58f, .22f}, {.45f, .85f, .88f}}; return C[k < 0 ? 6 : k % 7]; }
-struct Inscrito { std::string num; Cor cor; };
+struct Inscrito { std::string num; Cor cor; uint32_t placa = 0; };
 std::string tempo(double s);
 class Hud {
 public:

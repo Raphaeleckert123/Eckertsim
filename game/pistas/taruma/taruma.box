@@ -1,4 +1,4 @@
-rug 2.0
+rug 0.9
 sorteio 1
 via 0
 s_in 2570
@@ -21,3 +21,14 @@ resg_s 118
 resg_lat 16.6
 posto_s 1646
 posto_lat 12.5
+curva1 2025
+anti 2
+ant0_s 1182.7
+ant0_lado 1
+ant0_pos 1.35
+ant0_n 4
+ant1_s 1829.7
+ant1_lado -1
+ant1_pos 1.6
+ant1_n 4
+drenagem 35

@@ -11,4 +11,6 @@ public:
     float texto(float x, float y, const std::string &s, float tam, Cor c, bool forte = false, Lado l = Lado::ESQ); float mede(const std::string &s, float tam, bool forte) const;      // y: linha de base
 private:
     struct Letra { float u0, v0, u1, v1, w, h, dx, anda; }; struct Corpo { int px; float sobe; Letra l[256]; }; const Corpo &corpo(float tam, bool forte) const; std::vector<Corpo> f_[2]; int tex_ = -1; float k_ = 1;
+public:
+    int digitos = -1;      // os dez algarismos da placa do carro, um por celula, no vermelho
 };

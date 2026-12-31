@@ -12,8 +12,8 @@ extern const std::vector<PistaInfo> PISTAS; extern const std::vector<CarroInfo> 
 enum class Ordem { NADA, IR, CONTINUA, REINICIA, BOX, SAI_PISTA, FECHA, TROCA, PROXIMA, PRONTO };      // o que o menu pede ao jogo
 class Menu {
 public: void aplica_carro();
-    enum Pagina { PRINCIPAL, INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, SETUPS, CONFIG, RESULTADO, ONLINE, SALA, BOXES }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cli(s), cfg_(c), sim_(s), jan_(j), ent_(e) {}
-    rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/pistas", setups = "config/setups"; bool so_aqui = false; std::string minha_chave(); void deixa_sala(); std::string cria_sala();
+    enum Pagina { PRINCIPAL, INICIO, PAUSA, VOLANTE, AJUDAS, SOM, IMAGEM, ACERTO, SETUPS, NUMERO, CONFIG, RESULTADO, ONLINE, SALA, BOXES }; Menu(Config &c, Sim &s, Janela &j, Entrada &e) : cli(s), cfg_(c), sim_(s), jan_(j), ent_(e) {}
+    rede::Cliente cli; std::unique_ptr<rede::Servidor> srv; std::string dados = "game/pistas", setups = "config/setups"; bool so_aqui = false; std::string minha_chave(); uint32_t minha_placa(); void pag_numero(); void deixa_sala(); std::string cria_sala();
     Ordem quadro(Tela2D &t, double dt, bool em_pista); Pagina pagina = PRINCIPAL; void abre(Pagina p) { pagina = p; sel_ = 0; rola_ = 0; } void aplica(); void vigia(double dt, Hud &h); void liga_ffb(); void reset_ffb(); int campeonato_ativo(); int toque = 0; bool tem8k = false; void qualidade(int q); void abre_setups(bool som, bool salvando); bool salva_setup(const std::string &n); bool carrega_setup(const std::string &n); std::string chave(bool som, const char *k); bool usa_pad = false, ffb_pode = true; std::vector<Chegada> chegada; int etapa = 0; std::string depois;      /* etapa: 1 treino, 2 classificacao; depois: nome da proxima */
     std::vector<Inscrito> gente; std::string estado; const Tela *tela = nullptr; void pag_boxes(Ordem &o);      // boxes do treino: combustivel e pneu antes de sair
 private:
