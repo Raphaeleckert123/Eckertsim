@@ -3,7 +3,7 @@
 Feita do zero em 30/12/2026, com o box atual. Nada de outro jogo. **Ainda nao aberta no jogo.** Metodo: skill `pista-por-satelite`.
 
 ## Refazer
-`tools/geo/santacruz_foto.py` (foto em data/raw) -> `santacruz_fino.py` -> `bake_santacruz.py` -> `modela_santacruz.py`. Pontos lidos: `santacruz_tracado.py` (zebras, box, ruas, britas) e `santacruz_muros.py`. O relevo ja combinado esta em `data/santacruz/mdt5.npy`.
+`tools/geo/santacruz_foto.py` (foto em data/raw) -> `santacruz_fino.py` -> `santacruz_zebras.py` -> `santacruz_chao.py` -> `bake_santacruz.py` -> `modela_santacruz.py`. Pontos lidos: `santacruz_tracado.py` (zebras, box, ruas, britas) e `santacruz_muros.py`. O relevo ja combinado esta em `data/santacruz/mdt5.npy`.
 
 ## Fontes
 - Planta: Esri/Vantor de 10/09/2025, 0,34 m por pixel, ja com o asfalto novo (reinauguracao de 2025). Eixo inicial: OSM (ODbL).
@@ -12,7 +12,7 @@ Feita do zero em 30/12/2026, com o box atual. Nada de outro jogo. **Ainda nao ab
 
 ## Conferido
 - 14 curvas, 7 para cada lado, como no projeto. Menor raio na curva 9: 31 m (projeto 29,93). Curva 12: 103 m (projeto 120).
-- Volta de 3.448 m no centro do asfalto contra 3.531 m publicados (-2,3%). O OSM tambem da 3.456. Nao foi esticada.
+- Volta de 3.454 m no centro do asfalto contra 3.531 m publicados (-2,3%). O OSM tambem da 3.456. Nao foi esticada.
 - Desnivel 24,5 m: desce da curva 1 ate a ferradura, sobe, desce outra vez e sobe ate a reta por cima do tunel.
 - `velopark_test` com o arquivo de Santa Cruz: tudo certo.
 
@@ -21,3 +21,10 @@ Inclinacao das curvas (ate 4,5%; o projeto fala em 1,5 a 8%), altura das zebras 
 
 ## Falta
 Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, guaritas dos fiscais, texturas dos predios. Robos so com autorizacao.
+
+## Correcao fina de 31/12/2026
+- **Ondulacao lateral**: a leitura ponto a ponto dava 33 trocas de sinal de curvatura por volta. `santacruz_fino.py` agora ajusta a borda com rigidez alta em reta e arco e solta nas transicoes: 13 a 20 trocas, com 9 a 11 cm em media ate a linha branca medida (p95 0,33 m). Rigidez igual na volta toda achata as curvas 2 e 3: nao usar.
+- **Curvas 2 e 3 (S em descida)**: as zebras largas e brancas enganavam a busca e a borda ficava ate 1 m fora. Agora a borda e a face de dentro da zebra. A foto mostra o mesmo eixo antes e depois da reforma; o que mudou foi a zebra (2 m, com blocos escuros do lado da pista). Altura dela: ESTIMADA em 7 cm.
+- **Zebras**: 20, cada uma com inicio, fim, largura e blocos medidos (`zebras.json`). Bloco branco de ~2,4 m a cada 6,2 m.
+- **Chao** (`santacruz_chao.py`): copas de arvore e terra exposta pela cor da foto, vias centradas na faixa escura (pista dupla leste, anel, ramos, rodovia). Arvore so nasce onde ha copa.
+- **Motor**: Santa Cruz usa o mapa de solo do jogo (`solo_santacruz.png`, G = terra, 1120 x 980 m a partir de x -560, y 690), como Taruma; grama um pouco mais seca (`relva[1]` .45).

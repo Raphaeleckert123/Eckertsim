@@ -2,14 +2,14 @@ rug 2.0
 sorteio 1
 via 1
 via_esq 1
-s_in 2932.1
+s_in 2937.0
 p_in 20
-s_sai 3018.0
-p_sai 106.0
-s_volta 105.3
-p_volta 624.0
+s_sai 3025.8
+p_sai 109.0
+s_volta 103.4
+p_volta 622.0
 p_bico0 158.0
-p_bico1 568.0
+p_bico1 564.0
 lim0 240.0
 lim1 563.0
 vlim 16.7
@@ -19,5 +19,5 @@ passo 8.0
 lat_vaga 2.4
 lat_via -1.5
 lat_muro 4.2
-eco0 3148
+eco0 3154
 eco1 60

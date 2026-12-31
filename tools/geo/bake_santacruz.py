@@ -34,7 +34,7 @@ def main():
     # por dentro das curvas fechadas a faixa nao pode passar do centro do raio
     kk = periodic(k, 10, ds); cen = [np.where(sg * kk > 1 / 60, .85 / np.maximum(sg * kk, 1e-4), 99.) for sg in (-1, 1)]; cen = [np.min([np.roll(c, o) for o in range(-6, 7, 2)], 0) for c in cen]; far = np.minimum(far, np.array(cen).T)
     KB = np.zeros((N, 4)); KB[:, 2:] = .3; ZB = []; ZC = np.zeros((N, 2), bool)
-    for a, c, sg, h, wd, *cor in V.ZEBRAS:
+    for a, c, sg, h, wd, *cor in (V.ZEBRAS_M or V.ZEBRAS):
         i0, i1 = perto(a), perto(c); m = ((i1 - i0) % N) + 1; ix = (i0 + np.arange(m)) % N; u = np.arange(m) * ds; f = st(np.minimum(u, u[-1] - u) / 4); j = int(sg > 0); KB[ix, j] = np.maximum(KB[ix, j], h * f); KB[(i0 - 5 + np.arange(m + 10)) % N, 2 + j] = wd; ZC[(i0 - 5 + np.arange(m + 10)) % N, j] = bool(cor); ZB.append((round(i0 * ds, 1), round(i1 * ds, 1), sg, h, wd))
     lim = 43.6; mur = lambda sg, tp=None: np.min([V.raio(q, sg * n, w[::2] if len(w) > 9 else w, lim, False, 2.) for l_, t_, w in MUROS if l_ == sg and (tp is None or t_ == tp)] + [np.full(N, lim)], 0); wl, wr = mur(1), mur(-1); pne = {1: abs(mur(1, 'pneus') - wl) < .05, -1: abs(mur(-1, 'pneus') - wr) < .05}
     hl, hr = np.minimum(hl, wl - .45), np.minimum(hr, wr - .45)      # onde o asfalto encosta no muro, a borda para na frente dele: o muro fica no lugar medido
