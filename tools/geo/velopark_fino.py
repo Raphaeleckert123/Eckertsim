@@ -30,6 +30,7 @@ def main():
         m = V.quadro(Q)[1] * sg; ze = np.zeros(len(Q), bool)
         for z in V.ZEBRAS:
             if z[2] == sg: a, b = (int(np.argmin(np.hypot(*(Q - x).T))) for x in z[:2]); ze[(a + np.arange((b - a) % len(Q) + 1)) % len(Q)] = True
-        o, nit = segue(Q, m, .9, .22, True, zeb=ze); X, p = aplica(Q, m, o, nit, 5., True); out[nome] = X; out[nome + '_ok'] = p; print('%s: medido em %.0f%%, correcao mediana %.2f m, p95 %.2f m' % (nome, 100 * p.mean(), np.median(abs(o[p > 0])), np.percentile(abs(o[p > 0]), 95)))
+        o, nit = segue(Q, m, .9, .22, True, zeb=ze); nit = np.where(((Q[:, 0] > 90) & (Q[:, 0] < 198) & (Q[:, 1] > 398)) | ((Q[:, 0] > 71) & (Q[:, 0] < 80) & (Q[:, 1] > 296) & (Q[:, 1] < 336)), -9, nit)      # sombra de arvore e muro enganam a busca: vale a leitura a mao
+        X, p = aplica(Q, m, o, nit, 5., True); X = V.alinha(X, V.RETAS[nome]); out[nome] = X; out[nome + '_ok'] = p; print('%s: medido em %.0f%%, correcao mediana %.2f m, p95 %.2f m' % (nome, 100 * p.mean(), np.median(abs(o[p > 0])), np.percentile(abs(o[p > 0]), 95)))
     np.savez_compressed(os.path.join(V.D, 'fino.npz'), **out)
 if __name__ == '__main__': main()

@@ -27,11 +27,18 @@ def _eixo(W): return V.reamostra(np.asarray(W, float) - O2, 1., False)
 _n, _s, _p = _eixo([(97, -245), (94, -280), (91.5, -320), (89, -370), (88.2, -407), (89.5, -425), (92.6, -439.5)]), _eixo([(95.9, -477), (96, -500), (93, -540), (88.5, -590)]), _eixo([(-3, 138.4), (20, 137.6), (45, 136.2), (57, 134)])
 def _perfil(W, a, b): z = alt0(W); f = np.clip((np.arange(len(W)) - a) / (b - a), 0, 1); f = f * f * (3 - 2 * f); return z * (1 - f) + TAB * f
 ATERROS = [(_n, _perfil(_n, 70, len(_n) - 3), 4.4, 1), (_s[::-1], _perfil(_s[::-1], len(_s) - 100, len(_s) - 3), 4.4, 1), (_p, _perfil(_p, 0, len(_p) - 3), 2.9, 1)]
+# Barranco por fora da reta oposta e no fim dela, atras do muro. O relevo da ANA mostra a subida de 1,5 a 2 m no trecho norte; a forma e a altura no sul sao ESTIMADAS (existencia confirmada pelo Raphael)
+from velopark_muros import MUROS
+_b = np.vstack([w for l_, t_, w in MUROS if l_ == -1 and (w[:, 0].min() > 300 or (w[:, 1].min() > 415 and w[:, 0].min() > 13.6))]) - O2; _b = _b[int(np.argmin(np.hypot(*(_b + O2 - (321, -113)).T))):]; _b = _b[np.r_[True, np.hypot(*np.diff(_b, axis=0).T) > .05]]; _bt = np.gradient(gaussian_filter(_b, (3, 0), mode='nearest'), axis=0); _bt /= np.hypot(*_bt.T)[:, None]; _bs = np.r_[0, np.cumsum(np.hypot(*np.diff(_b, axis=0).T))]; _bz = gaussian_filter(alt0(_b), 6, mode='nearest'); _X = _b + O2
+_bh = np.where(_X[:, 1] < 410, 1.3 + 1.1 * st((_X[:, 1] - 120) / 120), np.interp(_X[:, 0], [14, 60, 100, 150, 200, 260, 325], [1.5, 3.2, 4.3, 4.7, 3.4, 2.4, 2.4])); _bh = gaussian_filter(_bh, 8, mode='nearest') * st(_bs / 25) * st((_bs[-1] - _bs) / 20); _bk = cKDTree(_b)      # no norte as fotos de 2016 mostram o barranco passando do alto da tela do muro
+def barranco(p, h):
+    r, i = _bk.query(p); v = p - _b[i]; d = v[:, 0] * _bt[i, 1] - v[:, 1] * _bt[i, 0]; d = np.where(d > 0, r, -1.); return np.where((d > .5) & (r < 30), np.maximum(h, _bz[i] + _bh[i] * st((d - .7) / 4.8) * (1 - st((d - 13) / 14))), h)
 _at = [(cKDTree(W), np.gradient(W, axis=0)) for W, *_ in ATERROS]
 def alt(p, baixa=0.):
     """Altura do chao com os aterros."""
-    p = np.asarray(p, float).reshape(-1, 2); h = alt0(p, baixa); r, i = tr.query(p); l = ((p - P[i]) * NN[i]).sum(1); longe = np.abs(l) > np.where(l > 0, HL[i], HR[i]) + 1.5
-    for (W, z, me, _), (t_, g) in zip(ATERROS, _at): d, j = t_.query(p); ok = longe & (d < me + 16) & (((p - W[-1]) @ g[-1]) <= .1); h = np.where(ok, np.maximum(h, z[j] - np.maximum(d - me, 0) / 1.35 - .0), h)
+    p = np.asarray(p, float).reshape(-1, 2); h = alt0(p, baixa); r, i = tr.query(p); l = ((p - P[i]) * NN[i]).sum(1); fz = np.abs(l) - np.where(l > 0, HL[i], HR[i]); longe = fz > 1.8; suave = np.where(r < 30, st((fz - 1.8) / 4.5), 1.)      # o pe do aterro nao entra na zebra nem na pista
+    h = barranco(p, h)
+    for (W, z, me, _), (t_, g) in zip(ATERROS, _at): d, j = t_.query(p); ok = longe & (d < me + 16) & (((p - W[-1]) @ g[-1]) <= .1); h = np.where(ok, h + np.maximum(z[j] - np.maximum(d - me, 0) / 1.35 - h, 0) * suave, h)
     return h
 cruz = lambda a, b: a[0] * b[1] - a[1] * b[0]
 MT, ME, IM = {}, {}, []
@@ -51,7 +58,7 @@ def caixa(m, c, ax, sx, sy, z0, z1):
     for i in range(4): a, b = q[i], q[(i + 1) % 4]; poe(m, [(*a, z0), (*b, z0), (*b, z1), (*a, z1)], [(0, 1, 2), (0, 2, 3)], np.array([(0, 0), (1, 0), (1, 1), (0, 1)]) * [np.hypot(*(b - a)) / 4, (z1 - z0) / 4])
     poe(m, [(*p, z1) for p in q], [(0, 1, 2), (0, 2, 3)]); poe(m, [(*p, z0) for p in q], [(0, 2, 1), (0, 3, 2)])
 def ruido(n, a, s): g = sum(gaussian_filter(rng.standard_normal((n, n)), q, mode='wrap') * q for q in s); return a * g / g.std()
-mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82, .80), .6); mat('line_am', (.78, .58, .08), .6); mat('grass'); mat('concreto', (.56, .55, .52), .9); mat('white', (.80, .80, .78), .7); mat('dark', (.03, .03, .035), .6); mat('telhado', (.62, .61, .57), .55, .3); mat('parede', (.70, .69, .66), .85); mat('steel', (.36, .35, .34), .5, .7); mat('guard', (.52, .53, .54), .42, .8); mat('borracha', (.035, .035, .037), .9)
+mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82, .80), .6); mat('line_am', (.78, .58, .08), .6); mat('grass'); mat('concreto', (.56, .55, .52), .9); mat('white', (.80, .80, .78), .7); mat('dark', (.03, .03, .035), .6); mat('telhado', (.62, .61, .57), .55, .3); mat('parede', (.70, .69, .66), .85); mat('steel', (.36, .35, .34), .5, .7); mat('verde', (.20, .33, .22), .8); mat('laranja', (.62, .10, .03), .45, .2); mat('borracha', (.035, .035, .037), .9)
 mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(rng.standard_normal((256, 1024)), (5, 9), mode='wrap'); nz_ /= nz_.std(); nf = gaussian_filter(rng.standard_normal((256, 1024)), .8, mode='wrap'); nf /= nf.std(); ve_ = gaussian_filter(rng.standard_normal((256, 1024)), (40, 1.6), mode='wrap'); ve_ /= ve_.std(); yy = np.linspace(0, 1, 256)[:, None]
 mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw))      # placas de 4 m com junta, escorrido e sujeira no pe
 g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); mat('conc_claro', asp=.92, tex=imagem(np.array([.60, .58, .54])[None, None] * (1 + g_[..., None])))
@@ -59,12 +66,15 @@ zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_
 # ---- pista, linhas de borda e zebras
 pista('asphalt', volta, [-HR + (HL + HR) * f for f in np.linspace(0, 1, 17)], [0] * 17, abs_=True)
 aberto = d['aberto']; so = lambda m: [np.r_[t_, (t_[-1] + 1) % N] for t_ in ([volta[:-1]] if m.all() else [q for q in np.split(np.roll(ALL, -int(np.flatnonzero(~m)[0])), np.flatnonzero(np.diff(np.roll(m, -int(np.flatnonzero(~m)[0])).astype(int))) + 1) if m[q[0]]])]
-pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); pista('line', volta, [HL - .22, HL - .08], [.010, .010])
+pista('line', volta, [-HR + .08, -HR + .22], [.010, .010]); j0, j1 = (int(np.argmin(np.hypot(*(P + NN * HL[:, None] + O2 - x).T))) for x in ((14, -476.6), (64, -449.7)))      # onde o box volta nao ha linha de borda pintada: so a linha comprida de fora (RISCOS)
+pista('line', np.arange(j1, N + j0 + 1) % N, [HL - .22, HL - .08], [.010, .010])
 for j, sg in ((0, -1), (1, 1)):
     for ix, cor_ in [(x, c_) for c_ in (0, 1) for x in so((KB[:, j] > .003) & (d['zc'][:, j] == c_))]:
         w, h, e = KB[:, 2 + j], KB[:, j], HL if sg > 0 else HR; q = [0, .15, .4, .7, 1., 1.05]; a_ = [0, .45, .85, 1., .9, -2.5]; ls = [sg * (e + w * f) for f in q]; hs = [h * f + .004 for f in a_]
         if sg < 0: ls, hs = ls[::-1], hs[::-1]
-        pista('kerb_br' if cor_ else 'kerb_vb', ix, ls, hs, uv=(2. if cor_ else 3., 1.))
+        pista('kerb_vb', ix, ls, hs, uv=(9. if cor_ else 3., 1.))      # as da chicane tem blocos compridos de vermelho e branco
+ic = np.flatnonzero((KB[:, 1] > .003) & (ALL * DS > 1520) & (ALL * DS < 1720))      # faixa verde atras das zebras de dentro do canto nordeste
+for ix in np.split(ic, np.flatnonzero(np.diff(ic) > 1) + 1): pista('verde', ix, [HL + KB[:, 3], HL + KB[:, 3] + .95], [.03, .02])
 # saia de grama: emenda a borda da pista no terreno
 for sg, e, j in ((-1, HR, 0), (1, HL, 1)):
     w = np.where(KB[:, j] > .003, KB[:, 2 + j], 0); ls = [sg * (e + w), sg * (e + w + .8), sg * (e + w + 2.2)]; hs = [-.012, -.02, -.09]
@@ -83,21 +93,21 @@ g0, g1 = int(G0), int(G1); fr = np.linspace(0, 1, 9); e0 = int(np.flatnonzero((n
 _, ib = tr.query(BP); lb_ = ((BP - P[ib]) * NN[ib]).sum(1); dirt = np.where(np.arange(K) < g0 + 25, -np.minimum(BR, np.maximum(lb_ - HL[ib] + .1, .05)), -BR); esq = np.where(np.arange(K) > g1 - 12, BL, BL); perto_ = (np.arange(K) > g1 - 30) & (np.arange(K) <= e1); lad = np.sign(((P[ib] - BP) * BN).sum(1)); dist = np.maximum(lb_ - HL[ib] + .1, .05)
 lo, hi = -BR.copy(), BL.copy(); ini = np.arange(K) < g0 + 25; fim_ = np.arange(K) > g1 - 40
 for m_ in (ini, fim_): lo = np.where(m_ & (lad < 0), -np.minimum(BR, dist), lo); hi = np.where(m_ & (lad > 0), np.minimum(BL, dist), hi)
-A0, A1 = int(d['arr0']), int(d['arr1'])      # dentro da arrancada as marcas do box somem e so voltam na saida
+fl = int(np.argmin(np.hypot(*(BP + O2 - (18, -473)).T))); A0, A1 = int(d['arr0']), int(d['arr1'])      # dentro da arrancada as marcas do box somem e so voltam na saida
 for a_, z_ in ((e0, A0), (A1, e1)): pit('asphalt2', a_, z_, [lo + (hi - lo) * f for f in fr], [.040] * 9, abs_=True)
-for a_, z_ in ((e0 + 6, A0), (A1, e1 - 6)): pit('line', a_, z_, [lo + .12, lo + .26], [.055, .055])
+for a_, z_ in ((e0 + 6, A0), (A1, fl)): pit('line_am', a_, z_, [lo + .12, lo + .26], [.055, .055])
 b_ = json.loads('{' + ','.join('"%s":%s' % tuple(l.split()) for l in open(os.path.join(G, 'velopark.box')) if l.strip()) + '}'); v0, ps, nv = b_['vaga0'], b_['passo'], int(b_['vagas'])
-for a, z in ((e0 + 6, v0 - 18), (v0 + (nv - 1) * ps + 18, A0), (A1, e1 - 6)): pit('line', a, z, [hi - .26, hi - .12], [.045, .045])
+for a, z in ((e0 + 6, v0 - 18), (v0 + (nv - 1) * ps + 18, A0), (A1, fl)): pit('line_am', a, z, [hi - .26, hi - .12], [.045, .045])
 pit('line', v0 - 8, v0 + (nv - 1) * ps + 8, [np.full(K, 3.22), np.full(K, 3.36)], [.045, .045])
 for k in range(nv + 1): bb(v0 + (k - .5) * ps, 3.4, 6.5, .12)
 for k in range(nv): bb(v0 + k * ps + 2.4, 3.9, 5.9, .12, 'line_am')
 for s in (b_['lim0'], b_['lim1']): bb(s, -BR[int(s)] + .1, BL[int(s)] - .1, .35)
 def risco(m, W, e=.14, z=.03):      # linha pintada em x, y
     W = V.reamostra(np.asarray(W, float) - O2, 1., False); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; k = len(W); v = np.vstack([np.c_[W + n_ * s, alt(W + n_ * s) + z] for s in (-e / 2, e / 2)]); i = np.arange(k - 1); poe(m, v, np.vstack([np.c_[i, i + 1, i + 1 + k], np.c_[i, i + 1 + k, i + k]]))
-for W in V.ZEBRADO: risco('line', W, .22, .055)
+for W in V.ZEBRADO: risco('line', W, .22, .036)
 from velopark_muros import curva
-for W in V.RISCOS: risco('line', curva(W, .1), .15, .055)
-for W in ([(257, 364.5), (259, 368)], [(260.6, 362.8), (262.8, 366.3)], [(264.6, 361.8), (266.6, 364.6)]): risco('line_am', W, .9, .055)
+for W in V.RISCOS: risco('line', curva(W, .1), .15, .036)
+for W in ([(257, 364.5), (259, 368)], [(260.6, 362.8), (262.8, 366.3)], [(264.6, 361.8), (266.6, 364.6)]): risco('line_am', W, .9, .036)
 # ---- terreno
 PATIO = [[(172, 335), (196, 341), (200, 322), (240, 322), (228, 290), (232, 262), (214, 236), (226, 200), (220, 110), (242, 98), (238, 0), (233, -100), (206, -112), (203, -10), (180, -12), (171, -130), (143, -133), (147, 0), (155, 110), (168, 250), (170, 310)], [(112, -60), (137, -62), (141, -20), (118, -20)]]
 CONC = [(93.2, 326), (112, 326), (103, 130), (87, -60), (66, -60), (78.5, 130)]
@@ -120,8 +130,12 @@ def area(m, S, z, tira=None):      # superficie assentada no chao, nos mesmos tr
                 if q.geom_type != 'Polygon' or q.area < .003: continue
                 for u in ([q] if len(q.exterior.coords) == 4 and not q.interiors else triangulate(q)):
                     if u is q or q.buffer(1e-6).contains(u.representative_point()): c_ = np.array(u.exterior.coords)[:3]; vs.append((c_ if cruz(c_[1] - c_[0], c_[2] - c_[0]) > 0 else c_[::-1])[None])
-    p = np.vstack(vs).reshape(-1, 2); u, iv = np.unique(np.round(p, 4), axis=0, return_inverse=True); f = iv.reshape(-1, 3); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; poe(m, np.c_[u, alt(u) + z], f, u / 8); print('  %s: %.0f m2, %d triangulos' % (m, S.area, len(f)))
-anel = Polygon(P + NN * (HL + .0)[:, None]).buffer(0).symmetric_difference(Polygon(P - NN * (HR + .0)[:, None]).buffer(0)).buffer(.02)
+    p = np.vstack(vs).reshape(-1, 2); u, iv = np.unique(np.round(p, 4), axis=0, return_inverse=True); f = iv.reshape(-1, 3); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; poe(m, np.c_[u, alt(u) + sobe(u, z)], f, u / 8); print('  %s: %.0f m2, %d triangulos' % (m, S.area, len(f)))
+zl_, zr_ = (np.where(np.convolve(np.r_[KB[-2:, j], KB[:, j], KB[:2, j]] > .003, np.ones(5), 'valid') > 0, KB[:, 2 + j] * 1.04, 0) for j in (1, 0))      # o piso de fora comeca depois da zebra
+anel = Polygon(P + NN * (HL + zl_)[:, None]).buffer(0).symmetric_difference(Polygon(P - NN * (HR + zr_)[:, None]).buffer(0)).buffer(.02)
+def sobe(u, z): r, i = tr.query(u); l = ((u - P[i]) * NN[i]).sum(1); f = np.abs(l) - np.where(l > 0, HL[i] + zl_[i], HR[i] + zr_[i]); return z * np.where(r < 25, st(f / 1.5), 1.)      # encosta na pista na mesma altura dela
+from shapely.affinity import translate
+limpo = translate(S_AS, -O2[0], -O2[1]).difference(anel).buffer(-1.3).buffer(1.3); limpo = unary_union([g for g in getattr(limpo, 'geoms', [limpo]) if g.area > 60]); S_AS = translate(limpo.buffer(.05), O2[0], O2[1])      # sem lascas soltas na beira da pista
 area('asphalt2', S_AS, .022, anel); area('cascalho', S_TE.difference(S_AS), .012, anel); area('conc_claro', Polygon(CONC), .026, anel)
 # ---- muros e alambrado
 def murete(W, h=1.0, e=.30, m='muro', tela=0., pe=.0):
@@ -135,16 +149,15 @@ def murete(W, h=1.0, e=.30, m='muro', tela=0., pe=.0):
         v = np.vstack([np.c_[W, g + h - .02], np.c_[W, g + h + tela]]); uv = np.vstack([np.c_[s / 1.6, np.full(k, tela / 1.6)], np.c_[s / 1.6, np.zeros(k)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
         for r in range(0, k, 3): caixa('steel', W[r], t_[r], .07, .07, g[r] + h - .05, g[r] + h + tela + .05)
         for z in (h + tela,): v = np.vstack([np.c_[W + n_ * o, np.full(k, 0) + g + z + dz] for o, dz in ((-.03, 0), (0, .04), (.03, 0))]); poe('steel', v, np.vstack([np.c_[i, i + k, i + k + 1], np.c_[i, i + k + 1, i + 1], np.c_[i + k, i + 2 * k, i + 2 * k + 1], np.c_[i + k, i + 2 * k + 1, i + k + 1]])[:, ::-1])
-def guard(W):      # cerca: guard-rail de duas ondas em postes, com alambrado atras
-    W = np.asarray(W, float)[::2] - O2; k = len(W); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; g = gaussian_filter(alt(W), 2., mode='nearest'); s = np.r_[0, np.cumsum(np.hypot(*np.diff(W, axis=0).T))]; i = np.arange(k - 1); q = [(.0, .42), (.07, .50), (.0, .575), (.07, .65), (.0, .73)]
-    for sg in (1, -1):
-        for (a, za), (b, zb_) in zip(q[:-1], q[1:]): v = np.vstack([np.c_[W + n_ * a * sg, g + za], np.c_[W + n_ * b * sg, g + zb_]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('guard', v, f); poe('guard', v, f[:, ::-1])
-    for r in range(0, k, 4): caixa('steel', W[r], t_[r], .12, .10, g[r] - .3, g[r] + .76)
-from velopark_muros import MUROS
+def pilhas(W):      # pilhas de tres pneus lado a lado, onde a fisica nao poe os pneus dela
+    W = V.reamostra(np.asarray(W, float) - O2, .63, False); z = alt(W); a = np.linspace(0, 2 * np.pi, 11)[:-1]; pf = [(r, .27 * k + h) for k in range(3) for r, h in ((.25, 0), (.31, .06), (.31, .21), (.25, .27))]; m = len(a)
+    for w, z_ in zip(W, z):
+        v = np.vstack([np.c_[w[0] + r * np.cos(a), w[1] + r * np.sin(a), np.full(m, z_ + h)] for r, h in pf] + [[[*w, z_ + .70]]]); i = np.arange(m); j = (i + 1) % m; f = np.vstack([np.r_[np.c_[k * m + i, k * m + j, (k + 1) * m + j], np.c_[k * m + i, (k + 1) * m + j, (k + 1) * m + i]] for k in range(len(pf) - 1)] + [np.c_[(len(pf) - 1) * m + i, (len(pf) - 1) * m + j, np.full(m, len(pf) * m)]]); poe('borracha', v, f)
 for l_, tp, W in MUROS:
-    if tp == 'concreto': murete(W, 1.05, .30, pe=.10, tela=2.2 if l_ < 0 else 0.)
-    elif tp == 'cerca': guard(W)
-    else: murete(W, .80, .45, m='borracha')      # os pneus soltos sao do jogo; aqui, a base escura que os segura
+    if tp == 'pneus' and l_ == -1: murete(W, 1.05, .30, pe=.10, tela=2.6)      # muro e tela; os pneus na frente sao do jogo
+    elif tp != 'pneus': murete(W, 1.05, .30, pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
+    elif l_: murete(W, .80, .30, m='borracha')      # os pneus soltos sao do jogo; aqui, a base escura que os segura
+    else: pilhas(W)
 # ---- predios e estruturas
 def predio(q, h, forro='parede'):      # q: quatro cantos x, y
     q = np.asarray(q, float) - O2; q = q if cruz(q[1] - q[0], q[2] - q[1]) > 0 else q[::-1]; z = float(np.median(alt(q))); u = q[1] - q[0]
@@ -172,9 +185,14 @@ for x_ in (62.6, 79.9, 98.8, 109.8):
     for o in (-1.05, 1.05): pilar('steel', Wp[j] + np.array([0, o]), .28, .28, zp[j] - .28)
 for x_ in (116., 122.): j = int(np.argmin(abs(xp - x_))); pilar('steel', Wp[j], .22, 2., zp[j] - .28)
 # viaduto de servico: tabuleiro entre os dois aterros, encontros de concreto, parapeito
-Wv = _eixo([(92.4, -437.5), (92.6, -439.5), (94.2, -459), (95.9, -477), (95.9, -479)]); tabuleiro('concreto', Wv, np.full(len(Wv), TAB + .05), 8.4, .85, 1.0, 'white', False)
-for c_, a_ in (((92.8, -441.2), -.08), ((95.75, -475.4), -.08)): pilar('concreto', np.array(c_) - O2, 13., .9, TAB - .75, a_)
-pilar('concreto', np.array((94.6, -463.6)) - O2, 7., .7, TAB - .75, -.08)
+Wv = _eixo([(92.4, -437.5), (92.6, -439.5), (94.2, -459), (95.9, -477), (95.9, -479)]); tabuleiro('concreto', Wv, np.full(len(Wv), TAB + .05), 8.4, .38, 2.6, 'fence', True)
+_u = Wv[-1] - Wv[0]; _cv = np.hypot(*_u); _u = _u / _cv; _v = np.array([-_u[1], _u[0]]); _mv = (Wv[0] + Wv[-1]) / 2      # vigas e pilares de aco laranja, como nas fotos
+for o in (-3.3, 3.3):
+    caixa('laranja', _mv + _v * o, _u, _cv - 1., .34, TAB - 1.02, TAB - .33); caixa('laranja', _mv + _v * o, _u, _cv - 1., .56, TAB - 1.08, TAB - 1.02)
+    for k_ in (4.6, 26.5):
+        q_ = Wv[0] + _u * k_ + _v * o; caixa('laranja', q_, _u, .5, .5, float(alt0(q_)[0]) - .5, TAB - 1.0)
+        for m_, w_ in ((.75, 1.1), (.35, 1.9)): caixa('laranja', q_, _u, w_, .46, TAB - 1.08 - m_, TAB - 1.05)
+for k_ in (.9, _cv - .9): caixa('concreto', Wv[0] + _u * k_, _u, .7, 9., -.6, TAB - .33)
 for W in (_n[-95:], _s[:80]):      # cerca de mouroes nos dois lados da rampa
     g_ = np.gradient(W, axis=0); g_ /= np.hypot(*g_.T)[:, None]; m_ = np.c_[-g_[:, 1], g_[:, 0]]
     for sg in (1, -1):
@@ -190,14 +208,17 @@ for a, b in ((8, 50), (64, 187), (208, 330)):      # degraus do lado oeste da re
     s0, s1 = (L - 349 + a) % L, (L - 349 + b) % L; i0, i1 = int(s0 / DS) % N, int(s1 / DS) % N; w0, w1 = 16.5, 15.5; degraus(P[i1] - NN[i1] * w1 + O2, P[i0] - NN[i0] * w0 + O2, 12, 8, 4.4, 1 if cruz(P[i0] - P[i1], -NN[i1]) > 0 else -1)
 # ---- arvores: so a posicao vem da foto
 F = np.asarray(Image.open(os.path.join(R, 'data/raw/velopark/foto.png')).resize((1400, 2700))).astype(float); lu = gaussian_filter(F.mean(-1), 5); ve = gaussian_filter(F[..., 1] - F[..., 0], 5); rg = np.sqrt(gaussian_filter((F.mean(-1) - lu) ** 2, 5)); mm = (lu < 74) & (ve > 3) & (rg > 5); q = rng.uniform((-158, -598), (398, 478), (120000, 2)); q = q[mm[np.clip(((480 - q[:, 1]) / .4).astype(int), 0, 2699), np.clip(((q[:, 0] + 160) / .4).astype(int), 0, 1399)]]
-fx_ = np.c_[np.arange(-150, 215, 5.5), 428 + 4 * rng.random(67)]; q = np.vstack([fx_, q]) - O2; r, i = tr.query(q); l = ((q - P[i]) * NN[i]).sum(1); ok = (r > 15.5) & (np.abs(l) > np.where(l > 0, d['wl'][i], np.minimum(d['wr'][i], 30)) + 1.); ok &= tb.query(q)[0] > 12
+# So nasce arvore dentro destas areas, marcadas a mao onde a foto mostra mata ou bosque: sombra, vala, cerca e muro enganavam a busca por cor
+BOSQUE = [[(-160.0, 480.0), (400.0, 480.0), (400.0, 443.2), (-160.0, 447.2)], [(-2.0, 440.0), (346.0, 440.0), (346.0, 424.0), (-2.0, 424.0)], [(346.0, 442.0), (400.0, 442.0), (400.0, 420.0), (352.0, 420.0)], [(-160.0, 438.0), (-91.2, 438.0), (-91.2, 403.2), (-160.0, 403.2)], [(-56.8, 404.8), (-8.8, 402.0), (-11.2, 370.0), (-55.2, 359.2)], [(10.0, 354.0), (38.0, 352.8), (36.8, 308.0), (8.0, 308.0)], [(4.0, 264.0), (30.0, 264.0), (28.8, 200.0), (12.0, 204.0)], [(-2.4, 182.0), (15.2, 182.0), (15.2, 151.2), (-2.4, 151.2)], [(-0.8, 123.2), (18.4, 123.2), (16.0, 44.0), (9.6, 46.0)], [(-20.8, -14.0), (8.8, -14.0), (4.8, -86.0), (-11.2, -86.0)], [(-160.0, 184.0), (-116.0, 200.0), (-64.0, 188.0), (-28.0, 152.0), (-44.0, 112.0), (-52.0, 80.0), (-100.0, 76.0), (-108.0, 100.0), (-144.0, 96.0), (-160.0, 120.0)], [(344.8, 336.8), (400.0, 339.2), (400.0, 270.0), (348.0, 270.0)], [(343.2, 220.0), (400.0, 230.0), (400.0, -60.0), (332.8, -60.0), (331.2, 80.0), (338.0, 168.0)], [(334.4, -60.0), (400.0, -60.0), (400.0, -136.0), (336.0, -136.0)], [(-44.8, -150.0), (-3.2, -151.2), (-4.8, -188.0), (-28.0, -216.8), (-46.0, -215.2)], [(-94.0, -132.0), (-55.2, -132.0), (-55.2, -168.0), (-94.0, -168.8)], [(-94.0, -420.0), (-75.2, -420.0), (-75.2, -438.0), (-94.0, -438.0)], [(-91.2, -526.0), (-52.0, -528.8), (0.0, -564.8), (74.0, -594.0), (74.0, -600.0), (-8.0, -584.0), (-88.0, -560.0)], [(-160.0, -476.0), (-104.0, -487.2), (-104.0, -504.8), (-160.0, -499.2)], [(-160.0, -534.0), (-140.0, -532.0), (-60.0, -576.0), (-60.0, -600.0), (-160.0, -600.0)], [(146.0, -370.0), (188.0, -344.8), (244.0, -320.0), (288.0, -288.0), (322.0, -266.0), (400.0, -300.0), (400.0, -600.0), (102.0, -600.0), (116.8, -528.8), (144.8, -496.0), (142.8, -456.0), (151.2, -412.0)]]
+SOLTAS = [(206, 220), (203.5, 223), (208.5, 217.5), (209, 101), (212.5, 102.5), (226, 308.5)]      # arvores isoladas do patio
+fx_ = np.c_[np.arange(24, 340, 5.), 428.5 + 4.5 * rng.random(64)]; q = np.vstack([fx_, q]) - O2; r, i = tr.query(q); l = ((q - P[i]) * NN[i]).sum(1); ok = (r > 15.5) & (np.abs(l) > np.where(l > 0, d['wl'][i], np.minimum(d['wr'][i], 30)) + 1.); ok &= tb.query(q)[0] > 12
 for W in list(ASFALTO) + PATIO: ok &= ~dentro(q + O2, W)
-ok &= ~V.piso(q + O2) & (np.min([t_.query(q)[0] for t_, _ in _at], 0) > 13) & (cKDTree(Wp).query(q)[0] > 9)
+ok &= ~V.piso(q + O2) & (np.min([t_.query(q)[0] for t_, _ in _at], 0) > 13) & (cKDTree(Wp).query(q)[0] > 9) & (_bk.query(q)[0] > np.where(q[:, 1] + O2[1] > 412, 5.5, 13.)) & np.any([dentro(q + O2, W) for W in BOSQUE], 0)
 fica, ce_ = [], set()
 for k in np.flatnonzero(ok):
     c = (int(q[k, 0] // 5), int(q[k, 1] // 5))
     if c not in ce_: ce_.add(c); fica.append(k)
-q = q[fica]; u = rng.random(len(q)); sp = np.where(u < .30, 0, np.where(u < .58, 1, np.where(u < .80, 2, np.where(u < .93, 5, 3)))); np.c_[q[:, 0], alt(q) - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.7, 1.1, len(q)), sp].astype('<f4').tofile(os.path.join(G, 'mato_vel.bin')); na = len(q)
+q = np.vstack([np.array(SOLTAS) - O2, q[fica]]); u = rng.random(len(q)); sp = np.where(u < .30, 0, np.where(u < .58, 1, np.where(u < .80, 2, np.where(u < .93, 5, 3)))); np.c_[q[:, 0], alt(q) - .1, -q[:, 1], rng.random(len(q)) * 6.28, rng.uniform(.7, 1.1, len(q)), sp].astype('<f4').tofile(os.path.join(G, 'mato_vel.bin')); na = len(q)
 # ---- GLB
 B = bytearray(); bv, ac, nos, mes, mj, tt = [], [], [], [], [], 0
 def grava(a, ct, ty, alvo): B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=a.nbytes, target=alvo)); B.extend(a.tobytes()); x = dict(bufferView=len(bv) - 1, componentType=ct, count=len(a) if ty != 'SCALAR' else a.size, type=ty); x.update(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if ty == 'VEC3' else {}); ac.append(x); return len(ac) - 1
