@@ -342,3 +342,9 @@ Antes de cada uma: conferir se ha laser publico do local, medir, e so entao mode
 - Feito: gomo do radial gasta por zona (dentro, meio, fora) com a cambagem de fábrica (`cam_fab_f/r`, estimada), borracha enrolada, bolha e ponto chato no desenho. Os outros carros ainda não têm cambagem de fábrica na ficha.
 - Falta: decisões de disputa em cima dessa base, distância de 0,1 s entre carros, conferir a diferença de tempo entre slick e radial com quem conhece a categoria.
 - Defeito: gravação ou corrida com um carro só (`--carros 1`) fecha o programa.
+
+## Pedidos do Raphael em 31/12/2026, ainda por fazer
+- **Correção de cor na engine.** Visto nos prints de Velopark, Santa Cruz, Guaporé e Tarumã: grama amarelada e muito saturada, asfalto cinza demais, contraste baixo com névoa clara no fundo. Fazer: curva de tons, balanço de branco pela hora e pelo tempo, saturação por faixa de cor, e uma tabela de cor (LUT) por pista. Comparar com foto real de cada autódromo. Fica no último passo da imagem (`tela.hlsl`), com ajuste no menu de gráficos.
+- **Defeitos vistos no voo de drone do Velopark:** pontos pretos na grama e manchas pretas em cima dos prédios, de longe. Achar a causa.
+- **Carros de turismo dianteiros** e modelo de pneu pela medida real em todos os carros.
+- **Tubarão IX:** acabar e colocar no jogo; depois o Tubarão X V8.
