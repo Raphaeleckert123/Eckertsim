@@ -113,13 +113,13 @@ LADO = ((0, 0, 0), (1, 0, 0), (0, 0, 1)); CIMA = ((0, 0, 0), (0, -1, 0), (1, 0, 
 def eixos(v): o, e, u = [np.asarray(x, float) for x in v]; e /= np.linalg.norm(e); u = u/np.linalg.norm(u); return o, e, u, np.cross(e, u)
 
 
-def contorno(P, canto=0.): p = Polygon(P); return p.buffer(-canto).buffer(canto, 12) if canto else p
+def contorno(P, canto=0.): p = P if isinstance(P, shapely.Geometry) else Polygon(P); return p.buffer(-canto).buffer(canto, 12) if canto else p
 
 
 def sinal(p, x, y):
     """Distancia ate o contorno, negativa por dentro."""
     if not len(x): return np.zeros(0)
-    q = shapely.points(x, y); d = shapely.distance(p.exterior, q); return np.where(shapely.contains(p, q), -d, d)
+    q = shapely.points(x, y); d = shapely.distance(p.boundary, q); return np.where(shapely.contains(p, q), -d, d)
 
 
 class Folha:
@@ -160,6 +160,43 @@ def janela(V, F, vista, P, grau=4, faixa=45., prof=60., par=False, canto=35., ar
     V, F, fo = assenta(V, F, vista, P, grau, faixa, prof, par, canto, nome='vidro '+nome, escala=escala); o, e, u, n = eixos(vista); p = contorno(P, canto); x, y, d = (V-o)@e, (V-o)@u, (V-o)@n; s = np.full(len(V), 1e9); a, b, c, g = p.bounds; k = np.where((x > a) & (x < c) & (y > b) & (y < g))[0]; k = k[abs(d[k]-fo(x[k], y[k])) < prof]; s[k] = sinal(p, x[k], y[k]); V, F = usa(V, F[~(s[F] < -aro*.45).all(1)])
     f_, d_ = p.buffer(aro*.4), p.buffer(-aro*.6); r = lambda q, h: np.array([q.exterior.interpolate(t).coords[0] for t in np.arange(0, q.exterior.length, h)]); A, B = r(f_, 12), r(d_, 12); a, b, c, g = d_.bounds; X, Y = [w.ravel() for w in np.meshgrid(np.arange(a, c, 22), np.arange(b, g, 22))]; k = shapely.contains(d_.buffer(-10), shapely.points(X, Y)); pts = np.r_[A, B, np.c_[X, Y][k]]; na, nb = len(A), len(B)
     q, _, t, *_ = delaunay_2d_cdt([tuple(w) for w in pts], [(i, (i+1) % na) for i in range(na)]+[(na+i, na+(i+1) % nb) for i in range(nb)], [], 0, 1e-4); q = np.array([tuple(w) for w in q]); t = np.array(t); m = q[t].mean(1); k = shapely.contains(f_, shapely.points(m)); t, m = t[k], m[k]; D3 = o+q[:, :1]*e+q[:, 1:]*u+n*(fo(q[:, 0], q[:, 1])+alt)[:, None]; nn = normal(D3, t); t = np.where(((nn@n) < 0)[:, None], t[:, ::-1], t); return V, F, (D3, t, (~shapely.contains(d_, shapely.points(m))).astype(int))
+
+
+def leva(V, F, de, P, para):
+    """Contorno lido numa vista (de) passado para outra, pelo ponto da lataria que se ve em cada canto."""
+    o, e, u, n = eixos(de); R = raios(V, F); X = []
+    for x, y in P: q = R.intersects_location([o+x*e+y*u+n*6000], [-n], multiple_hits=False)[0]; X.append(q[0])
+    X = np.array(X); o, e, u, n = eixos(para); return np.c_[(X-o)@e, (X-o)@u]
+
+
+def derrete(V, F, vista, P, prof=60., canto=0., nome='', quais=None, ordem=2):
+    """Desmancha o relevo (rebite, grade, aleta, vinco de farol) dentro do contorno: os pontos de dentro vao para a chapa de curvatura mais suave que emenda com a de fora (bilaplaciano). Nao abre buraco nem deixa costura. quais: mascara de pontos em vez do contorno."""
+    from scipy.sparse import diags; from scipy.sparse.linalg import splu
+    o, e, u, n = eixos(vista); p = contorno(P, canto); x, y, d = (V-o)@e, (V-o)@u, (V-o)@n; a, b, c, g = p.bounds; k = np.where((x > a) & (x < c) & (y > b) & (y < g))[0]; k = k[sinal(p, x[k], y[k]) < 0]; O = V[k]+n*(6000-d[k])[:, None]; lo, ir, _ = raios(V, F).intersects_location(O, np.broadcast_to(-n, O.shape), multiple_hits=False); ve = np.full(len(k), -1e9); ve[ir] = (lo-o)@n; k = k[(ve-d[k]) < prof] if quais is None else np.where(quais)[0]
+    N = len(V); i = np.r_[F[:, 0], F[:, 1], F[:, 2]]; j = np.r_[F[:, 1], F[:, 2], F[:, 0]]; A = coo_matrix((np.ones(2*len(i)), (np.r_[i, j], np.r_[j, i])), (N, N)).tocsr(); A.data[:] = 1
+    m = np.zeros(N, bool); m[k] = True; q = connected_components(A[k][:, k], False)[1]; t = np.bincount(q); m[k[t[q] < (40 if quais is None else 0)]] = False                        # migalhas de outra camada ficam
+    k = np.where(m)[0]; v = m.copy()
+    for _ in range(ordem): v = v | (A@v > 0)
+    v = np.where(v)[0]; S = A[v][:, v]; gr = np.asarray(A.sum(1)).ravel()[v]; L = diags(np.ones(len(v)))-diags(1/np.maximum(gr, 1))@S; r = np.isin(v, k); viz = (A[v]@m > 0) | r; L = L[np.where(viz)[0]]; Q = (L.T@L).tocsc() if ordem == 2 else None; fi, fx = np.where(r)[0], np.where(~r)[0]; lu = splu(Q[fi][:, fi]); X = lu.solve(-(Q[fi][:, fx]@V[v[fx]])); D = np.linalg.norm(X-V[v[fi]], axis=1); V = V.copy(); V[v[fi]] = X; print('derrete', nome, len(k), 'andou', np.percentile(D, [50, 95, 100]).round(1))
+    return V, F                                             # dobras ficam escondidas na propria chapa
+
+
+def molde(V, F, vista, P, grau=6, folga=20., par=False, nome=''):
+    """Folha polinomial lida da chapa ja limpa, para pousar vidro, tampa de farol ou grade em cima."""
+    o, e, u, n = eixos(vista); p = Polygon(P).buffer(folga); a, b, c, g = p.bounds; X, Y = [w.ravel() for w in np.meshgrid(np.arange(a, c, 9), np.arange(b, g, 9))]; z = shapely.contains(p, shapely.points(X, Y)); X, Y = X[z], Y[z]; O = o+X[:, None]*e+Y[:, None]*u+n*6000; lo, ir, _ = raios(V, F).intersects_location(O, np.broadcast_to(-n, O.shape), multiple_hits=False); fo = Folha(X[ir], Y[ir], (lo-o)@n, grau, par, escala=4.); print('molde', nome, 'desvio', fo.desvio.round(1)); return fo
+
+
+def chapa(vista, fo, P, alt=4., canto=0., aro=0., passo=14.):
+    """Chapa solta sobre uma folha ja ajustada: (V, F, 1 = aro)."""
+    from mathutils.geometry import delaunay_2d_cdt
+    o, e, u, n = eixos(vista); p = contorno(P, canto); L = [p]+([p.buffer(-aro)] if aro else []); pts, seg = [], []
+    for q in L: B = [q.exterior.interpolate(t).coords[0] for t in np.linspace(0, q.exterior.length, max(int(q.exterior.length/7), 8), endpoint=False)]; k = len(pts); pts += B; seg += [(k+i, k+(i+1) % len(B)) for i in range(len(B))]
+    a, b, c, g = p.bounds; X, Y = [w.ravel() for w in np.meshgrid(np.arange(a, c, passo), np.arange(b, g, passo))]; z = shapely.contains(L[-1].buffer(-6), shapely.points(X, Y)); pts += [tuple(w) for w in np.c_[X, Y][z]]; q, _, t, *_ = delaunay_2d_cdt(pts, seg, [], 0, 1e-4); q = np.array([tuple(w) for w in q]); t = np.array(t); m = q[t].mean(1); z = shapely.contains(p, shapely.points(m)); t, m = t[z], m[z]; D3 = o+q[:, :1]*e+q[:, 1:]*u+n*(fo(q[:, 0], q[:, 1])+alt)[:, None]; t = np.where(((normal(D3, t)@n) < 0)[:, None], t[:, ::-1], t); return D3, t, (~shapely.contains(L[-1], shapely.points(m))).astype(int) if aro else np.zeros(len(t), int)
+
+
+def vao(V, F, vista, P, prof=60.):
+    """Abre o buraco do contorno na camada que se ve da vista."""
+    o, e, u, n = eixos(vista); p = contorno(P); x, y, d = (V-o)@e, (V-o)@u, (V-o)@n; a, b, c, g = p.bounds; k = np.where((x > a-30) & (x < c+30) & (y > b-30) & (y < g+30))[0]; O = V[k]+n*(6000-d[k])[:, None]; lo, ir, _ = raios(V, F).intersects_location(O, np.broadcast_to(-n, O.shape), multiple_hits=False); ve = np.full(len(k), -1e9); ve[ir] = (lo-o)@n; k = k[(ve-d[k]) < prof]; S = np.full(len(V), 99.); S[k] = sinal(p, x[k], y[k]); perto = np.zeros(len(V), bool); perto[k] = True; V, F = risca(V, F, S); m = V[F].mean(1); X, Y, D = (m-o)@e, (m-o)@u, (m-o)@n; c_ = np.where((X > a) & (X < c) & (Y > b) & (Y < g))[0]; O = m[c_]+n*(6000-D[c_])[:, None]; lo, ir, _ = raios(V, F).intersects_location(O, np.broadcast_to(-n, O.shape), multiple_hits=False); ve = np.full(len(c_), -1e9); ve[ir] = (lo-o)@n; z = (sinal(p, X[c_], Y[c_]) < 0) & (ve-D[c_] < prof); fica = np.ones(len(F), bool); fica[c_[z]] = False; return usa(V, F[fica])
 
 
 def espelha_chapa(c): V, F, m = c; return V*[1, -1, 1], F[:, ::-1], m

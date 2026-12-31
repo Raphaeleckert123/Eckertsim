@@ -46,11 +46,11 @@ def roda(tag, o, r, w, s, aro, estilo):
         add(*lathe([(0, h*.60+.022), (.018, h*.60+.022), (.024, h*.60+.016), (.026, h*.60), (ri+.002, h*.60)], 32, o, s), 1)
     elif isinstance(estilo, tuple) and estilo[0] == "y":       # raios finos que abrem em Y (roda de prototipo, porca central)
         add(*lathe([(a, h*.93), (a+.004, h*.99), (a-.004, h*1.0), (a-.009, h*.94), (a-.013, h*.70), (a-.022, h*.30), (a-.028, -h*.8), (a, -h*.9)], k, o, s), 5); add(*lathe([(0, h*.50), (.046, h*.50), (.054, h*.44), (.056, h*.20), (0, h*.20)], 40, o, s), 5); add(*lathe([(0, h*.66), (.021, h*.66), (.026, h*.60), (.027, h*.50)], 6, o, s), 6); add(*lathe([(0, h*.69), (.012, h*.69), (.014, h*.66)], 24, o, s), 1)
-        P1 = estilo[1]; passo = 2*math.pi/P1; meio = .44
+        P1 = estilo[1]; gr = estilo[2] if len(estilo) > 2 else 1.; passo = 2*math.pi/P1; meio = .44
         def raio_(c0, c1, r0, r1, w0, w1, y0, y1, m=6):
             v = []
             for u in np.linspace(0, 1, m):
-                rr = r0+(r1-r0)*u; x = c0+(c1-c0)*u+.12; hw = w0+(w1-w0)*u; yt = h*(y0+(y1-y0)*u**1.3); ca, sa = math.cos(x), math.sin(x)
+                rr = r0+(r1-r0)*u; x = c0+(c1-c0)*u+.12; hw = (w0+(w1-w0)*u)*gr; yt = h*(y0+(y1-y0)*u**1.3); ca, sa = math.cos(x), math.sin(x)
                 for q, y in ((-hw, yt-.020), (-hw*.6, yt), (hw*.6, yt), (hw, yt-.020)): v.append((o[0]+rr*ca-q*sa, o[1]+s*y, o[2]+rr*sa+q*ca))
             add(v, [(i*4+c, i*4+(c+1) % 4, i*4+4+(c+1) % 4, i*4+4+c) for i in range(m-1) for c in range(4)], 5)
         rm = .046+(a-.060)*meio
@@ -217,14 +217,14 @@ def chapas(g):
 def _dentro(V, F): n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); N = np.zeros_like(V); [np.add.at(N, F[:, i], n) for i in range(3)]; return N/np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
 
 
-def farol(g, nome, lampadas, fundo=.055, raio=.055):
+def farol(g, nome, lampadas, fundo=.055, raio=.055, miolo=.86):
     """Farol atras da capa transparente (chapa nome do g.npz): fundo preto e canecas. lampadas = [(|l|, z)] em m, na vista de frente; vale para os dois lados pelo sinal da chapa."""
     V, F = g[nome+"_v"]/1000, g[nome+"_f"]; s = np.sign(V[:, 1].mean()); n = -_dentro(V, F); m = n.mean(0); m /= np.linalg.norm(m)
     E = np.sort(np.r_[F[:, :2], F[:, 1:], F[:, [2, 0]]], 1); u, c = np.unique(E, axis=0, return_counts=True); u = u[c == 1]; W = V+m*fundo; k = len(V)
     obj("farol_fundo_"+nome, [tuple(p) for p in np.r_[V+m*.004, W]], [tuple(t+k) for t in F]+[(a, b, b+k, a+k) for a, b in u]+[(b, a, a+k, b+k) for a, b in u], "dark", smooth=False)
     for i, (l, z) in enumerate(lampadas):
         q = np.argmin((abs(V[:, 1])-l)**2+(V[:, 2]-z)**2); p = V[q]; b = p+[-fundo, 0, 0]; a = p+[-.016, 0, 0]
-        tube("farol_copo", [tuple(b), tuple(a)], [raio*.72, raio], "cromo", 28); tube("farol_l%d" % i, [tuple(a+[-.004, 0, 0]), tuple(a+[.004, 0, 0])], [raio*.86, raio*.80], "lampada", 28)
+        tube("farol_copo", [tuple(b), tuple(a)], [raio*.72, raio], "cromo", 28); tube("farol_l%d" % i, [tuple(a+[-.004, 0, 0]), tuple(a+[.004, 0, 0])], [raio*miolo, raio*miolo*.93], "lampada", 28)
 
 
 def barra_led(g, nome, a, b, meia=.011, fundo=.030):
