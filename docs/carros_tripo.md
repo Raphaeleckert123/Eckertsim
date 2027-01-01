@@ -85,3 +85,8 @@ Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `pilot
 | Aldee 118 | redondo, todo preto, três raios largos em T | forma lida na foto de outro Aldee cupê de corrida, de 1995 (blogdocarelli.blogspot.com, 2023/04) |
 | Aldee Spyder | base reta, raios de alumínio furados, marca azul no topo | E: nenhuma foto da cabine achada |
 | Vettore | aberto em cima, base reta, placa de fibra com botões | E: nenhuma foto da cabine achada |
+
+## GT40 P2 no 5, fotos (so links, 01/01/2027)
+- No 5 preto e vermelho, 3/4 de frente: curvados.com.br, "MC Tubarao contara com tres carros na abertura do Gaucho de Endurance em Guapore" (03/2026).
+- Azul (Velopark, 12/2025), frente, tras, fabrica: nivelandoaengenharia.com.br, "MC Tubarao is developing a new prototype" (01/12/2025).
+- Bruto em escala: entre-eixos 2,50 m, largura x 0,94 = 1,89 m, comprimento 4,44 m (estimados). Falta trocar: fosso e hastes do capo por painel de aletas, farol com LED em C, limpador e a barbatana do teto que as fotos nao tem.
