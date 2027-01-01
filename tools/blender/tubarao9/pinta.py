@@ -18,8 +18,8 @@ def pinta(o,bar=False):
     for a in T:
         corte((0,a,ZB),(0,1,-K0),lambda f:m(f).z<ZB and abs(t(m(f))-a)<.12); corte((0,a,ZB),(0,1,K1),lambda f:ZB<=m(f).z<.74 and abs(t(m(f))-a)<.12); corte((0,a-K1*(.74-ZB),.74),(0,1,0),lambda f:m(f).z>=.74 and abs(t(m(f))-a)<.12)
     corte((0,0,.125),(0,0,1),lambda f:.5<m(f).y<1.95 and m(f).z<.2); corte((0,.64,0),(0,1,0),lambda f:m(f).z<.2 and .5<m(f).y<.8)
-    if bar: corte((0,1.90,0),(0,1,.25),lambda f:True)
-    for f in bm.faces: f.material_index=int(m(f).y+.25*m(f).z>1.90) if bar else cor(m(f)); f.smooth=True
+    if bar: corte((0,2.14,0),(0,1,.25),lambda f:True)
+    for f in bm.faces: f.material_index=int(m(f).y+.25*m(f).z>2.14) if bar else cor(m(f)); f.smooth=True
     bm.to_mesh(me); bm.free()
 def troca(n,m): o=bpy.data.objects[n]; o.data.materials.clear(); o.data.materials.append(m)
 pinta(bpy.data.objects['carroceria'])
