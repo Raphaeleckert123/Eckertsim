@@ -2,7 +2,7 @@
 As pecas a mao estao na escala das fotos (entre-eixos 2698) e vao para a do carro com E."""
 import os, sys, math, numpy as np; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import tintas as T
 from comum import *; from varrida import oval; import trimesh
-D = sys.argv[1].rstrip('/')+'/'; g = np.load(D+'g.npz'); wb = float(g['wb'])/1000; E = wb/2.698; comeca(wb, .44); S = -.17; m = I.mat; CINZA = os.environ.get('CINZA')
+D = sys.argv[1].rstrip('/')+'/'; g = np.load(D+'g.npz'); wb = float(g['wb'])/1000; E = wb/2.698; comeca(wb, .44); S = 0.; m = I.mat; CINZA = os.environ.get('CINZA')
 m('livery', (.30, .31, .33) if CINZA else (.012, .012, .014), .28, .1, 1.); m('escuro', (.014, .014, .016), .40); m('laranja', (.30, .31, .33) if CINZA else (.80, .13, .010), .28, 0, 1.); m('branco', (.30, .31, .33) if CINZA else (.72, .72, .72), .28, 0, 1.); m('vermelho', (.30, .31, .33) if CINZA else (.62, .022, .012), .28, 0, 1.); m('louca', (.72, .72, .72), .25); m('farol', (.16, .17, .19), .10, .6); m('lanterna', (.42, .008, .010), .22); m('cinza', (.022, .022, .024), .5); m('friso', (.010, .010, .011), .45); m('rim_prata', (.40, .40, .42), .30, .8); m('glass', (.045, .055, .065), .03, 0, 0, .50); m('dark', (.020, .020, .022), .55); m('farol_capa', (.30, .34, .38), .03, 0, 0, .16); m('metal_asa', (.42, .43, .45), .34, .7)
 V, F, cor = g['P'], g['F'], g['cl']; co = corpo(V, F, cor, ['escuro', 'livery', 'laranja', 'branco', 'vermelho'], int(sys.argv[2])); chapas(g); R = trimesh.ray.ray_pyembree.RayMeshIntersector(trimesh.Trimesh(V, F, process=False))
 def raio(o, d, k=0): q = R.intersects_location([np.array(o, float)*1000], [np.array(d, float)], multiple_hits=False)[0]; return q[0]/1000 if len(q) else np.full(3, np.nan)
@@ -116,7 +116,7 @@ plate('painel', [(-.690, .520), (-.650, .490), (-.600, .580), (-.615, .645), (-.
 plate('banco', [(-1.12, .10), (-1.13, .15), (-1.30, .17), (-1.50, .68), (-1.545, .68), (-1.36, .10)], 'l', S-.215, S+.215, 'dark', .02)
 for s in (1, -1): plate('banco_l', [(-1.05, .10), (-1.06, .24), (-1.27, .30), (-1.40, .54), (-1.52, .56), (-1.36, .10)], 'l', S+s*.215-.012, S+s*.215+.012, 'dark', .01)
 piloto((-.835, S, .600), (-1.235, .275), (-1.375, .635), (-1.325, .825), (-.885, .395), (-.500, .235), cor='suit_az', vol='vettore')
-pedais(-.480, S, .215); alavanca(-.98, .06, .30); tube('coluna_f', [(-.61, S, .575), (-.707, S, .579)], .045, 'dark', 28); chaves(-.692, .08, .33, .555, .625); C.extras([('radio', -.690, 0, .580), ('luzes', -.680, S+.17, .655), ('extintor', -.86, .15, .085)])
+pedais(-.480, S, .215); alavanca(-.98, .29, .30); tube('coluna_f', [(-.61, S, .575), (-.707, S, .579)], .045, 'dark', 28); chaves(-.692, .08, .33, .555, .625); C.extras([('radio', -.690, -.22, .580), ('luzes', -.680, -.22, .655), ('extintor', -.86, .15, .085)])
 for s in (1, -1):
     tube('gaiola', [(-1.55, s*.36, .08), (-1.55, s*.35, .62), (-1.52, s*.24, .87), (-1.50, 0, .945)], .019, 'cinza', 14); tube('gaiola', [(-1.50, s*.20, .895), (-1.05, s*.20, .915), (-.83, s*.22, .845), (-.66, s*.29, .690), (-.56, s*.33, .54)], .017, 'cinza', 14)
 tube('gaiola', [(-1.55, .35, .22), (-1.52, -.22, .85)], .017, 'cinza', 12)
