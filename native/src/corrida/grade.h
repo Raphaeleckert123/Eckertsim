@@ -38,7 +38,7 @@ inline std::vector<Inscricao> inscreve_compostos(int camp, const std::vector<std
 // Oponentes customizados (Raphael, 2026-12-29): o usuario diz quantos de
 // cada modelo entram; o grid mistura em rodizio (sem bloco de um modelo so),
 // corta o que passa e completa com o carro dele se faltar. eu entra no lugar.
-inline const std::vector<const char *> &oponentes_customizados() { static const std::vector<const char *> M = {"mc40", "mrx", "sigma", "sigma_v8", "aldee_spyder", "vettore", "aldee118", "mrx_p3", "vettore_hayabusa", "mr18", "ajr", "gt40_p2", "minelli_m3", "techspeed", "t14_onix", "mbr_onix", "tnbr_onix", "ir18_road"}; return M; }
+inline const std::vector<const char *> &oponentes_customizados() { static const std::vector<const char *> M = {"mc40", "mrx", "sigma", "sigma_v8", "aldee_spyder", "vettore", "aldee118", "mrx_p3", "vettore_hayabusa", "mr18", "mcr", "ajr", "gt40_p2", "minelli_m3", "techspeed", "t14_onix", "mbr_onix", "tnbr_onix", "ir18_road"}; return M; }
 inline std::vector<std::string> grade_customizada(int n, const std::string &eu, int lugar, const std::vector<std::pair<std::string, int>> &quantos) {
     std::vector<std::string> op; std::vector<int> resta; for (auto &q : quantos) resta.push_back(std::max(0, q.second));
     for (bool foi = true; foi && (int)op.size() < n - 1;) { foi = false; for (size_t i = 0; i < quantos.size() && (int)op.size() < n - 1; i++) if (resta[i] > 0) { op.push_back(quantos[i].first); resta[i]--; foi = true; } }
