@@ -1,17 +1,17 @@
-"""Busca ampla com as regras do Raphael (01/01/2027) dentro da nota: andar na linha ideal, nao frear antes do ponto na reta, e no multiclasse passar o retardatario na reta, com ele na linha normal.
+"""Busca ampla com as regras do Raphael (01/01/2027) dentro da nota: andar na linha ideal, nao frear em ponto de plena aceleracao, e no multiclasse passar o retardatario em plena aceleracao, com ele na linha normal.
 Uso: treina_regras.py <HH:MM de parar>. Parar antes: criar build/tmp/ia/PARA. Parte do campeao de amplo.json e grava em regras.json; diario: build/tmp/ia/amplo.log"""
 import sys
 _a = open("tools/treina_amplo.py", encoding="utf-8").read(); exec(_a[:_a.index("def faz(u)")])
 N_["trafego"] = (2.2, 1.5, 5); DOSE["kt"] = (0, 0, 12); REDE[2] = "redet"; EIXO = {**N_, **DOSE}; NOM = list(EIXO); R_["2"] = str(IA / "rede2.bin")
 exec(_a[_a.index("def faz(u)"):_a.index("\ndef treina():")])
 def args(c, b=""): return [f"{b}{k}={v:.4g}" for k, v in c["n"].items()] + [f"{b}{REDE[int(r)]}={a}" for r, a in c["r"].items()] + [f"{b}{k}={v:.3g}" for k, v in c["k"].items()]
-u_ = lambda z: min(1., max(0., z))      # marcas escolhidas antes de medir, como as da nota100: nao mexer nelas para a nota subir
-def regra(m): return 50 * u_(1.7 - m["longe"]) + 50 * u_(1 - m["cedo"] / .6) if m else 0
-def multi(m): return 40 * u_(1 - (15 * m["fortes"] + 8 * m["saidas"] + 3 * m["leves"] + 4 * m["toquecl"]) / 40) + 20 * u_(m["reta"] / max(1, m["passou"]) / .6) + 15 * u_(m["passou"] / 150) + 15 * u_((950 - m["preso"]) / 400) + 10 * u_(1 - m["mexeu"] / 10) if m else 0
+u_ = lambda z: min(1., max(0., z))      # um carro sozinho freia 0,0 s por minuto em plena aceleracao e anda a 0,3-0,5 m da linha; com 20 carros eram 3,5-4,8 s e 1,0-1,4 m. Marcas escolhidas antes de treinar, como as da nota100: nao mexer nelas para a nota subir
+def regra(m): return 50 * u_(1.7 - m["longe"]) + 50 * u_(1 - m["cedo"] / 5) if m else 0
+def multi(m): return 40 * u_(1 - (15 * m["fortes"] + 8 * m["saidas"] + 3 * m["leves"] + 4 * m["toquecl"]) / 40) + 15 * u_((m["plena"] / max(1, m["passou"]) - .6) / .35) + 15 * u_(m["passou"] / 150) + 10 * u_((950 - m["preso"]) / 400) + 5 * u_(1 - m["mexeu"] / 10) + 15 * u_(1 - m["cedo"] / 6) if m else 0
 def varias(ex, cs, sem, pistas, dur=100): z = [(p, s, dur, args(c) + ["camp=2"]) for c in cs for s in sem for p in pistas]; r = roda(ex, z); n = len(sem) * len(pistas); return [r[i * n:(i + 1) * n] for i in range(len(cs))]
 def notas(r, t): return [.5 * nota100(PISTAS[i % 4], x) + .2 * regra(x) for i, x in enumerate(r)], [.3 * multi(x) for x in t]
 def total(r, t): a, b = notas(r, t); return med(a) + med(b)
-def conta(r, t): v = [x for x in r if x]; w = [x for x in t if x]; k = lambda l, n: med([x[n] for x in l]); return f"n100 {n100(r):.1f} linha {k(v, 'longe'):.2f} cedo {k(v, 'cedo'):.2f} | multi: reta {100 * k(w, 'reta') / max(1, k(w, 'passou')):.0f}% passou {k(w, 'passou'):.0f} preso {k(w, 'preso'):.0f} mexeu {k(w, 'mexeu'):.1f} fortes {k(w, 'fortes'):.2f} cedo {k(w, 'cedo'):.2f}"
+def conta(r, t): v = [x for x in r if x]; w = [x for x in t if x]; k = lambda l, n: med([x[n] for x in l]); return f"n100 {n100(r):.1f} linha {k(v, 'longe'):.2f} cedo {k(v, 'cedo'):.2f} | multi: plena {100 * k(w, 'plena') / max(1, k(w, 'passou')):.0f}% passou {k(w, 'passou'):.0f} preso {k(w, 'preso'):.0f} mexeu {k(w, 'mexeu'):.1f} fortes {k(w, 'fortes'):.2f} cedo {k(w, 'cedo'):.2f}"
 fo = lambda r: sum(x["fortes"] if x else 1 for x in r)
 def treina():
     E = IA / "regras.json"; hoje = [(a - b) / (c - b) for a, b, c in EIXO.values()]; A = json.loads((IA / "amplo.json").read_text())["campeao"]; A = [(({**A["n"], **A["k"]}).get(k, EIXO[k][0]) - EIXO[k][1]) / (EIXO[k][2] - EIXO[k][1]) for k in NOM]; U = json.loads(E.read_text())["u"] if E.exists() else A; c = list(U); c[NOM.index("trafego")] = .6; sg = [.25] * len(NOM); g = 0; trocas = 0; P, Q = 18, 6; W = [math.log(Q + .5) - math.log(i + 1) for i in range(Q)]; W = [w / sum(W) for w in W]
