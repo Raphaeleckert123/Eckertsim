@@ -119,3 +119,15 @@ Estava como "a fazer" na lista antiga.
 - Godot: descontinuado
 
 - 01/01/2027, pedidos do usuario: publico denso, arquibancadas de Santa Cruz, tendas e convivencia nas 4 pistas do RS (`tools/geo/vida.py`), piso da arrancada do Velopark. Feito.
+
+## Ordem de 01/01/2027 (Raphael): fazer toda a lista de pendências, menos os sons que estão com o Duet
+IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
+- [ ] Velopark: buraco no terreno atrás da arquibancada oeste; postos; luzes
+- [ ] Santa Cruz: postos; luzes acesas; placas; altura das arquibancadas
+- [ ] Turismos: roda de 15" na MBR e na TNBR; capacete na altura da câmera
+- [ ] Retrovisores do Minelli; faróis do MRX; vidro traseiro do Aldee; mãos no Sigma V8
+- [ ] Tabela de tempos: mostrar radial ou slick
+- [ ] St. Pete: relargada e resgate
+- [ ] IA no RS: lado a lado sem sair, 0,1 s, box e perda de aderência, treino nas quatro
+- [ ] Executável no repositório e instalação; main e ramos (confirmar com ele antes de apagar)
+- [ ] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro

@@ -34,6 +34,7 @@ sal1_lado -1
 sal1_pos 1.6
 sal1_larg 0.7
 sal1_alt 0.08
+drenagem 45
 anti 9
 ant0_s 524.7
 ant0_lado 1
@@ -71,4 +72,3 @@ ant8_s 2887.4
 ant8_lado 1
 ant8_pos 2.4
 ant8_n 4
-drenagem 45

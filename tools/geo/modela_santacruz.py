@@ -95,11 +95,12 @@ for k in range(20):      # grid lido na foto: fila de 14 m, a da direita 7 m na 
         for q in (-1.25, 1.25): pista('line', trecho((s - 1.2) % L, s % L), [c + q - .06, c + q + .06], [.014, .014])
 def poli(m, S, L_, e, z=.016): S = np.asarray(S, float); x = np.arange(S[0], S[-1] + .01, 1.); ix = np.round((x % L) / DS).astype(int) % N; l = np.interp(x, S, L_); full = np.zeros(N); full[ix] = l; pista(m, ix, [full - e / 2, full + e / 2], [z, z])
 poli('line', [82, 100, 118, 140, 163], [6.95, 6.6, 5.9, 5.4, 4.85], .16)
+poli('line', V.SAIDA_FORA[2:, 0], V.SAIDA_FORA[2:, 1], .15, .052)
 def zebrado(s0, s1, lb, lt, n_, sg):      # setas pintadas dos bicos do box
     for k in range(n_):
         f = (k + .5) / n_; s = s0 + (s1 - s0) * f; b_, t_ = np.interp(f, [0, 1], lb), np.interp(f, [0, 1], lt); me = (b_ + t_) / 2
         for q in (b_, t_):
-            lt_ = np.linspace(me, q, max(3, int(abs(q - me) * 2) + 2)); x_ = ((s - sg * abs(lt_ - me) * .9) % L) / DS; j_ = np.floor(x_).astype(int) % N; w_ = (x_ % 1)[:, None]; mi_ = lambda A: A[j_] * (1 - w_) + A[(j_ + 1) % N] * w_; X = np.vstack([np.c_[mi_(P) + mi_(NN) * lt_[:, None] + mi_(T) * o, h_at(j_, lt_) + .06] for o in (-.28, .28)]); m = len(lt_); f_ = np.array([t for a in range(m - 1) for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1))]); nz = np.cross(X[f_[0, 1]] - X[f_[0, 0]], X[f_[0, 2]] - X[f_[0, 0]])[2]; poe('line', X, f_ if nz > 0 else f_[:, ::-1])
+            lt_ = np.linspace(me, q, max(3, int(abs(q - me) * 2) + 2)); x_ = ((s - sg * abs(lt_ - me) * .9) % L) / DS; j_ = np.floor(x_).astype(int) % N; w_ = (x_ % 1)[:, None]; mi_ = lambda A: A[j_] * (1 - w_) + A[(j_ + 1) % N] * w_; X = np.vstack([np.c_[mi_(P) + mi_(NN) * lt_[:, None] + mi_(T) * o, h_at(j_, lt_) + .02 + .035 * np.clip((lt_ - HL[j_] + .5) / .4, 0, 1)] for o in (-.28, .28)]); m = len(lt_); f_ = np.array([t for a in range(m - 1) for t in ((a, a + m, a + m + 1), (a, a + m + 1, a + 1))]); nz = np.cross(X[f_[0, 1]] - X[f_[0, 0]], X[f_[0, 2]] - X[f_[0, 0]])[2]; poe('line', X, f_ if nz > 0 else f_[:, ::-1])
 zebrado(61, 82, (7.4, 6.9), (9.6, 7.5), 10, 1)
 # ---- box
 g0, g1 = int(G0), int(G1); fr = np.linspace(0, 1, 9); _, ib = tr.query(BP); lb_ = ((BP - P[ib]) * NN[ib]).sum(1); ml_ = lb_ - HL[ib]; e0, e1 = int(np.flatnonzero(ml_ > 0)[0]), int(np.flatnonzero(ml_ > 0)[-1]); lad = np.sign(((P[ib] - BP) * BN).sum(1)); dist = np.maximum(ml_ + .1, .05); lo, hi = -BR.copy(), BL.copy()
@@ -107,11 +108,12 @@ for m_ in (np.arange(K) < g0 + 25, np.arange(K) > g1 - 40): lo = np.where(m_ & (
 _k = np.arange(K); _t = np.clip((_k - (e1 - 48)) / 48, 0, 1); hi = hi * (1 - _t) + .1 * _t; _t = np.clip((e0 + 34 - _k) / 34, 0, 1); hi = hi * (1 - _t) + .1 * _t      # as pontas do box afinam ate sumir na borda da pista
 pit('asphalt2', e0, e1, [lo + (hi - lo) * f for f in fr], [.040] * 9, abs_=True); kE = int(np.argmin(np.hypot(*(BP + O2 - (-90, -248.5)).T))); kS = int(np.argmin(np.hypot(*(BP + O2 - (62.6, 66.)).T))); pit('line', kE, kS, [lo + .12, lo + .26], [.055, .055]); pit('line', kE, 296, [hi - .26, hi - .12], [.055, .055])
 lp = np.interp(ALL, *(lambda o: (np.maximum.accumulate(ib[o] + np.arange(len(o)) * 1e-6), lb_[o]))(np.arange(g1 - 45, e1 + 1))); le_ = np.interp(ALL, *(lambda o: (np.maximum.accumulate(ib[o] + np.arange(len(o)) * 1e-6), lb_[o]))(np.arange(e0, g0 + 12)))
+_sf = ALL * DS; lp = np.where((_sf > 60) & (_sf < 176), np.maximum(lp, np.interp(_sf, *V.SAIDA_FORA.T) + .15), lp)      # sobrava uma cunha de grama entre a linha de fora e a pista
 bico = lambda ix, l1: pista('asphalt2', ix, [HL - .05 + (np.maximum(l1, HL) - HL + .05) * f for f in np.linspace(0, 1, 5)], [.004, .02, .03, .035, .035], abs_=True)
 BICOS = [Polygon(np.vstack([(P + NN * (HL - .3)[:, None])[a:b], (P + NN * np.maximum(l, HL)[:, None])[a:b][::-1]])).buffer(0).buffer(1.4) for a, b, l in ((int(56 / DS), int(178 / DS), lp), (int(3010 / DS), int(3080 / DS), le_))]
 bico(np.arange(int(56 / DS), int(178 / DS)), lp); bico(np.arange(int(3010 / DS), int(3080 / DS)), le_)
 b_ = json.loads('{' + ','.join('"%s":%s' % tuple(l.split()) for l in open(os.path.join(G, 'santacruz.box')) if l.strip()) + '}'); v0, ps, nv = b_['vaga0'], b_['passo'], int(b_['vagas']); pit('line_am', v0 - 6, v0 + (nv - 1) * ps + 6, [np.full(K, .38), np.full(K, .52)], [.055, .055])
-for a, z in ((e0, 268), (576, e1)): pit('grass', a, z, [hi, hi + 1.1, hi + 3.6], [.03, .0, -.10])
+for a, z in ((e0, 268), (576, e1)): pit('grass', a, z, [hi, hi + 1.1, hi + 3.6], [.03, .0, -.10] if a < 400 else [.0, -.03, -.10])
 pit('grass', g0, g1, [lo - 3.2, lo - 1.1, lo], [-.10, .0, .03])      # saia de grama do box
 for k in range(nv + 1): bb(v0 + (k - .5) * ps, .6, 3.6, .12)
 for s in (b_['lim0'], b_['lim1']): bb(s, lo[int(s)] + .1, hi[int(s)] - .1, .35)
@@ -142,8 +144,8 @@ lim_t = sbox(-638, -488, 438, 838); area('terra', contorno(masc('terra'), 45).in
 area('cascalho', V.CASCALHO, .012, tira); area('apoio', Polygon(V.FAIXA), .03, anel)
 def risco(m, W, e=.14, z=.03, liso=True):      # linha pintada em x, y, pousada na mais alta entre pista e box
     W = np.asarray(W, float); W = V.reamostra(W, .5, False) if len(W) == 2 or not liso else V.reamostra(np.array(splev(np.linspace(0, 1, 120), splprep(W.T, s=len(W) * .004, k=min(3, len(W) - 1))[0])).T, .5, False); W = W - O2; t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; k = len(W)
-    def topo(p): r_, a_ = tr.query(p); l_ = ((p - P[a_]) * NN[a_]).sum(1); rb_, b_ = tb.query(p); b_ = b_ + int(G0); q_ = ((p - BP[b_]) * BN[b_]).sum(1); return np.maximum(h_at(a_, np.clip(l_, -43, 43)) + .035, np.where((rb_ < 7) & (np.abs(q_) < 5), hb_at(b_, q_) + .040, -1e9))
-    v = np.vstack([np.c_[W + n_ * o, topo(W + n_ * o) + z - .008] for o in (-e / 2, e / 2)]); i_ = np.arange(k - 1); poe(m, v, np.vstack([np.c_[i_, i_ + 1, i_ + 1 + k], np.c_[i_, i_ + 1 + k, i_ + k]]))
+    def topo(p): r_, a_ = tr.query(p); l_ = ((p - P[a_]) * NN[a_]).sum(1); rb_, b_ = tb.query(p); b_ = b_ + int(G0); q_ = ((p - BP[b_]) * BN[b_]).sum(1); return np.maximum(h_at(a_, np.clip(l_, -43, 43)) + .035 * np.clip((l_ - HL[a_] + .4) / .4, 0, 1), np.where((rb_ < 7) & (np.abs(q_) < 5), hb_at(b_, q_) + .040, -1e9))
+    v = np.vstack([np.c_[W + n_ * o, topo(W + n_ * o) + z - .016] for o in (-e / 2, e / 2)]); i_ = np.arange(k - 1); poe(m, v, np.vstack([np.c_[i_, i_ + 1, i_ + 1 + k], np.c_[i_, i_ + 1 + k, i_ + k]]))
 from scipy.interpolate import splprep, splev
 for W in V.LINHAS: risco('line', W, .15)
 for a, b in V.HACH: risco('line', [a, b], .34)

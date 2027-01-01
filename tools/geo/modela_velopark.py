@@ -35,11 +35,18 @@ def barranco(p, h):
     r, i = _bk.query(p); v = p - _b[i]; d = v[:, 0] * _bt[i, 1] - v[:, 1] * _bt[i, 0]; d = np.where(d > 0, r, -1.); return np.where((d > .5) & (r < 30), np.maximum(h, _bz[i] + _bh[i] * st((d - .7) / 4.8) * (1 - st((d - 13) / 14))), h)
 _at = [(cKDTree(W), np.gradient(W, axis=0)) for W, *_ in ATERROS]
 def alt(p, baixa=0.):
+    """Altura do chao com os aterros e sem a cova entre o fim do barranco e a arquibancada oeste (na foto ali e um plato de terra)."""
+    p = np.asarray(p, float).reshape(-1, 2); h = alt1(p, baixa); g = (p - _cv0); ok = (np.abs(g) < 34).all(1)
+    if ok.any(): r, i = tr.query(p[ok]); l = np.abs(((p[ok] - P[i]) * NN[i]).sum(1)) - HR[i]; w = st((l - 13) / 6) * st((34 - np.abs(g[ok]).max(1)) / 8); h[ok] += np.maximum(map_coordinates(_cvh, (g[ok] + 40).T, order=1, mode='nearest') - h[ok], 0) * w
+    return h
+def alt1(p, baixa=0.):
     """Altura do chao com os aterros."""
     p = np.asarray(p, float).reshape(-1, 2); h = alt0(p, baixa); r, i = tr.query(p); l = ((p - P[i]) * NN[i]).sum(1); fz = np.abs(l) - np.where(l > 0, HL[i], HR[i]); longe = fz > 1.8; suave = np.where(r < 30, st((fz - 1.8) / 4.5), 1.)      # o pe do aterro nao entra na zebra nem na pista
     h = barranco(p, h)
     for (W, z, me, _), (t_, g) in zip(ATERROS, _at): d, j = t_.query(p); ok = longe & (d < me + 16) & (((p - W[-1]) @ g[-1]) <= .1); h = np.where(ok, h + np.maximum(z[j] - np.maximum(d - me, 0) / 1.35 - h, 0) * suave, h)
     return h
+from scipy.ndimage import map_coordinates, grey_closing
+_cv0 = np.array([54., 336.]) - O2; _g = np.arange(-40, 41.); _cvh = gaussian_filter(grey_closing(alt1(np.stack(np.meshgrid(_g, _g, indexing='ij'), -1).reshape(-1, 2) + _cv0).reshape(81, 81), size=(25, 25)), 1.5)
 cruz = lambda a, b: a[0] * b[1] - a[1] * b[0]
 MT, ME, IM = {}, {}, []
 def imagem(a): b = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(b, 'PNG'); IM.append(b.getvalue()); return len(IM) - 1
@@ -93,7 +100,7 @@ for sg, e, j in ((-1, HR, 0), (1, HL, 1)):
 # largada, grid e linha do meio da reta: posicoes da foto
 def barra(m, A, Nn, Tt, h, i, l0, l1, e, z=.016, ds=0.): lx = np.linspace(l0, l1, max(2, int(abs(l1 - l0)) + 1)); n = len(lx); V_ = np.vstack([np.c_[A[i] + np.outer(lx, Nn[i]) + Tt[i] * (ds + o), h(np.full(n, i), lx) + z] for o in (-e / 2, e / 2)]); poe(m, V_, [t for k in range(n - 1) for t in ((k, k + n, k + n + 1), (k, k + n + 1, k + 1))][::1] if l1 > l0 else [t for k in range(n - 1) for t in ((k, k + n + 1, k + n), (k, k + 1, k + n + 1))])
 bp = lambda s, l0, l1, e, m='line': barra(m, P, NN, T, h_at, int(round((s % L) / DS)) % N, l0, l1, e); bb = lambda s, l0, l1, e, m='line': barra(m, BP, BN, BT, hb_at, int(s), l0, l1, e, .045)
-bp(0, -HR[0] + .2, HL[0] - .2, .45); pista('line', trecho(L - 330, L), [-.07, .07], [.014, .014])
+bp(0, -HR[0] + .2, HL[0] - .2, .45); pista('line', trecho(L - 350, L), [-.07, .07], [.014, .014])
 for s in np.arange(4, 238, 9.): pista('line', trecho(s, s + 3), [-.07, .07], [.014, .014])
 for k in range(24):
     s, c = -(10 + 8. * k), (-3.6 if k % 2 == 0 else 3.6); bp(s, c - 1.25, c + 1.25, .12)
@@ -303,7 +310,7 @@ def degraus(a, b, larg, n_, alt_, lado):      # arquibancada reta de a ate b, su
         V = [(*(a + u * t + v * f), z + h) for t, z in zip(T_, zz) for f, h in ((w * k - .01, -1.5), (w * (k + 1) + .01, -1.5), (w * (k + 1) + .01, alt_ * (k + 1) / n_), (w * k - .01, alt_ * (k + 1) / n_))]; F_ = [q for i in range(len(T_) - 1) for j in range(4) for q in ((4 * i + j, 4 * i + 4 + j, 4 * i + 4 + (j + 1) % 4), (4 * i + j, 4 * i + 4 + (j + 1) % 4, 4 * i + (j + 1) % 4))]; e = 4 * (len(T_) - 1); F_ += [(0, 1, 2), (0, 2, 3), (e, e + 2, e + 1), (e, e + 3, e + 2)]; F_ = F_ if lado < 0 else [q[::-1] for q in F_]
         poe('concreto', V, F_)
 degraus((131.5, 326), (119.5, 134), 7.5, 6, 2.6, 1); degraus((118.9, 125.5), (110.5, -9), 7.5, 6, 2.6, 1)
-for a, b in ((8, 50), (64, 187), (208, 330)):      # degraus do lado oeste da reta, medidos a partir da ponta norte
+for a, b in ((-13, 50), (64, 187), (208, 330)):      # degraus do lado oeste da reta, medidos a partir da ponta norte
     s0, s1 = (L - 349 + a) % L, (L - 349 + b) % L; i0, i1 = int(s0 / DS) % N, int(s1 / DS) % N; w0, w1 = 16.5, 15.5; degraus(P[i1] - NN[i1] * w1 + O2, P[i0] - NN[i0] * w0 + O2, 12, 8, 4.4, 1 if cruz(P[i0] - P[i1], -NN[i1]) > 0 else -1)
 json.dump(DEG, open(os.path.join(R, 'data/velopark/degraus.json'), 'w'))
 # ---- arvores: so a posicao vem da foto

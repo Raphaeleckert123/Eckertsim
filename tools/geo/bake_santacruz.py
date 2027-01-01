@@ -44,7 +44,7 @@ def main():
     wl, wr = (np.maximum(np.minimum(a, np.maximum(far[:, j] - .4, h + 2.5)), h + np.where(KB[:, j] > .003, KB[:, 2 + j], 0) + .35) for a, j, h in ((wl, 1, hl), (wr, 0, hr)))
     wl, wr = np.maximum(wl, hl + .3), np.maximum(wr, hr + .3)
     pts = X.reshape(-1, 2); a_ = np.zeros(len(pts), bool)
-    a_ |= V.piso(pts); a_ = a_.reshape(N, -1); OO = off[None]; mask = ((OO <= hl[:, None] + KB[:, 3:4] + .3) & (OO >= -hr[:, None] - KB[:, 2:3] - .3)) | a_; mask = mask.astype('u1')
+    a_ |= V.piso(pts); a_ = a_.reshape(N, -1); OO = off[None]; mask = ((OO <= hl[:, None] + KB[:, 3:4] + .3) & (OO >= -hr[:, None] - KB[:, 2:3] - .3)) | a_; _s = np.arange(N) * ds; mask |= ((_s > 60) & (_s < 176))[:, None] & (OO > 0) & (OO <= np.interp(_s, *V.SAIDA_FORA.T)[:, None] + .3); mask = mask.astype('u1')
     road = z[:, None] + b[:, None] * off; ter = gaussian_filter(chao(X[..., 0], X[..., 1]), (6, 1), mode=('wrap', 'nearest')); ab = np.abs(OO); mu = np.where(OO > 0, wl[:, None], wr[:, None]); fx = st((ab - mu - 1) / 14); lim_ = z[:, None] + b[:, None] * np.sign(OO) * np.minimum(ab, 16); Z = lim_ * (1 - fx) + np.clip(ter, lim_ - 5, lim_ + 5) * fx; Z = np.where(ab < 16, road, Z)
     aq = racing(q, n, hl - 1.1, lim_dir=hr - 1.1); lq = q + n * aq[:, None]; lk = periodic(frame(lq)[2], 14, ds); sl = (np.roll(z, -1) - np.roll(z, 1)) / (2 * ds); v = speed(lk, ds, sl); org = np.array([*q.mean(0), Z.min()]); Z = Z - org[2]
     # pneu so onde a linha final do muro e mesmo a da pilha medida: sem isto o miolo das curvas, onde nao ha barreira nenhuma, ganhava pneus em laco (31/12/2026)

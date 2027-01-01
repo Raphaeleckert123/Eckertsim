@@ -33,7 +33,6 @@ rampa2_b 2675
 rampa2_lado -1
 rampas 3
 zebras2025 1
-drenagem 20
 anti 2
 ant0_s 1182.7
 ant0_lado 1
@@ -43,3 +42,4 @@ ant1_s 1829.7
 ant1_lado -1
 ant1_pos 1.65
 ant1_n 4
+drenagem 20

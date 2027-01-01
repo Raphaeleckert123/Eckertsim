@@ -56,6 +56,7 @@ def main():
     for a, c, sg, h, wd, *cor in V.ZEBRAS:
         i0, i1 = perto(a), perto(c); m = ((i1 - i0) % N) + 1; ix = (i0 + np.arange(m)) % N; u = np.arange(m) * ds; f = st(np.minimum(u, u[-1] - u) / 4); j = int(sg > 0); KB[ix, j] = np.maximum(KB[ix, j], h * f); KB[(i0 - 5 + np.arange(m + 10)) % N, 2 + j] = wd; ZC[(i0 - 5 + np.arange(m + 10)) % N, j] = bool(cor); ZB.append((round(i0 * ds, 1), round(i1 * ds, 1), sg, h, wd))
     lim = 43.6; mur = lambda sg, tp=None: np.min([V.raio(q, sg * n, w[::2] if len(w) > 9 else w, lim, False, 2.) for l_, t_, w in MUROS if l_ == sg and (tp is None or t_ == tp)] + [np.full(N, lim)], 0); wl, wr = mur(1), mur(-1); pne = {1: abs(mur(1, 'pneus') - wl) < .05, -1: abs(mur(-1, 'pneus') - wr) < .05}
+    sr_ = np.arange(N) * ds; rt_ = np.clip((sr_ - 1886) / 16, 0, 1); hr = np.where(sr_ > 1886, hr * (1 - rt_) + np.interp(sr_, [1902, 2120, 2200], [7.25, 7.1, 6.97]) * rt_, hr)      # borda direita da reta principal: reta, da ponta da zebra a largada (ondulava 1,6 m; foto, 01/01/2027)
     hl, hr = np.minimum(hl, wl - .45), np.minimum(hr, wr - .45)      # onde o asfalto encosta no muro, a borda para na frente dele: o muro fica no lugar medido
     wl, wr = (np.maximum(np.minimum(a, np.maximum(far[:, j] - .4, h + 2.5)), h + np.where(KB[:, j] > .003, KB[:, 2 + j], 0) + .35) for a, j, h in ((wl, 1, hl), (wr, 0, hr)))
     wl, wr = np.maximum(wl, hl + .3), np.maximum(wr, hr + .3)

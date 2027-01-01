@@ -51,14 +51,14 @@ le = su_([(2795, 5.8), (2812, 5.1), (2824, 4.6), (2839, 3.8), (2852, 3.2), (2867
 from bake_guapore import ALARGA, RENTE
 RE = np.interp(SM, *zip(*RENTE)); traco(RE, span((2911, 236)), .09, .035); tira('asphalt2', [HW - .1 + np.maximum(RE + .15 - HW + .1, .02) * f for f in np.linspace(0, 1, 6)], [.012] * 6, span((2908, 3014)), abs_=1)      # reta: pista colada no muro dos boxes, linha rente a ele
 EB = np.interp(SM, *zip(*ALARGA)); tira('asphalt2', [HW - .1 + np.maximum(EB - HW + .1, .02) * f for f in np.linspace(0, 1, 6)], [.012] * 6, span((2793, 2905)), abs_=1)
-SR = su_([(222, 9.8), (238, 10.6), (264, 12.4), (290, 13.4), (320, 12.6), (350, 10.), (374, 7.4), (400, 4.9), (430, 2.6), (480, 2.1), (515, 2.6), (560, 3.)]); SL = su_([(222, 17.), (264, 19.2), (290, 20.), (332, 19.), (355, 16.6), (380, 13.6), (405, 9.5), (426, 6.3), (445, 5.4), (500, 5.4)])
+SR = su_([(222, 13.8), (242, 14.3), (264, 14.5), (290, 14.1), (314, 13.5), (340, 12.), (358, 10.5), (377, 7.9), (405, 4.5), (430, 2.4), (452, 2.1), (517, 2.), (560, 2.)]); SL = su_([(222, 20.7), (264, 20.5), (290, 20.1), (314, 19.5), (342, 17.8), (373, 14.8), (405, 10.8), (426, 7.3), (442, 5.5), (460, 5.4), (500, 5.4)])      # pontos lidos na foto esticada (01/01/2027): saem quase retas, sem barriga
 ew_ = np.interp(SM, [2855, 2900], [1.7, 3.5]); e0, e1 = SE - ew_, SE + ew_
-for lo, hi, z_ in ((e0, e1, span((2862, 3016))), (SR, SL, span((238, 442)))):
+for lo, hi, z_ in ((e0, e1, span((2862, 3016))), (SR, SL, span((224, 446)))):
     lo = np.maximum(lo, HW - .1); hi = np.maximum(hi, lo + .05); tira('asphalt2', [lo + (hi - lo) * f for f in np.linspace(0, 1, 7)], [.015] * 7, z_, abs_=1)
     if hi[int(np.argmin(abs(SM - 300)))] > 19: traco(np.maximum(hi - .2, HW - .17), z_)
-traco(SR + .1, span((228, 515)))
-pt_ = span((200, 240)); tira('asphalt2', [HW - .1 + (17.6 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
-for s_, a_, b_ in ((2925, None, None), (228, 9.9, 17.2), (2812, 5.1, 9.2)):      # limite de velocidade: comeca e acaba
+traco(SR + .1, span((224, 517)))
+pt_ = span((200, 242)); tira('asphalt2', [HW - .1 + (20.6 - HW) * f for f in np.linspace(0, 1, 9)], [.02] * 9, pt_, abs_=1)      # patio do box ate a boca da faixa de saida
+for s_, a_, b_ in ((2925, None, None), (230, 14.1, 20.5), (2812, 5.1, 9.2)):      # limite de velocidade: comeca e acaba
     i_ = int(np.argmin(abs(SM - s_))); a_, b_ = (e0[i_], e1[i_]) if a_ is None else (a_, b_); lx = np.linspace(a_, b_, 9); V = np.vstack([np.c_[P[i_] + np.outer(lx, NN[i_]) + T[i_] * q_, h_at(np.full(9, i_), lx) + .035] for q_ in (0, .35)]); poe('line', V, [t for k in range(8) for t in ((k, k + 9, k + 10), (k, k + 10, k + 1))])
 # boxes: linha rente ao muro, faixa rapida (4 m) e uma vaga riscada na frente de cada garagem
 fx_ = span((3014, 222)); traco(np.full(N, 9.72), span((3016, 206)), .07, .04); traco(np.full(N, 13.75), fx_, .08, .04)

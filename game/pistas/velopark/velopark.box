@@ -70,12 +70,6 @@ pla7_ang 0.6435
 pla7_comp 4.0
 pla7_larg 0.7
 pla7_alt 0.09
-drenagem 60
-dren_nota 20
-dren_a 1900
-dren_b 270
-vem_m 19
-vem_parte 0.12
 anti 11
 ant0_s 309.7
 ant0_lado -1
@@ -121,3 +115,9 @@ ant10_s 1863.9
 ant10_lado -1
 ant10_pos 2.5
 ant10_n 4
+drenagem 60
+dren_nota 20
+dren_a 1900
+dren_b 270
+vem_m 19
+vem_parte 0.12

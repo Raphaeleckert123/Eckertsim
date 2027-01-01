@@ -91,7 +91,7 @@ def boxes(M, span):
     risca((2724.8, 6.2), (2765.6, 6.3), .15); risca((2724.8, 6.3), (2761., 11.3), .15); risca((2761., 11.3), (2765.6, 6.3), .15)
     for s in np.arange(2728., 2761, 1.6): risca((s, 6.35), (s-.5, 6.3+(s-.5-2724.8)*.1381), .32)
     for a, b in (((2771, 12.6), (2771, 16.8)), ((2826, 12.4), (2826, 19.)), ((69, 12.4), (69, 18.4)), ((86, 11.7), (86, 18.9))): risca(a, b, .35)
-    risca((61, 18.5), (120, 17.9), .15); mesh("box_pintura", VL, FL, M["line"])
+    mesh("box_pintura", VL, FL, M["line"])
     # ponta da ilha entre a pista e o box: concreto e pneus
     il = span((2768, 2802)); ln = np.interp(S, (2768, 2778, 2800), (9.9, 10.4, 12.3)); ribbon("mureta0", [MID+.35, ln], .14, M["concrete"], mask=il); wall("mureta0_f", ln, -.1, .14, M["concrete"], (4, 4), il)
     PV, PF, PU = [], [], []
@@ -275,7 +275,7 @@ def main():
     hd = cv & pl_; vl = [WL+CF[:, 1]+x_ for x_ in (.95, 1.05, 1.5, 1.6)]; ribbon("viva_l", vl, np.stack([TOPO[:, 1]-h_at(ALL, l_)+z_ for l_, z_ in zip(vl, (0, .9, .95, 0.))], 1), M["hedge"], (3, 3), hd); wall("murob_l", WL, -.3, 1.0, M["pitwall"], (4, 4), span((128, 385)) & pl_)
     bx = MID > .1; fim = 12.3; wall("pitwall", MID, -.3, 1.0, M["white"], (8, 2), bx); wall("pitwall2", MID+.35, -.3, 1.0, M["white"], (8, 2), bx); ribbon("pitwall_t", [MID, MID+.35], 1.0, M["white"], mask=bx); wall("pitfence", MID+.2, 1., 2.6, M["fence"], (1.6, 1.6), bx)
     pa = span((2800, 3014), (0, 62)); ribbon("mureta", [MID+.35, np.full(N, fim)], .14, M["concrete"], mask=pa); wall("mureta_f", np.full(N, fim), -.1, .14, M["concrete"], (4, 4), pa); ribbon("mureta_l", [np.full(N, fim-.25), np.full(N, fim)], .15, M["line"], mask=pa); ribbon("box_l", [np.full(N, 20.55), np.full(N, 20.7)], .02, M["line"], mask=span((2872, 2998)))
-    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 352))); lm = -np.interp(S, (0, 32, 42, 43, 2855, 2864, 3014), (9.3, 9.3, 6.05, 6.05, 6.05, 9.3, 9.3)); ribbon("arrancada_r", [lm-.15, lm], .02, M["line"], mask=span((2855, 3014), (0, 42)))
+    ribbon("saida_l", [HW+GL-.15, HW+GL], .02, M["line"], mask=span((62, 368))); lm = -np.interp(S, (0, 32, 42, 43, 2855, 2864, 3014), (9.3, 9.3, 6.05, 6.05, 6.05, 9.3, 9.3)); ribbon("arrancada_r", [lm-.15, lm], .02, M["line"], mask=span((2855, 3014), (0, 42)))
     cp = np.zeros((256, 256, 3)); ru = B.smooth2(rng.standard_normal((256, 256)), 3.); ru = (ru-ru.min())/np.ptp(ru); cp[:] = (.105, .16, .06); cp *= (.35+1.3*ru)[..., None]
     M["copa"] = mat("copa", rough=.95, tex=image("tar_copa", cp)); M["telha"] = mat("telha", (.42, .20, .12), .85)
     W = {k: (g-ORG[:2], t) for k, (g, t) in B.osm().items() if len(g)}
@@ -384,7 +384,7 @@ def main():
     for i in range(21): patch(2785.2+15.6*i, 16.6, 20.4, .12)
     for i in range(9): patch(2729+4*i, 6.5+.3*i, 7+1.2*i, .5)          # zebrado na entrada dos boxes
     for s_, l_ in ((2735, 7), (2768, 13), (122, 12.5)): patch(s_, l_, l_+4.6, .3)
-    patch(355, 5.9, 8.5, .3)              # fim da saida do box; o muro acaba na zebra da 1, sem linha branca por dentro (usuario)
+    patch(367.6, 6., 9.2, .3)              # fim da saida do box; o muro acaba na zebra da 1, sem linha branca por dentro (usuario)
     if PISTA == "taruma":
         SEG = {"0": "abcdef", "1": "bc", "5": "acdfg"}
         for s_, l_, t_ in ((406, 1.75, "100"), (460, 1.9, "50"), (1071, -1.75, "100"), (1112, -1.5, "50"), (1531, -1.25, "100"), (1580, -1.4, "50"), (2224, -1.2, "100"), (2273, 1.7, "50")):      # distancia pintada antes das curvas; posicao medida na foto

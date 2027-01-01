@@ -44,6 +44,7 @@ def _liso(W, v=3):      # arredonda os bicos do poligono lido a mao (Chaikin)
     return Polygon(W).buffer(0)
 PAV = unary_union([Polygon(W).buffer(0) for W in _ESC + _PAT] + [_rua(W, l) for W, l in RUAS]); BRITA = unary_union([_liso(W) for W in _BRI]).difference(PAV); CASCALHO = CASCALHO.difference(PAV)
 # Entrada e saida do box: cada linha lida na foto ampliada (31/12/2026); antes saiam por afastamento do eixo e entortavam
+SAIDA_FORA = np.array([(60, 14.9), (66, 13.42), (78, 11.21), (88, 10.85), (99, 10.6), (113, 10.05), (127, 9.5), (139, 8.95), (151, 8.35), (165, 7.6), (174, 7.15)])      # linha de fora da saida do box (s, lado), lida na foto; dela ate a pista e asfalto corrido
 LINHAS = [[(-190, -265.1), (-180, -264.95), (-173.5, -264.45)], [(-129, -264.15), (-120, -264.05), (-110, -263.2), (-100, -261.6), (-97.5, -261.1)],
           [(-129.2, -259.95), (-120, -258.1), (-110, -255.6), (-100, -253.4), (-90, -251.2)], [(-129.4, -254.7), (-120, -253.1), (-110, -251.1), (-100, -248.8), (-90, -245.8)],
           [(45, 62.3), (52, 61.3), (55.6, 61.1), (58.1, 62.9), (61.6, 69.75), (63.75, 74.1), (70, 82.25), (76.25, 92.25)]]
