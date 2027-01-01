@@ -131,5 +131,6 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [x] IA no RS: lado a lado sem sair, 0,1 s, box e perda de aderência, treino nas quatro
 - [x] Executável no repositório e instalação
 - [ ] **Foco (Raphael, 01/01/2027): treino de disputa e largada**, para ficar natural e no limite (`tools/treina_disputa.py`)
+- [ ] **Transito multiclasse (Raphael, 01/01/2027):** o mais lento e o retardatario nao mudam de linha; quem chega resolve. Rede propria, `tools/ensina_disputa.py 4 --modo transito`
 - [ ] main e ramos (confirmar com ele antes de apagar)
 - [x] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro

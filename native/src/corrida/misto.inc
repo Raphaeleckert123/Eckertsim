@@ -139,7 +139,7 @@ private:
         double atras_m = 1e9; bool atacado = false; d.azul = 0; d.azul_para = -1;
         if (phase == GREEN && clock > green + 25 && !d.box && !contorna) for (int j : near_[i]) {
             if (drv[j].out || na_vaga(j) || no_box(j) || drv[j].crash) continue; const Car &o = *car[j]; const double x = dist(c.s, o.s); if (x >= 0 || x < -60) continue; const double dv = o.speed() - v, g = -x - vao(i, j, x); atacado |= drv[j].pass == i || g < 7 || (g < 25 && std::fabs(o.lat - c.lat) > 2) || dv > 5;      // quem ja saiu para passar, ou vem perto demais: nao fecha a porta
-            if (const int az = ia::decide_azul(tempo_prova >= 3600 || laps >= 80 ? ia::Formato::Endurance : ia::Formato::Sprint, -x, dv, progress(j) - progress(i) > L_ - 80, ficha_[j].classe >= 0 && ficha_[i].classe >= 0 && ficha_[j].classe < ficha_[i].classe)) { d.azul = az; d.azul_para = j; } else if (g > 3 && dv > .3 && std::fabs(o.lat - c.lat) < 2) atras_m = std::min(atras_m, g);
+            if (const int az = ia::decide_azul(tempo_prova >= 3600 || laps >= 80 || multiclasse() ? ia::Formato::Endurance : ia::Formato::Sprint, -x, dv, progress(j) - progress(i) > L_ - 80, ficha_[j].classe >= 0 && ficha_[i].classe >= 0 && ficha_[j].classe < ficha_[i].classe)) { d.azul = az; d.azul_para = j; } else if (g > 3 && dv > .3 && std::fabs(o.lat - c.lat) < 2) atras_m = std::min(atras_m, g);
         }
         if (i && !atacado && !curva_ && !ladoalado && d.pass < 0 && guarda_[i] > 90 && v > 30 && freia_ > 90 && d.azul == 1) {
             double k = 0; for (double x = 30; x < 420 && std::fabs(k) < 1 / 70.; x += 6) k = at(k_, c.s + x); guarda_[i] = (k > 0 ? 1 : -1) * (d.azul == 1 ? -1.8 : 1.2 + d.pers.defesa); d.linhas++;      // azul de prova curta: abre por fora

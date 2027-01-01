@@ -59,15 +59,16 @@
         double melhor = -1e9; int mf = 0; double nota0 = 0; const double g = d.pers.agressividade; int mg = 9; const Curva *cv = proxima(c.s), *cv2 = cv ? proxima(Autopilot::wrap(cv->fim + 1, L_)) : nullptr; const double ap = cv ? Autopilot::wrap(cv->s - c.s, L_) : 1e9; const bool dacruz = cv && frente >= 0 && xf < 25 && ap > 5 && ap < 140 && clock > green + mh(Manha::MANDA_T);
         // Cruzar as linhas: entrar por um lado, sair pelo outro. Vale quando sai mais forte, ou ja por dentro para a curva seguinte
         static const int OPC[5][2] = {{0, 9}, {1, 9}, {-1, 9}, {1, -1}, {-1, 1}};
+        const bool transito = frente >= 0 && ((ficha_[i].classe >= 0 && ficha_[frente].classe > ficha_[i].classe) || progress(i) - progress(frente) > L_ - 80);      // mais lento ou retardatario na frente: ele nao sai da linha, quem resolve sou eu
         bool perto = false;      // fica no vacuo: so sai da linha quando da para emparelhar logo (ou ja tem gente do lado)
-        for (int k = 0; k < nv; k++) { const double x = dist(c.s, car[viz[k].j]->s), z = vao(i, viz[k].j, x); perto |= x > -z - 3 && x < z + mh(Manha::ALCANCE) + 2.2 * std::max(0., c.speed() - car[viz[k].j]->speed()); }
+        for (int k = 0; k < nv; k++) { const double x = dist(c.s, car[viz[k].j]->s), z = vao(i, viz[k].j, x); perto |= x > -z - 3 && x < z + mh(Manha::ALCANCE) + (transito ? mh(Manha::TRAFEGO) : 2.2) * std::max(0., c.speed() - car[viz[k].j]->speed()); }
         bool oc_e = false, oc_d = false;      // emparelhado: a metade dele e dele. Cada um fica na sua ate um dos dois ficar para tras
         for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = car[j]->lat - c.lat; if (std::fabs(x) < vao(i, j, x) + (d.faixa_q >= 100 ? 3.5 : 2.) && std::fabs(dl) > 1.2 && std::fabs(dl) < 7) (dl > 0 ? oc_e : oc_d) = true; }      // solta mais tarde do que pega: nao fica entrando e saindo da faixa
         const bool par = oc_e || oc_d; bool dono = par; for (int k = 0; k < nv && dono; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = std::fabs(car[j]->lat - c.lat); if (std::fabs(x) < vao(i, j, x) + 2. && dl > 1.2 && dl < 7) dono = manda(i, j, x); } const double s30 = Autopilot::wrap(c.s + 25, L_);
         // Do outro lado do vizinho nao serve; e lado a lado cada um fica numa faixa inteira, com a dele livre e uns 25 cm entre os dois, como na vida real
         auto serve = [&](int f, int gx) { if (gx < 2 && par) return false; if (!par) return true; if (f && f < 100) return false; for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = car[j]->lat - c.lat; if (std::fabs(x) > vao(i, j, x) + 2 || std::fabs(dl) < 1.2 || std::fabs(dl) > 7) continue; if (!f && manda(i, j, x)) continue;      /* na frente por um terco de carro: a linha ideal e dele, o outro que se arranje */ const int fj = drv[j].faixa_q >= 100 ? drv[j].faixa_q : manda(j, i, -x) ? 0 : faixa_em(j, car[j]->s, car[j]->lat); for (double q : {8., 30., 55., 85.}) { const double sq = Autopilot::wrap(c.s + q, L_); if ((linha_f(j, fj, sq) - linha_f(i, f, sq)) * (dl > 0 ? 1 : -1) < 1.96 + largura(i, j) + mh(Manha::FOLGA)) return false; } } return true; };
         // O que a rede ve: eu, a curva que vem, quem esta na frente, atras e ao lado. Lados contados a partir do lado de dentro da curva, para valer igual para direita e esquerda
-        const bool pensa = perto && cv && Cerebro::ativa(0); float sit[Cerebro::NX] = {}, escolha[Cerebro::NX] = {}; const double li = cv ? cv->lado : 1; int tras = -1, aolado = -1; double xt = -60, xl = 99;
+        const int rn = transito ? 2 : 0; const bool pensa = perto && cv && Cerebro::ativa(rn); float sit[Cerebro::NX] = {}, escolha[Cerebro::NX] = {}; const double li = cv ? cv->lado : 1; int tras = -1, aolado = -1; double xt = -60, xl = 99;
         if (pensa) {
             for (int k = 0; k < nv; k++) { const int j = viz[k].j; const double x = dist(c.s, car[j]->s), dl = std::fabs(car[j]->lat - c.lat); if (dl > 1.4 && std::fabs(x) < vao(i, j, x) + 1 && dl < xl) { xl = dl; aolado = j; } else if (x < 0 && x > xt) { xt = x; tras = j; } }
             const double v = c.speed(), me = .5 * (at(lo_, c.s) + at(hi_, c.s)), la = std::max(3., .5 * (at(hi_, c.s) - at(lo_, c.s))); auto q = [](double z) { return (float)std::clamp(z, -3., 3.); }; int n = 0;
@@ -76,6 +77,7 @@
                 tras >= 0 ? 1. : 0., tras >= 0 ? -xt / 25 : 3., tras >= 0 ? (car[tras]->speed() - v) / 5 : 0., tras >= 0 ? (car[tras]->lat - c.lat) * li / 4 : 0.,
                 aolado >= 0 ? 1. : 0., aolado >= 0 ? dist(c.s, car[aolado]->s) / 5 : 0., aolado >= 0 ? (car[aolado]->lat - c.lat) * li / 4 : 0., aolado >= 0 ? (v - car[aolado]->speed()) / 5 : 0.,
                 cv2 ? Autopilot::wrap(cv2->ini - cv->fim, L_) / 200 : 3., cv2 ? (double)cv2->lado * li : 0.}) sit[n++] = q(z);
+            if (transito) { int f2 = -1; double x2 = 75; for (int k = 0; k < nv; k++) if (viz[k].j != frente) { const double x = dist(c.s, car[viz[k].j]->s); if (x > xf - .1 && x < x2) { x2 = x; f2 = viz[k].j; } } sit[0] = q((ficha_[frente].classe - ficha_[i].classe) / 2.); sit[1] = q(x2 / 25); sit[8] = f2 >= 0 ? q((car[f2]->lat - c.lat) * li / 4) : 0; }      // na fila de lentos importa tambem o segundo
         }
         const uint64_t vez = (uint64_t)(clock / 2.2 + i * .37);
         auto avalia = [&](int f, int gx) { if (!serve(f, gx)) return;
@@ -83,7 +85,7 @@
             for (int p = 0; p < PASSOS && !bate; p++) for (int k = 0; k < nv; k++) {
                 const Visao &w = viz[k]; const int j = w.j; const double dx = w.s[p] - (s[p] - atraso), dy = std::fabs(w.y[p] - y[p]), lij = vao(i, j, dx), lat = 1.98 + largura(i, j);
                 // Emparelhou antes da tomada: o outro ve e deixa a largura de um carro (e o que ele tambem faz quando pensa). Mais agressivo conta com isso mais cedo
-                if (f && clock > green + mh(Manha::CEDE_T) && dx > -lij && dx < lij * (.45 + .35 * g) && dy > lat - .1 && s[p] - atraso < ap - 12) cedeu |= 1u << k; if (cedeu >> k & 1 || dy > lat + .55) continue;
+                if (f && !(transito && j == frente) && clock > green + mh(Manha::CEDE_T) && dx > -lij && dx < lij * (.45 + .35 * g) && dy > lat - .1 && s[p] - atraso < ap - 12) cedeu |= 1u << k; if (cedeu >> k & 1 || dy > lat + .55) continue;
                 if (dx > lij * .55 && dx < lij + 1 + mh(Manha::CAUDA) * v[p]) { const double falta = lij + 1 + mh(Manha::CAUDA) * v[p] - dx; if (dy < lat + .1) atraso += std::min(falta, std::max(0., (v[p] - w.v[p]) * DT + falta * .25)); }      // ele na frente, na mesma faixa: tenho de esperar
                 else if (std::fabs(dx) <= lij * .55 + .6 || (std::fabs(dx) < lij + .3 && dy > lat - .5)) { const double z = 1 - (double)p / PASSOS; if (dy < lat) { pena += 25 + 60 * z; bate = true; break; } pena += 1.2 * z * (lat + .55 - dy); }
             }
@@ -91,13 +93,14 @@
             float x[Cerebro::NX]; if (pensa) {      // e a manobra: para onde vai, quanto muda e o que a conta de fisica espera dela
                 std::copy(sit, sit + Cerebro::NX, x); auto q = [](double z) { return (float)std::clamp(z, -3., 3.); }; const double y30 = linha_f(i, f, s30), yap = linha_f(i, gx < 2 ? gx : f, cv->s); int n = 24; bool passa = false; for (int k = 0; k < nv; k++) if (viz[k].j == frente) passa = s[PASSOS - 1] - atraso > viz[k].s[PASSOS - 1] + 1;
                 for (double z : {f == 0 && gx > 1 ? 1. : 0., gx < 2 ? 1. : 0., (y30 - c.lat) * li / 4, (yap - ref(i).linha(cv->s)) * li / 4, f == d.faixa_q ? 1. : 0., (s[PASSOS - 1] - atraso - 6 * c.speed()) / 40, atraso / 20, std::min(3., pena / 10), passa ? 1. : 0., frente >= 0 && cedeu ? 1. : 0., tras >= 0 ? (car[tras]->lat - y30) * li / 4 : 0., frente >= 0 ? (car[frente]->lat - y30) * li / 4 : 0.}) x[n++] = q(z);
-                nota += Cerebro::vale(0, x) + Cerebro::tenta(0, vez, i * 977 + sorte_ % 9973, f * 7 + gx + 50);
+                nota += Cerebro::vale(rn, x) + Cerebro::tenta(rn, vez, i * 977 + sorte_ % 9973, f * 7 + gx + 50);
             }
             if (nota > melhor) { melhor = nota; mf = f; mg = gx; if (pensa) std::copy(x, x + Cerebro::NX, escolha); }
         };
         // Da freada a saida, quem esta lado a lado fica na faixa em que entrou. Trocar ali era o que jogava os dois para fora
         const bool firme = cv && d.faixa_q >= 100 && ((par && !dono && Autopilot::wrap(c.s - cv->ini, L_) < Autopilot::wrap(cv->fim - cv->ini, L_)) || (d.mescla > .5 && Autopilot::wrap(c.s - cv->ini, L_) < Autopilot::wrap(cv->s - cv->ini, L_)));      /* sozinho de novo: so depois do apice */
-        if (firme) mf = d.faixa_q; else avalia(0, 9); if (perto && !firme) {
+        const bool azul = d.azul == 2 && !par;      // mais rapido chegando: fica na linha em que esta, previsivel; so divide a pista depois que ele emparelha
+        if (firme || azul) mf = d.faixa_q; else avalia(0, 9); if (perto && !firme && !azul) {
             if (dacruz) for (int o = 3; o < 5; o++) avalia(OPC[o][0], OPC[o][1]);
             if (d.faixa_q >= 100 && (d.faixa_q % 4 == 0 || !par)) avalia(d.faixa_q, 9);
             if (!par) { avalia(1, 9); avalia(-1, 9); }
@@ -105,7 +108,7 @@
             if (!par && mf >= 100) { const int m = mf; for (int q : {-2, -1, 1, 2}) if (m + q >= 100 && m + q <= ultima()) avalia(m + q, 9); }      // ninguem do lado: usa a largura toda, em qualquer posicao
             if (melhor < -1e8) { mf = faixa_em(i, c.s, c.lat); mg = 9; }      // espremido: fica onde esta
         }
-        if (pensa && !firme && Cerebro::grava && melhor > -1e8 && clock > d.anota) { d.anota = clock + .5; Cerebro::Amostra a{i, 0, clock, {}}; std::copy(escolha, escolha + Cerebro::NX, a.x); Cerebro::grava->push_back(a); }
+        if (pensa && !firme && !azul && Cerebro::grava && melhor > -1e8 && clock > d.anota) { d.anota = clock + .5; Cerebro::Amostra a{i, rn, clock, {}}; std::copy(escolha, escolha + Cerebro::NX, a.x); Cerebro::grava->push_back(a); }
         (void)nota0; (void)L0; if (mg < 2) { if (d.curva_s != cv->s || d.tec != CRUZA) conta_tec[CRUZA]++; d.tec = CRUZA; d.curva_s = cv->s; } else if (d.tec == CRUZA && (!cv || cv->s != d.curva_s || ap < 200)) { if (!cv || cv->s != d.curva_s || !(Autopilot::wrap(c.s - d.curva_s, L_) < 90)) d.tec = NENHUMA; } if (mf != d.faixa_q) { if (mf && frente >= 0 && xf < 30 && clock > d.cool) { const Curva *k = proxima(c.s); d.pass = frente; d.passes++; d.cool = clock + 3; if (k) { const bool finta = d.faixa_q && lado_f(i, d.faixa_q, k->s) == -lado_f(i, mf, k->s) && clock < d.troca_f + 2.2; conta_tec[finta ? FINTA : lado_f(i, mf, k->s) == k->lado ? DENTRO_ : FORA_]++; } } d.faixa_q = mf; d.troca_f = clock; if (!mf) d.pass = -1; }
         if (d.pass >= 0) { const double x = dist(c.s, car[d.pass]->s); if (x < -vao(i, d.pass, x) - 2 || x > 45 || drv[d.pass].out) d.pass = -1; }
     }
@@ -124,7 +127,7 @@
     static double TETO() { static const double v = getenv("TETO") ? atof(getenv("TETO")) : 1.025; return v; }
     // Defesa: com alguem na caixa e embalado, fecha a porta por dentro antes da freada. Um movimento so por curva, nunca em cima de quem ja esta ao lado, e volta a abrir para contornar
     void defende(int i, double T) {
-        Driver &d = drv[i]; const Car &c = *car[i]; if (!auto_(i) || curvas_.empty() || phase != GREEN || clock < green + 12 || pista_->agua > .05) { d.def_q = d.def_l = 0; return; }
+        Driver &d = drv[i]; const Car &c = *car[i]; if (!auto_(i) || curvas_.empty() || phase != GREEN || clock < green + 12 || pista_->agua > .05 || d.azul == 2) { d.def_q = d.def_l = 0; return; }
         const Curva *k = proxima(c.s); const int q = (int)(k - curvas_.data()); const double ap = dist(c.s, k->s), v = c.speed(); bool lado = false, perto = false;
         for (int j : near_[i]) if (!drv[j].out && !drv[j].crash) { const double x = dist(car[j]->s, c.s), lij = vao(i, j, -x); if (std::fabs(x) < lij + .3) lado = true; else if (x > 0 && x < lij + .28 * v && car[j]->speed() > v - 1.2 && std::fabs(car[j]->lat - c.lat) < 5) perto = true; }
         if (d.def_k != q && ap > 60 && ap < 45 + 3.2 * v && perto && !lado && !d.faixa_q && d.pass < 0 && reta_livre(i)) { d.def_k = q; const double z = .5 + .5 * std::sin(7.13 * i + 3.7 * q + 11.9 * c.laps); d.def_q = z < .25 + .45 * d.pers.defesa + .3 * raiva ? k->lado * (1.1 + 1.1 * d.pers.defesa) : 0;

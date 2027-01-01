@@ -4,11 +4,11 @@
 #include <cstdint>
 #include <vector>
 // Rede neural da disputa. Aprende so offline (tools/ensina_disputa.py): olha a situacao e uma manobra possivel e diz quanto costuma render nos segundos seguintes. Na corrida os pesos nunca mudam.
-// Rede 0: escolha de linha (ataque, X, lado a lado, largada). Rede 1: defesa (quanto fechar por dentro antes da freada).
+// Rede 0: escolha de linha (ataque, X, lado a lado, largada). Rede 1: defesa (quanto fechar por dentro antes da freada). Rede 2: transito (passar carro de classe mais lenta ou retardatario, que segura a linha dele).
 struct Cerebro {
     static constexpr int NX = 36, H1 = 32, H2 = 16, NW = (NX + 1) * H1 + (H1 + 1) * H2 + H2 + 1;
     struct Amostra { int i, rede; double t; float x[NX]; };
-    static inline std::vector<float> w[2]; static inline double k[2] = {0, 0}, ruido[2] = {0, 0}; static inline std::vector<Amostra> *grava = nullptr;      // k: quanto a opiniao dela pesa; ruido: so no treino, para experimentar manobra diferente
+    static inline std::vector<float> w[3]; static inline double k[3] = {0, 0, 0}, ruido[3] = {0, 0, 0}; static inline std::vector<Amostra> *grava = nullptr;      // k: quanto a opiniao dela pesa; ruido: so no treino, para experimentar manobra diferente
     static bool ativa(int r) { return (k[r] > 0 && (int)w[r].size() == NW) || ruido[r] > 0 || grava; }
     static float s_(float z) { return z / (1 + std::fabs(z)); }
     static double vale(int r, const float *x) {

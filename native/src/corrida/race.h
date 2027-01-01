@@ -85,7 +85,7 @@ public:
     bool aqueceu_ = false;      // voltas de aquecimento ja descontadas do progresso na verde
     // Treino online: a vaga i passa a ser de outro carro (quem entrou escolheu, ou trocou na garagem)
     void troca_modelo(int i, const Inscricao &q) { if (i < 0 || i >= (int)car.size() || i >= (int)ficha_.size()) return; const int k = lugar(i); if (k < (int)inscritos.size()) inscritos[k] = q; ficha_[i] = q; Car &c = *car[i]; c.c = q.c; c.composto = drv[i].comp = q.composto; c.tanque = std::min(c.tanque, c.c.tanque); drv[i].ap = Autopilot(); drv[i].ap.tobs = .35; drv[i].ap.pv.soft = soft; }
-    const Medida &medida(int i) const { return ficha_[i].m; } int classe(int i) const { return ficha_[i].classe; } const std::string &modelo_de(int i) const { return ficha_[i].id; }
+    const Medida &medida(int i) const { return ficha_[i].m; } int classe(int i) const { return ficha_[i].classe; } bool multiclasse() const { for (auto &f : ficha_) if (f.classe >= 0 && ficha_[0].classe >= 0 && f.classe != ficha_[0].classe) return true; return false; } const std::string &modelo_de(int i) const { return ficha_[i].id; }
     int lugar_classe(int i) const { int k = 0; for (int j = 0; j < (int)car.size(); j++) k += j != i && ficha_[j].classe == ficha_[i].classe && place[j] < place[i]; return k; }
     bool misto = false;                                       // circuito com linha calculada (rua e autodromo): outra logica de pilotos
     bool on() const { return !car.empty(); }
@@ -268,7 +268,7 @@ private:
             chased |= x < 0 && x > -34 && std::fabs(r) < 1.5;
         }
         d.azul = 0; d.azul_para = -1;
-        if (go && phase == GREEN && !d.box) for (int j : near_[i]) { const double x = dist(s, car[j]->s); if (x >= 0 || x < -60 || drv[j].out || no_box(j)) continue; const bool volta_vant = progress(j) - r0 > L_ - 80; const bool classe_rap = ficha_[j].classe >= 0 && ficha_[i].classe >= 0 && ficha_[j].classe < ficha_[i].classe; const int az = ia::decide_azul(tempo_prova >= 3600 || laps >= 80 ? ia::Formato::Endurance : ia::Formato::Sprint, -x, car[j]->speed() - v, volta_vant, classe_rap); if (az) { d.azul = az; d.azul_para = j; break; } }
+        if (go && phase == GREEN && !d.box) for (int j : near_[i]) { const double x = dist(s, car[j]->s); if (x >= 0 || x < -60 || drv[j].out || no_box(j)) continue; const bool volta_vant = progress(j) - r0 > L_ - 80; const bool classe_rap = ficha_[j].classe >= 0 && ficha_[i].classe >= 0 && ficha_[j].classe < ficha_[i].classe; const int az = ia::decide_azul(tempo_prova >= 3600 || laps >= 80 || multiclasse() ? ia::Formato::Endurance : ia::Formato::Sprint, -x, car[j]->speed() - v, volta_vant, classe_rap); if (az) { d.azul = az; d.azul_para = j; break; } }
         if (d.azul == 1 && i) { d.pass = -1; d.attack = false; if (reta) d.vlim = std::min(d.vlim, std::max(12., v - 3)); }   // sprint: facilita, alivia na reta
         if (d.azul == 2 && i) { d.attack = false; }   // endurance: linha previsivel, sem defender nem atacar
         if (go) {                                         // ar sujo tira a frente: alivia antes de virar, para conseguir descer ate a linha branca
