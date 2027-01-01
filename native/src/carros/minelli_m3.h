@@ -8,7 +8,7 @@
 // Sem tempo de volta de referencia: mu, asa e arrasto sao palpite, calibrar um parametro por vez quando houver.
 #pragma once
 inline CarSpec minelli_m3_spec() {
-    CarSpec c = mrx_spec(); c.mass = 580; c.front = .40; c.wheelbase = 2.49; c.track_f = 1.47; c.track_r = 1.47; c.cg = .29; c.ixx = 62; c.iyy = 430; c.izz = 470;
+    CarSpec c = mrx_spec(); c.sil = &silhueta("minelli_m3"); c.mass = 580; c.front = .40; c.wheelbase = 2.49; c.track_f = 1.47; c.track_r = 1.47; c.cg = .29; c.ixx = 62; c.iyy = 430; c.izz = 470;
     c.rf = .2475; c.rr = .2665; c.larg_f = .178; c.larg_r = .203; c.perfil_f = .46; c.perfil_r = .50; c.mu_f = 13; c.mu_r = 16; c.kf = 62e3; c.kr = 76e3; c.cf = 3300; c.cr = 4000; c.arb_f = 24e3; c.arb_r = 8e3; c.iw_f = .42; c.iw_r = .55;
     c.mu = 1.40; c.fz0 = 1600; c.cla = 1.15; c.cda = .78; c.aero_front = .38; c.q_ref = 1400; c.sujo_f = .35; c.sujo_r = .25; c.teme = 1.3; /* formula de base, asa pequena: perde pouco no ar sujo (E) */ c.uso = .84; c.freia = .76; c.traciona = .68;
     c.cam_fab_f = -.0524; c.cam_fab_r = -.0349;      // 3 e 2 graus negativos (E, tipico de formula leve)

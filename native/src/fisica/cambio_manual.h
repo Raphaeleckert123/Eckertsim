@@ -38,6 +38,7 @@ inline bool cambio_pode_engatar(double pedal, double thr, bool subindo, double d
     if (subindo) return thr < .18 && dif_giro < .18; // tirou a carga: entra sem embreagem (E)
     return dif_giro < .06;                           // reducao so com giro casado no heel-and-toe (E)
 }
+inline bool cambio_sai(double pedal, double thr) { return pedal > .62 || thr < .18; }      // sair da marcha: embreagem aberta ou sem carga (E)
 inline double cambio_tempo_troca(bool subindo) { return subindo ? .26 : .30; }   // s, mao na alavanca em H (E)
 // O pe esquerdo de quem nao tem pedal: robos, piloto automatico e jogador com cambio
 // automatico, controle ou teclado. Abre na troca, casa o giro na reducao e patina na saida.
@@ -45,8 +46,13 @@ struct PeEsquerdo {
     double t = 0; bool reduz = false; int alvo = 0;      // alvo: marcha pedida
     bool pisa = true, blip = true, lift = true;          // ajudas do jogador: embreagem automatica, autoblip (casa o giro na reducao) e autolift (tira a carga na subida)
     void passo(bool sobe, bool desce, int marcha, double v, double dt, double &embreagem, double &acelerador, double giro = 0, double giro_alvo = 0) {
-        if (sobe || desce) { t = .38; reduz = desce; alvo = marcha + (desce ? -1 : 1); }
-        if (t > 0) { t -= dt; if (pisa) embreagem = 1; if (reduz && blip) acelerador = giro_alvo > 0 ? (giro < giro_alvo * .98 ? 1. : giro > giro_alvo * 1.03 ? 0. : std::min(acelerador, .3)) : std::max(acelerador, .55); else if (!reduz && lift) acelerador = std::min(acelerador, .15); }
+        if ((sobe || desce) && !(alvo > 0 && marcha == 0 && t > -.6)) { t = .38; reduz = desce; alvo = marcha + (desce ? -1 : 1); }
+        const bool solta = marcha == 0 && alvo > 0;      // alavanca em neutro, entre uma marcha e outra
+        if (t > 0 || (solta && t > -.6)) {
+            t -= dt; if (pisa) embreagem = 1; const bool aberta = solta || embreagem > .62;
+            if (reduz && blip) acelerador = !aberta ? (marcha == alvo ? acelerador : 0.) : giro_alvo > 0 ? (giro < giro_alvo * .98 ? 1. : giro > giro_alvo * 1.03 ? 0. : std::min(acelerador, .3)) : std::max(acelerador, .55);      // engrenado alivia para a marcha sair; solto, sobe o giro
+            else if (!reduz && lift && (aberta || marcha != alvo)) acelerador = solta && giro > giro_alvo ? 0. : std::min(acelerador, .15);      // ja entrou a marcha: devolve o pe na hora
+        }
         else if (pisa && marcha == 1 && v < 8) embreagem = std::max(embreagem, std::clamp(1 - v / 8, 0., .85) * (acelerador > .05 ? .55 : 1));
     }
 };

@@ -59,7 +59,7 @@ public:
     void walls(double s, double &r, double &l) const;       // distancia da borda ate cada muro
     bool quina(double s) const;      // muro com degrau por perto (rua que segue reto depois da curva): o contato tem de ser medido no desenho do muro
     bool barranco() const { return !mask_.empty(); }      // atras dos pneus: barranco de terra (Taruma) ou concreto (rua)
-    double no_muro(V3 p, double s, bool dir, V3 &nw) const;      // quanto o ponto passou do muro no plano do chao (0 = dentro da pista) e para que lado o muro empurra
+    double no_muro(V3 p, double s, bool dir, V3 &nw, bool *pneu = nullptr) const;      // quanto o ponto passou do muro no plano do chao (0 = dentro da pista) e para que lado o muro empurra
     void racing(double s, double &lat, double &v) const;    // linha e velocidade de referencia
 private:
     bool zebra_ = false; struct Salsicha { double ini, comp, lado, pos, larg, alt; }; std::vector<Salsicha> sals_; struct Placa { double x, y, c, s, a, b, alt, r2; }; std::vector<Placa> placas_;      // lombada estreita atras da zebra (.box: salsichas N, salK_ini/fim/lado/pos/larg/alt); pos = centro, da borda para fora (m)

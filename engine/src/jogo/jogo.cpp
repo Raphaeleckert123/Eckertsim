@@ -160,10 +160,11 @@ bool Jogo::tv(double dt, Camera &k) {
         if (!tv_voa_) { tv_voa_ = true; tv_drone_ = o; tv_olha_ = a; } const float z = (float)(1 - std::exp(-dt * 1.8)); tv_drone_ = tv_drone_ + (o - tv_drone_) * z; tv_olha_ = tv_olha_ + (a - tv_olha_) * (float)(1 - std::exp(-dt * 4)); k = {M4::olha(tv_drone_, tv_olha_), c.fov}; return true;
     }
     const CamTV &c = tvs_[tv_]; const F3 o = g(p.at(c.s, c.lat)) + F3{0, (float)c.h, 0}, a0 = g(p.at(c.as, c.alat)) + F3{0, (float)c.ah, 0}; F3 a = a0;
-    if (transmissao() && tv_lider_ < n) {      // operador de camera: segue a disputa escolhida, da chegada ate ela sumir
-        F3 soma{0, 0, 0}; float w = 0; const CarroTela &x = t_.c[tv_lider_]; for (int i = 0; i < n; i++) { const double q = std::fabs(dif(x.s, t_.c[i].s)); if (i == tv_lider_ || q < 16) { const float z = i == tv_lider_ ? 1.f : (float)std::exp(-q / 9); soma = soma + (t_.c[i].m.linha(3) + F3{0, .35f, 0}) * z; w += z; } } a = soma * (1 / w); if (tv_t_ <= dt * 1.5) tv_olha_ = a;
+    const bool op = transmissao() || !op_.misto;      // em jogo a camera e do carro em foco: outro carro mais perto nao toma o quadro
+    if (op && tv_lider_ < n) {      // operador de camera: segue a disputa escolhida, da chegada ate ela sumir
+        F3 soma{0, 0, 0}; float w = 0; const CarroTela &x = t_.c[tv_lider_]; for (int i = 0; i < n; i++) { const double q = std::fabs(dif(x.s, t_.c[i].s)); if (i == tv_lider_ || (transmissao() && q < 16)) { const float z = i == tv_lider_ ? 1.f : (float)std::exp(-q / 9); soma = soma + (t_.c[i].m.linha(3) + F3{0, .35f, 0}) * z; w += z; } } a = soma * (1 / w); if (tv_t_ <= dt * 1.5) tv_olha_ = a;
     } else if (c.segue) { F3 soma{0, 0, 0}; float w = 0; for (int i : tv_gente_) if (i < n) { const double x = dif(c.s, t_.c[i].s); if (x > -90 && x < 45) { const float z = (float)std::exp(-x * x / 1800) + .02f; soma = soma + t_.c[i].m.linha(3) * z; w += z; } } if (w > 0) a = soma * (1 / w); }
-    tv_olha_ = tv_olha_ + (a - tv_olha_) * (float)(1 - std::exp(-dt * (transmissao() ? 9 : 5))); float fov = c.fov; if (transmissao()) { const F3 d = tv_olha_ - o; const float q = std::clamp((float)(2 * std::atan(9.5 / std::max(4.f, std::sqrt(dot(d, d)))) * 57.2958), 6.5f, 48.f); tv_zoom_ = tv_t_ <= dt * 1.5 ? q : tv_zoom_ + (q - tv_zoom_) * (float)(1 - std::exp(-dt * 3)); fov = tv_zoom_; } k = {M4::olha(o, tv_olha_), fov}; return true;
+    tv_olha_ = tv_olha_ + (a - tv_olha_) * (float)(1 - std::exp(-dt * (op ? 9 : 5))); float fov = c.fov; if (op) { const F3 d = tv_olha_ - o; const float q = std::clamp((float)(2 * std::atan(9.5 / std::max(4.f, std::sqrt(dot(d, d)))) * 57.2958), 6.5f, 48.f); tv_zoom_ = tv_t_ <= dt * 1.5 ? q : tv_zoom_ + (q - tv_zoom_) * (float)(1 - std::exp(-dt * 3)); fov = tv_zoom_; } k = {M4::olha(o, tv_olha_), fov}; return true;
 }
 Camera Jogo::camera(double dt) {
     if (rep_.tocando && rep_.camera != 3) return replay_camera();

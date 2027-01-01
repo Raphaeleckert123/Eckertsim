@@ -139,16 +139,16 @@ void Track::walls(double s, double &r, double &l) const {
 }
 void Track::marca_quinas() {
     quina_.clear(); if (!kit || line_.empty()) return; const long m = std::lround(6 / ds_); std::vector<uint8_t> v(n_, 0); bool ha = false;
-    for (long i = 0; i < n_; i++) { double r0, l0, r1, l1; walls(i * ds_, r0, l0); walls((i + 1) * ds_, r1, l1); if (std::fabs(r1 - r0) > 1.2 || std::fabs(l1 - l0) > 1.2 || (barranco() && r0 > 34)) { ha = true; for (long k = i - m; k <= i + 1 + m; k++) v[(k % n_ + n_) % n_] = 1; } }
+    for (long i = 0; i < n_; i++) { double r0, l0, r1, l1; walls(i * ds_, r0, l0); walls((i + 1) * ds_, r1, l1); const int p0 = pneus(i * ds_), p1 = pneus((i + 1) * ds_); if (((p0 ^ p1) & 3) || std::fabs(r1 - r0) > 1.2 || std::fabs(l1 - l0) > 1.2 || (barranco() && r0 > 34)) { ha = true; for (long k = i - m; k <= i + 1 + m; k++) v[(k % n_ + n_) % n_] = 1; } }
     if (ha) quina_ = v;
 }
 bool Track::quina(double s) const { return !quina_.empty() && quina_[(std::lround(s / ds_) % n_ + n_) % n_]; }
-double Track::no_muro(V3 p, double s, bool dir, V3 &nw) const {
+double Track::no_muro(V3 p, double s, bool dir, V3 &nw, bool *pneu) const {
     double h = s; const TrackPoint q = query(p.x, p.y, h); if (dir != (q.lat < 0)) return 0;
     const auto muro = [&](double u) { double r, l; walls(u, r, l); const long i = ((std::lround(u / ds_)) % n_ + n_) % n_; const int pn = pneus(i * ds_); return dir ? c_[4 * i + 2] - r - (pn & 1 ? PNEU_FUNDO : 0) : c_[4 * i + 3] + l + (pn & 2 ? PNEU_FUNDO : 0); };
     const long i = (long)std::floor(q.s / ds_); const double f = q.s / ds_ - i, w = muro(i * ds_) * (1 - f) + muro((i + 1) * ds_) * f; if (dir ? q.lat >= w : q.lat <= w) return 0;
     double m = 1e9; V3 a = at((i - 6) * ds_, muro((i - 6) * ds_)); a.z = 0;
-    for (long k = i - 5; k <= i + 7; k++) { V3 b = at(k * ds_, muro(k * ds_)); b.z = 0; const V3 e = b - a, d{p.x - a.x, p.y - a.y, 0}; const V3 g = a + e * std::clamp(dot(d, e) / std::max(1e-9, dot(e, e)), 0., 1.) - V3{p.x, p.y, 0}; const double c = len(g); if (c < m) { m = c; if (c > 1e-6) nw = g * (1 / c); } a = b; }
+    for (long k = i - 5; k <= i + 7; k++) { V3 b = at(k * ds_, muro(k * ds_)); b.z = 0; const V3 e = b - a, d{p.x - a.x, p.y - a.y, 0}; const V3 g = a + e * std::clamp(dot(d, e) / std::max(1e-9, dot(e, e)), 0., 1.) - V3{p.x, p.y, 0}; const double c = len(g); if (c < m) { m = c; if (pneu) { const int q_ = dir ? 1 : 2; *pneu = (pneus(k * ds_) & q_) && (pneus((k - 1) * ds_) & q_); } if (c > 1e-6) nw = g * (1 / c); } a = b; }
     return m;
 }
 int Track::classe(double s, double lat) const {

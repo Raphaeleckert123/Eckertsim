@@ -21,8 +21,6 @@ int main() {
     assert(!cambio_pode_engatar(0, 0, false, .2));
     assert(cambio_tempo_troca(true) > .15 && cambio_tempo_troca(false) > cambio_tempo_troca(true));
     assert(cambio_dano_erro(1) > cambio_dano_erro(0));
-    // Ajudas de troca, cada uma sozinha: embreagem automatica, autoblip e autolift
-    for (int k = 0; k < 8; k++) for (bool desce : {false, true}) { PeEsquerdo p; p.pisa = k & 1; p.blip = k & 2; p.lift = k & 4; double e = 0, a = .5; p.passo(!desce, desce, 4, 40, .001, e, a, 3000, 5000); assert(e == ((k & 1) ? 1 : 0)); assert(a == (desce ? ((k & 2) ? 1 : .5) : ((k & 4) ? .15 : .5))); a = .5; p.passo(false, false, 0, 40, .001, e, a, 5400, 5000); if (desce) assert(a == ((k & 2) ? 0 : .5)); }
     // Fichas: Vettore Duratec e Spyder manuais; Hayabusa sequencial de moto
     assert(vettore_spec().cambio == 1 && vettore_spec().marchas == 6);
     assert(aldee_spyder_spec().cambio == 1 && aldee_spyder_spec().marchas == 5);

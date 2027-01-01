@@ -504,8 +504,8 @@ private:
     void bate_resgate() {
         for (const auto &o : crew) if (!o.via) for (size_t i = 0; i < car.size(); i++) if (!drv[i].out && !fora(i) && !car[i]->via) {
             Car &c = *car[i]; const double x = dist(o.s, c.s); if (std::fabs(x) > 6 || std::fabs(c.lat - o.lat) > 4) continue; const V3 p = pista_->at(o.s, o.lat), f = unit(pista_->at(Autopilot::wrap(o.s + 1.5, L_), o.lat) - p), n{-f.y, f.x, 0}; const M3 R = c.q.m(); const double hl = o.kind ? 2.9 : 2.3, hw = o.kind ? 1.02 : .92; double fm = 0;
-            for (double a : {ficha_[i].m.frente - .03, .58 * ficha_[i].m.frente, .3, -.42 * ficha_[i].m.tras, -ficha_[i].m.tras}) for (double sy : {-1., 1.}) {
-                const V3 r{a, sy * meia_larg(ficha_[i].m, a), 0}, m = c.pos + R * r - p; const double qx = dot(m, f), qy = dot(m, n), dx = hl - std::fabs(qx), dy = hw - std::fabs(qy); if (dx <= 0 || dy <= 0) continue;
+            for (const V3 &r : c.c.sil->cantos) {
+                const V3 m = c.pos + R * r - p; const double qx = dot(m, f), qy = dot(m, n), dx = hl - std::fabs(qx), dy = hw - std::fabs(qy); if (dx <= 0 || dy <= 0) continue;
                 const V3 nw = dx < dy ? f * (qx > 0 ? 1. : -1.) : n * (qy > 0 ? 1. : -1.), vr = c.vel + R * cross(c.omg, r) - f * o.v; const double vn = dot(vr, nw), fn = std::clamp(2e5 * std::min(dx, dy) - 9e3 * vn, 0., 9e4); const V3 vt = vr - nw * vn, F = nw * fn - unit(vt) * (.3 * fn * std::min(1., len(vt))); c.push += F; c.twist += cross(r, R.t(F)); c.bate(r.x, r.y, -vn); fm = std::max(fm, fn); c.hit = std::max(c.hit, std::min(1., std::fabs(vn) / 6));
             }
             if (fm > 0) { if (clock - t_res_ > 1) { toques_res++; pior_res = std::max(pior_res, fm); if (toques_res < 9) hits.push_back({clock, c.s, fm, (int)i, 100 + (int)(&o - &crew[0])}); } t_res_ = clock; }
@@ -537,15 +537,11 @@ private:
         d.up = !d.up && c.rpm > c.c.rpm_max * (u.throttle > .8 ? .957 : .98) && c.gear < c.c.marchas && sr < 1.3; u.up = d.up; d.dn = !d.dn && c.gear > 1 && c.rpm * c.c.gear[c.gear - 2] / c.c.gear[c.gear - 1] < c.c.rpm_max * .938; u.down = d.dn;      // trocas de corrida: 4a na curva, 5a e 6a na reta conforme o vacuo
     }
 
-    static bool roda(double x) { return (x > 1.18 && x < 1.88) || (x < -1.15 && x > -1.92); }
-    static double meia_larg(double x) { return x > 1.9 ? .93 : x > 1.15 ? .96 : x > -.95 ? .80 : x > -1.95 ? .98 : .56; }      // asa dianteira, rodas, lateral, rodas, asa traseira
-    static double meia_larg(const Medida &m, double x) { return m.aberto ? meia_larg(x) : x > m.frente - .25 || x < .15 - m.tras ? m.meia - .10 : m.meia; }      // carroceria fechada: caixa com os cantos do bico e da traseira recolhidos
-    static std::array<double, 6> pontos(const Medida &m) { if (m.aberto) return {2.62, 1.52, .6, -.6, -1.53, -2.40}; return {m.frente - .03, .58 * m.frente, .22 * m.frente, -.26 * m.tras, -.64 * m.tras, -m.tras}; }
     // Contato entre carros: pontos da silhueta de um contra a caixa do outro, no plano do chao; forca normal por
     // penetracao/velocidade de aproximacao (rede::net::forca_contato) mais atrito tangencial, somados em push/twist
-    // dos dois e registrados em touches/hits/worst. Roda com roda (carro aberto) agarra e levanta a frente; contato
+    // dos dois e registrados em touches/hits/worst. Silhueta: contorno medido no modelo (carro/silhueta.h). Roda com roda (carro aberto) agarra e levanta a frente; contato
     // com carro remoto e permissivo (posicao estimada, sem catapulta); ghost_box e carro parado se livrando nao
-    // geram contato. Teto: silhueta aproximada (meia_larg/pontos), sem forma exata nem deformacao continua.
+    // geram contato. Teto: contorno em planta, sem altura nem deformacao continua.
     // Contato entre carros: silhueta com mola e amortecedor (E).
     void touch() {
         const int n = (int)car.size(); for (Car *c : car) c->push = c->twist = {}; bate_resgate(); if (car.size() < 2) return;
@@ -554,15 +550,19 @@ private:
             if (std::fabs(dist(car[i]->s, car[j]->s)) > 6.5 || std::fabs(car[i]->lat - car[j]->lat) > 4.5) continue;
             if ((drv[i].livra > clock || drv[j].livra > clock) && std::min(car[i]->speed(), car[j]->speed()) < 5) continue;
             for (int w = 0; w < 2; w++) {
-                Car &A = *car[w ? j : i], &B = *car[w ? i : j]; const Medida &ma = ficha_[w ? j : i].m, &mb = ficha_[w ? i : j].m; const double mc = .5 * (mb.frente - mb.tras), ml = .5 * (mb.frente + mb.tras); const M3 Ra = A.q.m(), Rb = B.q.m();
-                for (double x : pontos(ma)) for (double sy : {-1., 1.}) {
-                    const V3 r{x, sy * meia_larg(ma, x), 0}, m = A.pos + Ra * r; V3 q = Rb.t(m - B.pos); const double dx = ml - std::fabs(q.x - mc), dy = meia_larg(mb, q.x) - std::fabs(q.y); if (dx <= 0 || dy <= 0) continue; q.z = 0;
-                    const V3 nw = Rb * (dx < dy ? V3{q.x > mc ? 1. : -1., 0, 0} : V3{0, q.y > 0 ? 1. : -1., 0}), vr = A.vel + Ra * cross(A.omg, r) - B.vel - Rb * cross(B.omg, q); const double vn = dot(vr, nw);
-                    const bool rem = fora(i) || fora(j), lat = dx >= dy;   // remoto: posicao estimada, contato permissivo sem catapulta
-                    const double fn = rede::net::forca_contato(std::min(dx, dy), vn, lat, rem);
-                    const bool rr = ma.aberto && mb.aberto && roda(x) && roda(q.x); const V3 vt = vr - nw * vn; V3 F = nw * fn - unit(vt) * ((rr ? (rem ? .18 : .45) : (rem ? .10 : .15)) * fn * std::min(1., len(vt))); if (rr && fn > 0) F.z += (rem ? .14 : .55) * fn * std::clamp(std::fabs(dot(vr, Rb.x)) / 6 + .15, 0., 1.);       // roda com roda: borracha agarra e sobe; remoto sobe pouco
-                    A.push += F; A.twist += cross(r, Ra.t(F)); B.push += F * -1; B.twist += cross(q, Rb.t(F)) * -1;
-                    if (fn > 0) { A.bate(r.x, r.y, -vn); B.bate(q.x, q.y, -vn); float &l = last_[i * n + j]; if (clock - l > 1) { touches++; hits.push_back({clock, A.s, fn, w ? j : i, w ? i : j}); } l = (float)clock; worst = std::max(worst, fn); const double h = std::min(1., std::fabs(vn) / 6); A.hit = std::max(A.hit, h); B.hit = std::max(B.hit, h); }
+                Car &A = *car[w ? j : i], &B = *car[w ? i : j]; const Silhueta &sa = *A.c.sil, &sb = *B.c.sil; const M3 Ra = A.q.m(), Rb = B.q.m(); const bool rem = fora(i) || fora(j);      // remoto: posicao estimada, contato permissivo sem catapulta
+                struct Toque { V3 r, q, n; double d; }; static thread_local std::vector<Toque> tq; tq.clear(); const V3 ab = A.pos - B.pos;
+                for (size_t k = 0; k < sa.borda.size(); k++) {      // contorno de um dentro do contorno do outro, com um ponto no meio das faces compridas
+                    const V3 &p0 = sa.borda[k], &p1 = sa.borda[(k + 1) % sa.borda.size()]; const int m = std::max(1, (int)std::ceil(len(p1 - p0) / .5));
+                    for (int u = 0; u < m; u++) { const V3 r = p0 + (p1 - p0) * (u / (double)m); V3 q = Rb.t(ab + Ra * r), nb; const double d = sb.dentro(q.x, q.y, nb); if (d > 0) { q.z = 0; tq.push_back({r, q, nb, d}); } }
+                }
+                const double parte = std::min(1., 3. / std::max<size_t>(1, tq.size()));      // muitos pontos dividem a mesma mola: a dureza nao depende do detalhe do desenho
+                for (const Toque &k : tq) {
+                    const V3 nw = Rb * k.n, vr = A.vel + Ra * cross(A.omg, k.r) - B.vel - Rb * cross(B.omg, k.q); const double vn = dot(vr, nw); const bool lat = std::fabs(k.n.y) > .7;
+                    const double fn = parte * rede::net::forca_contato(k.d, vn, lat, rem);
+                    const bool rr = ficha_[i].m.aberto && ficha_[j].m.aberto && std::fabs(k.r.y) > .9 * sa.meia && std::fabs(k.q.y) > .75 * sb.meia; const V3 vt = vr - nw * vn; V3 F = nw * fn - unit(vt) * ((rr ? (rem ? .18 : .45) : (rem ? .10 : .15)) * fn * std::min(1., len(vt))); if (rr && fn > 0) F.z += (rem ? .14 : .55) * fn * std::clamp(std::fabs(dot(vr, Rb.x)) / 6 + .15, 0., 1.);       // roda com roda: borracha agarra e sobe; remoto sobe pouco
+                    A.push += F; A.twist += cross(k.r, Ra.t(F)); B.push += F * -1; B.twist += cross(k.q, Rb.t(F)) * -1;
+                    if (fn > 0) { A.bate(k.r.x, k.r.y, -vn); B.bate(k.q.x, k.q.y, -vn); float &l = last_[i * n + j]; if (clock - l > 1) { touches++; hits.push_back({clock, A.s, fn, w ? j : i, w ? i : j}); } l = (float)clock; worst = std::max(worst, fn); const double h = std::min(1., std::fabs(vn) / 6); A.hit = std::max(A.hit, h); B.hit = std::max(B.hit, h); }
                 }
             }
         }

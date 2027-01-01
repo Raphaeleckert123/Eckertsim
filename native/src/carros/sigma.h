@@ -16,7 +16,7 @@
 // Tem ABS e controle de tracao (Raphael, 2026-12-28); a intensidade e (E).
 inline void motor_audi19(CarSpec &c) { c.cyl = 4; c.power = 283e3; c.torque_max = 400; c.rpm_max = 7900; c.rpm_idle = 1600; c.ie = .09; }        // Audi 1.9 turbo preparado pela Overboost, como dizem as fontes de 2023; potencia, torque e giro (E)
 inline CarSpec sigma_spec() {
-    CarSpec c = mc40_spec(); c.cam_fab_f = -.0524; c.cam_fab_r = -.0349; /* 3 e 2 graus negativos (E) */ motor_audi19(c);                    // para trocar de motor, troque so esta chamada
+    CarSpec c = mc40_spec(); c.sil = &silhueta("sigma"); c.cam_fab_f = -.0524; c.cam_fab_r = -.0349; /* 3 e 2 graus negativos (E) */ motor_audi19(c);                    // para trocar de motor, troque so esta chamada
     c.mass = 960; c.front = .44; c.wheelbase = 2.88; c.track_f = 1.67; c.track_r = 1.686; c.cg = .31; c.ixx = 190; c.iyy = 1120; c.izz = 1240;
     c.rf = .302; c.rr = .303; c.larg_f = .30; c.larg_r = .32; c.perfil_f = .36; c.perfil_r = .34;   c.mu_f = 17; c.mu_r = 19; c.kf = 135e3; c.kr = 150e3; c.cf = 6800; c.cr = 7200; c.arb_f = 70e3; c.arb_r = 20e3; c.iw_f = .85; c.iw_r = 1.0;
     c.mu = 1.66; c.fz0 = 3300; c.cla = 3.0; c.cda = 1.25; c.uso = .86; c.freia = .78; c.traciona = .70; c.aero_front = .41; c.q_ref = 1600; c.abs = .8; c.tc = .7; c.som = SOM_SIGMA; c.ffb_ref = 45; c.ffb_assist = .35; c.tanque = 80;   // mu/uso recalibrados 2026-12-29 (acima); resto era o pretendido engolido pelo //

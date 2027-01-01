@@ -11,7 +11,7 @@
 // O peso minimo de prova (650 kg em H) vem da tabela de campeonato.h. Sem ABS e sem controle de tracao.
 // Calibracao 2026-12-29 (cronometragem): alvo Taruma corrida ~1:10,7 (real 1:10,708; pole 1:09,960), ~3,6 s atras do MC40. P4 de pneu de rua nao tem curva de slick: mu 1,44->1,28, cla 1,9->0,95, cda 1,05->1,08, ultima 222->212 km/h (E; ponta real 212 em Interlagos). Subida lenta de giro e caracteristica do AP, manter.
 inline CarSpec aldee_spyder_spec() {
-    CarSpec c = mrx_spec(); c.mass = 660; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.49; c.track_r = 1.52; c.cg = .32; c.ixx = 130; c.iyy = 600; c.izz = 680;
+    CarSpec c = mrx_spec(); c.sil = &silhueta("aldee_spyder"); c.mass = 660; c.front = .42; c.wheelbase = 2.35; c.track_f = 1.49; c.track_r = 1.52; c.cg = .32; c.ixx = 130; c.iyy = 600; c.izz = 680;
     c.rf = .265; c.rr = .283; c.larg_f = .205; c.larg_r = .225; c.perfil_f = .50; c.perfil_r = .45;   c.kf = 80e3; c.kr = 95e3; c.cf = 4400; c.cr = 5000; c.arb_f = 32e3; c.arb_r = 15e3; c.iw_f = .7; c.iw_r = .85;
     c.mu = 1.28; c.cla = 0.95; c.cda = 1.08; c.q_ref = 1400;
     c.som = SOM_SPYDER; c.power = 151e3; c.torque_max = 279; c.rpm_max = 7000; c.rpm_idle = 1200; c.tanque = 60;      // VW AP 2.0: 205 cv e 28,5 kgfm publicados

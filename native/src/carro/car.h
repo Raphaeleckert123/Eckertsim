@@ -19,6 +19,7 @@
 #include "fisica/referencia.h"
 #include "fisica/patch5.h"
 #include "fisica/contato.h"
+#include "silhueta.h"
 #include "som/motores/perfis.h"      // id do som do motor por carro (nao e fisica)
 enum { FL, FR, RL, RR };
 
@@ -32,6 +33,7 @@ enum { FL, FR, RL, RR };
 // e fiscal leem estes nomes. ffb_ref (Nm) e margem (m) sao de FFB/piloto
 // automatico, nao de fisica; o resto esta agrupado e comentado por secao.
 struct CarSpec {
+    const Silhueta *sil = &silhueta("ir18_road");      // contorno de contato, medido no modelo
     double ffb_ref = 51;      // torque na coluna que vale 100% da base no FFB (Nm): 99,9% de uma volta fica abaixo dele (torque_test)
     double margem = 1.3;       // do centro do carro ate a borda que o piloto automatico respeita no misto (m); menor = ataca a zebra
     // --- Massa e geometria (kg, m): onde o peso esta e o tamanho do carro ---
@@ -243,7 +245,7 @@ public:
     int via = 0; double sp = 0, lp = 0;                 // via = 1: esta na superficie do box; sp, lp: posicao nela
     bool cobertor = true; double ambiente = 24;   // cobertor de pneu: ligado sai quente; desligado sai frio de verdade (ambiente)
     void pneus_novos(int comp = 0, double t = 80) { composto = comp; if (!cobertor) t = std::min(t, ambiente + 4); if (comp == 3) t = std::min(t, cobertor ? 50. : ambiente + 4); for (int i = 0; i < 4; i++) { tb[i] = ti[i] = tc[i] = t; termo[i].inicia(t); faixa[i].reinicia(); estouro[i] = false; gasto[i] = sujo[i] = plat[i] = 0; dano_pneu[i].reinicia(); ciclo[i].reinicia(); recupera[i].reinicia(); pr[i] = 1; pneu[i] = 1; furo[i] = false; } }
-    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = estouro[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; }
+    void conserta() { for (double &x : asa) x = 0; for (int i = 0; i < 4; i++) { toe[i] = 0; pneu[i] = 1; furo[i] = estouro[i] = false; sem_roda[i] = false; amassado[i] = 0; } for (int i = 0; i < 3; i++) { ela[i] = pla[i] = 0; queb[i] = false; } solta = 0; if (gear == 0 && cambio_dano >= 1) gear = 1; cambio_dano = 0; pendente_ativo_ = false; }
     // Oficina (prova longa): cada peca danificada e quanto leva para arrumar, em segundos, proporcional ao dano. Tempos estimados (E); a soma para em 20 min
     struct Reparo { const char *peca; double s; };
     static constexpr double OFICINA_MAX = 1200;
@@ -259,6 +261,7 @@ public:
     double massa() const { return c.mass + .79 * (tanque - .5 * c.tanque); }        // o peso de fabrica conta meio tanque
     Car() { pneus_novos(); }
     void bate(double x, double y, double v);                    // pancada no ponto (x, y) do carro, a v m/s
+    double conserto() const { return std::max(avaria(), cambio_dano); }      // o que o box tem para arrumar: batida e cambio
     double avaria() const { double m = std::max({asa[0], asa[1], asa[2]}); for (int i = 0; i < 4; i++) m = std::max({m, 1 - pneu[i], std::fabs(toe[i]) * 20}); return m; }
     double lap_time = 0, last_lap = 0, best_lap = 0; int laps = 0; bool lap_valid = true;
     void reset(const Track &t, double s, double lat, double speed);
@@ -290,7 +293,7 @@ private:
     // pendente_/pendente_ativo_ = marcha a caminho na troca manual (o cambio
     // passa pelo neutro); gust_[4] = redemoinhos do vacuo (adimensionais);
     // rng_ = estado do gerador dessas rajadas (deterministico por carro).
-    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false; int pendente_ = 0; bool pendente_ativo_ = false;   // marcha a caminho na troca manual (neutro no meio)
+    double shift_t_ = 0, hint_ = -1, prev_s_ = 0, dist_ = 0; bool up_ = false, dn_ = false; int pendente_ = 0; bool pendente_ativo_ = false, parte_neutro_ = false, sobe_troca_ = false; double esperou_ = 0;   // marcha a caminho na troca manual (neutro no meio)
     double engine(double rpm, double thr) const;
     double gust_[4] = {0, 0, 0, 0}; unsigned rng_ = 2463534242u;      // frente/tras e lado: redemoinhos pequenos (1,5 m) e grandes (12 m)
 };

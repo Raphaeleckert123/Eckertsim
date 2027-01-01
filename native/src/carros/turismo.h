@@ -11,9 +11,9 @@
 #include <string>
 #include <utility>
 #include <vector>
-struct Carroceria { double eixos, bf, br, frente, cg, cda; };      // entre-eixos e bitolas (m), peso na frente, altura do CG (m), arrasto (m2)
+struct Carroceria { double eixos, bf, br, frente, cg, cda; const char *sil = "turismo_polo"; };      // entre-eixos e bitolas (m), peso na frente, altura do CG (m), arrasto (m2)
 inline CarSpec turismo_base(const Carroceria &k) {
-    CarSpec c; c.fwd = true; c.wheelbase = k.eixos; c.track_f = k.bf; c.track_r = k.br; c.front = k.frente; c.cg = k.cg; c.cda = k.cda; c.stagger = 0; c.jack = 0; c.hybrid = 0;
+    CarSpec c; c.sil = &silhueta(k.sil); c.fwd = true; c.wheelbase = k.eixos; c.track_f = k.bf; c.track_r = k.br; c.front = k.frente; c.cg = k.cg; c.cda = k.cda; c.stagger = 0; c.jack = 0; c.hybrid = 0;
     c.ixx = 290; c.iyy = 1180; c.izz = 1320; c.mu_f = 32; c.mu_r = 26; c.rf = c.rr = .289; c.iw_f = .85; c.iw_r = .75;
     c.kf = 62e3; c.kr = 46e3; c.cf = 4200; c.cr = 3600; c.arb_f = 22e3; c.arb_r = 2e3; c.kt = 205e3; c.ct = 450;      // varredura em Taruma (31/12/2026): com a traseira mais dura que isto o carro sai de traseira antes da frente
     c.cla = .02; c.aero_front = .5; c.q_ref = 1200; c.dobra = 0; c.sujo_f = c.sujo_r = .05; c.teme = .3;      // sem asa: quase nao perde nada no ar sujo, e o vacuo ajuda
@@ -36,19 +36,19 @@ inline CarSpec tnbr(const Carroceria &k) {
     CarSpec c = turismo_base(k); c.mass = 1040 + .75 * .5 * 40; c.tanque = 40; c.power = 147e3; c.torque_max = 243; c.rpm_max = 7300; c.cambio = 0; c.marchas = 6; marchas_de(c, {2.92, 2.12, 1.65, 1.36, 1.16, 1.0}, 4.05);
     c.mu = 1.34; c.larg_f = c.larg_r = .195; c.perfil_f = c.perfil_r = .50; c.rf = c.rr = .288; c.brake = 5400; c.kf = 78e3; c.kr = 57e3; c.cf = 5000; c.cr = 4300; c.arb_f = 27e3; c.lsd_pre = 40; c.lsd_k = .22; c.emb_cap = 480; return c;      // autoblocante: o regulamento nao fala; (E)
 }
-inline Carroceria corpo_polo() { return {2.565, 1.515, 1.538, 0.63, 0.5, 0.7}; }
+inline Carroceria corpo_polo() { return {2.565, 1.515, 1.538, 0.63, 0.5, 0.7, "turismo_polo"}; }
 inline CarSpec t14_polo_spec() { return turismo14(corpo_polo()); } inline CarSpec mbr_polo_spec() { return mbr2000(corpo_polo()); } inline CarSpec tnbr_polo_spec() { return tnbr(corpo_polo()); }
-inline Carroceria corpo_ka() { return {2.491, 1.475, 1.482, 0.63, 0.51, 0.7}; }
+inline Carroceria corpo_ka() { return {2.491, 1.475, 1.482, 0.63, 0.51, 0.7, "turismo_ka"}; }
 inline CarSpec t14_ka_spec() { return turismo14(corpo_ka()); } inline CarSpec mbr_ka_spec() { return mbr2000(corpo_ka()); } inline CarSpec tnbr_ka_spec() { return tnbr(corpo_ka()); }
-inline Carroceria corpo_etios() { return {2.46, 1.462, 1.477, 0.63, 0.51, 0.71}; }
+inline Carroceria corpo_etios() { return {2.46, 1.462, 1.477, 0.63, 0.51, 0.71, "turismo_etios"}; }
 inline CarSpec t14_etios_spec() { return turismo14(corpo_etios()); } inline CarSpec mbr_etios_spec() { return mbr2000(corpo_etios()); } inline CarSpec tnbr_etios_spec() { return tnbr(corpo_etios()); }
-inline Carroceria corpo_onix() { return {2.551, 1.517, 1.517, 0.63, 0.5, 0.69}; }
+inline Carroceria corpo_onix() { return {2.551, 1.517, 1.517, 0.63, 0.5, 0.69, "turismo_onix"}; }
 inline CarSpec t14_onix_spec() { return turismo14(corpo_onix()); } inline CarSpec mbr_onix_spec() { return mbr2000(corpo_onix()); } inline CarSpec tnbr_onix_spec() { return tnbr(corpo_onix()); }
-inline Carroceria corpo_onix_sedan() { return {2.6, 1.512, 1.503, 0.62, 0.5, 0.67}; }
+inline Carroceria corpo_onix_sedan() { return {2.6, 1.512, 1.503, 0.62, 0.5, 0.67, "turismo_onix_sedan"}; }
 inline CarSpec t14_onix_sedan_spec() { return turismo14(corpo_onix_sedan()); } inline CarSpec mbr_onix_sedan_spec() { return mbr2000(corpo_onix_sedan()); } inline CarSpec tnbr_onix_sedan_spec() { return tnbr(corpo_onix_sedan()); }
-inline Carroceria corpo_celta() { return {2.443, 1.392, 1.401, 0.63, 0.49, 0.69}; }
+inline Carroceria corpo_celta() { return {2.443, 1.392, 1.401, 0.63, 0.49, 0.69, "turismo_celta"}; }
 inline CarSpec t14_celta_spec() { return turismo14(corpo_celta()); } inline CarSpec mbr_celta_spec() { return mbr2000(corpo_celta()); } inline CarSpec tnbr_celta_spec() { return tnbr(corpo_celta()); }
-inline Carroceria corpo_corsa() { return {2.443, 1.359, 1.397, 0.63, 0.48, 0.7}; }
+inline Carroceria corpo_corsa() { return {2.443, 1.359, 1.397, 0.63, 0.48, 0.7, "turismo_corsa"}; }
 inline CarSpec t14_corsa_spec() { return turismo14(corpo_corsa()); } inline CarSpec mbr_corsa_spec() { return mbr2000(corpo_corsa()); } inline CarSpec tnbr_corsa_spec() { return tnbr(corpo_corsa()); }
 // Ordem usada pelo menu (spec 15 em diante) e pela rede
 inline const std::vector<std::pair<const char *, CarSpec (*)()>> &turismos() { static const std::vector<std::pair<const char *, CarSpec (*)()>> V = {{"t14_polo", t14_polo_spec}, {"mbr_polo", mbr_polo_spec}, {"tnbr_polo", tnbr_polo_spec}, {"t14_ka", t14_ka_spec}, {"mbr_ka", mbr_ka_spec}, {"t14_etios", t14_etios_spec}, {"mbr_etios", mbr_etios_spec}, {"tnbr_etios", tnbr_etios_spec}, {"t14_onix", t14_onix_spec}, {"mbr_onix", mbr_onix_spec}, {"tnbr_onix", tnbr_onix_spec}, {"t14_onix_sedan", t14_onix_sedan_spec}, {"mbr_onix_sedan", mbr_onix_sedan_spec}, {"tnbr_onix_sedan", tnbr_onix_sedan_spec}, {"t14_celta", t14_celta_spec}, {"mbr_celta", mbr_celta_spec}, {"t14_corsa", t14_corsa_spec}, {"mbr_corsa", mbr_corsa_spec}}; return V; }

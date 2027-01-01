@@ -62,9 +62,9 @@ private:
     // Distancia do circulo ate a caixa do carro, no plano; devolve a normal (do carro para o pneu) e o ponto no carro
     static double caixa(const Car &c, const M3 &R, const V3 &x, double raio, V3 &n, V3 &r) {
         const V3 fr = std::fabs(R.x.z) < .9 ? unit(V3{R.x.x, R.x.y, 0}) : V3{1, 0, 0}, es{-fr.y, fr.x, 0}, dx = x - c.pos; const V3 q{dot(dx, fr), dot(dx, es), 0}; auto W = [&](const V3 &a) { return fr * a.x + es * a.y; };      // sempre no plano do chao: com o carro inclinado a pilha nao pode segura-lo em pe
-        const double hx = 2.25, hy = std::max(.55, .98 * std::fabs(R.z.z)); const double zc = std::clamp(x.z + .42 - c.pos.z, -.12, .12); const V3 k{std::clamp(q.x, -hx, hx), std::clamp(q.y, -hy, hy), 0}; V3 d{q.x - k.x, q.y - k.y, 0}; double m = len(d);
+        const Silhueta &sl = *c.c.sil; const double hf = sl.frente, ht = sl.tras, hy = std::max(.55, sl.meia * std::fabs(R.z.z)); const double zc = std::clamp(x.z + .42 - c.pos.z, -.12, .12); const V3 k{std::clamp(q.x, -ht, hf), std::clamp(q.y, -hy, hy), 0}; V3 d{q.x - k.x, q.y - k.y, 0}; double m = len(d);
         if (m > 1e-6) { n = W(d * (1 / m)); r = R.t(W(k) + V3{0, 0, zc}); return raio - m; }
-        const double ex = hx - std::fabs(q.x), ey = hy - std::fabs(q.y); const bool px = ex < ey; n = W(px ? V3{q.x > 0 ? 1. : -1., 0, 0} : V3{0, q.y > 0 ? 1. : -1., 0}); r = R.t(W(q) + V3{0, 0, zc}); return raio + std::min(ex, ey);
+        const double ex = std::min(hf - q.x, q.x + ht), ey = hy - std::fabs(q.y); const bool px = ex < ey; n = W(px ? V3{hf - q.x < q.x + ht ? 1. : -1., 0, 0} : V3{0, q.y > 0 ? 1. : -1., 0}); r = R.t(W(q) + V3{0, 0, zc}); return raio + std::min(ex, ey);
     }
     void bate(Car &c, const M3 &R, int i, double dt) {
         Pilha &a = p[i]; if (!a.inteira || std::fabs(a.pos.x - c.pos.x) + std::fabs(a.pos.y - c.pos.y) > 4.6 || std::fabs(a.pos.z - c.pos.z) > 1.6) return;
