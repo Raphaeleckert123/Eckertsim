@@ -45,6 +45,7 @@ build/motor.exe game --mudo --carro sigma --carros 2 --pista guapore --hora 11 -
 - Não mexa em `SOM_MC40`, `SOM_GT40_P2`, `SOM_MR18` nem no IR-18. O MC40 foi aprovado de ouvido.
 - Não mexa em peso, potência, giro máximo ou aderência. Se a medida mostrar giro diferente da ficha, anote em `docs/som.md`. Etiqueta nova exige trocar só `c.som` na ficha.
 - Turbo do MC40 é discreto; quem apita alto é GT40 P2 e MR18.
+- Redução: o GT40 P2 e o MR18 já têm pancada de gases (`gases_reducao()`, campo `gases` do perfil). Nos outros, meça a redução do carro real antes de ligar; não copie o valor.
 - Teste só o que mudou: `native/tests/som_carros_test.cpp`, com uma linha por carro novo.
 - Ramo novo `sons/motores`, saído de `teste/junta-0701`. Um commit por carro. Não junte na main, não crie release.
 
