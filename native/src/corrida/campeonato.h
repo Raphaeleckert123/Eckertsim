@@ -49,6 +49,7 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"techspeed_12", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_44", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_77", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
+        {"palio_fire", {nullptr, nullptr}, 0, {1.71, 2.07, .87, false}},      // carro de rua: fora dos campeonatos, aqui so pelas medidas
         {"t14_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
         {"mbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
         {"tnbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
