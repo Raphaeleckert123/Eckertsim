@@ -69,3 +69,27 @@ Parado não há carga. O som com carga continua vindo das onboards, ou de dinam�
 **Raspadas.** `native/src/carro/assoalho.h` calcula o vao do fundo do carro so para o som; a fisica nao muda. Altura parada estimada: 4,3 cm no MC40 e 4,5 cm no IR-18.
 
 **Escape na camera externa (MC40).** `jato()` em `sound.h`: ruido do gas que pulsa com as explosoes, abaixo de 3 kHz para nao virar chiado. Niveis estimados.
+
+## Onda própria por carro (01/01/2027, ramo `sons/motores`, incompleto)
+
+Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha do motor (`fichas_gases.h`) passa pela simulação de gases e vira ordens em 12 giros, com e sem o pé (`native/tests/gera_ondas.cpp` -> `motores/ondas/<carro>.h`). Vale a bordo, de fora e na marcha lenta. MC40, GT40 P2, MR18, IR-18 e Vettore Hayabusa não mudam.
+
+**Nenhuma onboard nova foi medida:** o YouTube não abre no ambiente do Duet. Só a cilindrada, o diâmetro e o curso vêm do motor; coletor, escape, admissão, nível da caixa e equilíbrio entre faixas são estimados (E). MRX P3 e Aldee miram medidas antigas anotadas nos arquivos deles.
+
+| Carro | Etiqueta | O que o separa |
+|---|---|---|
+| Sigma | `SOM_SIGMA` | 1.9 turbo escuro, sopro grande, espirro longo |
+| MRX | `SOM_MRX_TURBO` (nova) | 1.8 turbo, coletor desigual, espirro curto |
+| MRX P3 | `SOM_MRX` | Duratec com admissão aberta, caixa cantando |
+| AJR | `SOM_AJR` | V8 com um escape curto por bancada |
+| Sigma V8 | `SOM_SIGMA_V8` | V8 de canos longos que se juntam, grave |
+| Vettore | `SOM_VETTORE` | Duratec manso, cabine fechada |
+| Aldee 118 | `SOM_ALDEE` | K20 aspirado, 4 em 1, sem turbina |
+| Aldee Spyder | `SOM_SPYDER` | AP 2.0 com Weber, queima irregular |
+| Minelli M3 | `SOM_MINELLI` | AP 1.6, 4 em 2 em 1 aberto |
+| Techspeed | `SOM_TECHSPEED` (nova) | AP 1.6, 4 em 1 longo |
+| Turismo 1.4 | `SOM_T14` (nova) | 1.4 8V anasalado, abafador |
+| MBR2000 | `SOM_MBR` (nova) | 2.0 de curso longo, redondo |
+| TNBR | `SOM_TNBR` (nova) | 2.0 16V aberto, Sadev cantando |
+
+**Onde parou:** ondas geradas e um acerto de faixas feito; falta ouvir, afinar o acerto (`eq` em `fichas_gases.h`), conferir contra onboard e gravar dentro do jogo. Para ouvir sem o jogo: `native/tests/som_mostra.cpp`.

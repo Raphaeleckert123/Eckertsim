@@ -9,4 +9,4 @@
 // no gerador. Validar medindo: se passar de 874 Hz/22% a 7.500, cortar brilho/grito.
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_aldee() { static const SomMotor p{"Aldee K20 aspirado", false, 1.30, .55, 2.0, 2.6, .85, 1.05}; return p; }
+inline const SomMotor &som_aldee() { static const SomMotor p{"Aldee K20 aspirado", false, 1.30, .55, 2.0, 2.6, .85, 1.05, 0, 0, .050, 0, .8}; return p; }

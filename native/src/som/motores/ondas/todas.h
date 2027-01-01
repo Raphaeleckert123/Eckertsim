@@ -1,0 +1,15 @@
+#include "sigma.h"
+#include "mrx_turbo.h"
+#include "mrx.h"
+#include "ajr.h"
+#include "sigma_v8.h"
+#include "vettore.h"
+#include "aldee.h"
+#include "spyder.h"
+#include "minelli.h"
+#include "techspeed.h"
+#include "turismo14.h"
+#include "mbr2000.h"
+#include "tnbr.h"
+struct OndaDoCarro { int som; OndaNumeros n; };
+inline const std::vector<OndaDoCarro> ONDAS = {{SOM_SIGMA, onda_sigma::N}, {SOM_MRX_TURBO, onda_mrx_turbo::N}, {SOM_MRX, onda_mrx::N}, {SOM_AJR, onda_ajr::N}, {SOM_SIGMA_V8, onda_sigma_v8::N}, {SOM_VETTORE, onda_vettore::N}, {SOM_ALDEE, onda_aldee::N}, {SOM_SPYDER, onda_spyder::N}, {SOM_MINELLI, onda_minelli::N}, {SOM_TECHSPEED, onda_techspeed::N}, {SOM_T14, onda_turismo14::N}, {SOM_MBR, onda_mbr2000::N}, {SOM_TNBR, onda_tnbr::N}};

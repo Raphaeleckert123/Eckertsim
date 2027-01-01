@@ -10,4 +10,4 @@
 // cockpit aberto) contra ~11% na previa antiga. (E) valores ate onboard proprio medido.
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_mrx() { static const SomMotor p{"MRX Duratec 2.1 P3 aspirado", false, 1.18, .72, 1.55, 1.50, 1.15, 1.15}; return p; }
+inline const SomMotor &som_mrx() { static const SomMotor p{"MRX Duratec 2.1 P3 aspirado", false, 1.18, .72, 1.55, 1.50, 1.15, 1.15, 0, 0, .070, 0, 1.1}; return p; }
