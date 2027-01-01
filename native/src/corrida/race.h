@@ -13,6 +13,8 @@
 #pragma once
 #include <array>
 #include <memory>
+#include "manha.h"
+#include "cerebro.h"
 #include "autopilot.h"
 #include "ia.h"
 #include "campeonato.h"
@@ -42,7 +44,7 @@ struct Driver { double qn = .9, qmin = 1; bool qv = false;      // pneu frio na 
     double off = 0, voff = 0, vlim = 200, ff = 0, amax = 99, acc = 0, v0 = 0, thr = 0, cool = 0, sl = 0; int pass = -1, turns = -1, passes = 0, no = 0, ni = 0; double tno = 0, tni = 0;      // no, ni: faixas ocupadas por fora e por dentro
     double sai = 0, cam = 0, vcam = 0, es = 0, el = 0, er = 0, melhor = 0, ultima = 0, tv = 0, preso = 0; int plano = 3, giros = 0, giros0 = 0; bool limpa = false;      // sessao: hora de sair da garagem; metros no caminho dela; melhor e ultima volta; hora em que abriu a volta; voltas
     double fome = .6; ia::Personalidade pers{.5, .7, .5, .4}; ia::Estilo estilo; int pensou = 0, def_k = -1; double def_l = 0, def_q = 0; bool leve = false;      /* pensou: conta as leituras; leve: na reta, chegar no da frente se resolve tirando o pe */ ia::Equipamento eq{0, 0, 0}; bool start = true, attack = false, reta = false, up = false, dn = false;
-    int faixa = 0, faixa_q = 0; double mescla = 0, troca_f = -9; int modo_chuva = 0; double quanto_chuva = 0, sente_l = 0, freio_chuva = 1; int tec = 0; double tec0 = 0, tec_curva = -1, curva_s = -1, piso = -99, teto = 99, ousa = 0;      // disputa.inc: tecnica em uso, desde quando, curva em que ja tentou; espaco que os vizinhos deixam; quanto arrisca nesta curva
+    int faixa = 0, faixa_q = 0; double mescla = 0, troca_f = -9, anota = 0; int modo_chuva = 0; double quanto_chuva = 0, sente_l = 0, freio_chuva = 1; int tec = 0; double tec0 = 0, tec_curva = -1, curva_s = -1, piso = -99, teto = 99, ousa = 0;      // disputa.inc: tecnica em uso, desde quando, curva em que ja tentou; espaco que os vizinhos deixam; quanto arrisca nesta curva
     double erra = 0; int linhas = 0; bool na_curva = false;      // ia.h na pista mista: deslize da curva, mudancas de linha nesta reta
     int azul = 0, azul_para = -1;   // bandeira azul: 0 nenhuma, 1 cede (sprint), 2 mantem linha (endurance); azul_para: quem vem
     double g[Preview::N + 2] = {}, s0 = 0; Autopilot ap; Controls u;

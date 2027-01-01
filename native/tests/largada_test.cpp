@@ -1,0 +1,27 @@
+// Nota da largada e da disputa: uma corrida curta. largada_test <trk> <carro> <carros> <segundos depois da verde> <semente> [nome=valor ...]
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include "race.h"
+#include "../src/rede/sala.h"
+int main(int a, char **v) {
+    Track t; std::string e; const char *arq = nullptr; std::vector<Cerebro::Amostra> novas; if (a < 6 || !t.load(v[1], e)) return 1; for (int k = 6; k < a; k++) { const char *q = std::strchr(v[k], '='); if (!q) return 1; bool ok = false; { const std::string nm(v[k], q - v[k]); if (nm == "ruido") { Cerebro::ruido[0] = atof(q + 1); ok = true; } if (nm == "ruidod") { Cerebro::ruido[1] = atof(q + 1); ok = true; } if (nm == "k") { Cerebro::k[0] = atof(q + 1); ok = true; } if (nm == "kd") { Cerebro::k[1] = atof(q + 1); ok = true; } if (nm == "grava") { arq = q + 1; ok = true; } if (nm == "rede" || nm == "reded") { std::vector<float> &w = Cerebro::w[nm == "reded"]; w.resize(Cerebro::NW); FILE *f = std::fopen(q + 1, "rb"); if (!f || std::fread(w.data(), 4, w.size(), f) != w.size()) { std::puts("rede ruim"); return 1; } std::fclose(f); ok = true; } } for (int z = 0; z < Manha::N; z++) if (std::string(v[k], q - v[k]) == Manha::NOME[z]) Manha::v[z] = atof(q + 1), ok = true; if (!ok) { std::printf("nao conheco %s\n", v[k]); return 1; } }
+    Car me; me.c = rede::modelo(v[2])->faz(); const int n = atoi(v[3]), sem = atoi(v[5]); const double dur = atof(v[4]), L = t.length(); t.emborracha(.5, 1); Clima c; c.comeca(Clima::LIMPO, 24, 2, 15, -30, true, 1000 + sem); t.faz_tempo(c); t.clima->dinamico = false;
+    Race R; R.laps = 30; R.setup(t, &me, n, n - 1, sem); R.laps = 30; R.rule = 0; R.sozinho = 0; if (arq) Cerebro::grava = &novas; struct Pend { Cerebro::Amostra a; std::vector<double> p, d; double f; }; std::deque<Pend> pend; std::vector<double> gr(n, 0); FILE *sai = arq ? std::fopen(arq, "wb") : nullptr;
+    std::vector<int> p0(n), p1, ant(n); std::vector<double> ini(n), av(n, 0), lat0(n); std::vector<char> g(n, 0), fora(n, 0); std::vector<double> gaps; double anda = 0, ideal = 0, lado = 0, larg = 0, usa = 0, tusa = 0; int saidas = 0, fortes = 0, leves = 0, trocas = 0, tcurva = 0, toq = 0; double verde = -1, tl = 0;
+    for (int k = 0; k < 400000; k++) { R.step(t, nullptr); if (k % 20 == 0) t.tempo(.02); if (R.phase == Race::FORM) continue; if (verde < 0) { verde = R.clock; for (int i = 0; i < n; i++) p0[i] = ant[i] = R.place[i], ini[i] = R.progress(i); } const double T = R.clock - verde; if (T > dur) break; if (k % 20) continue;
+        for (auto &q : novas) { Pend z{q, {}, {}, gr[q.i]}; for (int i = 0; i < n; i++) z.p.push_back(R.progress(i)), z.d.push_back(R.car[i]->avaria()); pend.push_back(std::move(z)); } novas.clear();
+        while (!pend.empty() && R.clock > pend.front().a.t + 7) {      // premio: posicoes ganhas de quem estava perto, chao ganho, e a conta de quem bateu (em si ou no vizinho) ou saiu da pista
+            const Pend &z = pend.front(); const int i = z.a.i; double y = 0, m = 0; int w = 0; for (int j = 0; j < n; j++) if (j != i && std::fabs(z.p[i] - z.p[j]) < 40) { y += std::tanh((R.progress(i) - R.progress(j)) / 6) - std::tanh((z.p[i] - z.p[j]) / 6); m += R.progress(j) - z.p[j]; w++; if (std::fabs(z.p[i] - z.p[j]) < 15) y -= 2 * std::min(1., std::max(0., R.car[j]->avaria() - z.d[j])); }
+            if (w) y += (R.progress(i) - z.p[i] - m / w) / 40; y -= 5 * std::min(1., std::max(0., R.car[i]->avaria() - z.d[i])) + 1.5 * std::min(1., gr[i] - z.f); const float r = (float)z.a.rede, yy = (float)y; if (sai) { std::fwrite(&r, 4, 1, sai); std::fwrite(&yy, 4, 1, sai); std::fwrite(z.a.x, 4, Cerebro::NX, sai); } pend.pop_front(); }
+        if (T > 20 && p1.empty()) p1 = R.place; if (R.touches > toq) { toq = R.touches; }
+        for (int i = 0; i < n; i++) { const Car &o = *R.car[i]; if (R.drv[i].out) continue; const double d = o.avaria(); if (d > av[i] + .30) fortes++; else if (d > av[i] + .02) leves++; av[i] = std::max(av[i], d);
+            const bool w = (o.wh[0].grass && o.wh[2].grass) || (o.wh[1].grass && o.wh[3].grass); gr[i] += w ? .02 : 0; if (w && !g[i]) saidas++; g[i] = w; if (R.place[i] < ant[i]) { trocas++; if (T < 20) tcurva++; } ant[i] = R.place[i];
+            const double vi = std::max(8., R.ideal(i, o.s)); if (T > 3) { ideal += .02; anda += .02 * std::min(1.1, o.speed() / vi); } if (R.curva_em(o.s) > 1 / 250. && !w) { usa += std::max({o.wh[0].slip, o.wh[1].slip, o.wh[2].slip, o.wh[3].slip}) * .02; tusa += .02; }
+            double m = 1e9; for (int j = 0; j < n; j++) if (j != i && !R.drv[j].out) { const double x = R.dist(o.s, R.car[j]->s); if (x > 0) m = std::min(m, x); if (j < i && std::fabs(x) < 3 && std::fabs(o.lat - R.car[j]->lat) < 6 && o.speed() > 15) lado += .02; } if (T > 15 && m < 300 && k % 200 == 0) gaps.push_back(std::max(0., m - 4.3) / std::max(10., o.speed())); } }
+    std::sort(gaps.begin(), gaps.end()); double muda = 0; for (int i = 0; i < n; i++) muda += std::abs(R.place[i] - p0[i]); double lid = 1e18, ult = 0; for (int i = 0; i < n; i++) { lid = std::min(lid, -R.progress(i)); ult = std::max(ult, -R.progress(i)); } (void)L; (void)tl; (void)larg;
+    std::printf("ritmo %.4f pneu %.3f vao %.3f lado %.1f trocas %d largada %d mudou %.2f leves %d fortes %d saidas %d espalha %.0f\n", anda / ideal, usa / tusa, gaps.empty() ? 9 : gaps[gaps.size() / 2], lado, trocas, tcurva, muda / n, leves, fortes, saidas, ult - lid);
+    if (sai) std::fclose(sai);
+}
