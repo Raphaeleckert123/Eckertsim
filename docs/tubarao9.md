@@ -37,3 +37,6 @@ Resposta do Raphael ao cinza: falta detalhe, principalmente materiais e laterais
 - **Estimado:** lugar das linhas de painel e dos fixadores, telas, desenho das persianas, soleira, apoios da asa, a boca da lateral esquerda (só a direita aparece).
 - A foto de 2018 mostra uma estrutura escura inclinada na frente do piloto e uma aleta no santoantônio; as duas de 2017 não têm. O modelo segue 2017.
 - Materiais com os nomes do jogo (`livery`, `carbon`, `metal`, `rubber`, `rim`, `mesh`, `farol_capa`, `lampada`, `lanterna`, `suit_az`, `visor`...). `farol_refletor` e `espelho` conferir no motor. 369 mil triângulos, com telas de arame: reduzir antes de entrar no jogo. 104 arestas do corte a limpar.
+
+### Pintura (01/01/2027)
+`pinta.py`: aprovada a forma pelo Raphael. Preto na frente, vermelho atrás, listras inclinadas lidas na foto de lado de 12/2018, filete branco na base da lateral, lábios e borda da lâmina vermelhos. Sem número (o jogo sobrepõe) e sem logotipos. O lado esquerdo repete o direito (estimado). Cores por material, sem textura: `preto_b`, `vermelho`, `branco`, como no GT40 P2.
