@@ -6,4 +6,4 @@
 // abafamento+caixa, nao por timbre de bloco: 1.08/.88/1.12/.95/1.0/.85 -> 1.05/.90/1.05/.85/.90/.80 (E).
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_vettore() { static const SomMotor p{"Vettore Duratec 2.0", false, 1.05, .90, 1.05, .85, .90, .80}; return p; }
+inline const SomMotor &som_vettore() { static const SomMotor p{"Vettore Duratec 2.0", false, 1.05, .90, 1.05, .85, .90, .80, 0, 0, .012, .65, .8}; return p; }
