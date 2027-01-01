@@ -1,0 +1,30 @@
+# MCR nº 71 (VW 1.8 turbo)
+
+Modelo do Raphael feito no Tripo, limpo peça por peça no Blender (`tools/blender/mcr/`), sem o limpador automático. O bruto (156 MB) fica fora do repositório.
+
+## Publicado
+Matéria "Em Tarumã, Ian Ely retorna ao Gaúcho de Endurance com o MCR #71 da Overboost" (curvados.com.br, 2026): VW 1.8 de 8 válvulas turbo, mais de 400 cv, cerca de 700 kg, Hewland sequencial com borboletas, slick, aro 13, controle de tração, campeão da P2 em 2023.
+
+## Estimado
+| Item | Valor | De onde vem |
+|---|---|---|
+| Entre-eixos | 2.333 mm | escala do modelo pela altura do pneu em duas fotos do nº 71 |
+| Comprimento, largura, altura | 4.020, 1.925 e 1.147 mm | mesma escala; altura do modelo aumentada em 9% para bater com as fotos |
+| Pneus | raio 285 e 300 mm | fotos |
+| Bitolas | 1.640 e 1.590 mm | pneu rente à carroceria |
+| Torque, relações, carga, arrasto, aderência, inércias | `native/src/carros/mcr.h` | palpite, perto do MRX e do MR18 |
+
+Traseira, lanternas e interior: só existem no modelo gerado; nenhuma foto achada.
+
+## Mudanças na malha
+- Espelho do para-lama direito tirado (não aparece nas fotos); lâmina inferior da frente feita à mão.
+- Asa 40 mm mais baixa e menos inclinada, pelas fotos.
+- Faróis e lanternas com nicho, refletor, lâmpada e lente.
+- Cor do Tripo apagada: cada cor é um material (`livery`, `branco`, `vermelho`, `dourado`, `marrom`, `preto`). Sem número e sem logotipo; o lugar da placa está em `engine/src/desenho/placas.h`.
+
+## Falta
+- Som próprio: usa o do Audi 1.8 turbo (`SOM_SIGMA`).
+- Treinar o piloto automático (`tools/escola.py`): sem treino ele vira Tarumã em 64,3 s, e o MRX treinado vira 59,4 s.
+
+## Refazer
+`abre.py` (solda) → `p0.py <pasta> 4.1 1.09 900000` → `mcr2.py` (espelho, lâmina, luzes) → `mcr3.py` (asa e pintura) → `carro_mcr.py p3.blend saida.glb saida.blend`. Precisa de `bpy`, numpy e scipy; os caminhos de trabalho estão no começo de cada script.
