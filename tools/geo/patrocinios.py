@@ -10,10 +10,14 @@ MARCAS = [('ECKERT SIM', '#15171c', '#f3b61f'), ('BAGUAL TURBO', '#c8141e', '#ff
 # B: afastamento da placa alta a partir da face do muro; pend: lado em que ela vem antes da faixa no muro; fora: materiais que nao levam faixa
 CFG = dict(velopark=dict(B=.03, pend=(-1,), fora=()), santacruz=dict(B=.03, pend=(), fora=('muro_vd', 'conc_reta')), taruma=dict(B=1.5, pend=(), fora=('pitwall',)), guapore=dict(B=1.3, pend=(), fora=('muro_it', 'guard_it', 'alvenaria')))
 LIVRE = ('fence', 'folha', 'flor', 'mata', 'copa', 'hedge', 'water', 'agua', 'vidro', 'refletor', 'luz', 'line')
+LOGO = {'ECKERT SIM': ('logo', .82), 'ECKERT MOTOR': ('simbolo', .84)}      # a marca do jogo entra com o logotipo (game/marca), sempre em fundo preto
+def cola(im, cx, nome, ocupa, fundo='#000000'):
+    x, y, w, h = cx; q = Image.open(os.path.join(R, 'game/marca', nome + '.png')); k = min(w * .94 / q.width, h * ocupa / q.height); q = q.resize((round(q.width * k), round(q.height * k)), Image.LANCZOS); ImageDraw.Draw(im).rectangle((x, y, x + w - 1, y + h - 1), fundo); im.paste(q, (round(x + (w - q.width) / 2), round(y + (h - q.height) / 2)), q)
 def atlas():
     im = Image.new('RGB', (2048, 1536)); d = ImageDraw.Draw(im)
     for k, (t, a, b) in enumerate(MARCAS):
         x, y = (k % 2) * 1024, (k // 2) * 256; d.rectangle((x, y, x + 1023, y + 255), a); n = 190
+        if t in LOGO: cola(im, (x, y, 1024, 256), *LOGO[t]); continue
         while d.textlength(t, F(n)) > 900: n -= 4
         d.rectangle((x + 26, y + 208, x + 998, y + 218), b); d.rectangle((x + 26, y + 36, x + 998, y + 46), b); d.text((x + 512, y + 128), t, b, F(min(n, 150)), 'mm')
     b = io.BytesIO(); im.save(b, 'JPEG', quality=92); return b.getvalue()
