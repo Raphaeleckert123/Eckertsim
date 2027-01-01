@@ -89,7 +89,7 @@ def assina():
 def servidor():
     """Servidor dedicado, sem janela e sem Godot."""
     assina(); o = compile_all([R/"native/servidor/main.cpp"], CORE + [f"-I{OUT/'gen'}"], "servidor")[0]
-    run([CXX, "-static", "-o", OUT/"servidor.exe", *o, *[x for x in core() if "wheel" not in str(x)], "-lws2_32", "-liphlpapi", "-lwinmm"]); print("->", OUT/"servidor.exe")
+    run([CXX, "-static", "-o", OUT/"servidor.exe", *o, *[x for x in core() if "wheel" not in str(x)], "-lws2_32", "-liphlpapi", "-lwinmm", "-lcomctl32", "-lgdi32", "-luser32", "-lole32"]); print("->", OUT/"servidor.exe")
 
 
 def motor():

@@ -81,6 +81,8 @@ public:
     // da verde, descontadas do progresso quando ela sai; troca_disco so no endurance. Mecanica em box.inc.
     int carros_por_box = 2; double tempo_min_parada = 0; bool ghost_box = false; int voltas_aquecimento = 0; bool troca_disco = false;   // troca de disco permitida (so endurance)      // pitbox compartilhado (carros por vaga, so corrida), parada minima estacionaria (s), ghost no pit (so multiplayer) e voltas de formacao antes da verde
     bool aqueceu_ = false;      // voltas de aquecimento ja descontadas do progresso na verde
+    // Treino online: a vaga i passa a ser de outro carro (quem entrou escolheu, ou trocou na garagem)
+    void troca_modelo(int i, const Inscricao &q) { if (i < 0 || i >= (int)car.size() || i >= (int)ficha_.size()) return; const int k = lugar(i); if (k < (int)inscritos.size()) inscritos[k] = q; ficha_[i] = q; Car &c = *car[i]; c.c = q.c; c.composto = drv[i].comp = q.composto; c.tanque = std::min(c.tanque, c.c.tanque); drv[i].ap = Autopilot(); drv[i].ap.tobs = .35; drv[i].ap.pv.soft = soft; }
     const Medida &medida(int i) const { return ficha_[i].m; } int classe(int i) const { return ficha_[i].classe; } const std::string &modelo_de(int i) const { return ficha_[i].id; }
     int lugar_classe(int i) const { int k = 0; for (int j = 0; j < (int)car.size(); j++) k += j != i && ficha_[j].classe == ficha_[i].classe && place[j] < place[i]; return k; }
     bool misto = false;                                       // circuito com linha calculada (rua e autodromo): outra logica de pilotos
