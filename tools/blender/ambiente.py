@@ -3,7 +3,7 @@ import math, os
 import bpy, bmesh
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 bpy.ops.wm.read_factory_settings(use_empty=True); M = {}
-for n, c, r, m in (("tinta", (.8, .8, .8), .35, .1), ("vidro", (.02, .025, .03), .08, 0), ("pneu", (.02, .02, .02), .9, 0), ("roda", (.45, .45, .47), .4, .7), ("lona", (.8, .8, .8), .85, 0), ("metal", (.35, .36, .38), .5, .6), ("preto", (.03, .03, .03), .7, 0), ("luz", (.8, .75, .65), .2, 0), ("lant", (.4, .02, .02), .3, 0), ("madeira", (.32, .20, .11), .85, 0)):
+for n, c, r, m in (("tinta", (.8, .8, .8), .35, .1), ("vidro", (.02, .025, .03), .08, 0), ("pneu", (.02, .02, .02), .9, 0), ("roda", (.45, .45, .47), .4, .7), ("lona", (.8, .8, .8), .85, 0), ("metal", (.35, .36, .38), .5, .6), ("preto", (.03, .03, .03), .7, 0), ("luz", (.8, .75, .65), .2, 0), ("lant", (.4, .02, .02), .3, 0), ("madeira", (.32, .20, .11), .85, 0), ("carne", (.26, .075, .035), .38, 0), ("gordura", (.62, .42, .22), .42, 0), ("linguica", (.42, .11, .05), .32, 0), ("brasa", (1, .22, .03), .9, 0)):
     k = bpy.data.materials.new(n); k.use_nodes = True; b = k.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = r; b.inputs["Metallic"].default_value = m; M[n] = k
 def novo(nome, V, F, mt, bev=0.):
     me = bpy.data.meshes.new(nome); me.from_pydata(V, [], F); me.update(); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); me.materials.append(M[mt]); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
@@ -36,7 +36,19 @@ carro("seda", 4.4, 1.72, 1.46, [(2.20, .28), (2.22, .62), (2.05, .79), (1.15, .9
 carro("picape", 4.7, 1.76, 1.62, [(2.35, .36), (2.37, .74), (2.20, .92), (1.30, 1.04), (-2.30, 1.04), (-2.34, .40)], [(1.28, 1.0), (.62, 1.54), (.35, 1.59), (-.35, 1.58), (-.55, 1.02)], [(1.18, 1.07), (.60, 1.49), (.35, 1.52), (-.33, 1.51), (-.46, 1.07)], (1.45, -1.45))
 pe = [cil("p", (x, y, 1.05), .025, 2.1, "z", "metal", 8) for x in (-1.45, 1.45) for y in (-1.45, 1.45)]; q = 1.55
 junta("barraca", pe+[novo("t", [(-q, -q, 2.1), (q, -q, 2.1), (q, q, 2.1), (-q, q, 2.1), (0, 0, 2.95), (-q, -q, 1.85), (q, -q, 1.85), (q, q, 1.85), (-q, q, 1.85)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (0, 5, 6, 1), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 5, 0)], "lona")])
-junta("churrasqueira", [cil("t", (0, 0, .78), .29, .88, "x", "preto", 18), caixa("g", -.42, .42, -.24, .24, 1.02, 1.05, "metal")]+[cil("p", (x, y, .36), .018, .72, "z", "metal", 6) for x in (-.36, .36) for y in (-.18, .18)])
+# tambor cortado ao meio: brasa no fundo, grelha de barras, costela, picanhas e linguicas em espetos atravessados
+import random; rc = random.Random(5); ch = []
+ch += [novo("t", [(x, .29*math.cos(a), .98+.29*math.sin(a)*1.15) for x in (-.44, .44) for a in [math.pi+math.pi*i/14 for i in range(15)]], [(i, i+1, 16+i, 15+i) for i in range(14)]+[tuple(range(15)), tuple(range(29, 14, -1))], "preto")]
+ch += [caixa("b", x-.045, x+.045, y-.04, y+.04, .84, .90+rc.random()*.04, "brasa" if rc.random() < .6 else "preto", .012) for x in [-.38+.085*i for i in range(10)] for y in (-.15, -.06, .03, .12)]
+ch += [cil("g", (0, y, 1.02), .005, .88, "x", "metal", 6) for y in [-.27+.06*i for i in range(10)]]+[caixa("a", x-.01, x+.01, -.30, .30, 1.0, 1.015, "metal") for x in (-.42, .42)]
+ch += [cil("p", (x, y, .36), .018, .74, "z", "metal", 6) for x in (-.36, .36) for y in (-.18, .18)]
+for k, x in enumerate((-.34, -.22, -.10)):      # espetos de linguica e de picanha, cabo de madeira para fora
+    ch += [caixa("e", x-.004, x+.004, -.50, .36, 1.060, 1.068, "metal"), caixa("c", x-.014, x+.014, -.62, -.50, 1.05, 1.078, "madeira", .006)]
+    for y in (-.20, -.07, .06, .19):
+        if k == 1: ch += [caixa("m", x-.045, x+.045, y-.045, y+.045, 1.03, 1.10, "carne", .02), caixa("o", x-.040, x+.040, y+.040, y+.056, 1.035, 1.10, "gordura", .007)]
+        else: ch += [caixa("l", x-.022, x+.022, y-.058, y+.058, 1.042, 1.086, "linguica", .02)]
+ch += [caixa("m", .02, .40, -.20, .20, 1.03, 1.085, "carne", .022)]+[caixa("o", .04+.06*i, .062+.06*i, -.22, .215, 1.05, 1.093, "gordura", .008) for i in range(6)]
+junta("churrasqueira", ch)
 junta("mesa", [caixa("t", -.75, .75, -.38, .38, .70, .74, "madeira", .01)]+[caixa("b", -.75, .75, y-.13, y+.13, .40, .44, "madeira", .01) for y in (-.68, .68)]+[caixa("p", x-.03, x+.03, -.70, .70, .0, .40, "madeira") for x in (-.55, .55)]+[caixa("q", x-.03, x+.03, -.05, .05, .40, .70, "madeira") for x in (-.55, .55)])
 junta("mastro", [cil("m", (0, 0, 3.), .035, 6., "z", "metal", 8)])
 # Marina e aeroporto de St. Petersburg: lancha, veleiro, monomotor e tenda de evento (formas genericas, medidas estimadas)

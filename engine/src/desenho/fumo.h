@@ -20,6 +20,7 @@ public:
         (void)ceu; motor_.resize(t.c.size(), 0); for (size_t i = 0; i < t.c.size(); i++) { const CarroTela &c = t.c[i]; if (c.motor <= 0) { motor_[i] = 0; continue; } const F3 lado = c.m.linha(0), sobe = c.m.linha(1), fre = c.m.linha(2) * -1, o = c.m.linha(3); const float v = (float)c.v, m = c.motor;
             motor_[i] += d * (26 + 34 * m); while (motor_[i] >= 1) { motor_[i] -= 1; const float a = u(), cz = .30f + .34f * u(); nasce(o + lado * (.9f * (u() - .5f)) + fre * (-1.7f - v * d * u()) + sobe * (.25f + .2f * u()), fre * (v * (.12f + .2f * a)) + sobe * (1.3f + 1.5f * u()) + lado * (.9f * (u() - .5f)), .28f + .2f * u(), 1.5f + .9f * u(), .40f * (.4f + .6f * m), 2.8f + 2.4f * u(), .55f, {cz, cz, cz * 1.05f}); } }
     }
+    void grelha(F3 p, double dt) { if (u() < (float)dt * 18) nasce(p + F3{.5f * (u() - .5f), 0, .3f * (u() - .5f)}, F3{.3f * (u() - .5f), .9f + .5f * u(), .3f * (u() - .5f)}, .07f + .05f * u(), .42f, .20f, 2.6f + 1.6f * u(), 2.2f, {.72f, .74f, .78f}); }      // fumaca de churrasco
     void limpa() { g_.clear(); falta_.clear(); agua_.clear(); }
     static M4 brilho(F3 p, float raio, float a, F3 cor) { M4 m; m.m[0][0] = p.x; m.m[0][1] = p.y; m.m[0][2] = p.z; m.m[0][3] = raio; m.m[1][0] = cor.x; m.m[1][1] = cor.y; m.m[1][2] = cor.z; m.m[1][3] = a; m.m[2][0] = 0; m.m[2][1] = 1; m.m[2][2] = 1; m.m[3][0] = m.m[3][1] = m.m[3][2] = m.m[3][3] = 0; return m; }
     // Quanta nuvem de agua esta batendo no ponto p (0 = ar limpo, 1 = dentro da esteira do carro da frente)

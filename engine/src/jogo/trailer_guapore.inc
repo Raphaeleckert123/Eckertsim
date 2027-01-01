@@ -4,6 +4,19 @@ auto drone = [&](int i, P3 o0, P3 o1, P3 a0, P3 a1, float fov) -> Cam { return [
 auto voa = [&](double s, P3 o0, P3 o1, P3 a0, P3 a1, float fov) -> Cam { return [=](double u) { const double q = u * u * (3 - 2 * u); auto w = [&](const P3 &a, const P3 &b) { return em(s + a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q); }; return Camera{M4::olha(w(o0, o1), w(a0, a1)), fov}; }; };      // voa sobre um ponto da pista
 auto chuva = [&](double pico, double h0, double h1) { return [this, pico, h0, h1](double u) { op_.hora = h0 + (h1 - h0) * u; sim_.cena(-4500, 5000, pico, 0, false); }; }; auto espera = [&](double t) { pula([] { return false; }, t); };
 double curva = 600; { double m = 0; for (double s = 520; s < 1500; s += 10) { const F3 a = unit(em(s + 25, 0, 0) - em(s, 0, 0)), b = unit(em(s + 60, 0, 0) - em(s + 35, 0, 0)); const double k = 1 - dot(a, b); if (k > m) { m = k; curva = s; } } } const double fora = dot(em(curva + 90, 0, 0) - em(curva, 0, 0), em(curva, 8, 0) - em(curva, 0, 0)) > 0 ? -1 : 1; std::printf("curva em s %.0f, fora %+.0f\n", curva, fora);
+if (std::getenv("ECKERT_CHURRASCO")) {      // o churrasco no morro do Radiador, com a corrida passando embaixo
+    auto chur = [&](P3 o0, P3 o1, P3 a0, P3 a1, float fov, double h) { op_.hora = h; sim_.arruma(8, 2010, 17); espera(.1); filma(3, MIC_TRACK, false, 1.5, voa(2105, o0, o1, a0, a1, fov), hora(h, h + .01)); };
+chur({-.75, -18.95, 1.72}, {-.95, -18.75, 1.5}, {-.25, -17.5, 1.02}, {-.45, -17.1, 1.05}, 46, 17.3); chur({-2.6, -20.2, 1.9}, {-1.9, -19.4, 1.9}, {.6, -16, .7}, {.5, -14, .6}, 54, 17.4);
+    v.fecha(); return 0; }
+if (std::getenv("ECKERT_VEL")) {      // so velocidade: o jogador lidera, com pista limpa na frente
+    auto poe = [&](double s, double t) { sim_.arruma(0, s, 13); espera(t); }; auto passa = [&](double ds, double lat, double h, float fov) { const double s = t_.c[0].s + ds; filma(1.5, MIC_TRACK, false, .05, fixa(em(s, lat, h), em(s, lat, h), em(s - 40, 1, .6), em(s - 22, 1, .6), fov), hora(16.6, 16.61)); };
+    op_.hora = 16.6; poe(2650, 7); filma(2.5, MIC_COCKPIT, true, .05, nullptr); filma(2, MIC_REAR, true, .05, carro(0, {-.9f, .75f, -5.2f}, {0, .5f, 6}, 72, {.5f, -.1f, .5f}));
+    poe(2650, 7); passa(95, 6.1, .35, 46); filma(1.5, MIC_TRACK, false, .1, beira(0, 1.5 * B, .6, -7, .8, 6)); filma(2, MIC_REAR, true, .05, carro(0, {1.55f, .05f, .1f}, {1.2f, .15f, 5}, 74));
+    poe(2650, 8); filma(2, MIC_TRACK, true, .05, drone(0, {-13, 5, 3.2}, {6, 4, 1.2}, {8, 0, .4}, {0, 0, .4}, 62)); filma(2, MIC_REAR, true, .05, carro(0, {.9f, .5f, 4.6f}, {0, .35f, -3}, 60, {-.9f, .05f, -.4f}));
+    poe(curva - 420, 7); filma(2, MIC_TRACK, false, .05, beira(0, 2 * B, .7, 7, .6, 5)); filma(2, MIC_COCKPIT, true, .05, nullptr); poe(1500, 7); filma(2, MIC_TRACK, true, .05, drone(0, {-9, 0, 5}, {-7, 0, 2.4}, {10, 0, .3}, {12, 0, .3}, 70)); filma(2, MIC_REAR, true, .05, carro(0, {-1.55f, .05f, .1f}, {-1.2f, .15f, 5}, 74));
+    op_.hora = 22; poe(2650, 7); filma(2, MIC_COCKPIT, true, .05, nullptr, hora(22, 22.01)); filma(2, MIC_TRACK, false, .05, beira(0, 2 * B, .6, 7, .7, 6), hora(22, 22.01)); poe(2650, 7); filma(2, MIC_REAR, true, .05, carro(0, {.9f, .7f, -5.2f}, {0, .5f, 6}, 70), hora(22, 22.01));
+    op_.hora = 17.5; sim_.cena(-4500, 5000, 22, 420, true); poe(2650, 7); filma(2, MIC_TRACK, false, .05, beira(0, 2 * B, .65, 7, .7, 6), chuva(22, 17.5, 17.51)); filma(2, MIC_REAR, true, .05, carro(0, {-.9f, .6f, -5.6f}, {0, .5f, 6}, 66), chuva(22, 17.5, 17.51)); filma(2, MIC_COCKPIT, true, .3, nullptr, chuva(22, 17.5, 17.51));
+    v.fecha(); return 0; }
 if (!op_.mans) {      // o temporal, do drone
     op_.hora = 15.5; sim_.cena(-4500, 5000, 30, 600, true); sim_.arruma(6, 2860, 18); espera(2.5); const auto ch = chuva(30, 15.5, 15.6);
     filma(3, MIC_TRACK, false, .5, voa(120, {-70, 34, 46}, {-20, 17, 2.2}, {60, 0, 0}, {60, 2, 1}, 58), ch);
