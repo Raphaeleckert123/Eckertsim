@@ -4,4 +4,4 @@
 // Escalares (E), a validar de ouvido: grave cheio, sem sopro de turbina, estalo ao tirar o pe.
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_sigma_v8() { static const SomMotor p{"Sigma V8 6.8", false, .80, 1.30, .85, .35, 1.15, 1.05}; return p; }
+inline const SomMotor &som_sigma_v8() { static const SomMotor p{"Sigma V8 6.8", false, .80, 1.30, .85, .35, 1.15, 1.05, 0, 0, .030, .15, 1.}; return p; }

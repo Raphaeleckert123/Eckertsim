@@ -13,4 +13,4 @@
 // Alvo centroide giro alto ~900-1.200 Hz (previa anterior mediu 827 Hz, 7,8% >2 kHz).
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_sigma() { static const SomMotor p{"Sigma Audi 1.9 turbo", true, .85, 1.25, .70, .55, .80, 1.0}; return p; }
+inline const SomMotor &som_sigma() { static const SomMotor p{"Sigma Audi 1.9 turbo", true, .85, 1.25, .70, .55, .80, 1.0, 0, 0, .045, .15, .8, 1.25, 1.6, 1.5, 19}; return p; }

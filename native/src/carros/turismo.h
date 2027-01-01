@@ -20,7 +20,7 @@ inline CarSpec turismo_base(const Carroceria &k) {
     c.larg_f = c.larg_r = .185; c.perfil_f = c.perfil_r = .60; c.peak_a = .105; c.peak_k = .095; c.relax_y = .38; c.relax_x = .16; c.fz0 = 3000; c.load_sens = .11;
     c.spool = false; c.lsd_pre = 0; c.lsd_k = 0; c.abs = c.tc = 0; c.brake_front = .885; c.steer_ratio = 14.5; c.steer_lock = 7.8; c.raio_scrub = .012; c.caster = .07;
     c.cam_fab_f = -.0611; c.cam_fab_r = -.0349; c.cyl = 4; c.ie = .13; c.eff = .92; c.rpm_idle = 950; c.tanque = 45; c.margem = .85;
-    c.uso = .88; c.freia = .80; c.traciona = .80; c.cautela = .95; c.t_bom = 78; c.janela = 20; c.queda = 42; c.esquenta = 1; c.gasta = .75; c.som = SOM_MINELLI;      // som emprestado: 4 cilindros 8V; proprio ainda por fazer
+    c.uso = .88; c.freia = .80; c.traciona = .80; c.cautela = .95; c.t_bom = 78; c.janela = 20; c.queda = 42; c.esquenta = 1; c.gasta = .75; c.som = SOM_T14;
     c.cambio = 1; c.marchas = 5; c.emb_ponto = .45; c.emb_cap = 330; c.down_at = .94; return c;
 }
 inline void marchas_de(CarSpec &c, std::initializer_list<double> g, double dif) { int i = 0; double u = 1; for (double x : g) if (i < 6) c.gear[i++] = (u = x) * dif; while (i < 6) c.gear[i++] = u * dif; }
@@ -30,11 +30,11 @@ inline CarSpec turismo14(const Carroceria &k) {
 }
 inline CarSpec mbr2000(const Carroceria &k) {
     CarSpec c = turismo_base(k); c.mass = 1010 + .79 * .5 * 40; c.tanque = 40; c.power = 121e3; c.torque_max = 200; c.rpm_max = 6900; marchas_de(c, {3.45, 1.95, 1.28, .97, .82}, 4.18);
-    c.mu = 1.32; c.larg_f = c.larg_r = .195; c.perfil_f = c.perfil_r = .50; c.rf = c.rr = .288; c.brake = 4800; c.kf = 68e3; c.kr = 50e3; c.emb_cap = 420; return c;
+    c.mu = 1.32; c.som = SOM_MBR; c.larg_f = c.larg_r = .195; c.perfil_f = c.perfil_r = .50; c.rf = c.rr = .288; c.brake = 4800; c.kf = 68e3; c.kr = 50e3; c.emb_cap = 420; return c;
 }
 inline CarSpec tnbr(const Carroceria &k) {
     CarSpec c = turismo_base(k); c.mass = 1040 + .75 * .5 * 40; c.tanque = 40; c.power = 147e3; c.torque_max = 243; c.rpm_max = 7300; c.cambio = 0; c.marchas = 6; marchas_de(c, {2.92, 2.12, 1.65, 1.36, 1.16, 1.0}, 4.05);
-    c.mu = 1.34; c.larg_f = c.larg_r = .195; c.perfil_f = c.perfil_r = .50; c.rf = c.rr = .288; c.brake = 5400; c.kf = 78e3; c.kr = 57e3; c.cf = 5000; c.cr = 4300; c.arb_f = 27e3; c.lsd_pre = 40; c.lsd_k = .22; c.emb_cap = 480; return c;      // autoblocante: o regulamento nao fala; (E)
+    c.mu = 1.34; c.som = SOM_TNBR; c.larg_f = c.larg_r = .195; c.perfil_f = c.perfil_r = .50; c.rf = c.rr = .288; c.brake = 5400; c.kf = 78e3; c.kr = 57e3; c.cf = 5000; c.cr = 4300; c.arb_f = 27e3; c.lsd_pre = 40; c.lsd_k = .22; c.emb_cap = 480; return c;      // autoblocante: o regulamento nao fala; (E)
 }
 inline Carroceria corpo_polo() { return {2.565, 1.515, 1.538, 0.63, 0.5, 0.7, "turismo_polo"}; }
 inline CarSpec t14_polo_spec() { return turismo14(corpo_polo()); } inline CarSpec mbr_polo_spec() { return mbr2000(corpo_polo()); } inline CarSpec tnbr_polo_spec() { return tnbr(corpo_polo()); }

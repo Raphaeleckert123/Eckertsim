@@ -18,7 +18,7 @@ Fontes: regulamentos técnicos de 2026 publicados pela CBA (Turismo 1.4), pelo M
 Piloto automático a 88% do limite, pista seca: 1.4 em 1:23,8 a 1:24,1; MBR em 1:21,9 a 1:22,5; TNBR em 1:19,0 a 1:19,1. Referência real: pole da 1.4 em 1:19,6 (04/2025) e recorde de corrida da TNBR em 1:17,96 (2023). Medido por `turismo_test`.
 
 ## Falta
-- Som próprio (hoje é o do Minelli)
+- Ouvir e afinar o som próprio de cada categoria (docs/som.md)
 - Curva de potência medida, marchas da TNBR, CG e molas reais
 - Conferir com volante
 

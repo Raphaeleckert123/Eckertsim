@@ -7,4 +7,4 @@
 // livre). Escalares: .88/1.2/.82/.65/1.2/.75 -> .82/1.35/.65/.45/1.35/.70 (E).
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_spyder() { static const SomMotor p{"Spyder VW AP 2.0", false, .82, 1.35, .65, .45, 1.35, .70}; return p; }
+inline const SomMotor &som_spyder() { static const SomMotor p{"Spyder VW AP 2.0", false, .82, 1.35, .65, .45, 1.35, .70, 0, 0, .010, 0, 2.2}; return p; }
