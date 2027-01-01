@@ -85,3 +85,5 @@ bandeiras Brasil/Europa (FIA/CBA), diferente do padrão EUA.
 - Faixas paralelas freiam 15% antes: no S do Velopark (s 320) chegavam freando com a frente saturada.
 - `perde_test` mostra onde, e por quê, o pelotão perde tempo. Santa Cruz treinada em 01/01/2027.
 - Santa Cruz, S dos 700 m: `reta_livre` proibia o freio olhando só a linha ideal (ali de pé embaixo). Agora olha a faixa do carro. Antes engavetava em toda corrida.
+- A escola só grava volta válida. No Velopark a linha ideal dos 15 carros nunca valia e o log dizia só "vale 0". Agora ela conserta os trechos onde pisa fora e escreve FALHOU quando não grava. `escola.py --faixas 0` treina só a linha ideal.
+- `online_test`: a pasta é `game/pistas` e a perda é fração (`.02`). Com 2 (200%) ninguém conecta: era essa a "falha" anotada antes. Passou em 01/01/2027: normal, queda e trapaça.

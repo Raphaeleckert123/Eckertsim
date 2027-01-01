@@ -13,5 +13,5 @@ int main(int n, char **a) {
     }
     int marca = 1 << 20; while (ja() < total) { p.treina(); if (p.voltas == marca) { std::printf("  %s volta %d: %.3f (fora %.2f)\n", a[2], p.voltas, p.tempo, p.boa.fora); marca *= 2; } }
     if (n > 4 && a[4][0] != '-' && p.boa.vale) { p.melhor.volta = p.boa.tempo; if (!p.melhor.grava(a[4], c)) std::puts("nao gravou"); }
-    std::printf("%s: %.3f -> %.3f em %d voltas (%d melhoras), %.2f s por volta simulada, vale %d\n", a[2], p.inicial, p.tempo, p.voltas, p.melhoras, ja() / p.voltas, p.boa.vale);
+    std::printf("%s: %.3f -> %.3f em %d voltas (%d melhoras), %.2f s por volta simulada, vale %d%s\n", a[2], p.inicial, p.tempo, p.voltas, p.melhoras, ja() / p.voltas, p.boa.vale, p.boa.vale ? "" : " FALHOU: nada gravado");
 }
