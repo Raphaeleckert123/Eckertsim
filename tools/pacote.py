@@ -11,7 +11,7 @@ Volante: ligue antes de abrir. No menu, abra Volante e FFB, mapeie e faca o test
 Teclas, controle e multiplayer: LEIA_INSTALAR.md
 Projeto: https://github.com/Raphaeleckert123/Eckertsim
 """.format(v=V).replace("\n", "\r\n")
-PASTAS = ("engine/shaders", "game/carros", "game/pistas", "game/vegetacao", "game/pessoas", "game/sons")
+PASTAS = ("engine/shaders", "game/carros", "game/pistas", "game/vegetacao", "game/pessoas", "game/sons", "game/marca")
 # Programa, shaders e os arquivos originais do jogo
 N = "EckertSim-" + V; Z = os.path.join(out, N + "-windows.zip"); n = 0
 with zipfile.ZipFile(Z, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as z:
