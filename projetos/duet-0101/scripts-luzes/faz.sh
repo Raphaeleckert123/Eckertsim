@@ -1,0 +1,1 @@
+cd /home/claude/eckertsim; for c in $@; do d=$(dirname $(ls game/carros/*/$c.glb)); git show 35bd725:$d/$c.glb > ~/w/v_$c.glb; (python3 tools/luzes/carros.py $c $d/$c.glb ~/w/v_$c.glb | tail -1) & done; wait
