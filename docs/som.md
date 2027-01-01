@@ -70,7 +70,7 @@ Parado não há carga. O som com carga continua vindo das onboards, ou de dinam�
 
 **Escape na camera externa (MC40).** `jato()` em `sound.h`: ruido do gas que pulsa com as explosoes, abaixo de 3 kHz para nao virar chiado. Niveis estimados.
 
-## Onda própria por carro (01/01/2027, ramo `sons/motores`, incompleto)
+## Onda própria por carro (01/01/2027, ramo `sons/motores`)
 
 Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha do motor (`fichas_gases.h`) passa pela simulação de gases e vira ordens em 12 giros, com e sem o pé (`native/tests/gera_ondas.cpp` -> `motores/ondas/<carro>.h`). Vale a bordo, de fora e na marcha lenta. MC40, GT40 P2, MR18, IR-18 e Vettore Hayabusa não mudam.
 
@@ -92,4 +92,23 @@ Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha 
 | MBR2000 | `SOM_MBR` (nova) | 2.0 de curso longo, redondo |
 | TNBR | `SOM_TNBR` (nova) | 2.0 16V aberto, Sadev cantando |
 
-**Onde parou:** ondas geradas e um acerto de faixas feito; falta ouvir, afinar o acerto (`eq` em `fichas_gases.h`), conferir contra onboard e gravar dentro do jogo. Para ouvir sem o jogo: `native/tests/som_mostra.cpp`.
+**Medido no jogo** (sintetizador, a bordo, pé embaixo, 88% do giro máximo; dB de cada faixa em relação ao total). Nenhuma coluna é de onboard.
+
+| Carro | rpm | 80-400 Hz | 400-1k | 1-2k | 2-4k | 4-8k | 8-14k | Centro (Hz) |
+|---|---|---|---|---|---|---|---|---|
+| Sigma | 6952 | -3 | -4 | -15 | -28 | -35 | -48 | 381 |
+| MRX | 6688 | -6 | -3 | -7 | -16 | -30 | -41 | 739 |
+| MRX P3 | 6864 | -10 | -8 | -4 | -5 | -17 | -33 | 1679 |
+| AJR | 6072 | -3 | -6 | -8 | -17 | -28 | -39 | 562 |
+| Sigma V8 | 5984 | -0 | -12 | -21 | -29 | -39 | -51 | 256 |
+| Vettore | 6160 | -1 | -7 | -17 | -32 | -44 | -55 | 306 |
+| Aldee 118 | 7216 | -6 | -3 | -7 | -13 | -24 | -37 | 750 |
+| Aldee Spyder | 6160 | -0 | -14 | -17 | -28 | -41 | -50 | 246 |
+| Minelli M3 | 6160 | -2 | -6 | -9 | -20 | -37 | -47 | 458 |
+| Techspeed | 6160 | -1 | -12 | -8 | -24 | -39 | -48 | 390 |
+| Turismo 1.4 | 5896 | -7 | -2 | -8 | -20 | -35 | -45 | 745 |
+| MBR2000 | 6072 | -0 | -17 | -26 | -40 | -50 | -61 | 214 |
+| TNBR | 6424 | -2 | -10 | -7 | -9 | -24 | -37 | 823 |
+| MC40 (referência) | 6952 | -1 | -7 | -21 | -32 | -39 | -49 | 295 |
+
+**Falta:** o ouvido do Raphael, gravar dentro do jogo e conferir contra onboard. O acerto de faixas é o `eq` em `fichas_gases.h`; depois de mudar, rode `gera_ondas`. Para ouvir sem o jogo: `native/tests/som_mostra.cpp`. O MC40, o GT40 P2, o MR18 e o Hayabusa saíram idênticos ao ramo de base.
