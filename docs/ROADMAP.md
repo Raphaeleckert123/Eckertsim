@@ -141,3 +141,5 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [ ] **Transito multiclasse (Raphael, 01/01/2027):** o mais lento e o retardatario nao mudam de linha; quem chega resolve. Rede propria, `tools/ensina_disputa.py 4 --modo transito`
 - [ ] main e ramos (confirmar com ele antes de apagar)
 - [x] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro
+- [ ] Trailer do RS: refilmar 'todos juntos' com o turismo no quadro (`build/trailer/rs`), montar com `tools/monta_trailer.py` e a trilha de `tools/trilha_ambicao.py`
+- [ ] Treino da IA: cortar cedo os candidatos ruins e compilar para o processador daqui, para acelerar

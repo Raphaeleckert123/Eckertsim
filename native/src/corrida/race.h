@@ -94,7 +94,7 @@ public:
     void stop() { papel = 0; tipo = CORRIDA; prazo = 0; grid.clear(); reserva.clear(); rem.clear(); car.clear(); drv.clear(); own_.clear(); place.clear(); }
 
     // me: carro do jogador (indice 0); slot: lugar dele no grid
-    void setup(const Track &t, Car *me, int n, int slot, unsigned seed) {
+    void setup(const Track &t, Car *me, int n, int slot, unsigned seed) { Cerebro::rua = !t.has_line() || Autopilot::de_rua(t);
         n = std::clamp(n, 1, mans ? MANS_N : (int)MAX);      // Le Mans: grid nunca passa das vagas
 slot = std::clamp(slot, 0, n - 1); sorte_ = seed; rng_ = seed * 2654435761u + 12345u; if (!rng_) rng_ = 1; clock = 0; green = -1; dest.limpa(); barr.monta(t); dest.batidas = 0; toques_res = 0; t_res_ = -9; pior_res = 0; tick_ = touches = 0; worst = 0; hits.clear();
         aqueceu_ = false; pista_ = &t; agua = t.agua; misto = t.has_line(); phase = FORM; step_y = 2; yellows = 0; over = false; inc_s = -1; cells_ = t.n(); L_ = t.length(); ds_ = L_ / cells_; for (auto *a : {&enc_, &base_, &lo_, &hi_, &k_, &turn_}) a->assign(cells_, 0);

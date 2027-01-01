@@ -5,6 +5,9 @@
 O Windows pode avisar que o programa não é conhecido, porque ele não tem assinatura digital: **Mais informações** e **Executar assim mesmo**.
 
 Novidades da 0.6.6.1-beta:
+- **Robôs novos nas disputas:** largada, defesa e ultrapassagem decididas por redes treinadas antes, fora da corrida, com a mesma física do jogador. O retardatário com bandeira azul volta para a linha normal
+- **Garagem:** escolha o carro girando o modelo em 3D
+- **Carros novos:** DTR-01, MCR e MC Tubarão IX, com som próprio. O Palio Fire ganhou som e ponteiros, e o AJR tem cockpit central
 - **Turismo 1.4, MBR2000 e Turismo Nacional BR**, com o regulamento técnico de 2026 e tração dianteira de verdade. Polo, Ka, Etios, Onix, Onix sedan, Celta e Corsa; na TNBR correm Polo, Etios, Onix e Onix sedan. Potência da 1.4 e da MBR, marchas da TNBR e aderência são estimadas, e o som é emprestado do Minelli
 - **Autódromos de Santa Cruz do Sul e Velopark (em construção)**, por enquanto sem robôs
 - **Tarumã:** zebras da saída da 2, da interna e da saída do Tala e da saída da 9 refeitas pela foto aérea de 2025. As saídas são largas e sobem para fora, e a do Tala tem asfalto atrás. As alturas ainda são estimadas
