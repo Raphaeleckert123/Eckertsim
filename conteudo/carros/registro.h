@@ -15,6 +15,7 @@
 #include "minelli_m3/cockpit.h"
 #include "techspeed/cockpit.h"
 #include "ajr/cockpit.h"
+#include "gt40_p2/cockpit.h"
 #include "mr18/cockpit.h"
 struct CarroConteudo { const char *id, *glb, *ficha, *som, *pintura; const Cockpit *cockpit; };
 inline const CarroConteudo *carros_conteudo(int &n) {
@@ -33,6 +34,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"techspeed", "techspeed", "native/src/carros/techspeed.h", "SOM_MINELLI", nullptr, &cockpit_techspeed()},
         {"mr18", "mr18", "native/src/carros/mr18.h", "SOM_MR18", nullptr, &cockpit_mr18()},
         {"ajr", "ajr", "native/src/carros/ajr.h", "SOM_AJR", nullptr, &cockpit_ajr()},
+        {"gt40_p2", "gt40_p2", "native/src/carros/gt40_p2.h", "SOM_GT40_P2", nullptr, &cockpit_gt40_p2()},
     };
     n = (int)(sizeof(C) / sizeof(C[0])); return C;
 }
@@ -46,5 +48,6 @@ inline const Cockpit *cockpit_do_carro(const char *id) {
     if (!std::strncmp(id, "techspeed", 9)) return &cockpit_techspeed();
     if (!std::strncmp(id, "mr18", 4)) return &cockpit_mr18();
     if (!std::strncmp(id, "ajr", 3)) return &cockpit_ajr();
+    if (!std::strncmp(id, "gt40_p2", 7)) return &cockpit_gt40_p2();
     return nullptr;
 }

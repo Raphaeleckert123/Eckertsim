@@ -7,7 +7,7 @@ from comum import *
 import bmesh, tempfile
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-a = sys.argv[sys.argv.index('--')+1:]; BRUTO, SAIDA = [os.path.abspath(x) for x in a[:2]]; WB = 2.70; S = -.195; FONTE = 'C:/Windows/Fonts/ariblk.ttf'; RF, RR = .325, .335
+a = sys.argv[sys.argv.index('--')+1:]; BRUTO, SAIDA = [os.path.abspath(x) for x in a[:2]]; WB = 2.70; S = 0.; FONTE = 'C:/Windows/Fonts/ariblk.ttf'; RF, RR = .325, .335
 comeca(WB, .44); m = I.mat; m('escuro', (.012, .012, .014), .42); m('branco', (.72, .72, .72), .25, 0, 1.); m('vermelho', (.55, .012, .015), .25, 0, 1.); m('lanterna', (.42, .008, .010), .22); m('cinza', (.022, .022, .024), .5); m('rim_prata', (.42, .43, .45), .30, .8); m('glass', (.045, .055, .065), .03, 0, 0, .55); m('dark', (.020, .020, .022), .55); m('farol_capa', (.10, .11, .12), .03, 0, 0, .30); m('caliper', (.60, .12, .01), .4); m('metal_asa', (.33, .34, .36), .38, .7)
 # ======== 1. bruto na escala do carro: x = f, y = l, z
 bpy.ops.import_scene.gltf(filepath=BRUTO); o = [x for x in bpy.data.objects if x.type == 'MESH'][0]; me = o.data; me.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4); o.name = 'carroceria'
@@ -158,7 +158,7 @@ plate('painel', [(-.700, .500), (-.660, .470), (-.610, .560), (-.630, .625), (-.
 plate('banco', [(-1.12, .10), (-1.13, .15), (-1.30, .17), (-1.50, .62), (-1.545, .62), (-1.36, .10)], 'l', S-.215, S+.215, 'dark', .02)
 for s in (1, -1): plate('banco_l', [(-1.05, .10), (-1.06, .24), (-1.27, .30), (-1.40, .50), (-1.52, .52), (-1.36, .10)], 'l', S+s*.215-.012, S+s*.215+.012, 'dark', .01)
 piloto((-.845, S, .585), (-1.255, .275), (-1.395, .600), (-1.345, .785), (-.900, .385), (-.520, .235), cor='suit_az', vol='vettore')
-pedais(-.500, S, .215); alavanca(-.98, .02, .30); tube('coluna_f', [(-.62, S, .560), (-.717, S, .564)], .045, 'dark', 28); chaves(-.702, .08, .36, .535, .605); C.extras([('radio', -.700, -.02, .560), ('luzes', -.690, S+.17, .632), ('extintor', -.80, .24, .080)])
+pedais(-.500, S, .215); alavanca(-.93, -.315, .30); tube('coluna_f', [(-.62, S, .560), (-.717, S, .564)], .045, 'dark', 28); chaves(-.702, .17, .365, .535, .605); C.extras([('radio', -.700, -.27, .560), ('luzes', -.690, S+.0, .640), ('extintor', -1.00, .325, .080)])
 for s in (1, -1):
     tube('gaiola', [(-1.57, s*.38, .08), (-1.57, s*.37, .55), (-1.54, s*.26, .83), (-1.52, 0, .885)], .019, 'cinza', 14); tube('gaiola', [(-1.52, s*.24, .845), (-1.15, s*.25, .905), (-.96, s*.27, .860), (-.80, s*.33, .690), (-.72, s*.36, .56)], .017, 'cinza', 14)
 tube('gaiola', [(-1.57, .37, .20), (-1.54, -.25, .81)], .017, 'cinza', 12); escala(antes, (1.0, 1., .985), .0)

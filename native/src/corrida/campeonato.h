@@ -37,6 +37,8 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"aldee118", {"GT", "P4"}, 0, {2.30, 1.99, .98, false}, {730, 640}, {1, .97}},
         {"mr18", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // correu o Gaucho de Endurance de 2013 a 2017, antes da divisao atual: P2 e proposta nossa
         {"ajr", {nullptr, "P1"}, 0, {2.64, 2.63, .99, false}, {0, 1000}},      // P1 2025, V8 GM: 1.000 kg e restritor de 44 mm
+        {"gt40_p2", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // P2 do Gaucho de Endurance de 2026 (no 5)
+        {"gt40_p2_azul", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},
         {"minelli_m3", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"minelli_m3_azul", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},

@@ -90,3 +90,13 @@ Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `pilot
 - No 5 preto e vermelho, 3/4 de frente: curvados.com.br, "MC Tubarao contara com tres carros na abertura do Gaucho de Endurance em Guapore" (03/2026).
 - Azul (Velopark, 12/2025), frente, tras, fabrica: nivelandoaengenharia.com.br, "MC Tubarao is developing a new prototype" (01/12/2025).
 - Bruto em escala: entre-eixos 2,50 m, largura x 0,94 = 1,89 m, comprimento 4,44 m (estimados). Falta trocar: fosso e hastes do capo por painel de aletas, farol com LED em C, limpador e a barbatana do teto que as fotos nao tem.
+
+## GT40 P2 no jogo (01/01/2027)
+- `tools/tripo/carros/gt40_p2.py <enc.npz> <saida.glb> [azul]`, do modelo bruto num passo só. Ids `gt40_p2` (nº 5) e `gt40_p2_azul`. Mesmo 3D, só muda a pintura, sem logotipos.
+- **Piloto central** no GT40 P2 e no MR18 (mesmo chassi). Medido na foto de frente do MR18 nº 110: câmera resolvida por rodas, asa e espelhos, capacete a ~4 cm do meio (±8 cm).
+- Ficha: `native/tests/gt40_real_test.cpp` compara com a volta real de 1:06,957 em Guaporé, segundo a segundo. Fim de reta 238 km/h nos dois. Marchas 3 a 6 medidas; peso, potência, carga e arrasto são estimados, ajustados para bater com a volta.
+- Som: apito medido na [onboard](https://www.instagram.com/reel/DV57HuYDmUA/) (só números). Vale também para o MR18, por indicação do Raphael.
+- A carroceria subiu 22 mm em relação ao bruto: a roda furava o para-lama.
+
+## MR18 e AJR no jogo
+- `tools/tripo/carros/mr18.py` e `ajr.py`, também do bruto num passo só. O bruto do Tripo é melhor que o limpo: alisar e espelhar deformava farol e aletas.
