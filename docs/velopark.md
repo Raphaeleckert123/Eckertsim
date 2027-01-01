@@ -57,3 +57,7 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 - Corrigido: emendas abertas no muro (viaduto, entrada da reta s 1894, portao s 61 a 80 e outras), na fisica (`tapa`) e na tela (`emenda`); encontro do viaduto, que a malha do chao atravessava; degrau de 1 cm no asfalto em s 61, que dava 0,35 g.
 - Brita: em 2016 havia caixa na saida do tunel; no satelite de 2025 so aparece grama. Ficou grama.
 - A confirmar com ele: se ainda ha algo errado na forma da curva da vitoria (s 1800 a 1840; a borda de fora fica sob arvore na foto).
+
+## Curvas finais e passarela (31/12/2026, apontados pelo Raphael)
+- Pilares da passarela em cima dos muros, como na foto (x 80,85 e 99,7). O da esquerda ficava 20 cm dentro da pista em s 2095.
+- Direita antes da reta principal: asfalto da zebra ate o muro. O tufo de grama (s 1877 a 1888) era a sombra do muro lida como mato.

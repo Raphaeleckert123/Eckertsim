@@ -211,9 +211,9 @@ def tabuleiro(m, W, z, larg, esp, guarda, gm, ga):      # piso continuo por uma 
 def pilar(m, c, sx, sy, z1, ang=0.): c = np.asarray(c, float); caixa(m, c, (np.cos(ang), np.sin(ang)), sx, sy, float(alt0(c)[0]) - .6, z1)
 # passarela: do aterro oeste, por cima da pista e da arrancada, ate a rampa que chega no patio do infield
 Wp = _eixo([(55.5, 134.4), (59, 133.2), (63, 131.7), (80, 131.1), (106, 130.2), (113, 130), (130.5, 129.4)]); xp = Wp[:, 0] + O2[0]; f_ = st((xp - 110) / (130.5 - 110)); fz = float(alt(Wp[-1:])[0]) + .03; zp = np.where(xp < 110, TAB, TAB + (fz - TAB) * np.clip((xp - 110) / (130.5 - 110), 0, 1)); tabuleiro('steel', Wp, zp, 2.6, .30, 1.15, 'fence', True)
-for x_ in (62.6, 79.9, 98.8, 109.8):
+for x_ in (62.6, 80.85, 99.7, 109.8):      # pilares em cima dos muros, como na foto: nenhum dentro da pista nem da arrancada
     j = int(np.argmin(abs(xp - x_)))
-    for o in (-1.05, 1.05): pilar('steel', Wp[j] + np.array([0, o]), .28, .28, zp[j] - .28)
+    for o in (-1.05, 1.05): pilar('steel', np.array([x_ - O2[0], Wp[j][1] + o]), .28, .28, zp[j] - .28)
 for x_ in (116., 122.): j = int(np.argmin(abs(xp - x_))); pilar('steel', Wp[j], .22, 2., zp[j] - .28)
 # viaduto de servico: tabuleiro entre os dois aterros, encontros de concreto, parapeito
 Wv = _eixo([(92.4, -437.5), (92.6, -439.5), (94.2, -459), (95.9, -477), (95.9, -479)]); tabuleiro('concreto', Wv, np.full(len(Wv), TAB + .05), 8.4, .38, 2.6, 'fence', True)

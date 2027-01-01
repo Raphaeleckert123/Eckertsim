@@ -58,6 +58,8 @@ def piso(p, m='pav'):      # True onde a foto mostra pavimento ('pav') ou chao b
     if not _piso:
         z = np.load(os.path.join(D, 'piso.npz')); h, w = z['forma']
         for k in ('pav', 'terra'): _piso[k] = np.unpackbits(z[k])[:h * w].reshape(h, w).astype(bool)
+        # direita antes da reta principal: asfalto ate o muro (foto e Raphael, 31/12/2026); a sombra do muro lia como grama
+        y, x = np.mgrid[:h, :w]; x = -160 + (x + .5) * .5; y = 480 - (y + .5) * .5; f = (y > 322) & (y < 380) & (x < np.interp(y, [322, 346, 355, 364, 371, 380], [78, 79, 79, 76, 71.5, 65])) & (x > np.interp(y, [322, 346, 355, 364, 371, 380], [75.5, 74, 73, 69, 64, 58])); _piso['pav'] |= f; _piso['terra'] &= ~f
     a = _piso[m]; p = np.asarray(p, float); c, r = np.floor((p[:, 0] + 160) * 2).astype(int), np.floor((480 - p[:, 1]) * 2).astype(int); ok = (c >= 0) & (r >= 0) & (c < a.shape[1]) & (r < a.shape[0]); o = np.zeros(len(p), bool); o[ok] = a[r[ok], c[ok]]; return o
 def eixo():
     """Centro do asfalto (passo ~1 m, s = 0 na largada) e distancia ate cada borda."""
