@@ -19,13 +19,13 @@ def atlas():
     b = io.BytesIO(); im.save(b, 'JPEG', quality=92); return b.getvalue()
 def trk(p):
     b = open(p, 'rb').read(); n, m = struct.unpack('<2i', b[4:12]); ds, o0, do = struct.unpack('<3f', b[12:24]); f = np.frombuffer(b, '<f4', n * (4 + m + 12), 80); return ds, o0, do, f[:4 * n].reshape(n, 4).astype(float), f[4 * n:4 * n + n * m].reshape(n, m).astype(float), f[4 * n + n * m:].reshape(n, 12).astype(float)
-def malha(p):      # triangulos em x, y, z da pista e o material de cada um
+def malha(p, so=None):      # triangulos em x, y, z da pista e o material de cada um; so: apenas estes materiais
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; V, M = [], []; nm = [m['name'] for m in j['materials']]
     def ac(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; c = {'SCALAR': 1, 'VEC3': 3}[a['type']]; return np.frombuffer(B, {5126: '<f4', 5125: '<u4', 5123: '<u2'}[a['componentType']], a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
     livre = LIVRE + (('steel',) if 'velopark' in p or 'santacruz' in p else ())      # la o aco e o alambrado em cima do muro
     for me in j['meshes']:
         for q in me['primitives']:
-            if nm[q['material']].startswith(livre): continue
+            if not nm[q['material']].startswith(so) if so else nm[q['material']].startswith(livre): continue
             v = ac(q['attributes']['POSITION']).astype(float); t = v[ac(q['indices']).ravel().astype(int)].reshape(-1, 3, 3)[..., [0, 2, 1]] * [1, -1, 1]; V.append(t); M += [q['material']] * len(t)
     return np.vstack(V), np.array(M), nm
 class Raios:
@@ -36,7 +36,9 @@ class Raios:
         k = int(np.argmin(np.where(ok, x, 1e9))); return float(x[k]), int(c[k])
 def faz(nome):
     g = os.path.join(R, 'game/pistas', nome); ds, o0, do, L, Z, A = trk(os.path.join(g, nome + '.trk')); T, M, nm = malha(os.path.join(g, nome + '.glb')); ra = Raios(T); c = CFG[nome]; rng = np.random.default_rng(len(nome) * 7); N = len(L); P = L[:, :2]; t = np.roll(P, -1, 0) - np.roll(P, 1, 0); t /= np.hypot(*t.T)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; S = np.arange(N) * ds; V, U, I, V2, I2 = [], [], [], [], []
-    bx = os.path.join(g, nome + '_box.trk'); BX = cKDTree(trk(bx)[3][:, :2]) if os.path.exists(bx) else None; conta = {'muro': 0, 'alta': 0}; lugar = []
+    bx = os.path.join(g, nome + '_box.trk'); BX = cKDTree(trk(bx)[3][:, :2]) if os.path.exists(bx) else None; conta = {'muro': 0, 'alta': 0}; lugar = []; apoio = None
+    if c['B'] < .5:      # faixa alta sem poste proprio: tem de haver alambrado ou muro desenhado nas duas pontas (01/01/2027: havia faixa solta no ar)
+        Q = malha(os.path.join(g, nome + '.glb'), ('fence', 'steel', 'muro', 'conc_reta', 'white', 'parede'))[0]; r_ = np.linalg.norm(Q - Q.mean(1)[:, None], axis=2).max(1); Q = Q[r_ < 12]; w_ = np.array([(a_, b_, 7 - a_ - b_) for a_ in range(8) for b_ in range(8 - a_)]) / 7; apoio = cKDTree(np.einsum('wk,tkx->twx', w_, Q).reshape(-1, 3))
     def solo(i, l): x = np.clip((l - o0) / do, 0, Z.shape[1] - 1.001); k = int(x); return Z[i, k] * (1 - x + k) + Z[i, k + 1] * (x - k)
     def painel(a, b, za, zb, alto, marca, fora):      # a, b: esquerda e direita de quem olha da pista
         x, y = (marca % 2) / 2, (marca // 2) / 6; e = .004; k = 4 * len(V); nz = np.array([-fora[0], -fora[1], 0.]); V.append((np.array([[*a, za], [*b, zb], [*b, zb + alto], [*a, za + alto]]), nz)); U.append([(x + e, y + 1 / 6 - e), (x + .5 - e, y + 1 / 6 - e), (x + .5 - e, y + e), (x + e, y + e)]); I.extend([(k, k + 1, k + 2), (k, k + 2, k + 3)])
@@ -68,6 +70,7 @@ def faz(nome):
                     for p, k, x_ in ((a, i, so[0]), (b, j, so[1])): z0 = solo(k, lado * min(x_, 43)); x, tr = ra(np.array([*p, z0 + 6.]), np.array([0, 0, -1.]), 12.); zs.append((z0 + 6 - x if x < 1e8 else z0, solo(k, lado * (e + .2))))
                     if abs(zs[0][0] - zs[1][0]) > .5 or max(z[0] - z[1] for z in zs) > 3.2: return None
                     za, zb = (max(z[0] + .12, z[1] + 1.15) for z in zs)
+                    if apoio is not None and max(apoio.query([*u_, z_ + .45])[0] for u_, z_ in ((a, za), (b, zb))) > .75: return None
                     if c['B'] > .5:      # em cima de barranco ou atras do guard-rail: dois postes
                         ax = (b - a) / np.hypot(*(b - a))
                         for p, z, zt in ((a * .85 + b * .15, za, zs[0][0]), (a * .15 + b * .85, zb, zs[1][0])): postes.append((p + o * .05, ax, zt, z + alto))

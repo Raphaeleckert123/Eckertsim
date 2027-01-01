@@ -9,7 +9,7 @@ inline Cor cor_classe(int k) { static const Cor C[7] = {{.95f, .30f, .25f}, {.35
 struct Inscrito { std::string num; Cor cor; uint32_t placa = 0; };
 std::string tempo(double s);
 class Hud {
-public:
+public: static void pneu(Tela2D &t, float x, float y, float h, char p);
     void zera(); void desenha(Tela2D &t, const Tela &e, const std::vector<Inscrito> &gente, double volta_m, bool kmh, bool ffb, double dt); void radar(Tela2D &t, const Tela &e, const std::vector<std::pair<float, float>> &pista); bool tv = false;      /* transmissao: so torre e avisos, sem o painel do piloto */ bool painel = false, pad = false; int linha = 0; bool bordo = false; int linha_bordo = 0; std::vector<std::pair<std::string, std::string>> bordo_itens;      /* ajustes a bordo (V): nome e valor, montados pelo jogo */      /* painel da parada aberto; controle em uso; linha escolhida */ void aviso(const std::string &s) { aviso_ = s; t_aviso_ = 2.6; }
 private:
     void torre(Tela2D &t, const Tela &e, const std::vector<Inscrito> &g, double L); void bandeira(Tela2D &t); void quadro(Tela2D &t, const Tela &e, bool kmh, bool ffb); void consumo(Tela2D &t, const Tela &e); void parada(Tela2D &t, const Tela &e); void ajustes_bordo(Tela2D &t); struct Linha { float y = 0; int pos = 0, sinal = 0; double mudou = -9, lider = 0, frente = 0; };

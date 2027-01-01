@@ -125,8 +125,8 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [x] Velopark: buraco no terreno atrás da arquibancada oeste; postos; luzes
 - [x] Santa Cruz: postos; luzes acesas; placas; altura das arquibancadas
 - [x] Turismos: roda de 15" na MBR e na TNBR; capacete na altura da câmera
-- [ ] Retrovisores do Minelli; faróis do MRX; vidro traseiro do Aldee; mãos no Sigma V8
-- [ ] Tabela de tempos: mostrar radial ou slick
+- [x] Retrovisores do Minelli (lugar estimado pelo Techspeed); faróis do MRX; vidro traseiro do Aldee; mãos no Sigma V8
+- [x] Tabela de tempos: mostrar radial ou slick (R, S, C na torre e no resultado)
 - [ ] St. Pete: relargada e resgate
 - [ ] IA no RS: lado a lado sem sair, 0,1 s, box e perda de aderência, treino nas quatro
 - [ ] Executável no repositório e instalação; main e ramos (confirmar com ele antes de apagar)
