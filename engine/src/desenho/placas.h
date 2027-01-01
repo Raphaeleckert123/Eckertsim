@@ -3,6 +3,7 @@
 #include <string>
 struct LugarPlaca { const char *glb; float ly, lz, lh, lx, tx, tz, th, ty; };
 inline const LugarPlaca *lugar_placa(const std::string &glb) { static const LugarPlaca L[] = {
+    {"ajr", 0.255f, -0.908f, 0.42f, 0.81f, 0.000f, -0.658f, 0.46f, 0.79f},
     {"aldee118", 0.397f, -0.226f, 0.42f, 0.73f, 0.000f, -1.246f, 0.46f, 0.46f},
     {"aldee_spyder", 0.266f, -0.275f, 0.42f, 0.74f, 0.000f, -1.065f, 0.46f, 0.51f},
     {"ir18_road", 0.376f, 0.050f, 0.30f, 0.65f, 0.000f, -1.950f, 0.24f, 0.40f},

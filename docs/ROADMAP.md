@@ -108,6 +108,7 @@ Estava como "a fazer" na lista antiga.
 
 ## Pausado
 - AJR gaúcho com V8
+- AJR nº 46: no jogo (P1 do Gaúcho, V8 LS3). Piloto automático: Tarumã 1:00,13, Guaporé 1:07,47. Falta o Raphael ver a forma e ouvir o som
 - MR18: refeito a partir do modelo bruto e de volta no jogo (menus, grade, P2 do Gaúcho, sala). Tarumã no piloto automático: 1:02,61
 - Indianápolis, St. Pete, Long Beach e as outras pistas da temporada da IndyCar
 - Bandeira vermelha por chuva

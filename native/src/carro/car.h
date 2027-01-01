@@ -149,6 +149,7 @@ struct CarSpec {
 #include "carros/aldee.h"
 #include "carros/minelli_m3.h"
 #include "carros/mr18.h"
+#include "carros/ajr.h"
 #include "carros/techspeed.h"
 #include "carros/turismo.h"
 // Reduz quando a marcha de baixo ainda fica abaixo de 90% do giro maximo: motor sempre na faixa de potencia.
