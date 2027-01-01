@@ -35,7 +35,7 @@ def busca(V, u, v, tam, meio=None, piso=0, pesa=None, minimo=.93):      # a maio
         if vale.any(): n = q + .6 * f - 2 * d / h + (pesa(X, Y) if pesa else 0); n[~vale] = -9; i = np.unravel_index(n.argmax(), n.shape); return float(X[i]), float(Y[i]), h, float(q[i]), float(m[i])
     return None
 # Lugares escolhidos a mao: numero que ja vem moldado no carro, lateral de outro material, IR-18 fora da asa
-MAO = {'vettore': ((-.26, .57, .46), (0, -1.05, .42)), 'mrx': ((-.45, .30, .40), None), 'ir18_road': ((.05, .376, .30), (0, -1.95, .24)), 'ir18_short': ((.05, .376, .30), (0, -1.95, .24)), 'ir18_speedway': ((.05, .376, .30), (0, -1.95, .24))}
+MAO = {'tubarao9': ((-.196, .278, .38), (0, -1.636, .46)), 'vettore': ((-.26, .57, .46), (0, -1.05, .42)), 'mrx': ((-.45, .30, .40), None), 'ir18_road': ((.05, .376, .30), (0, -1.95, .24)), 'ir18_short': ((.05, .376, .30), (0, -1.95, .24)), 'ir18_speedway': ((.05, .376, .30), (0, -1.95, .24))}
 def fundura(V, r, u, v):      # o ponto mais recuado da pintura debaixo da chapa, com folga: nada mais para dentro recebe numero
     Z, K, F, lo, hi = V; y, x = int((r[1] - lo[v]) / C), int((r[0] - lo[u]) / C); a, b = int(r[2] / 2 / C), int(r[2] * .625 / C); z = Z[max(y - a, 0):y + a, max(x - b, 0):x + b]; z = z[z > -5]; return float(np.percentile(z, 4)) - .10
 if __name__ == '__main__':

@@ -22,3 +22,31 @@ Câmeras e pontos em `data/tubarao9/cameras.json`.
 
 ## Próximo
 Carroceria do zero por cima destas câmeras, conferindo o contorno foto a foto. Depois rodas, cockpit e o Tubarão X V8. Fraco em foto: cockpit por dentro e traseira de perto (só a 235).
+
+## Refeito no Blender (01/01/2027), `tools/blender/tubarao9/`
+Pedido do Raphael: refazer no Blender. Substitui a forma de `tools/carros/*_tubarao9.py`. Ainda em cinza, sem pintura, fora do menu.
+- `ix.py <saida.blend>`: malha de controle de poucos pontos sobre as medidas acima, com Mirror, Subdivision, Solidify, Boolean e Bevel. Casca fechada, 240 mil triângulos no total. `vista.py` fotografa, `cam.py` resolve a câmera de três fotos, `cmp.py` põe foto e modelo lado a lado, `exporta.py` gera o GLB. Os caminhos `/home/user` são da máquina de trabalho: trocar.
+- **Lado do volante:** nos scripts antigos x é a esquerda do piloto; no jogo, x é a direita (`wheel_FL` fica em x negativo). Sem espelhar, o volante ia para a direita do carro. O GLB novo sai certo: piloto em x negativo, bico em z negativo.
+- Fotos (só links): minamotographics.blogspot.com, 03/2017 (IMG_0267, IMG_0256) e 12/2018 (IMG_3662). Erro das câmeras: 0 a 6 pixels, uns 3 cm no pior caso. O Blog do Passatão estava fora do ar.
+- Um santoantônio só, como nas fotos de 2017; as de 2018 mostram outro arranjo. **Estimados:** cabine por dentro, traseira, difusor, suportes da asa, desenho das rodas, grelhas.
+- Tubarão X: fotos boas em nivelandoaengenharia.com.br/?p=5329 (MC Tubarão X V8: lado, frente, 3/4, chassi).
+
+### Detalhe e materiais (01/01/2027, 14h)
+Resposta do Raphael ao cinza: falta detalhe, principalmente materiais e laterais. Ainda sem pintura.
+- **Visto em foto:** saída de ar atrás da roda da frente, tomada antes da roda de trás, boca no alto da lateral com a barra de metal, fileira de rebites na tampa do motor, topo escuro dos para-lamas da frente, bocas dos para-lamas de trás, caixa escura ao lado do piloto, rodas escuras.
+- **Estimado:** lugar das linhas de painel e dos fixadores, telas, desenho das persianas, soleira, apoios da asa, a boca da lateral esquerda (só a direita aparece).
+- A foto de 2018 mostra uma estrutura escura inclinada na frente do piloto e uma aleta no santoantônio; as duas de 2017 não têm. O modelo segue 2017.
+- Materiais com os nomes do jogo (`livery`, `carbon`, `metal`, `rubber`, `rim`, `mesh`, `farol_capa`, `lampada`, `lanterna`, `suit_az`, `visor`...). `farol_refletor` e `espelho` conferir no motor. 369 mil triângulos, com telas de arame: reduzir antes de entrar no jogo. 104 arestas do corte a limpar.
+
+### Pintura (01/01/2027)
+`pinta.py`: aprovada a forma pelo Raphael. Preto na frente, vermelho atrás, listras inclinadas lidas na foto de lado de 12/2018, filete branco na base da lateral, lábios e borda da lâmina vermelhos. Sem número (o jogo sobrepõe) e sem logotipos. O lado esquerdo repete o direito (estimado). Cores por material, sem textura: `preto_b`, `vermelho`, `branco`, como no GT40 P2.
+
+### No jogo (01/01/2027, 14h50)
+Id `tubarao9`, ficha 103. Arquivos: `game/carros/tubarao9/tubarao9.glb` (montado por `tools/blender/tubarao9/jogo.py`, 377 mil triângulos, o GT40 P2 tem 421 mil), foto do menu, ficha, som, cockpit, rede, grade, campeonato, placa, silhueta.
+- `carros_novos_test` em Tarumã: 61,12 s, 230 km/h, sem raspada e sem rodar (GT40 P2 62,20, MR18 62,66 no mesmo teste). O carro real: 59 s, perto de 240 km/h.
+- **Visto rodando (15h40):** jogo inteiro compilado com mingw e aberto pelo Wine, em Tarumã. Direção certa, volante à esquerda, rodas no chão, espelhos, painel, faróis, lanternas e freio acesos.
+- Braços animados e volante são os do GT40 P2, levados para a posição deste piloto.
+- Os amortecedores do jogo furavam o capô. Agora o GLB pode trazer um nó vazio `susp_topo` (y = altura do amortecedor acima do cubo); sem o nó, vale a medida de antes (`jogo.cpp`).
+- 392 mil triângulos (GT40 P2: 421 mil). O jogo já gera versões leves para os rivais (141, 94, 75 e 11 mil).
+- **Não feito:** treinar os pilotos de IA (`tools/escola.py`); ouvir o som; fps em placa de vídeo real.
+- Estimados: peso (760 kg com piloto), torque, relações, carga, arrasto, inércias e todo o som. P2 no campeonato é proposta.
