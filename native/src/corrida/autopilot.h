@@ -55,7 +55,7 @@ struct Mao {
     double solta = 1, be0 = 0, vbe = 0;
     void corrige(const Car &c, Controls &u, double dt) {
         const double fs = std::max(c.wh[FL].slip, c.wh[FR].slip), rs = std::max(c.wh[RL].slip, c.wh[RR].slip); const V3 vb = c.q.m().t(c.vel); const double be = vb.y / std::max(10., vb.x); vbe += ((be - be0) / dt - vbe) * std::min(1., dt / .04); be0 = be;
-        solta = std::clamp(solta + dt * (fs > rs * .9 ? std::clamp(5 * (1.1 - fs), -6., 2.) : 2.), .25, 1.);      /* vai abrindo ate a frente voltar ao pico, em vez de parar no meio do caminho */ u.steer *= solta; if (solta < .97 && u.throttle > 0) u.throttle *= std::clamp(1 - 1.6 * (1 - solta), .2, 1.);
+        solta = std::clamp(solta + dt * (fs > rs * .9 ? std::clamp(5 * (1.1 - fs), -6., 2.) : 2.), .25, 1.);      /* vai abrindo ate a frente voltar ao pico, em vez de parar no meio do caminho */ u.steer *= solta; if (solta < .97 && u.throttle > 0) u.throttle *= std::clamp(1 - 4 * (.97 - solta), .1, 1.);
         const double ex = be - std::clamp(be, -.05, .05); u.steer += (ex + (std::fabs(be) > .04 ? .10 * std::clamp(vbe, -1.5, 1.5) : 0)) * c.c.steer_ratio; if (std::fabs(be) > .09) u.throttle *= std::clamp(1.8 - 9 * std::fabs(be), .25, 1.);
     }
 };

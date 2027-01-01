@@ -80,3 +80,4 @@ bandeiras Brasil/Europa (FIA/CBA), diferente do padrão EUA.
 - Turbulência pesa pela carga (`pressao`): em curva rápida o carro colado perde mais frente; em curva lenta quase nada.
 - `Mao::solta` vai abrindo o volante até a dianteira voltar ao pico. Antes parava no meio e o carro seguia reto mesmo devagar.
 - Medir com `SAIU=1 disputa_test`. Cinco sementes depois: nenhuma batida, um carro 1 s fora.
+- Curva de pé embaixo (Guaporé s 1980): o teto de velocidade nunca é medido na escola e fica alto; `colado` desconta o ar sujo da velocidade real do trecho. Saídas em três sementes: 17 para 1.
