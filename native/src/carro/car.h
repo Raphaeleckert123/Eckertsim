@@ -150,6 +150,7 @@ struct CarSpec {
 #include "carros/minelli_m3.h"
 #include "carros/mr18.h"
 #include "carros/mcr.h"
+#include "carros/dtr01.h"
 #include "carros/ajr.h"
 #include "carros/gt40_p2.h"
 #include "carros/techspeed.h"
