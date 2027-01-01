@@ -20,7 +20,7 @@ Quase todos partem da mesma onda do K20, em `native/src/som/sound.h`, e mudam s�
 | Aldee 118 | K20 aspirado | `SOM_ALDEE` | separar do MC40 turbo |
 | Aldee Spyder | VW AP 2.0 8V | `SOM_SPYDER` | AP rouco |
 | Minelli M3 e Techspeed | Fórmula 1.6 | `SOM_MINELLI` | os dois dividem a etiqueta |
-| Turismos 1.4, MBR e TNBR | ver `turismo.h` | `SOM_MINELLI` | usam o som do fórmula: etiqueta própria por categoria |
+| Turismo 1.4, MBR e TNBR | ver `turismo.h` | `SOM_MINELLI` | três sons, um por categoria: dentro de cada uma todos os carros usam o mesmo motor (Raphael, 01/01/2027) |
 
 Confira o motor de cada um em `native/src/carros/<carro>.h` e `docs/` antes de mexer.
 
@@ -31,7 +31,7 @@ Confira o motor de cada um em `native/src/carros/<carro>.h` e `docs/` antes de m
 3. Escreva o caso do carro em `receita()` e os números em `motores/<carro>.h`, cada um com a origem: medido ou (E) estimado.
 4. Grave a mesma situação no jogo e meça igual. Ajuste até as diferenças entre faixas ficarem dentro de uns 3 dB.
 
-Exemplo medido: GT40 P2, [onboard da classificação em Guaporé](https://www.instagram.com/reel/DV57HuYDmUA/), 14/03/2026. Giro até 7.200 rpm; apito puro em cerca de 50 vezes o fogo (8,1 kHz a 4.900 rpm, 11,5 kHz a 6.900 rpm), uns 15 dB abaixo do motor; some sem o pé.
+Exemplo medido: GT40 P2, [onboard da classificação em Guaporé](https://www.instagram.com/reel/DV57HuYDmUA/), 14/03/2026. giro até 7.200 rpm. O assobio é da turbina e tem embalo próprio, não segue o giro: sobe de 6 para 9,3 kHz em meio segundo, cai devagar ao tirar o pé e acima de 9,6 kHz vira chiado largo. Um tom puro preso ao giro soou falso ao Raphael.
 
 Gravar no jogo, sem som no PC:
 

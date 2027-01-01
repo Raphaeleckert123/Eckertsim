@@ -100,3 +100,4 @@ Um por carro, em `tools/blender/volante_mrx.py` (`ESTILO` e `volante_de`; `pilot
 
 ## MR18 e AJR no jogo
 - `tools/tripo/carros/mr18.py` e `ajr.py`, também do bruto num passo só. O bruto do Tripo é melhor que o limpo: alisar e espelhar deformava farol e aletas.
+- **Apito refeito (01/01/2027):** o Raphael achou o primeiro esquisito. Erro: tom puro preso ao giro; a linha fixa de 11,4 kHz parece defeito do áudio do vídeo. No espectro a turbina tem embalo próprio: 6 a 9,3 kHz em meio segundo, queda lenta sem o pé, chiado largo acima de 9,6 kHz. Aprovação de ouvido pendente.
