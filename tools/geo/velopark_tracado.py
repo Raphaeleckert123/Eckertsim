@@ -14,7 +14,7 @@ ESQ = _o([(20, 5.), (100, 5.), (200, 5.), (300, 5.2), (374, 5.2), (450, 5.8), (5
 # Zebras vistas na foto: comeco, fim (x, y), lado (+1 esquerda), altura (ESTIMADA; a imprensa descreve zebras altas), largura
 # Placas de concreto pintadas de amarelo dentro da chicane do fim da oposta, para impedir o corte: lugar e tamanho na foto de 29/08/2025; altura ESTIMADA (a vistoria de 2016 so diz 'boa altura'). (centro x, y, ponta x, y, largura, altura)
 PLACAS = [(257.6, 365.7, 258.5, 367.2, 1.5, .09), (259.3, 364.9, 260.1, 366.3, .7, .07), (260.9, 364., 261.8, 365.5, 1.5, .09), (263.1, 363.2, 263.9, 364.6, .7, .07), (265.1, 362.3, 266., 363.8, 1.5, .09), (267., 370.1, 267.8, 371.6, .8, .09), (255.3, 374.1, 256.1, 375.4, .8, .09), (248.9, 378.8, 250.5, 380., .7, .09)]
-ZEBRAS = [((33.8, -314.5), (22, -327), -1, .05, .9, 'b'), ((17, -343.3), (-3.5, -354), 1, .05, 1., 'b'), ((-23.5, -361), (-49.5, -421.5), -1, .05, 1.), ((-39.5, -450), (-12, -488), 1, .06, 1.), ((-5, -505), (42, -482.5), -1, .05, 1., 'b'), ((96, -443.3), (108, -429), 1, .06, .9), ((126.3, -410), (122.9, -340), -1, .05, 1.6), ((123, -339), (203, -277), -1, .05, .9), ((195, -263.7), (270, -188), 1, .06, 1.), ((286.5, -158), (289, -110), -1, .05, .9), ((312, 252), (318.5, 330), -1, .05, 1.), ((301.3, 329), (300.6, 340.5), 1, .06, .9), ((285, 359.3), (247, 375), -1, .06, 1.), ((237, 366.5), (212, 400.3), 1, .06, 1.), ((84, 405.5), (74, 395), 1, .07, 1.), ((54, 392), (78.6, 342), -1, .04, 1.5, 'b')]      # 'b' = toda branca na foto; as outras, vermelho e branco
+ZEBRAS = [((33.8, -314.5), (22, -327), -1, .05, .9, 'b'), ((17, -343.3), (-3.5, -354), 1, .05, 1., 'b'), ((-23.5, -361), (-49.5, -421.5), -1, .05, 1.), ((-39.5, -450), (-12, -488), 1, .06, 1.), ((-5, -505), (42, -482.5), -1, .05, 1., 'b'), ((96, -443.3), (108, -429), 1, .06, .9), ((126.3, -410), (122.9, -340), -1, .05, 1.6), ((123, -339), (203, -277), -1, .05, .9), ((195, -263.7), (270, -188), 1, .06, 1.), ((286.5, -158), (289, -110), -1, .05, .9), ((312, 252), (318.5, 330), -1, .05, 1.), ((301.3, 329), (300.6, 340.5), 1, .06, .9), ((285, 359.3), (247, 375), -1, .06, 1.), ((237, 366.5), (212, 400.3), 1, .06, 1.), ((197.0, 416.2), (74.7, 415.9), -1, .04, .9), ((84, 405.5), (74, 395), 1, .07, 1.), ((54, 392), (78.6, 342), -1, .04, 1.5, 'b')]      # 'b' = toda branca na foto; as outras, vermelho e branco
 # Muros e barreiras de pneu vistos na foto
 MURO_E = [[(97.5, 376), (96, 360), (94, 335), (89.6, 230), (84.5, 130), (77., 60), (67.4, -17), (62, -125), (55, -220), (48.2, -320), (45.5, -350), (43.8, -388)], [(27, -403), (0, -421), (-20, -438), (-29, -455), (-25, -470), (-12, -480), (0, -481)], [(60, -440.5), (85, -444), (91, -442)], [(103, -444), (105, -400), (102.5, -335), (104, -300), (110, -278), (125, -250), (145, -228), (165, -214), (185, -205), (210, -202), (225, -205), (245, -197)], [(267, 150), (275, 240), (281, 285), (276, 300)], [(284, 324), (275, 323), (262, 325), (250, 333), (240, 345), (232, 355), (205, 370), (195, 385), (183, 397)], [(102, 403), (158, 401), (170, 396)]]
 MURO_D = [_o([(0, -15), (40, -13.8), (100, -11.8), (200, -11.4), (300, -11), (420, -10.9), (424, -13), (520, -13.1), (625, -13.2)]) + [(30, -297), (0, -312), (-45, -333), (-62, -339), (-85, -420), (-92, -500), (-70, -520), (0, -545), (70, -545), (78, -478), (88, -466)], [(97, -463), (112, -461), (125, -453), (138, -441), (141, -425), (140, -390), (138, -350), (139, -325), (148, -308), (165, -298), (190, -293), (205, -291), (240, -296), (265, -293), (285, -278), (300, -258), (312, -240), (318, -190), (318, -100)] + _o([(1500, -28), (1650, -27.5), (1840, -28.3)]) + [(340, 330), (345, 385), (300, 415), (240, 421), (95, 421.5), (12, 421), (12, 378), (40, 368), (60, 362), (69, 357), (74, 346), (74.3, 330)]]
@@ -48,11 +48,16 @@ def alinha(Q, R, folga=18.):      # leva os pontos perto de cada reta para cima 
     for a, b in R:
         a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b - a)); t = (b - a) / L; n = np.array([-t[1], t[0]]); u, o = (Q - a) @ t, (Q - a) @ n; w = np.clip(np.minimum(u, L - u) / folga, 0, 1); w = w * w * w * (10 - 15 * w + 6 * w * w) * (abs(o) < 4); Q -= np.outer(w * o, n)
     return Q
+FORA_VITORIA = [(92, 417.7), (84, 417.7), (76, 417.3), (69, 416), (62.5, 413), (57, 408.5), (53.6, 403), (52.6, 398), (53.2, 394.5), (55, 391.3)]
+def _fora_vitoria(Q):      # lado de fora da curva da vitoria: a sombra das arvores tapava a linha e a leitura cortava por dentro, a pista caia de 14 para 11 m (Raphael, 01/01/2027). Ate o canto, paralela ao muro; depois, a linha branca vista na foto
+    from scipy.interpolate import splprep, splev
+    c = np.array(FORA_VITORIA, float); i, j = (int(np.argmin(np.hypot(*(Q - p).T))) for p in (c[0], c[-1])); tck, _ = splprep(np.vstack([Q[i], c[1:-1], Q[j]]).T, s=.3); R = np.array(splev(np.linspace(0, 1, 140), tck)).T; assert 0 < j - i < len(Q) / 4, (i, j, len(Q)); return np.vstack([Q[:i], R, Q[j + 1:]])
 def bordas():
     """Bordas esquerda e direita: a leitura fina (velopark_fino.py), quando existe; senao, a leitura a mao."""
     f = os.path.join(D, 'fino.npz')
-    if os.path.exists(f) and not os.environ.get('VELO_BRUTO'): z = np.load(f); return z['esq'], z['dir']
+    if os.path.exists(f) and not os.environ.get('VELO_BRUTO'): z = np.load(f); return z['esq'], _fora_vitoria(z['dir'])
     s_ = lambda a: np.c_[g1(a[:, 0], 4, mode='wrap'), g1(a[:, 1], 4, mode='wrap')]; return s_(reamostra(ESQ, .5)), s_(reamostra(DIR, .5))
+ESC_VITORIA = [(199.0, 415.7), (184.9, 416.3), (164.7, 417.0), (144.7, 417.5), (124.6, 417.8), (104.5, 417.6), (89.4, 416.9), (78.5, 416.0), (69.2, 414.5), (59.9, 410.0), (54.0, 399.5), (59.1, 386.6), (49.8, 382.4), (43.9, 400.5), (51.5, 415.8), (64.9, 422.0), (77.4, 422.1), (89.2, 422.2), (104.4, 422.2), (124.6, 422.3), (144.8, 422.3), (164.9, 422.4), (185.2, 422.4), (199.5, 422.5)]
 _piso = {}
 def piso(p, m='pav'):      # True onde a foto mostra pavimento ('pav') ou chao batido ('terra')
     if not _piso:
@@ -60,6 +65,9 @@ def piso(p, m='pav'):      # True onde a foto mostra pavimento ('pav') ou chao b
         for k in ('pav', 'terra'): _piso[k] = np.unpackbits(z[k])[:h * w].reshape(h, w).astype(bool)
         # direita antes da reta principal: asfalto ate o muro (foto e Raphael, 31/12/2026); a sombra do muro lia como grama
         y, x = np.mgrid[:h, :w]; x = -160 + (x + .5) * .5; y = 480 - (y + .5) * .5; f = (y > 322) & (y < 380) & (x < np.interp(y, [322, 346, 355, 364, 371, 380], [78, 79, 79, 76, 71.5, 65])) & (x > np.interp(y, [322, 346, 355, 364, 371, 380], [75.5, 74, 73, 69, 64, 58])); _piso['pav'] |= f; _piso['terra'] &= ~f
+        # direita da saida do segundo S ate o fim da curva da vitoria (s 1686 a 1832): asfalto da linha ao muro, como no trackwalk do Nobres do Grid; na foto aerea a sombra das arvores lia como grama
+        from shapely import contains_xy, Polygon
+        f = contains_xy(Polygon(ESC_VITORIA), x, y); _piso['pav'] |= f; _piso['terra'] &= ~f
     a = _piso[m]; p = np.asarray(p, float); c, r = np.floor((p[:, 0] + 160) * 2).astype(int), np.floor((480 - p[:, 1]) * 2).astype(int); ok = (c >= 0) & (r >= 0) & (c < a.shape[1]) & (r < a.shape[0]); o = np.zeros(len(p), bool); o[ok] = a[r[ok], c[ok]]; return o
 def eixo():
     """Centro do asfalto (passo ~1 m, s = 0 na largada) e distancia ate cada borda."""

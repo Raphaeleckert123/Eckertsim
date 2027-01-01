@@ -68,20 +68,21 @@ def main():
     fr = st(np.minimum((s - 1905) / 45, 1)) + st(np.minimum((262 - s) / 45, 1)); sh, sr = periodic(hl, 40, ds, 2), periodic(hr, 40, ds, 2); c_ = (sh - sr)[:, None] / 2; H_ = (sh + sr)[:, None] / 2; e_ = np.sqrt((OO - c_) ** 2 + .8 ** 2); Z = Z + .015 * np.maximum(H_ - e_, 0) * fr[:, None]
     # pneu so onde a linha final do muro e mesmo a da pilha medida: sem isto o miolo das curvas, onde nao ha barreira nenhuma, ganhava pneus em laco (31/12/2026)
     def pilha(sg, w, h):
-        e = mur(sg, 'pneus'); m = (e < lim - .5) & (abs(e - w) < .25) & (w < 40) & (w - h > 2.2); X = q + sg * n * w[:, None]; passo_ = np.hypot(*(np.roll(X, -1, 0) - X).T); m &= (passo_ < 2.2) & (np.roll(passo_, 1) < 2.2); r = m.copy(); i0 = int(np.argmin(m)); v = np.roll(m, -i0); k = 0
+        e = mur(sg, 'pneus'); m = (e < lim - .5) & (abs(e - w) < .25) & (w < 40) & (w - h > 1.6); X = q + sg * n * w[:, None]; passo_ = np.hypot(*(np.roll(X, -1, 0) - X).T); m &= (passo_ < 2.2) & (np.roll(passo_, 1) < 2.2); r = m.copy(); i0 = int(np.argmin(m)); v = np.roll(m, -i0); k = 0
         while k < N:
             j = k
             while j < N and v[j]: j += 1
             if 0 < j - k < 6: r[(np.arange(k, j) + i0) % N] = False      # pedaco de menos de 6 m: sobra de quina
             k = max(j, k + 1)
         return r
-    wr0, wl0 = wr, wl; wr = np.maximum(tapa(wr, 20), hr + .4); wl = np.maximum(tapa(wl, 9), hl + .4)      # emenda curta entre dois trechos medidos nao e abertura: o carro passava por dentro do muro (encontro do viaduto, portao da reta)
+    wr0, wl0 = wr, wl; esc_ = (np.hypot(*(q - (56, 402)).T) < 24) | (np.hypot(*(q - (275, 385)).T) < 45); wr = np.where(esc_, wr, np.maximum(tapa(wr, 20), hr + .4)); wl = np.maximum(tapa(wl, 9), hl + .4)      # emenda curta entre dois trechos medidos nao e abertura: o carro passava por dentro do muro (encontro do viaduto, portao da reta)
     em = []
     for sg, a0, a1 in ((-1, wr0, wr), (1, wl0, wl)):
         g = np.flatnonzero(a0 - a1 > .5)
         for u in np.split(g, np.flatnonzero(np.diff(g) > 1) + 1):
             if len(u): u = np.arange(u[0] - 1, u[-1] + 2) % N; em.append(q[u] + sg * n[u] * a1[u][:, None])
     PN = 1. * pilha(-1, wr, hr) + 2. * pilha(1, wl, hl)
+    wr, wl = wr - 1.10 * ((PN.astype(int) & 1) > 0), wl - 1.10 * ((PN.astype(int) & 2) > 0)      # onde ha pneus a medida do .trk e a FRENTE deles; o muro fica PNEU_FUNDO (0,95) atras, mais meia espessura. Sem isto as pilhas nasciam atras do muro (Raphael, 01/01/2027)
     # ---- box: superficie propria
     p = np.array(V.BOX, float); se = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; tck, _ = splprep(p.T, u=se, s=len(p) * .03, k=3); c = np.array(splev(np.arange(0, se[-1], .25), tck)).T; a = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; K = int(a[-1]); S = np.arange(K) * 1.; P = np.c_[np.interp(S, a, c[:, 0]), np.interp(S, a, c[:, 1])]; T = np.gradient(P, axis=0); T /= np.hypot(*T.T)[:, None]; NN = np.c_[-T[:, 1], T[:, 0]]; kb = g1(np.gradient(np.unwrap(np.arctan2(T[:, 1], T[:, 0]))), 3)
     d_, i_ = tr.query(P); la = ((P - q[i_]) * n[i_]).sum(1); ml = la - hl[i_]      # quanto o eixo do box esta fora da borda esquerda da pista
@@ -107,7 +108,7 @@ def main():
     open(cx, 'w', newline='\n').write('rug 0.8\nsorteio 1\n' + ''.join(f'{a} {b_}\n' for a, b_ in info.items()) + ''.join(x + '\n' for x in dren))
     gl, gr = (np.where(KB[:, j] > .003, KB[:, 2 + j], .35) for j in (1, 0))
     with open(os.path.join(G, 'velopark.trk'), 'wb') as h: h.write(b'TRK2' + struct.pack('<ii3f3d', N, len(off), ds, off[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 2, 0, 0)); h.write(np.c_[q - org[:2], -hr, hl].astype('<f4').tobytes()); h.write(Z.astype('<f4').tobytes()); h.write(np.c_[aq, v, wr - hr, wl - hl, gr, gl, KB, np.zeros(N), PN].astype('<f4').tobytes()); h.write(mask.tobytes())
-    json.dump(org.tolist(), open(os.path.join(G, 'velopark_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), q=q - org[:2], n=n, t=t, Z=Z, off=off, wr=wr, wl=wl, far=far, KB=KB, hl=hl, hr=hr, mask=mask, line=aq, v=v, ds=ds, org=org, P=P - org[:2], NN=NN, T=T, Zb=Zb, bo=bo, bhl=bhl, bhr=bhr, g0=g0, g1=g1_, aberto=ab_, emenda=np.array([np.vstack([e - org[:2], np.full((40 - len(e), 2), np.nan)]) for e in em]), zc=ZC, arr0=arr0, arr1=arr1)
+    json.dump(org.tolist(), open(os.path.join(G, 'velopark_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), PN=PN, q=q - org[:2], n=n, t=t, Z=Z, off=off, wr=wr, wl=wl, far=far, KB=KB, hl=hl, hr=hr, mask=mask, line=aq, v=v, ds=ds, org=org, P=P - org[:2], NN=NN, T=T, Zb=Zb, bo=bo, bhl=bhl, bhr=bhr, g0=g0, g1=g1_, aberto=ab_, emenda=np.array([np.vstack([e - org[:2], np.full((40 - len(e), 2), np.nan)]) for e in em]), zc=ZC, arr0=arr0, arr1=arr1)
     tl = np.hypot(*(np.roll(lq, -1, 0) - lq).T); print(f'volta {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa {sl.min()*100:.1f}..{sl.max()*100:.1f}%, largura {(hl+hr).min():.1f}..{(hl+hr).max():.1f}, raio min {1/abs(k).max():.0f}; folga ao muro dir {(wr-hr).min():.1f} esq {(wl-hl).min():.1f}; degrau {abs(np.diff(Z,axis=1)).max():.2f}\nlinha: {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h; box {K} m, raio min {1/abs(kb).max():.0f}', info)
 if __name__ == '__main__':
     main(); import anticorte; anticorte.faz('velopark')

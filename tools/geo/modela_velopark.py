@@ -60,7 +60,7 @@ def caixa(m, c, ax, sx, sy, z0, z1):
 def ruido(n, a, s): g = sum(gaussian_filter(rng.standard_normal((n, n)), q, mode='wrap') * q for q in s); return a * g / g.std()
 mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82, .80), .6); mat('line_am', (.78, .58, .08), .6); mat('grass'); mat('concreto', (.56, .55, .52), .9); mat('white', (.80, .80, .78), .7); mat('dark', (.03, .03, .035), .6); mat('telhado', (.62, .61, .57), .55, .3); mat('parede', (.70, .69, .66), .85); mat('steel', (.36, .35, .34), .5, .7); mat('verde', (.20, .33, .22), .8); mat('laranja', (.62, .10, .03), .45, .2); mat('borracha', (.035, .035, .037), .9); mat('cinza_esc', (.135, .138, .142), .82); mat('porta', (.16, .165, .17), .55, .35); mat('vidro_pr', (.02, .025, .03), .12)
 mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(rng.standard_normal((256, 1024)), (5, 9), mode='wrap'); nz_ /= nz_.std(); nf = gaussian_filter(rng.standard_normal((256, 1024)), .8, mode='wrap'); nf /= nf.std(); ve_ = gaussian_filter(rng.standard_normal((256, 1024)), (40, 1.6), mode='wrap'); ve_ /= ve_.std(); yy = np.linspace(0, 1, 256)[:, None]
-mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw))      # placas de 4 m com junta, escorrido e sujeira no pe
+mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw)); mat('muro_br', asp=.8, tex=imagem(.90 + (mw / mw.mean() - 1) * .35))      # placas de 4 m com junta, escorrido e sujeira no pe
 g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); mat('conc_claro', asp=.92, tex=imagem(np.array([.60, .58, .54])[None, None] * (1 + g_[..., None])))
 zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.80, .79, .75); zb[:, 128:] = (.60, .15, .07); mat('kerb_vb', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
 # ---- pista, linhas de borda e zebras
@@ -76,6 +76,14 @@ for j, sg in ((0, -1), (1, 1)):
         pista('kerb_vb', ix, ls, hs, uv=(7., 1.))      # as da chicane tem blocos compridos de vermelho e branco
 ic = np.flatnonzero((KB[:, 1] > .003) & (ALL * DS > 1520) & (ALL * DS < 1720))      # faixa verde atras das zebras de dentro do canto nordeste
 for ix in np.split(ic, np.flatnonzero(np.diff(ic) > 1) + 1): pista('verde', ix, [HL + KB[:, 3], HL + KB[:, 3] + .95], [.03, .02])
+# trackwalk do Nobres do Grid: linha branca larga na frente de toda zebra e guia amarela atras da zebra de dentro da curva da vitoria e na ponta da chicane
+for j, sg, e in ((0, -1, HR), (1, 1, HL)):
+    for ix in so(KB[:, j] > .003): pista('line', ix, *(([-e - .01, -e + .32], [.011, .011]) if sg < 0 else ([e - .32, e + .01], [.011, .011])))
+def atras(a, b, m, w, h):      # a, b: pontos do comeco e do fim; guia baixa encostada atras da zebra da esquerda ou da direita
+    i0, i1 = (int(np.argmin(np.hypot(*(P + O2 - q).T))) for q in (a, b)); ix = (i0 + np.arange((i1 - i0) % N + 1)) % N; sg = 1 if KB[ix, 1].max() > KB[ix, 0].max() else -1; j = int(sg > 0); ix = ix[KB[ix, j] > .003]; q = (HL if sg > 0 else HR) + KB[:, 2 + j]
+    ls = [q - .02, q + .03, q + w - .05, q + w]; hs = [0, h, h, -.03]
+    pista(m, ix, ls if sg > 0 else [-v for v in ls[::-1]], hs if sg > 0 else hs[::-1])
+atras((86, 410), (70, 393), 'line_am', .45, .09); atras((30, -322), (21, -329), 'line_am', .45, .06)
 # saia de grama: emenda a borda da pista no terreno
 for sg, e, j in ((-1, HR, 0), (1, HL, 1)):
     w = np.where(KB[:, j] > .003, KB[:, 2 + j], 0); ls = [sg * (e + w), sg * (e + w + .8), sg * (e + w + 2.2)]; hs = [-.012, -.02, -.09]
@@ -155,15 +163,32 @@ def murete(W, h=1.0, e=.30, m='muro', tela=0., pe=.0):
         v = np.vstack([np.c_[W, g + h - .02], np.c_[W, g + h + tela]]); uv = np.vstack([np.c_[s / 1.6, np.full(k, tela / 1.6)], np.c_[s / 1.6, np.zeros(k)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
         for r in range(0, k, 3): caixa('steel', W[r], t_[r], .07, .07, g[r] + h - .05, g[r] + h + tela + .05)
         for z in (h + tela,): v = np.vstack([np.c_[W + n_ * o, np.full(k, 0) + g + z + dz] for o, dz in ((-.03, 0), (0, .04), (.03, 0))]); poe('steel', v, np.vstack([np.c_[i, i + k, i + k + 1], np.c_[i, i + k + 1, i + 1], np.c_[i + k, i + 2 * k, i + 2 * k + 1], np.c_[i + k, i + 2 * k + 1, i + k + 1]])[:, ::-1])
+def placa(x, y, txt):      # placa de frenagem preta, numero branco em pe, presa no alambrado (trackwalk)
+    from PIL import ImageDraw, ImageFont
+    im = Image.new('RGB', (64, 64 * len(txt)), (8, 8, 9)); d_ = ImageDraw.Draw(im); ft = ImageFont.load_default(58)
+    for k_, c_ in enumerate(txt): d_.text((32, 64 * k_ + 32), c_, fill=(235, 235, 232), font=ft, anchor='mm')
+    n_ = 'placa' + txt; mat(n_, asp=.7, tex=imagem(np.asarray(im) / 255.)); W = np.vstack([w for l_, t_, w in MUROS if l_ < 0]); q = W[np.argmin(np.hypot(*(W - (x, y)).T))] - O2; i_ = int(np.argmin(np.hypot(*(P - q).T))); t_ = -(P[(i_ + 3) % N] - P[i_ - 3]); t_ /= np.hypot(*t_); f_ = NN[i_]; z_ = float(alt(q[None])[0]) + 1.25; H_ = .5 * len(txt); q = q + f_ * .10; d_ = -t_      # olhando da pista para a placa, a direita do texto e o sentido contrario ao da normal girada
+    a, b = q - d_ * .28, q + d_ * .28; v = [(*a, z_), (*b, z_), (*b, z_ + H_), (*a, z_ + H_)]; uv = [(0, 1), (1, 1), (1, 0), (0, 0)]; nz = np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0])); fr = nz[:2] @ f_ > 0
+    if not fr: uv = [(1 - u_, w_) for u_, w_ in uv]
+    poe(n_, v, [(0, 1, 2), (0, 2, 3)] if fr else [(0, 2, 1), (0, 3, 2)], uv); poe('dark', v, [(0, 2, 1), (0, 3, 2)] if fr else [(0, 1, 2), (0, 2, 3)])
 def pilhas(W):      # pilhas de tres pneus lado a lado, onde a fisica nao poe os pneus dela
     W = V.reamostra(np.asarray(W, float) - O2, .63, False); z = alt(W); a = np.linspace(0, 2 * np.pi, 11)[:-1]; pf = [(r, .27 * k + h) for k in range(3) for r, h in ((.25, 0), (.31, .06), (.31, .21), (.25, .27))]; m = len(a)
     for w, z_ in zip(W, z):
         v = np.vstack([np.c_[w[0] + r * np.cos(a), w[1] + r * np.sin(a), np.full(m, z_ + h)] for r, h in pf] + [[[*w, z_ + .70]]]); i = np.arange(m); j = (i + 1) % m; f = np.vstack([np.r_[np.c_[k * m + i, k * m + j, (k + 1) * m + j], np.c_[k * m + i, (k + 1) * m + j, (k + 1) * m + i]] for k in range(len(pf) - 1)] + [np.c_[(len(pf) - 1) * m + i, (len(pf) - 1) * m + j, np.full(m, len(pf) * m)]]); poe('borracha', v, f)
+PN_ = d['PN'].astype(int)
+def pneus_longe(l_, W):      # trecho de barreira de pneus que o jogo nao monta (longe da pista ou no miolo): pilhas paradas na frente do muro, do lado da pista
+    q = np.asarray(W, float); i = np.array([int(np.argmin(np.hypot(*(P + O2 - w).T))) for w in q]); u = P[i] + O2 - q; r = np.hypot(*u.T); tem = ((PN_[i] & (1 if l_ < 0 else 2)) > 0) & (abs(r - (d['wr'] if l_ < 0 else d['wl'])[i] - 1.1) < .7)
+    t_ = np.gradient(q, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; n_ *= np.where(np.median((n_ * u).sum(1)) > 0, 1, -1); x = np.flatnonzero(~tem)
+    for g_ in np.split(x, np.flatnonzero(np.diff(x) > 1) + 1):
+        if len(g_) > 6: pilhas(q[g_] + n_[g_] * .52)
 for l_, tp, W in MUROS:
+    if tp == 'pneus' and l_: pneus_longe(l_, W)
     if tp == 'pneus' and l_ == -1: murete(W, 1.05, .30, pe=.10, tela=2.6)      # muro e tela; os pneus na frente sao do jogo
+    elif tp == 'branco': murete(W, 1.05, .30, 'muro_br', pe=.10, tela=2.6)
     elif tp != 'pneus': murete(W, 1.05, .30, pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
     elif l_: murete(W, .80, .30, m='borracha')      # os pneus soltos sao do jogo; aqui, a base escura que os segura
     else: pilhas(W)
+placa(180, 421.5, '100'); placa(130, 421.5, '50')      # 100 e 50 m antes de virar para a curva da vitoria
 for W in d['emenda']:      # emenda entre trechos de muro medidos: a fisica fecha (tapa, no bake) e aqui aparece o mesmo muro
     W = W[np.isfinite(W[:, 0])] + O2; murete(W, 1.05, .30, pe=.10, tela=2.6 if W[:, 0].max() < 100 and W[:, 1].max() > -290 else 0.)
 # ---- predios e estruturas

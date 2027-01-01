@@ -53,7 +53,16 @@ _f = os.path.join(V.D, 'muros.npz')
 if __name__ == '__main__': _fino(); np.savez_compressed(_f, **{'m%d' % i: p for i, (_, _, p) in enumerate(MUROS)})
 elif os.path.exists(_f):
     _z = np.load(_f); MUROS = [(l, t, _z['m%d' % i]) for i, (l, t, _) in enumerate(MUROS)] if len(_z.files) == len(MUROS) else MUROS
+def _vitoria():      # trackwalk do Nobres do Grid (foto '17 vitoria'): a direita, pneus ate antes da placa de 50, depois muro branco limpo ate a curva, depois pneus de novo; a esquerda, pneus no trecho reto
+    o = []
+    for l, t, p in MUROS:
+        if l == -1 and t in ('muro', 'concreto') and abs(p[:, 1] - 421.5).max() < 2.5 and len(p) > 200:
+            x = p[:, 0]; c = [0, int(np.argmin(abs(x - 145))), int(np.argmin(abs(x - 62))), len(p) - 1]; o += [(l, t_, p[a:b + 1]) for t_, a, b in zip(('pneus', 'branco', 'pneus'), c[:-1], c[1:]) if b - a > 4]
+        elif l == 1 and t == 'concreto' and np.hypot(*(p[0] - (102, 403)).T) < 3: k = int(np.argmin(abs(p[:, 0] - 152) + 9 * (p[:, 1] < 400))); o += [(l, 'pneus', p[:k + 1]), (l, t, p[k:])]
+        else: o.append((l, t, p))
+    return o
+MUROS = _vitoria(); assert sum(t == 'branco' for _, t, _ in MUROS) == 1
 if __name__ == '__main__':
     import sys; sys.path.insert(0, '/home/claude/velo'); from vcorte import c as corte
     for i, (l, t, p) in enumerate(MUROS): T = np.diff(p, axis=0); h = np.unwrap(np.arctan2(T[:, 1], T[:, 0])); print(i, l, t, '%.0f m, maior quina %.1f graus' % (len(p) / 2, np.degrees(abs(np.diff(h)).max())))
-    A = [([tuple(q) for q in p], {'concreto': (255, 60, 255), 'pneus': (255, 220, 0), 'muro': (0, 255, 255)}[t]) for l, t, p in MUROS]; corte(-95, 200, -550, -270, 5, '/home/claude/velo/w1.png', A, g=0); corte(0, 345, 230, 430, 4.6, '/home/claude/velo/w2.png', A, g=0, br=1.4); corte(95, 335, -330, -60, 5, '/home/claude/velo/w3.png', A, g=0); corte(30, 120, -130, 240, 4.2, '/home/claude/velo/w4.png', A, g=0)
+    A = [([tuple(q) for q in p], {'concreto': (255, 60, 255), 'pneus': (255, 220, 0), 'muro': (0, 255, 255), 'branco': (255, 255, 255)}[t]) for l, t, p in MUROS]; corte(-95, 200, -550, -270, 5, '/home/claude/velo/w1.png', A, g=0); corte(0, 345, 230, 430, 4.6, '/home/claude/velo/w2.png', A, g=0, br=1.4); corte(95, 335, -330, -60, 5, '/home/claude/velo/w3.png', A, g=0); corte(30, 120, -130, 240, 4.2, '/home/claude/velo/w4.png', A, g=0)
