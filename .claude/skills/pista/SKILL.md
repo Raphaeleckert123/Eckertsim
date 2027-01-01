@@ -30,16 +30,11 @@ A foto aérea, a pista do Assetto e as imagens comerciais servem só para medir.
 | Árvores | `tools/blender/ramos.py` (folhas) e depois `tools/blender/arvores.py` (plantas) |
 | Vegetação, público, ambiente no jogo | `legado/godot/mato.gd`, `legado/godot/publico.gd`, `legado/godot/ambiente.gd` |
 
-## 3. Refazer Tarumã, nesta ordem
+## 3. Refazer Tarumã
 
-1. `tools/geo/bake_taruma.py`
-2. `tools/geo/solo_taruma.py` (escreve a terra também no mapa da física: sempre depois do anterior)
-3. `tools/geo/fundo_taruma.py` (alarga a fisica ate o barranco externo, 104 m a direita: sempre depois do anterior)
-4. `brita()` de `texturas_taruma.py`, se as caixas de brita mudaram
-5. `tools/blender/taruma.py` no Blender
-6. Importação do Godot
-
-O modelo leva cerca de 90 segundos. Rode em segundo plano.
+`tools/cad/venv/Scripts/python.exe tools/geo/refaz_taruma.py` (cerca de 90 segundos). Nunca rode os passos soltos: depois do `bake` e do Blender vêm terra, faixa larga, curva 1 de 2024, zebras de 2025, drenagem e anticorte, e um passo esquecido devolve a pista velha.
+O limite do miolo, da curva 2 à 3, segue o pé do barranco desenhado (`ANEL`), não 44 m do eixo.
+O morrinho entre a 3 e a entrada do Tala é a tabela `MORRO`: baixo, de grama, cerca de 5 m de largura, com a ponta na estradinha do resgate.
 
 ## 4. Fatos de Tarumã dados pelo usuário
 
