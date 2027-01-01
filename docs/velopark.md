@@ -7,7 +7,7 @@ Feito do zero em 30/12/2026. Nada do mod VHE (conversao da pista da Reiza) foi u
 
 ## Decidido pelo usuario
 - Box: o atual, no infield. Sai pela esquerda na reta leste, passa na frente dos galpoes, cruza para a faixa da arrancada e volta por dentro do grampo sul. **Dentro da arrancada nao ha marca de box**: a pintura termina na entrada e reaparece na saida. **O limitador tambem acaba ali** (`lim1`) e nao volta na saida.
-- **Robos so depois, com autorizacao dele.** Nada foi treinado (falta a pasta `ia`) nem testado com robo. O carro de seguranca e os fiscais ainda supoem box a direita (`race.h`, `misto.inc`).
+- Robos liberados e treinados em 01/01/2027 (pasta `ia`).
 
 - **So existe muro e barreira de pneu no autodromo, nenhum guard-rail** (corrigido por ele em 30/12).
 - **As retas sao retas**: `RETAS` em `velopark_tracado.py`, medidas na linha pintada (residuo de 2 a 10 cm). Nao deixar a leitura automatica curvar nada ali.

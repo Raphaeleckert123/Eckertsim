@@ -20,7 +20,7 @@ Feita do zero em 30/12/2026, com o box atual. Nada de outro jogo. **Ainda nao ab
 Inclinacao das curvas (ate 4,5%; o projeto fala em 1,5 a 8%), altura das zebras e dos barrancos, linhas de velocidade do box, vagas (21 de 8 m), vao do tunel, posicao dos postes. O "bump" antes da entrada do box, citado em 2016, nao foi feito: a pista foi recapeada depois.
 
 ## Falta
-Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, guaritas dos fiscais, texturas dos predios. Robos so com autorizacao.
+Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, guaritas dos fiscais, texturas dos predios. Robos liberados em 01/01/2027.
 
 ## Correcao fina de 31/12/2026
 - **Ondulacao lateral**: a leitura ponto a ponto dava 33 trocas de sinal de curvatura por volta. `santacruz_fino.py` agora ajusta a borda com rigidez alta em reta e arco e solta nas transicoes: 13 a 20 trocas, com 9 a 11 cm em media ate a linha branca medida (p95 0,33 m). Rigidez igual na volta toda achata as curvas 2 e 3: nao usar.

@@ -10,7 +10,7 @@ Ler antes: `docs/velopark.md`. Esta branch (`velopark`) sai da `0.6.1.2`. O moto
 5. Corrigir o que aparecer nos geradores (`tools/geo`), nunca so no arquivo gerado, e rodar a `velopark_test` de novo.
 
 ## Regras do Raphael
-- **Robos so com autorizacao dele**: nao treinar nem testar.
+- Robos liberados e treinados em 01/01/2027.
 - Nada de outros jogos entra no repositorio.
 - Nao juntar na `0.6.1.2` nem lancar versao sem ele pedir. Commits so na `velopark`.
 

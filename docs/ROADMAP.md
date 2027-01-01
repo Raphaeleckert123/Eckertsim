@@ -22,7 +22,7 @@ Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais dif
 - [x] Patrocinadores inventados nos muros e alambrados (quatro pistas do RS, 01/01/2027)
 - [ ] Pontos pretos na grama e manchas nos prédios do Velopark, vistos de cima
 - [~] Zebras, salsichas, placas de concreto e fardos anticorte opcionais: feitos, falta conferir de perto (posição dos fardos é calculada)
-- [ ] Robôs nas duas pistas: só com autorização do Raphael
+- [x] Robôs nas duas pistas: liberados pela ordem de 01/01/2027
 
 ### 3. Suspensão e materiais dos carros
 - [~] Braços, amortecedores e semieixos ligados à física: vistos em foto no Minelli e no Sigma; falta conferir em movimento e nos outros carros
@@ -129,5 +129,6 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [x] Tabela de tempos: mostrar radial ou slick (R, S, C na torre e no resultado)
 - [x] St. Pete: relargada e resgate (carro que para com a fila pronta incluído)
 - [x] IA no RS: lado a lado sem sair, 0,1 s, box e perda de aderência, treino nas quatro
-- [ ] Executável no repositório e instalação; main e ramos (confirmar com ele antes de apagar)
+- [x] Executável no repositório e instalação
+- [ ] main e ramos (confirmar com ele antes de apagar)
 - [x] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro
