@@ -22,3 +22,7 @@ Piloto automático a 88% do limite, pista seca: 1.4 em 1:23,8 a 1:24,1; MBR em 1
 - Roda de 15" no desenho da MBR e da TNBR (hoje a de 14")
 - Curva de potência medida, marchas da TNBR, CG e molas reais
 - Conferir com volante
+
+## Altura dos olhos (01/01/2027)
+
+O Raphael achou a câmera do cockpit baixa. Estava a 0,99 m nos sete carros. Agora: Ka e Polo 1,09; Etios e Corsa 1,12; Onix 1,10; Onix sedã 1,065; Celta 1,08. Limite: uns 19 cm livres até o teto de cada modelo. Vale para 1.4, MBR e TNBR. O capacete visto de fora ficou onde estava.
