@@ -30,3 +30,10 @@ Pedido do Raphael: refazer no Blender. Substitui a forma de `tools/carros/*_tuba
 - Fotos (só links): minamotographics.blogspot.com, 03/2017 (IMG_0267, IMG_0256) e 12/2018 (IMG_3662). Erro das câmeras: 0 a 6 pixels, uns 3 cm no pior caso. O Blog do Passatão estava fora do ar.
 - Um santoantônio só, como nas fotos de 2017; as de 2018 mostram outro arranjo. **Estimados:** cabine por dentro, traseira, difusor, suportes da asa, desenho das rodas, grelhas.
 - Tubarão X: fotos boas em nivelandoaengenharia.com.br/?p=5329 (MC Tubarão X V8: lado, frente, 3/4, chassi).
+
+### Detalhe e materiais (01/01/2027, 14h)
+Resposta do Raphael ao cinza: falta detalhe, principalmente materiais e laterais. Ainda sem pintura.
+- **Visto em foto:** saída de ar atrás da roda da frente, tomada antes da roda de trás, boca no alto da lateral com a barra de metal, fileira de rebites na tampa do motor, topo escuro dos para-lamas da frente, bocas dos para-lamas de trás, caixa escura ao lado do piloto, rodas escuras.
+- **Estimado:** lugar das linhas de painel e dos fixadores, telas, desenho das persianas, soleira, apoios da asa, a boca da lateral esquerda (só a direita aparece).
+- A foto de 2018 mostra uma estrutura escura inclinada na frente do piloto e uma aleta no santoantônio; as duas de 2017 não têm. O modelo segue 2017.
+- Materiais com os nomes do jogo (`livery`, `carbon`, `metal`, `rubber`, `rim`, `mesh`, `farol_capa`, `lampada`, `lanterna`, `suit_az`, `visor`...). `farol_refletor` e `espelho` conferir no motor. 369 mil triângulos, com telas de arame: reduzir antes de entrar no jogo. 104 arestas do corte a limpar.
