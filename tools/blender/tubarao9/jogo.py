@@ -1,6 +1,7 @@
 """Monta o Tubarao IX com os nos que o jogo procura. Uso: python jogo.py <tubarao9_pintado.glb (exporta.py)> <game/carros/tubarao9/tubarao9.glb>
+Volante e bracos animados (manga, ante, punho, luva): os do GT40 P2 do jogo, levados para a posicao deste piloto.
 Origem do jogo: centro de massa no chao. Com 42% do peso na frente e entre-eixos 2,76, o eixo dianteiro fica 1,6008 m a frente."""
-import bpy, sys, math, logging
+import bpy, sys, os, math, logging
 from mathutils import Matrix, Vector
 logging.disable(50); A, S = sys.argv[-2:]; CM = .58 * 2.76; R = .258
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=A)
@@ -19,9 +20,9 @@ def meio(n): P = [v.co for v in bpy.data.objects[n].data.vertices]; return Vecto
 for no, k, y in (('wheel_FL', '10', CM), ('wheel_FR', '-10', CM), ('wheel_RL', '12', CM - 2.76), ('wheel_RR', '-12', CM - 2.76)):
     grupo(no, lambda n: any(n == p + k for p in ('pneu', 'aro', 'cubo', 'disco')) or (n.startswith('raio' + k) and len(n) >= len('raio' + k) + 1), (meio('pneu' + k).x, y, R))
 Rx = lambda g: Matrix.Rotation(math.radians(g), 4, 'X')
-grupo('steering_rim', lambda n: n == 'volante', meio('volante'), (Rx(24), Rx(-24)))      # o topo do volante estava inclinado para o piloto: aqui vai para a frente
+T = [o for o in T if o.name != 'volante' and not o.name.startswith(('braco', 'luva'))]
 grupo('helmet', lambda n: n in ('capacete', 'viseira'), meio('capacete')); grupo('headpad', lambda n: n == 'encosto')
-grupo('piloto', lambda n: n.startswith(('tronco', 'braco', 'luva', 'cinto')))
+grupo('piloto', lambda n: n.startswith(('tronco', 'cinto')))
 for l, k in (('L', '1'), ('R', '-1')): grupo('mirror_glass_' + l, lambda n: n == 'espelho_vidro' + k); grupo('vidro_farol_' + ('e' if l == 'L' else 'd'), lambda n: n == 'farol_lente' + k)
 me = bpy.data.meshes.new('d'); w, h, y = .09, .034, CM - .932; c = Vector((-.17, y, .597)); me.from_pydata([c + Vector(p) for p in ((-w, 0, -h), (w, 0, -h), (w, 0, h), (-w, 0, h))], [], [(0, 1, 2, 3)])
 uv = me.uv_layers.new(name='UVMap')
@@ -32,7 +33,17 @@ grupo('carroceria', lambda n: True)
 for o in list(bpy.data.objects):
     if 'n' not in o: bpy.data.objects.remove(o)
 for o in bpy.data.objects: o.name = o['n']; del o['n']
+meus = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(S), '../gt40_p2/gt40_p2.glb')); N = {o.name.split('.')[0]: o for o in bpy.data.objects if o not in meus}
+for n, o in list(N.items()):
+    if n not in ('steering_rim', 'luva_L', 'luva_R', 'punho_L', 'punho_R', 'manga_L', 'manga_R', 'ante_L', 'ante_R'): bpy.data.objects.remove(o); continue
+    o.name = n
+    for s in o.material_slots:      # mesmo nome, mesmo material
+        k = bpy.data.materials.get(s.material.name.split('.')[0])
+        if k: s.material = k
+P = Vector((-.17, .60, .55)) - N['steering_rim'].location; N['steering_rim'].location += P
+for k in 'LR': N['ante_' + k].location += P; N['manga_' + k].location = Vector((-.17 + (-.17 if k == 'L' else .17), .19, .59))
 for m in bpy.data.materials:      # a fibra do Blender e um xadrez de nos, que o GLB nao leva: sem isto sai branca
     if m.name.split('.')[0] == 'carbon': m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.018, .019, .022, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .35
-print('TRI', sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)); [print(o.name, [round(v, 3) for v in o.location], len(o.data.polygons)) for o in bpy.data.objects]
+for o in [o for o in bpy.data.objects if o.type != 'MESH']: bpy.data.objects.remove(o)
+print('TRI', sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)); print([(o.name, o.parent and o.parent.name) for o in bpy.data.objects])
 bpy.ops.export_scene.gltf(filepath=S, export_format='GLB')
