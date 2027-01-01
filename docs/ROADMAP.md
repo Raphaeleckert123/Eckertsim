@@ -117,3 +117,5 @@ Estava como "a fazer" na lista antiga.
 ## Cancelado
 - Física a 720 Hz: fica em 2000 Hz
 - Godot: descontinuado
+
+- 01/01/2027, pedidos do usuario: publico denso, arquibancadas de Santa Cruz, tendas e convivencia nas 4 pistas do RS (`tools/geo/vida.py`), piso da arrancada do Velopark. Feito.

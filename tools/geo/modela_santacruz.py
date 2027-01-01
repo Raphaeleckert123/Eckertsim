@@ -225,19 +225,32 @@ tw = (36.5, 26.5); bloco('parede', (31, 29), an, 9, 9, 0, 3.2); bloco('faixa_ed'
 for a, b in ((-5.6, -4.2), (0, -4.2), (5.6, -4.2)): c_ = np.array(tw) + u_ * a + nb * b; bloco('faixa_ed', c_, an, .8, .8, 0, 3.2)
 predio([(-9, 8), (-4, 20), (15, 15), (11, 0)], 3.6); predio([(43, 84), (56, 79.5), (96, 184), (84, 189)], 3.8); predio([(-338, 398), (-321, 403), (-298, 346), (-312, 344)], 3.6); predio([(-451, 30), (-432, 32), (-428, -24), (-445, -26)], 3.6)
 q_ = np.array([(-44, 48), (-24, 53), (-19, 32), (-39, 27)], float) - O2; z_ = float(alt(q_).max()); poe('azul', [(*p_, z_ + .12) for p_ in q_[::-1]], [(0, 1, 2), (0, 2, 3)]); [caixa('concreto', (q_[i] + q_[(i + 1) % 4]) / 2, (q_[(i + 1) % 4] - q_[i]) / np.hypot(*(q_[(i + 1) % 4] - q_[i])), np.hypot(*(q_[(i + 1) % 4] - q_[i])), .3, z_ - 1.5, z_ + .11) for i in range(4)]      # heliponto
-def degraus(a, b, larg, n_, alt_, base):      # arquibancada de concreto, sobe da esquerda para a direita de a-b
-    a, b = np.asarray(a, float) - O2, np.asarray(b, float) - O2; u = b - a; l = np.hypot(*u); u /= l; v = np.array([u[1], -u[0]]); w = larg / n_
-    for t0 in np.arange(0, l, 14.):
-        lt = min(14., l - t0); z = float(np.max(alt([a + u * t0, a + u * (t0 + lt)]))) + base
-        for k in range(n_): caixa('concreto', a + u * (t0 + lt / 2) + v * w * (k + .5), u, lt, w + .02, z + alt_ * k / n_ - .25, z + alt_ * (k + 1) / n_)
-        for e_ in ((0, lt) if t0 == 0 else (lt,)): caixa('parede', a + u * (t0 + np.clip(e_, .15, l)) + v * larg * .72, u, .25, larg * .5, z - base - 1.5, z + alt_ * .5)
-        caixa('parede', a + u * (t0 + lt / 2) + v * (larg - .1), u, lt, .2, z - base - 2, z + alt_)
-    c0, z0 = a + u * l / 2 + v * (larg + 3.5), float(np.median(alt([a + v * (larg + 4), b + v * (larg + 4)]))); caixa('telhado', c0, u, l, 7., z0 + 3.1, z0 + 3.3); [caixa('steel', a + u * t_ + v * (larg + 6.7), u, .16, .16, z0 - .5, z0 + 3.1) for t_ in np.arange(1, l, 6.)]
-    for g_ in (.02, larg - .1): z = float(np.max(alt([a, b]))) + base + (alt_ if g_ > 1 else .3); [caixa('steel', a + u * t_ + v * g_, u, .06, .06, z, z + 1.1) for t_ in np.arange(0, l, 2.)]; caixa('steel', a + u * l / 2 + v * g_, u, l, .06, z + 1.04, z + 1.1); caixa('steel', a + u * l / 2 + v * g_, u, l, .05, z + .5, z + .55)
+def degraus(a, b, larg, n_, alt_, base):      # arquibancada de concreto do passeio (Nobres do Grid): um nivel so, frente alta sobre pilares acima do barranco, sala branca embaixo, telhado de convivencia atras. base: primeiro degrau acima da pista, ESTIMADO na foto da reta
+    a, b = np.asarray(a, float) - O2, np.asarray(b, float) - O2; u = b - a; l = np.hypot(*u); u /= l; v = np.array([u[1], -u[0]]); w = larg / n_; _, ip = tr.query(a + u * l / 2); z = max(float(Zs[ip].mean()) + base, float(np.max(alt([a + u * t + v * f for t in np.linspace(0, l, 12) for f in (0, 2, 4)]))) + 1.5); zf = float(np.max(alt([a + u * t + v * f for t in np.linspace(0, l, 12) for f in (larg * .5, larg + 7)]))) + .05; c_ = lambda t, f: a + u * t + v * f; topo = z + alt_
+    zt = lambda f: z + alt_ * f / larg
+    for k in range(n_): caixa('concreto', c_(l / 2, w * (k + .5)), u, l, w + .02, z + alt_ * k / n_ - .16, z + alt_ * (k + 1) / n_)
+    for t in np.linspace(.2, l - .2, 12):      # porticos: pilar da frente, pilar do meio e viga inclinada
+        for f in (.35, larg * .42): caixa('concreto', c_(t, f), u, .35, .35, float(alt(c_(t, f))[0]) - .6, zt(f) - .1)
+        for k in range(n_): caixa('concreto', c_(t, w * (k + .5)), u, .3, w + .01, zt(w * k) - .62, zt(w * k) - .1)
+    f0 = larg * .45; caixa('parede', c_(l / 2, f0), u, l, .15, zf - 2, zt(f0) - .1); caixa('parede', c_(l / 2, larg - .08), u, l, .16, zf - 2, topo)      # sala: parede da frente, fundo e pontas
+    for t in (.08, l - .08):
+        for k in range(int(f0 / w), n_): caixa('parede', c_(t, w * (k + .5)), u, .16, w + .01, zf - 2, zt(w * k) - .1)
+    caixa('concreto', c_(l / 2, (f0 + larg + 7) / 2), u, l, larg + 7 - f0, zf - 1.5, zf + .02)
+    for t in np.arange(4, l - 3, 6.): caixa('dark', c_(t, larg + .02), u, 2.4, .05, zf + 2.2, zf + 2.9)      # janelas altas e portas
+    for t in np.arange(7, l - 3, 12.): caixa('dark', c_(t, larg + .02), u, 1.1, .05, zf + .02, zf + 2.1)
+    caixa('telhado', c_(l / 2, larg + 3.5), u, l, 7.1, zf + 3.3, zf + 3.5); caixa('white', c_(l / 2, larg + 7.0), u, l, .1, zf + 2.95, zf + 3.6); [caixa('steel', c_(t, larg + 6.7), u, .16, .16, zf - .5, zf + 3.3) for t in np.linspace(.3, l - .3, 10)]
+    for f, zz in ((.05, z + alt_ / n_), (larg - .05, topo)): [caixa('steel', c_(t, f), u, .06, .06, zz - .1, zz + 1.1) for t in np.arange(.1, l, 2.)]; [caixa('steel', c_(l / 2, f), u, l, .05, zz + q - .03, zz + q + .03) for q in (.4, .75, 1.08)]
+    for t in (.05, l - .05):      # guarda das pontas acompanha os degraus
+        for k in range(n_): zz = zt(w * (k + 1)); caixa('steel', c_(t, w * (k + .5)), u, .05, .05, zz - .1, zz + 1.05); caixa('steel', c_(t, w * (k + .5)), u, .05, w + .1, zz + .98, zz + 1.05); caixa('steel', c_(t, w * (k + .5)), u, .05, w + .1, zz + .5, zz + .55)
+    for t, d in ((-.9, 1), (l + .9, 1)):      # escada lateral
+        g0 = float(alt(c_(t, 5.2))[0]); m_ = max(3, int(round((z + alt_ / n_ - g0) / .18)))
+        for k in range(m_): caixa('concreto', c_(t, 5.2 - (k + .5) * .29), u, 1.7, .30, g0 - .4 if k < 3 else g0 + k * .18 - .25, g0 + (k + 1) * .18)
+        caixa('concreto', c_(t, .25), u, 1.7, .9, z + alt_ / n_ - .2, z + alt_ / n_)
+    print('arquibancada: pista', round(float(Zs[ip].mean()), 2), 'frente', round(z, 2), 'topo', round(topo, 2), 'piso do fundo', round(zf, 2))
 for q_z, h_z in (([(333, 455), (352, 455), (352, 467), (333, 467)], 3.2), ([(361, 412), (378, 412), (378, 428), (361, 428)], 3.2), ([(404, 592), (417, 592), (417, 614), (404, 614)], 4.5), ([(404, 565), (417, 565), (417, 587), (404, 587)], 4.5), ([(351, 671), (376, 671), (376, 682), (351, 682)], 3.4), ([(254, 422), (269, 418), (274, 436), (260, 440)], 3.), ([(-592, -330), (-566, -352), (-557, -340), (-584, -319)], 9.), ([(-575, -376), (-548, -398), (-541, -388), (-567, -366)], 7.), ([(-510, -328), (-486, -345), (-480, -336), (-504, -319)], 4.)): predio(q_z, h_z)
 for x_, y_ in ((-552, -362), (-538, -371), (-526, -380), (-515, -391), (-504, -399)):      # silos do outro lado da rodovia
     a_ = np.linspace(0, 2 * np.pi, 17)[:-1]; c_ = np.array([x_, y_], float) - O2; z_ = float(alt(c_)[0]); pf_ = [(5.2, -.5), (5.2, 9.), (.4, 12.)]; v = np.vstack([np.c_[c_[0] + r_ * np.cos(a_), c_[1] + r_ * np.sin(a_), np.full(16, z_ + h_)] for r_, h_ in pf_]); i = np.arange(16); j = (i + 1) % 16; poe('telhado', v, np.vstack([np.c_[np.r_[i, i] + 16 * k_, np.r_[j, j + 16] + 16 * k_, np.r_[j + 16, i + 16] + 16 * k_] for k_ in (0, 1)]))
-degraus((105, 14), (128, 65), 9., 11, 4.8, .9); degraus((232, 353), (248, 404), 9., 11, 4.8, .9)
+degraus((104, 14.5), (127, 65.5), 10., 11, 4.9, 4.6); degraus((231, 353.5), (247.2, 404.5), 10., 11, 4.9, 4.6)
 def poste(c, ang, h=10., br=2): c = np.asarray(c, float) - O2; z = float(alt(c)[0]); caixa('steel', c, (1, 0), .18, .18, z - .5, z + h); [(caixa('steel', c + np.array([np.cos(ang + o), np.sin(ang + o)]) * .9, (np.cos(ang + o), np.sin(ang + o)), 1.8, .08, z + h - .05, z + h + .05), caixa('white', c + np.array([np.cos(ang + o), np.sin(ang + o)]) * 1.9, (np.cos(ang + o), np.sin(ang + o)), .7, .3, z + h - .06, z + h + .06)) for o in ((0, np.pi) if br == 2 else (0,))]
 for s in range(-200, 1, 40): i = int(round((s % L) / DS)) % N; poste(P[i] + NN[i] * 10.4 + O2, an + np.pi / 2)
 for c in [(-52, -130), (-36, -92), (-20, -54), (-5, -16), (-105, -120), (-86, -80), (-68, -42), (62, 90), (78, 130), (94, 172), (108, 212)]: poste(c, an + np.pi / 2)

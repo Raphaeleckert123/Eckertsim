@@ -43,3 +43,7 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - Emendas curtas de muro fechadas na fisica (s 995, 2843, 3017, 3237).
 - Nao mexido: o relevo, que ele mandou voltar. Lombada mais forte: s 808 a 831, 0,55 g.
 - Resolvido (31/12/2026): faixa branca lisa a direita em s 3220 a 3300, como no satelite; asfalto sem trinca nem remendo (novo de 2025); muro da entrada do box na posicao da foto; limite do miolo sem degrau (s 1970).
+
+## Arquibancadas e publico (usuario, 01/01/2027)
+- Referencia: passeio do Nobres do Grid (artigo 1927). Duas de concreto em frente a reta, um nivel so, frente sobre pilares acima do barranco, sala embaixo e telhado com mesas atras. Altura lida na foto da reta: primeiro degrau cerca de 4,6 m acima da pista (ESTIMADO).
+- `tools/geo/vida.py santacruz` depois de `modela_santacruz.py`: publico, tendas entre as duas, praca ao norte e ao sul, gente na cerca. So visual.

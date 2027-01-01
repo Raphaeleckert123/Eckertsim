@@ -70,3 +70,8 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 - Direita da ultima: pneus ate antes da placa de 50, depois muro branco com tela. Os limites exatos dos pneus sao estimados.
 - Placas: 150/100/50 em pe em cima do muro da esquerda antes do primeiro S; 100/50 em pe na grade da ultima; no resto, placa deitada no chao (`placas.json`), que cai quando atropelada. Distancias contadas do comeco da curva.
 - Patrocinios inventados nas quatro pistas do RS: `tools/geo/patrocinios.py` -> `faixas.glb`. Rodar depois de qualquer mudanca de muro ou malha.
+
+## Publico, convivencia e arrancada (usuario, 01/01/2027)
+- `tools/geo/vida.py velopark` depois de `modela_velopark.py`: gente em todos os degraus (le `data/velopark/degraus.json`), tendas, trailers, mesas e banheiros atras dos dois lados. Lugar pela foto, quantidade ESTIMADA. So visual.
+- Arquibancadas agora acompanham o terreno sem dente entre blocos.
+- Piso da arrancada: `tools/geo/arrancada_velopark.py`, medido na foto (trilhas de borracha ate pouco depois da passarela, V da largada, junta central, linha final). Juntas a cada 6 m ESTIMADAS.
