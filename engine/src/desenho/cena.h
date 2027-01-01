@@ -23,6 +23,7 @@ struct Reducao { float erro, giro, pontos; };      // erro (m), desvio da normal
 class Cena {
 public:
     explicit Cena(Gpu &g) : gpu(g) {}
+    std::function<void(Glb &)> ajusta_carro;      // muda a malha lida antes de ir para a placa: roda de 15" e capacete dos Turismos
     Modelo *modelo(const std::string &arquivo, bool pista, const std::map<std::string, int> &troca = {}, const std::map<std::string, int> &medidas = {}); void arvores(const std::string &modelos, const std::string &lugares, const std::string &texturas); int textura(const std::string &a, bool cor) { return gpu.textura(le_imagem(a), cor); }
     bool arvores_reais(const std::string &pasta, const std::string &lugares);      // falso se a pasta nao tem todas
     Modelo *copia(const Modelo &m, const std::map<std::string, std::function<void(Material &)>> &muda);      // mesma malha, pintura propria

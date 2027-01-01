@@ -1,5 +1,6 @@
 // O jogo: junta simulacao, cena, som, painel e menus.
 #pragma once
+#include "turismo_malha.h"
 #include "pastas.h"
 #include <functional>
 #include "fogos.h"

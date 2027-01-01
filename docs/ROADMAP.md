@@ -122,9 +122,9 @@ Estava como "a fazer" na lista antiga.
 
 ## Ordem de 01/01/2027 (Raphael): fazer toda a lista de pendências, menos os sons que estão com o Duet
 IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
-- [ ] Velopark: buraco no terreno atrás da arquibancada oeste; postos; luzes
-- [ ] Santa Cruz: postos; luzes acesas; placas; altura das arquibancadas
-- [ ] Turismos: roda de 15" na MBR e na TNBR; capacete na altura da câmera
+- [x] Velopark: buraco no terreno atrás da arquibancada oeste; postos; luzes
+- [x] Santa Cruz: postos; luzes acesas; placas; altura das arquibancadas
+- [x] Turismos: roda de 15" na MBR e na TNBR; capacete na altura da câmera
 - [ ] Retrovisores do Minelli; faróis do MRX; vidro traseiro do Aldee; mãos no Sigma V8
 - [ ] Tabela de tempos: mostrar radial ou slick
 - [ ] St. Pete: relargada e resgate

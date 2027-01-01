@@ -106,3 +106,9 @@ Eixo do Tunel, muros, brita da 1 e zebra antes da 2 corrigidos no `bake_guapore.
 - A reta vai de s 2860 a 570 e e UMA linha, ancorada em 9 pontos da borda direita da foto (erro ate 0,3 m). Nao alinhar mais pelo eixo lido, que ondula.
 - Linhas de saida do box lidas na foto esticada: quase retas ate s 314, encostam na pista em 405 a 440, a de dentro acaba em 517.
 - Conferir sempre: `confere_retas.py` (medida) e `confere_tira.py` (foto esticada com as bordas por cima). Refazer: `refaz_rs.py guapore` (os passos soltos perdem fardos e drenagem).
+
+## 01/01/2027: direita da reta e escape da 2
+
+- Muro da direita da reta relido na foto a partir do eixo reto (s 2828 a 640), com o degrau em 2943. Camping, arbustos e publico seguem o muro.
+- Zebra da saida da ultima curva encostada na borda da foto (largura da pista de 2790 a 2930).
+- Escape da 2: brita, muro e aterro comecam em s 1010. Antes disso e gramado aberto (foto e Raphael).

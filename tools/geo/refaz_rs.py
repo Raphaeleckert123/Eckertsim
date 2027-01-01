@@ -8,4 +8,4 @@ def py(n, *a):
 if '--malha' not in sys.argv:
     py(f'bake_{p}.py')
     if p == 'santacruz': py('brita_da_malha.py')
-py(f'modela_{p}.py'); py('patrocinios.py', p); py('vida.py', p); py('drenagem.py'); py('anticorte.py', p)
+py(f'modela_{p}.py'); py('patrocinios.py', p); py('vida.py', p); p in ('velopark', 'santacruz') and py('postos.py', p); py('drenagem.py'); py('anticorte.py', p)

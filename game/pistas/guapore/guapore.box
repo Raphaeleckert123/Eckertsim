@@ -71,6 +71,7 @@ sai_s10 427.6
 sai_l10 4.8
 sai_s11 456.7
 sai_l11 3.8
+drenagem 40
 anti 6
 ant0_s 670.7
 ant0_lado 1
@@ -96,4 +97,3 @@ ant5_s 2801.8
 ant5_lado 1
 ant5_pos 1.45
 ant5_n 4
-drenagem 40
