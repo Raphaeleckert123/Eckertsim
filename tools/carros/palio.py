@@ -106,6 +106,7 @@ def corpo(c):
     # capô, com a moldura da grade
     frente = A([(.575, .577), (.597, .513), (.625, .431), (.645, .377), (.66, .345), (.692, .284), (.7075, .15), (.7155, 0)])
     meio = np.vstack([curva(CAPOT[:, :2], 5), curva(COSTURA[:, :2], 5)[::-1][1:], frente]); c.painel('livery_topo', CAPO, dos2(meio), passo=.010, folga=.0025, aba=.02, raio=.006)
+    calha = Polygon(dos2(meio)).buffer(.012).intersection(box(-.24, -1, .55, 1)); c.painel('escuro', CAPO.desloca(-.026), calha, passo=.03, aba=0)      # calha por baixo da fresta do capô: fecha a vista para o chão
     g1 = Polygon(np.vstack([curva(FRENTE.uv(GRADE[4:]), 6), curva(FRENTE.uv(GRADE[:4]), 6)])).buffer(1e-4); gradeP = unary_union([g1, escala(g1, -1, 1, origin=(0, 0))]).buffer(-.004).buffer(.004)
     nar = FRENTE.uv(A([(.716, 0, .7355), (.708, .15, .7345), (.692, .284, .7185), (.657, .354, .712), (.685, .3355, .675), (.710, .318, .622), (.735, .28, .622), (.755, .15, .624), (.765, 0, .624)])); c.painel('livery', FRENTE, Polygon(dos1(nar)), aba=.03, raio=.004, furos=[gradeP])
     c.painel('grade', FRENTE.desloca(-.035), gradeP.buffer(.012), aba=0)
@@ -114,6 +115,8 @@ def corpo(c):
     for s in (1, -1): q = CAPO.p([(.004, .30 * s)])[0]; c.caixa('plastico', q + [0, 0, .006], (.028, .022, .014), .005)
     # churrasqueira e para-brisa
     k = curva(CAPOT, 6); b = reamostra(curva(BASEP[:-1], 6), n=len(k)); k = np.vstack([(k * [1, -1, 1])[::-1], k[1:]]); b = np.vstack([(b * [1, -1, 1])[::-1], b[1:]]); c.grade('plastico', [k + [.01, 0, -.012], k * .6 + b * .4 - [0, 0, .010], b * .85 + k * .15 - [0, 0, .006], b + [-.012, 0, .004]], A([-.3, 0, .5]))
+    for sg in (1, -1):      # canto da churrasqueira, entre o capô, o para-lama e a coluna: fechado com a borracha de vedação e fundo escuro
+        q = A([(-.298, .636, .958), (-.350, .612, .970), (-.402, .664, .978), (-.455, .681, 1.008), (-.380, .676, .972), (-.318, .655, .962)]) * [1, sg, 1]; c.poe('borracha', q, np.repeat([[.25, .1 * sg, .95]], 6, 0), [(0, 1, 2), (0, 2, 5), (2, 4, 5), (2, 3, 4)]); c.caixa('escuro', (-.36, .615 * sg, .940), (.20, .12, .010), 0)
     meioP = np.vstack([curva(BASEP[:, 1:], 5), curva(PILAR[:, 1:], 5), curva(TESTA[:, 1:], 5)[::-1][1:]]); pb = Polygon(dos1(meioP)).buffer(0)
     c.painel('borracha', PARAB, pb.difference(pb.buffer(-.016)), aba=.008, raio=.002, folga=.001); den = pb.buffer(-.014); claro = den.intersection(Polygon(dos1([(0, 1.035), (.45, 1.028), (.60, 1.032), (.625, 1.05), (.50, 1.325), (.45, 1.345), (0, 1.35)])).buffer(-.02).buffer(.02)); c.painel('borda_vidro', PARAB.desloca(-.002), den.difference(claro), aba=0); c.painel('vidro_frente', PARAB.desloca(-.002), claro, aba=0, passo=.04)
     for k, (z0, z1) in enumerate(((1.285, 1.36), (1.265, 1.285), (1.245, 1.265), (1.225, 1.245))): c.painel(f'faixa{k}', PARAB.desloca(-.004), claro.intersection(box(-1, z0, 1, z1)), aba=0, passo=.04)
@@ -205,10 +208,13 @@ def miudos(c):
     # fundo, caixas de roda e escapamento
     f = A([(.50, .0), (.48, .40), (.32, .46), (-.36, .46), (-.38, .735), (-2.00, .735), (-2.02, .46), (-2.66, .46), (-2.70, 0)]); c.painel('escuro', Sup(lambda x, y: np.stack([x, y, 0 * x + .235], -1), lambda p: -CIMA(p)), Polygon(dos2(f)), passo=.2, aba=0)
     def caixas():
-        for x0, r in ((0, .366), (-2.345, .372)):
-            w = np.linspace(.45 if x0 == 0 else .03, np.pi - (.03 if x0 == 0 else .45), 30); arc = np.stack([x0 + r * np.cos(w), 0 * w, .283 + r * np.sin(w)], 1); arc[:, 2] = np.maximum(arc[:, 2], .335); c.faixa('escuro', [arc + np.c_[0 * w, .778 - .06 * np.clip((.55 - arc[:, 2]) / .2, 0, 1), 0 * w], arc + [0, .46, 0]], [-(arc - [x0, 0, .283]) / r] * 2); c.poe('escuro', np.vstack([arc + [0, .46, 0], [[x0, .46, .30]]]), np.repeat([[0, 1, 0]], 31, 0), [(i, i + 1, 30) for i in range(29)])
+        for x0, r in ((0, .366), (-2.345, .374)):
+            w = np.linspace(.45 if x0 == 0 else .03, np.pi - (.03 if x0 == 0 else .45), 30); arc = np.stack([x0 + r * np.cos(w), 0 * w, .283 + r * np.sin(w)], 1); arc[:, 2] = np.maximum(arc[:, 2], .335); fora = .778 - .06 * np.clip((.55 - arc[:, 2]) / .2, 0, 1)
+            arc = np.vstack([[arc[0, 0], 0, .232], arc, [arc[-1, 0], 0, .232 if x0 == 0 else .36]]); fora = np.r_[.66, fora, .66 if x0 == 0 else .62]; m = len(arc); nn = arc - [x0, 0, .283]; nn /= -np.linalg.norm(nn, axis=1)[:, None]; yi = .46 if x0 == 0 else .478      # atrás, por fora da caixa de chapa da cabine; as pontas descem até o assoalho: sem isso o chão claro aparecia por trás do pneu
+            c.faixa('escuro', [arc + np.c_[0 * fora, fora, 0 * fora], arc + [0, yi, 0]], [nn] * 2); c.poe('escuro', np.vstack([arc + [0, yi, 0], [[x0, yi, .30]]]), np.repeat([[0, 1, 0]], m + 1, 0), [(i, (i + 1) % m, m) for i in range(m)])
     c.espelha(caixas); c.tubo('metal', curva([(-2.35, -.38, .24), (-2.62, -.38, .245), (-2.74, -.40, .235)], 5), .019, 14)
 
+PONTEIROS, EIXOS = (('ponteiro_comb', .465, .834, .024), ('ponteiro_vel', .352, .843, .034)), {}
 def cabine(c):
     """Interior pelas 13 fotos do dono, sem o banco de trás e com gaiola. Tudo no nó `cabine`. Estimado: gaiola e fundo do porta-malas."""
     c.no = 'cabine'; rot = lambda a: A([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); xz = lambda P: A(P)[:, [0, 2]]
@@ -226,7 +232,8 @@ def cabine(c):
     FUN = plano(lambda y, z: -.632 + .22 * (z - .79)); bz = Polygon(np.vstack([E[mot][:, 1:] + [0, .004], [(-.175, .775), (.655, .775)]])).buffer(0); c.painel('painel_esc', FUN, bz, passo=.03, aba=0)
     pl = Polygon(curva([(.545, .792), (.540, .835), (.50, .868), (.42, .893), (.33, .900), (.24, .893), (.185, .872), (.172, .84), (.172, .792)], 6, True, (0, 8))); c.painel('instrumentos', FUN.desloca(.006), pl, passo=.03, aba=.006, raio=.003)
     for y_, z_, r_ in ((.465, .834, .037), (.352, .843, .046), (.240, .834, .037)): q = FUN.desloca(.006).p([(y_, z_)])[0]; n = FUN.n([(y_, z_)])[0]; c.gira('aro', [(0, r_ + .0025), (.003, r_ + .002), (.003, r_ + .0005), (.0006, r_)], q, n, 40)
-    for y_, z_, r_, a in ((.465, .834, .024, -2.3), (.352, .843, .034, -2.55)): q, n = FUN.desloca(.0085).p([(y_, z_)])[0], FUN.n([(y_, z_)])[0]; d = A([0, -np.sin(a), np.cos(a)]); d -= n * (d @ n); c.tubo('ponteiro', [q - d * .006, q + d * r_], [.0016, .0007], 6, chato=.5); c.gira('painel_esc', [(0, .006), (.004, .005), (.005, 0)], q - n * .001, n, 16)
+    for nome, y_, z_, r_ in PONTEIROS:      # cada ponteiro é um nó com o eixo no centro do mostrador: o jogo gira (ver Jogo::poe_carro)
+        q, n = FUN.desloca(.0085).p([(y_, z_)])[0], FUN.n([(y_, z_)])[0]; EIXOS[nome] = (q, n); c.no = nome; c.tubo('ponteiro', A([(0, -.006, 0), (0, r_, 0)]), [.0016, .0007], 6, chato=.5); c.no = 'cabine'; c.gira('painel_esc', [(0, .006), (.004, .005), (.005, 0)], q - n * .001, n, 16)
     # rádio
     q = FUN.p([(-.055, .822)])[0]; n = FUN.n([(-.055, .822)])[0]; R = rot(.215); q = q + n * .030; c.caixa('painel_esc', q - n * .012, (.045, .205, .068), .008, R); c.caixa('mostrador', q + n * .006, (.016, .180, .052), .004, R); c.caixa('tela', q + n * .0125 + [0, -.018, 0], (.002, .085, .034), .0008, R); c.gira('aro', [(0, .0165), (.008, .0155), (.009, .012), (.008, .011)], q + n * .012 + [0, .046, 0], n, 28); c.gira('painel_esc', [(.008, .011), (.009, 0)], q + n * .012 + [0, .046, 0], n, 24)
     # parte de baixo: motorista e passageiro
@@ -280,7 +287,7 @@ def cabine(c):
     c.tubo('painel_esc', [(-1.50, -.005, .375), (-1.40, -.005, .400), (-1.22, -.005, .455)], [.014, .017, .017], 12); c.gira('painel_esc', [(0, .017), (.010, .012), (.014, 0)], (-1.22, -.005, .455), (.95, 0, .28), 12)
     for y0 in (.455, .375, .275): c.caixa('borracha', (-.475, y0, .40), (.014, .050, .062), .006, rot(.5)); c.tubo('metal', [(-.455, y0, .43), (-.40, y0, .62)], .007, 8)
     # traseira sem banco: assoalho de chapa pintada até a tampa, com nervuras, e caixas de roda
-    AS = Sup(lambda x, y: np.stack([x, y, .355 + .125 * suave((-x - 1.72) / .16) + .006 * (np.abs((y / .115) % 1 - .5) < .22) * (np.abs(y) < .46)], -1), CIMA); c.painel('chapa', AS, box(-2.62, -.66, -1.68, .66), passo=.02, aba=0); c.painel('chapa', plano(lambda y, z: 0 * y - 1.69, (1, 0, 0)), box(-.68, .27, .68, .36), aba=0, passo=.1); c.painel('chapa', plano(lambda y, z: 0 * y - 2.63, (1, 0, 0)), box(-.60, .46, .60, .75), aba=0, passo=.1)
+    AS = Sup(lambda x, y: np.stack([x, y, .355 + .125 * suave((-x - 1.72) / .16) + .006 * (np.abs((y / .115) % 1 - .5) < .22) * (np.abs(y) < .46)], -1), CIMA); c.painel('chapa', AS, box(-2.62, -.66, -1.68, .66).difference(box(-2.75, .458, -1.965, .7)).difference(box(-2.75, -.7, -1.965, -.458)), passo=.02, aba=0); c.painel('chapa', plano(lambda y, z: 0 * y - 1.69, (1, 0, 0)), box(-.68, .27, .68, .36), aba=0, passo=.1); c.painel('chapa', plano(lambda y, z: 0 * y - 2.63, (1, 0, 0)), box(-.60, .46, .60, .75).difference(unary_union([box(-.7, .4, -.452, .66), box(.452, .4, .7, .66)])), aba=0, passo=.1)
     def um():     # portas por dentro: chapa pintada em cima, tecido azul em gomos, bolsa com alto-falante e puxador
         janP, janT = Polygon(curva(VIDROP, 5, True, (10, 15))), Polygon(curva(JANELAT, 4, True)); DEN = LADO.desloca(-.050); dy = lambda x, z, h=0.: LADO.desloca(-.050 - h).p([(x, z)])[0]
         lat = Polygon([(-.47, .255), (-2.06, .255), (-2.10, .64), (-2.45, .68), (-2.60, .80), (-2.62, .98), (-2.38, .99), (-1.65, .925), (-.55, .865), (-.47, .87)]); c.painel('livery', DEN, lat, passo=.05, aba=0)
@@ -290,7 +297,7 @@ def cabine(c):
         b = [dy(-.80, .735, .040), dy(-.90, .715, .062), dy(-1.02, .690, .066), dy(-1.16, .672, .064), dy(-1.30, .672, .060), dy(-1.385, .684, .030)]; b = curva(b, 5); c.tubo('painel_esc', b, np.interp(np.linspace(0, 1, len(b)), [0, .2, .45, .8, 1], [.014, .032, .024, .022, .012]), 14, chato=.75); [c.caixa('plastico', dy(x, .742 + (-.86 - x) * .1, .078), (.020, .010, .014), .003) for x in (-.865, -.90)]
         q = dy(-.86, .785, .012); n = -DEN.n([(-.86, .785)])[0]; c.gira('mostrador', [(0, .030), (.006, .028), (.003, .022), (-.004, 0)], q, n, 28); c.caixa('plastico', q + n * .006, (.040, .010, .014), .004); c.caixa('painel_esc', dy(-.60, .905, .004), (.085, .022, .075), .010); c.gira('borracha', [(0, .014), (.012, .010), (.020, .006), (.034, .005), (.036, 0)], dy(-.605, .915, .014), -DEN.n([(-.60, .90)])[0], 16)
         alto_ = Polygon(np.vstack([xz(COSTURA[-1:]), xz(PILAR), xz(CALHA), xz(COLC), [(-2.66, .96), (-1.65, .90), (-.50, .84)]])).buffer(-.008).difference(janP.buffer(-.006)).difference(janT.buffer(-.006)); c.painel('forro', LADO.desloca(-.030), alto_.intersection(box(-3, 0, -1.60, 2)), passo=.05, aba=0); c.painel('livery', LADO.desloca(-.030), alto_.intersection(box(-1.60, 0, 0, 2)).intersection(janP.buffer(.05)), passo=.05, aba=0); c.painel('painel_b', LADO.desloca(-.032), alto_.intersection(box(-1.60, 0, 0, 2)).difference(janP.buffer(.045)), passo=.05, aba=0)
-        w = np.linspace(.05, np.pi - .55, 24); arc = np.stack([-2.345 + .385 * np.cos(w), 0 * w, .283 + .385 * np.sin(w)], 1); c.faixa('chapa', [arc + [0, y, 0] for y in (.745, .47)], [(arc - [-2.345, 0, .283]) / .385] * 2); c.poe('chapa', np.vstack([arc + [0, .47, 0], [[-2.345, .47, .30]]]), np.repeat([[0, -1, 0]], 25, 0), [(i, i + 1, 24) for i in range(23)])
+        w = np.linspace(.05, np.pi - .55, 24); arc = np.stack([-2.345 + .404 * np.cos(w), 0 * w, .283 + .404 * np.sin(w)], 1); c.faixa('chapa', [arc + [0, y, 0] for y in (.735, .455)], [(arc - [-2.345, 0, .283]) / .404] * 2); c.poe('chapa', np.vstack([arc + [0, .455, 0], [[-2.345, .455, .30]]]), np.repeat([[0, -1, 0]], 25, 0), [(i, i + 1, 24) for i in range(23)])
         c.caixa('escuro', (-1.86, .655, .375), (.34, .012, .29), .004)      # parede entre a soleira e a caixa de roda
         c.caixa('forro', (-1.045, .33, 1.338), (.17, .46, .014), .006, rot(.26))       # para-sol
         # cinto
@@ -367,7 +374,7 @@ def instrumentos():
         if v % 20 == 0: d.text((X + ca * .0295 * k, Y + sa * .0295 * k), str(v), fill=(225, 225, 220), font=f(19), anchor='mm')
     d.text((X, Y - .012 * k), 'km/h', fill=(200, 200, 195), font=f(15), anchor='mm'); X, Y = px(.465, .834)
     for a0 in np.linspace(-60, 60, 9): a = np.radians(a0); d.line((X + np.cos(a) * .024 * k, Y - np.sin(a) * .024 * k, X + np.cos(a) * .029 * k, Y - np.sin(a) * .029 * k), fill=(225, 225, 220), width=3)
-    d.arc((X - .030 * k, Y - .030 * k, X + .030 * k, Y + .030 * k), -62, 62, fill=(225, 225, 220), width=3); d.text((X - .012 * k, Y - .020 * k), 'H', fill=(225, 225, 220), font=f(18), anchor='mm'); X, Y = px(.240, .834)
+    d.arc((X - .030 * k, Y - .030 * k, X + .030 * k, Y + .030 * k), -62, 62, fill=(225, 225, 220), width=3); d.text((X - .012 * k, Y - .020 * k), '1/1', fill=(225, 225, 220), font=f(18), anchor='mm'); X, Y = px(.240, .834)
     for i, cc in enumerate(((90, 22, 16), (95, 70, 15), (20, 70, 30), (20, 40, 95))): d.ellipse((X - 52 + i * 30, Y - 9, X - 34 + i * 30, Y + 9), fill=cc)
     return im
 def estampa(n=512):
@@ -414,6 +421,7 @@ def salva(saida, celta):
     me = [malha('roda_E', w.g, jg), malha('roda_D', {k: [(P * [1, -1, 1], N * [1, -1, 1], T[:, [0, 2, 1]]) for P, N, T in v] for k, v in w.g.items()}, jg)]
     for nome, x, b, s in (('FL', 0, BITOLA_F, -1), ('FR', 0, BITOLA_F, 1), ('RL', EIXO_T, BITOLA_T, -1), ('RR', EIXO_T, BITOLA_T, 1)): nos.append({'name': 'wheel_' + nome, 'mesh': me[s > 0], 'translation': [s * b / 2, RAIO, -x + ZF]})
     vol = {'name': 'steering_rim', 'mesh': malha('volante', {k: v for k, v in c.g.items() if k[0] == 'steering_rim'}, lambda P: P), 'translation': VOL.tolist(), 'rotation': [float(np.sin(-INCL / 2)), 0, 0, float(np.cos(INCL / 2))], 'children': []}; nos.append(vol)
+    for nome, *_ in PONTEIROS: q, n = EIXOS[nome]; g = jg(A([q]))[0] + [0, 0, ZF]; t = -np.arctan2(*jg(A([n]))[0][1:]); nos.append({'name': nome, 'mesh': malha(nome, {k: v for k, v in c.g.items() if k[0] == nome}, lambda P: P), 'translation': g.tolist(), 'rotation': [float(np.sin(t / 2)), 0, 0, float(np.cos(t / 2))]})
     # piloto do Celta
     b = open(celta, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); D = b[28 + n:]; mc = {}
     def copia(k):

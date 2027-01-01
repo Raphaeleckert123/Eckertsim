@@ -257,8 +257,9 @@ void Car::step(const Track &pista, const Controls &in, double dt) {
              (pneu_rua_ ? prua.relax : 1) * std::clamp(.85 + .15 * w.fz / c.fz0, .8, 1.15) * (1.6 - .6 * pr[i]) * contato_comprimento(pr[i], w.fz / c.fz0) * (1 + 1.6 * std::min(1., lamina)); if (f) aqua_frente = std::max(aqua_frente, std::min(1., lamina)); ciclo[i].passo(tb[i], tbom_);          // carcaca mais carregada ou murcha demora mais para responder
         w.tan_a += (-vy - av * w.tan_a) * std::min(1., dt / relax);
         w.kappa += (w.w * r0 - vx - av * w.kappa) * std::min(1., dt / (c.relax_x * std::sqrt(r0 / .315) * (pneu_rua_ ? prua.relax : 1)));
+        const double kdef = c.amort_pneu > 0 ? c.amort_pneu * (w.w * r0 - vx - av * w.kappa) / c.relax_x : 0;   // a borracha que ainda esta torcendo ja empurra: sem isto a roda leve vai e volta a uns 20 Hz na primeira
         w.tan_a = std::clamp(w.tan_a, -1.5, 1.5); w.kappa = std::clamp(w.kappa, -1.5, 1.5);
-        const double sx = w.kappa / (c.peak_k * (pneu_rua_ ? prua.pico_lon : 1)), sy = w.tan_a / (c.peak_a * (pneu_rua_ ? prua.pico_lat : 1)), rho = std::hypot(sx, sy);   // rua: pico largo, progressivo
+        const double sx = (w.kappa + kdef) / (c.peak_k * (pneu_rua_ ? prua.pico_lon : 1)), sy = w.tan_a / (c.peak_a * (pneu_rua_ ? prua.pico_lat : 1)), rho = std::hypot(sx, sy);   // rua: pico largo, progressivo
         w.slip = rho;
         const double D = std::max(.3, mu) * w.fz;
         const double sy_p = f ? sy : traseira_sy_suave(sy);   // traseira: queda pos-pico progressiva, pico intacto

@@ -115,7 +115,7 @@ class Carro:
             for i, sg in ((0, -1), (-1, 1)): s.poe(mat, np.vstack([P[i], E[i]]), np.repeat(t[i][None] * sg, lados + 1, 0), [(j, (j + 1) % lados, lados) for j in range(lados)])
     def gira(s, mat, perfil, centro, eixo=(0, 1, 0), lados=48, suave=True):
         """Sólido de revolução: perfil = [(ao longo do eixo, raio)]."""
-        e = np.array(eixo, float); u = np.cross(e, (0, 0, 1.)); u /= np.linalg.norm(u); v = np.cross(u, e); w = np.linspace(0, 2 * np.pi, lados, endpoint=False); D = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; p = np.array(perfil, float)
+        e = np.array(eixo, float); u = np.cross(e, (0, 0, 1.)) if np.hypot(e[0], e[1]) > 1e-9 else np.array([1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(u, e); w = np.linspace(0, 2 * np.pi, lados, endpoint=False); D = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; p = np.array(perfil, float)
         seg = [p] if suave else [p[i:i + 2] for i in range(len(p) - 1)]
         for q in seg:
             d = np.gradient(q, axis=0); n = np.c_[-d[:, 1], d[:, 0]]; n /= np.linalg.norm(n, axis=1)[:, None] + 1e-15; s.faixa(mat, [np.array(centro) + e * a + D * r for a, r in q], [e * b[0] + D * b[1] for b in n], True)
