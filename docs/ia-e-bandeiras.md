@@ -72,3 +72,11 @@ bandeiras Brasil/Europa (FIA/CBA), diferente do padrão EUA.
 - Forza, sem cheat/rubber banding e erro natural: https://forza.net/news/forza-motorsport-drivatars-tire-physics
 - Azul informativa vs ordem (iRacing/F1): https://simracingmanual.com/racecraft/blue-flags-and-traffic/
 - Azul F1 (ceder) vs WEC/IMSA (aviso): https://today-motorsport.com/faq
+
+## 01/01/2027: saídas de pista sem toque (Tarumã, curvas 1 e 9)
+
+- Trocar para faixa de fora no meio da curva gasta aderência além da curva: `abre_na_curva` tira ritmo para a manobra caber.
+- As faixas da beira não são treinadas (a escola treina o meio de cada metade): ficam com folga no uso da aderência.
+- Turbulência pesa pela carga (`pressao`): em curva rápida o carro colado perde mais frente; em curva lenta quase nada.
+- `Mao::solta` vai abrindo o volante até a dianteira voltar ao pico. Antes parava no meio e o carro seguia reto mesmo devagar.
+- Medir com `SAIU=1 disputa_test`. Cinco sementes depois: nenhuma batida, um carro 1 s fora.

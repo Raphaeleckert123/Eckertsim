@@ -130,4 +130,4 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [ ] St. Pete: relargada e resgate
 - [ ] IA no RS: lado a lado sem sair, 0,1 s, box e perda de aderência, treino nas quatro
 - [ ] Executável no repositório e instalação; main e ramos (confirmar com ele antes de apagar)
-- [ ] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro
+- [x] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro
