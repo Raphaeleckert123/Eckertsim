@@ -48,6 +48,13 @@ Peça mecânica com furo, chanfro e rosca: build123d em `tools/cad/venv/Scripts/
 - **Confira a câmera antes da forma.** Se o contorno erra o teto, o retrovisor e a asa para o mesmo lado, o erro é da câmera, não do modelo.
   A frente do MC40 ficou quadrada por isso.
 
+## Meta: faróis e sinaleiras em 3D em todo carro (pedido do Raphael, 01/01/2027)
+
+Farol com refletor fundo em parábola, lâmpada, divisa do pisca e lente transparente por cima. Sinaleira com uma cavidade
+por gomo (freio, pisca, ré), lâmpada em cada uma e lente colorida translúcida. Nunca só pintados na textura.
+Base para copiar: `concha`, `bulbo` e `pris` em `tools/carros/palio.py`. Materiais: `lente`, `refletor`, `lampada`, `lanterna`,
+`ambar`, `lente_re`, `lanterna_fundo`. Pintura sem número de corrida: o jogo sobrepõe.
+
 ## 4. Conferência
 
 1. `faces com normal contrária` tem de dar zero.

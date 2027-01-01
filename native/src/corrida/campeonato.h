@@ -35,6 +35,7 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"aldee_spyder", {"PROT", "P4"}, 0, {2.30, 1.74, .957, false}, {650, 640}},
         {"vettore", {"PROT", "P4"}, 1, {2.15, 1.88, .98, false}, {650, 640}},
         {"aldee118", {"GT", "P4"}, 0, {2.30, 1.99, .98, false}, {730, 640}, {1, .97}},
+        {"mcr", {nullptr, "P2"}, 0, {1.99, 2.02, .96, false}},      // P2 do Gaucho de Endurance, campeao em 2023 (curvados.com.br)
         {"mr18", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // correu o Gaucho de Endurance de 2013 a 2017, antes da divisao atual: P2 e proposta nossa
         {"ajr", {nullptr, "P1"}, 0, {2.64, 2.63, .99, false}, {0, 1000}},      // P1 2025, V8 GM: 1.000 kg e restritor de 44 mm
         {"gt40_p2", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // P2 do Gaucho de Endurance de 2026 (no 5)
@@ -49,6 +50,7 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"techspeed_12", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_44", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed_77", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},      // Formula 1.6: fora dos dois campeonatos; aqui so pelas medidas
+        {"palio_fire", {nullptr, nullptr}, 0, {1.71, 2.07, .87, false}},      // carro de rua: fora dos campeonatos, aqui so pelas medidas
         {"t14_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
         {"mbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},
         {"tnbr_polo", {nullptr, nullptr}, 0, {1.74, 2.32, .87, false}},

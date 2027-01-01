@@ -2,4 +2,4 @@
 // escape lateral curto e restritor de 44 mm: um pouco mais agudo e com mais estalo. Tudo (E), a validar de ouvido.
 #pragma once
 #include "perfil.h"
-inline const SomMotor &som_ajr() { static const SomMotor p{"AJR V8 LS3 6.2", false, .86, 1.24, .95, .42, 1.25, 1.10}; return p; }
+inline const SomMotor &som_ajr() { static const SomMotor p{"AJR V8 LS3 6.2", false, .86, 1.24, .95, .42, 1.25, 1.10, 0, 0, .060, 0, 1.3}; return p; }

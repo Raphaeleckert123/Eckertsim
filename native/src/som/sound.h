@@ -14,6 +14,8 @@
 #include "som/motores/perfis.h"
 #include "som/motores/mrx_gravado.h"
 #include "som/motores/sigma_v8_tab.h"
+#include "som/motores/onda.h"          // onda propria de cada carro (SomMotor + ficha do motor dele)
+#include "som/motores/fichas_gases.h"
 
 struct SoundCar { V3 pos, vel, fwd; double rpm = 0, thr = 0, gap = 9, def = 0, turb = 0, slip = 0, rmax = 12000, amb = 0, arq = 0, lado = -1; int gear = 1, cyl = 6, som = SOM_IR18; };
 enum Mic { MIC_COCKPIT, MIC_TCAM, MIC_REAR, MIC_TRACK };     // de onde se ve: cockpit, santantonio, atras do carro, beira da pista
@@ -29,7 +31,7 @@ class RaceSound {
     };
     struct Low { double k = 1, y = 0; void set(double f) { k = 1 - std::exp(-PI2 * std::min(f, 20000.) / SR); } double run(double x) { return y += (x - y) * k; } };
     struct Voice {
-        double ph = 0, rpm = 9000, thr = 0, gain = 0, pan = 0, dop = 1, x[2] = {}, s[2] = {}, hold[2] = {}, tilt[8] = {}, env = 0, cut = 0, turbo = 0, wt = 0, wg = 0, blow = 0, ap = 0, apn = 0, apf = 0, apl = 0, apm = 0, gb = 0, gc = 0, gt = 9, gp = 9, gs = 0, gr = 0, gf = 0, hp = 0, hx = 0, near_ = 0, clk = 0, ct = 0, blip = 0, over = 0, solta = 0, tt = 9, pres = 0, esp = 0, et = 9, assob = 0, rmax = 12000, fr[8] = {}, ev = 0, eg = 0, env4 = 1, cg4 = 1, sub4 = 0, sb4 = 9, r04 = 0, ab[2] = {}, gl[2] = {}, alt = 0, vaga = 0, vagb = 0, rec[2] = {}, recn[2] = {}; int apc = 0, gq = 0, passo = 0, next = 0, gear = 0, boom = 0, cyl = 6, som = SOM_IR18; bool on = false, gok = false;
+        double ph = 0, rpm = 9000, thr = 0, gain = 0, pan = 0, dop = 1, x[2] = {}, s[2] = {}, hold[2] = {}, tilt[8] = {}, env = 0, cut = 0, turbo = 0, wt = 0, wg = 0, blow = 0, ap = 0, apn = 0, apf = 0, apl = 0, apm = 0, gb = 0, gc = 0, gt = 9, gp = 9, gs = 0, gr = 0, gf = 0, hp = 0, hx = 0, near_ = 0, clk = 0, ct = 0, blip = 0, over = 0, solta = 0, tt = 9, pres = 0, esp = 0, et = 9, assob = 0, rmax = 12000, fr[8] = {}, ev = 0, eg = 0, env4 = 1, cg4 = 1, sub4 = 0, sb4 = 9, r04 = 0, ab[2] = {}, gl[2] = {}, alt = 0, vaga = 0, vagb = 0, rec[2] = {}, recn[2] = {}; int apc = 0, gq = 0, passo = 0, next = 0, gear = 0, boom = 0, cyl = 6, som = SOM_IR18; bool on = false, gok = false; const OndaCarro *onda = nullptr;
         Band f[6], sub[2], ar, chia, apb[3], gbd[6]; Low lp, lp2, nl; Cano cano[2]; Band jt[3]; double je = 0, jl = 0;
     };
     Band own_[2][6], est_[3]; Low mlp_[CM_N][2], mlq_[CM_N][2], tyre_[2], wet_[2], wlo_[2]; double mw_[CM_N] = {}; float ml_[2048][2] = {}; int mi_ = 0; double slot_ = 0, duck_ = 0, jit_ = 0, red_ = 0, amb_ = 0, arq_ = 0, lado_ = -1, slp_ = 0; Band rug_[2][6];
@@ -111,9 +113,9 @@ private:
     // Som da turbina: ar da admissao, chiado do compressor e o espirro da valvula (com o "chu-chu" curto do fim). Sem apito puro: quem apita e o GT40 P2, nao o MC40
     static bool audi(int som) { return som == SOM_SIGMA || som == SOM_MR18 || som == SOM_GT40_P2; }      // Audi 20V turbo: o turbo manda na assinatura
     double sopro(Voice &v, double nz) {
-        if (v.cyl == 6 || !som_motor(v.som).turbo) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * 27 * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / .15) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
+        if (v.cyl == 6 || !som_motor(v.som).turbo) return 0; const double q = v.et, vib = 1 + .5 * std::sin(PI2 * som_motor(v.som).chuchu * q) * std::clamp((q - .05) / .12, 0., 1.), e = q < .9 ? v.esp * std::min(1., q / .006) * std::exp(-q / (.15 * som_motor(v.som).espirro)) * vib : 0, w = rnd(); v.assob += (w - v.assob) * (.10 + .32 * std::exp(-q / .12));
         if (v.passo-- <= 0) { v.passo = 63; v.ar.set(750 + 1100 * v.turbo, .8); v.chia.set(3400 + 2800 * v.turbo, 5); }
-        const double t2 = v.turbo * v.turbo; return (audi(v.som) ? 1.5 + .7 * v.pres : 1.) /* Sigma: sopro/alivio mandam na assinatura, modulados por boost (E) */ * std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
+        const double t2 = v.turbo * v.turbo; return (audi(v.som) ? 1.5 + .7 * v.pres : 1.) * som_motor(v.som).sopra /* Sigma: sopro/alivio mandam na assinatura, modulados por boost (E) */ * std::clamp((v.rpm - 1900) / 2200, 0., 1.) /* parado o turbo quase nao se ouve */ * (SOPRO * v.pres * (.35 + .65 * v.rpm / v.rmax) * v.ar.run(w) + CHIADO * t2 * v.chia.run(w) + ALIVIO * som_motor(v.som).alivio * e * (.55 * v.assob + .45 * (w - v.assob) * .5));
     }
     // Turbina grande (GT40 P2 e MR18), pelo espectro da onboard do no 5 (classificacao de Guapore, 14/03/2026; so numeros, nenhum audio). O assobio e da turbina, nao do motor:
     // ao pisar sobe de ~6 para 9,3 kHz em meio segundo, recua um pouco na troca, e ao tirar o pe cai devagar (9,6 para 7 kHz em 1,2 s). Acima de ~9,6 kHz deixa de ser nota
@@ -147,7 +149,7 @@ private:
         mg_[mj_][0] = (float)y[0]; mg_[mj_][1] = (float)y[1]; const double el = mg_[(mj_ - 197) & 2047][1], er = mg_[(mj_ - 283) & 2047][0]; mj_ = (mj_ + 1) & 2047; y[0] += .28 * el; y[1] += .28 * er; for (int e = 0; e < 2; e++) { falta_[e][j] += (1 - mesa[MS_MOTOR]) * y[e]; y[e] *= mesa[MS_MOTOR]; } L[j] += y[0]; R[j] += y[1]; own[j] += (y[0] + y[1]) * .5;
     }
     float mg_[2048][2] = {}; int mj_ = 0; gases::Curva<2047> bai_[2], baf_; int mic_g_ = -1; double perto_ = 0;      /* distancia do carro mais proximo: na beira da pista ele se destaca do pelotao */ bool baf_ok_ = false;
-    std::unique_ptr<gases::Motor> gas_; int gas_cyl_ = 0; FonteMotor fonte_; double envn_ = 1, cab_[5] = {}, ch_[2] = {}; static constexpr double CHIADO_IN = .5;
+    std::unique_ptr<gases::Motor> gas_; int gas_cyl_ = 0, gas_som_ = -1; FonteMotor fonte_; double envn_ = 1, cab_[5] = {}, ch_[2] = {}; static constexpr double CHIADO_IN = .5;
     // MC40 e carro fechado: por dentro, ar, vento e turbina chegam abafados (um polo em 900 Hz; E)
     double cabine(int i, double x) { cab_[i] += (x - cab_[i]) * .111; return cab_[i]; }
     bool nova(const Voice &v) const { return motor_novo && v.cyl == 4 && solo < 0; }
@@ -172,6 +174,9 @@ private:
     // Niveis todos estimados (E), a validar de ouvido. MC40, Hayabusa e IR18 nao passam por aqui.
     double receita(Voice &v, int e, double x, double carga, bool dentro, double nz) {
         const double rr = std::clamp(v.rpm / v.rmax, 0., 1.), cg = std::clamp(carga, 0., 1.);
+        if (v.onda) {     // carro com onda propria: o timbre ja e do motor dele; aqui so a caixa (dentes retos cantam, mais na reducao) e a cabine fechada
+            const SomMotor &p = som_motor(v.som); double y = x; if (dentro && p.cabina > 0) { v.rec[e] += (x - v.rec[e]) * .13; y = x * (1 - .75 * p.cabina) + v.rec[e] * p.cabina; }
+            if (p.canta > 0) y += p.canta * (.45 + .55 * std::max(cg, .9 * v.over)) * rr * (std::sin(v.wg) + .55 * std::sin(2 * v.wg + .6) + .25 * std::sin(3 * v.wg + 1.1)); return y; }
         switch (v.som) {
         case SOM_GT40_P2: {     // Audi 20V turbo medido na onboard do no 5: 400 Hz a 2 kHz 10 a 15 dB abaixo do grave; a turbina grande engole o grito do escape
             v.rec[e] += (x - v.rec[e]) * .045; v.recn[e] += (v.rec[e] - v.recn[e]) * .09; return x * .17 + v.rec[e] * .75 + v.recn[e] * .85; }
@@ -200,7 +205,7 @@ private:
     // Camera externa, K20: o escape vem na frente. O gas que sai do cano faz ruido que pulsa com cada explosao e cresce com carga, giro e com o ouvinte atras do carro (niveis E)
     static constexpr double ESCAPE = 1.2, JATO = 1.15; double jato(Voice &v, double o, double T, double back) {
         const double p = std::fabs(o); v.je += (p - v.je) * (p > v.je ? .06 : .005); v.jl += (rnd() - v.jl) * .30; const double q = 1.6 * v.jl; return JATO * v.je * (.35 + .65 * T) * (.55 + .65 * v.rpm / v.rmax) * (.85 + .35 * back) * (2.6 * v.jt[0].run(q) + 1.5 * v.jt[1].run(q) + .30 * v.jt[2].run(q)); }
-    static constexpr double VAGA = 12, FORA = 1.0;
+    static constexpr double VAGA = 12, FORA = 1.0, FORA_ONDA = 1.0;      // FORA_ONDA: nivel da onda propria na camera externa
     double knock(Voice &v, double nz) {
         v.ct += 1 / SR; const double q = v.ct, a = std::exp(-q / .006), r = q - .050, b = r > 0 ? std::exp(-r / .030) : 0, m = r > 0 ? std::exp(-r / .012) : 0; if (q > .3) v.clk = 0;
         return v.clk * (a * (.5 * std::sin(PI2 * 1450 * q) + .4 * std::sin(PI2 * 2630 * q) + .3 * std::sin(PI2 * 4100 * q) + .6 * nz) + b * (1.0 * std::sin(PI2 * 92 * r) + .5 * std::sin(PI2 * 205 * r)) + m * (.6 * std::sin(PI2 * 780 * r) + .5 * std::sin(PI2 * 1900 * r) + .8 * nz));
@@ -251,13 +256,15 @@ private:
         }
         // Base do som a bordo: ordens do motor medidas em onboard real (V6) ou o primeiro som (K20). Abaixo do menor giro medido entra a sintese por explosao.
         if (solo < 0) {
-            const bool q4 = v.cyl != 6; const double lo = v.cyl == 8 ? 1900 : q4 ? 2400 : 3900, hi = v.cyl == 8 ? 2700 : q4 ? 3600 : 5300, mixw = std::sin(std::clamp((v.rpm - lo) / (hi - lo), 0., 1.) * PI2 / 4), carga = q4 ? (v.cg4 += (std::clamp(v.sb4 < .10 ? .30 : v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * (v.sb4 < .10 ? .0012 : v.cut > 0 ? .012 : .0011)) : std::clamp(T, 0., 1.); if (q4) v.env4 += ((v.sb4 < .10 ? .84 : v.cut > 0 ? .30 : v.over > .3 ? .34 + .22 * v.rpm / v.rmax : 1.) - v.env4) * (v.cut > 0 ? .010 : .0045);      // K20, medido em 6 trocas reais: subindo marcha o motor nao some, perde agudos por ~0,1 s e o giro escorrega ate a marcha nova
+            const bool q4 = v.cyl != 6; const double lo = v.cyl == 8 || v.onda ? 1900 : q4 ? 2400 : 3900, hi = v.cyl == 8 || v.onda ? 2700 : q4 ? 3600 : 5300, mixw = std::sin(std::clamp((v.rpm - lo) / (hi - lo), 0., 1.) * PI2 / 4), carga = q4 ? (v.cg4 += (std::clamp(v.sb4 < .10 ? .30 : v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * (v.sb4 < .10 ? .0012 : v.cut > 0 ? .012 : .0011)) : std::clamp(T, 0., 1.); if (q4) v.env4 += ((v.sb4 < .10 ? .84 : v.cut > 0 ? .30 : v.over > .3 ? .34 + .22 * v.rpm / v.rmax : 1.) - v.env4) * (v.cut > 0 ? .010 : .0045);      // K20, medido em 6 trocas reais: subindo marcha o motor nao some, perde agudos por ~0,1 s e o giro escorrega ate a marcha nova
             // Medido: na troca o volume quase nao cai (so o tom desce); cada reducao e um estouro de 6 a 8 dB por 0,1 a 0,2 s
             if (v.blip > 0) red_ += (1 - red_) * .004; else red_ *= .99975; jit_ += (rnd() - jit_) * .004; const double amp = (q4 ? v.env4 : v.cut > 0 && v.boom > 3 ? (v.tt < 1 ? .93 : .62) : 1) * (1 + jit_ * (2 + 4 * (1 - carga))) * (1 + .35 * red_);
             auto ler = [&](const float *t, double ph) { ph = (ph - std::floor(ph)) * TAB_N; const int i0 = (int)ph & (TAB_N - 1); const double f = ph - std::floor(ph); return t[i0] * (1 - f) + t[(i0 + 1) & (TAB_N - 1)] * f; };
-            if (q4 && cam == MIC_COCKPIT && eco_novo) { const int sg = (int)(v.ph * 4) & 3; if (sg != seg_) { seg_ = sg; jc_ = rnd() * solto; } js_ += (jc_ - js_) * .015; } else js_ = 0;
+            if (q4 && cam == MIC_COCKPIT && eco_novo) { const int sg = (int)(v.ph * 4) & 3; if (sg != seg_) { seg_ = sg; jc_ = rnd() * solto * som_motor(v.som).rouco; } js_ += (jc_ - js_) * .015; } else js_ = 0;
             const double at = .00010 * v.rpm / 120, com = std::sqrt(carga), sem = std::sqrt(1 - carga); double w[2] = {}, gn[6] = {};      // o lado direito ouve 0,1 ms depois (mais que isso cancela as ordens altas)
-            if (v.cyl == 8) for (int k = 0; k < 2; k++) {      // V8: as mesmas contas do K20 com a tabela dele, cinco giros
+            if (v.onda) { const auto p = v.onda->em(v.rpm); for (int k = 0; k < 2; k++) {      // onda do proprio motor, 12 giros
+                const double g = k ? 1 - carga : carga, gr = k ? sem : com; for (int e = 0; e < 2; e++) w[e] += g * v.onda->le(k, p, v.ph - e * at); for (int b = 0; b < 6; b++) gn[b] += gr * (b > 2 && cam == MIC_COCKPIT ? .7 : 1) * v.onda->ruido(k, p, b); } }
+            else if (v.cyl == 8) for (int k = 0; k < 2; k++) {      // V8: as mesmas contas do K20 com a tabela dele, cinco giros
                 const double g = k ? 1 - carga : carga, gr = k ? sem : com; const float *A = V8_RPM; int a = 0; while (a < 3 && v.rpm > A[a + 1]) a++; const double u = std::clamp((v.rpm - A[a]) / (A[a + 1] - A[a]), 0., 1.);
                 for (int e = 0; e < 2; e++) w[e] += g * ((1 - u) * ler(V8_TAB[k][a], v.ph - e * at) + u * ler(V8_TAB[k][a + 1], v.ph - e * at)); for (int b = 0; b < 6; b++) gn[b] += gr * (b > 2 && cam == MIC_COCKPIT ? .7 : 1) * ((1 - u) * V8_NOI[k][a][b] + u * V8_NOI[k][a + 1][b]);
             }
@@ -301,7 +308,7 @@ private:
         const double air = on_ ? (mic == MIC_COCKPIT ? 5200 : 8500) : (inside ? 2600 : 15000 / (1 + D / 45)) * (.72 + .28 * back);
         const bool fresh = cut || !v.on; v.on = true; if (fresh) { v.gain = g; v.pan = pan; v.dop = dop; v.rpm = c.rpm; v.thr = c.thr; }
         if (c.gear != v.gear) { if (v.gear && c.gear > v.gear) { v.cut = gravado_pronto(c.som) ? .045 : c.cyl != 6 ? .074 : .052;   /* Hewland sequencial: corte curto, sem morrida (E) */ v.boom = c.cyl != 6 ? 2 : 4; v.sub4 = 0; if (c.cyl != 6) { v.sb4 = 0; v.r04 = v.rpm; } } else if (v.gear) { if (c.cyl == 6) v.blow = .6; v.cut = c.cyl != 6 ? .038 : .030; v.sb4 = 9; v.boom = 3; v.blip = .17; v.solta = .7; reduz(v); v.sub4 = c.cyl != 6 ? .12 : 0; } if (v.gear) { const bool sobe = c.gear > v.gear, indy = on_ && c.cyl == 6; if (sobe && indy) v.tt = 0; v.clk = gravado_pronto(c.som) ? (sobe ? .55 : .45) : c.cyl != 6 ? 0 : sobe ? (indy ? .12 : 1) : .8; v.ct = 0;      /* a pancada e do Xtrac da Indy; o cambio do MC40 nao tem */ if (me && mic != MIC_TRACK && c.cyl == 6) { slot_ = sobe && indy ? .34 : .16; duck_ = mic == MIC_REAR ? 1 : sobe && indy ? 0 : .22; } } v.gear = c.gear; }
-        v.cyl = c.cyl; v.som = c.som; v.rmax = c.rmax; const bool q4 = v.cyl != 6; const SomMotor &pm = som_motor(v.som); for (int e = 0; e < v.cyl && e < 8; e++) v.fr[e] = v.cyl == 6 ? FIRE[e] : e / (double)v.cyl;
+        v.cyl = c.cyl; v.som = c.som; v.onda = v.cyl != 6 ? onda_de(v.som) : nullptr; v.rmax = c.rmax; const bool q4 = v.cyl != 6; const SomMotor &pm = som_motor(v.som); for (int e = 0; e < v.cyl && e < 8; e++) v.fr[e] = v.cyl == 6 ? FIRE[e] : e / (double)v.cyl;
         static const double F6[6] = {185, 330, 640, 1150, 1900, 3400}, F4[6] = {120, 250, 500, 1050, 2100, 3600}, Q[6] = {1.1, 1.3, 1.5, 1.6, 1.6, 1.5}; const double *F = q4 ? F4 : F6;      // F4: ressonancias do som original do MC40
         static const double G[4][6] = {{1.6, 1.45, .85, 1.05, .80, .34}, {1.2, 1.35, 1.05, 1.45, 1.10, .55}, {1.4, 1.6, .88, .82, .66, .34}, {1.1, 1.5, .85, .90, .72, .36}};
         const double *gk = G[on_ ? mic : inside ? MIC_REAR : mic]; for (int b = 0; b < 6; b++) v.f[b].set(F[b] * pm.ressonancia * dop, Q[b]);
@@ -330,11 +337,15 @@ private:
             { const double g0 = v.sub[0].run(y[0]), g1 = v.sub[1].run(y[1]); y[0] += 1.6 * idle * g0; y[1] += 1.6 * idle * g1; } double ex = y[0] + .48 * y[1]; v.env += (ex - v.env) * .02; const double nz = v.nl.run(rnd()); ex += nz * (ex * .55 + .03 * T * rr * 4);
             // Motor do jogador: simulacao dos gases so em giro baixo; de 3.300 rpm para cima manda o som medido nas onboards (pedido do usuario: so a baixa precisava mudar)
             const double wl = q4 && me && usa_gases && !(on_ && nova(v)) ? std::clamp((3300 - v.rpm) / 900, 0., 1.) : 0, ga = std::sqrt(wl) * (1 - .80 * std::min(1., v.thr)), gb = std::sqrt(1 - wl); double qg[4] = {}; const bool gas = q4 && me && usa_gases && v.rpm < 3900 && !(on_ && nova(v));      // comeca a girar antes de entrar na mistura
-            if (gas) { if (!gas_ || gas_cyl_ != v.cyl) { gas_ = std::make_unique<gases::Motor>(v.cyl == 8 ? gases::v8() : gases::k20()); gas_cyl_ = v.cyl; } gas_->quadro(v.rpm * v.dop, std::max(c.thr, bl), v.cut > 0, lenta >= 1, qg); }
+            if (gas) { if (!gas_ || gas_cyl_ != v.cyl || gas_som_ != v.som) { gases::Ficha fi; gas_ = std::make_unique<gases::Motor>(gases::ficha(v.som, fi) ? fi.s : v.cyl == 8 ? gases::v8() : gases::k20()); gas_cyl_ = v.cyl; gas_som_ = v.som; } gas_->quadro(v.rpm * v.dop, std::max(c.thr, bl), v.cut > 0, lenta >= 1, qg); }
             if (on_) { const double l0 = L[j], r0 = R[j]; own[j] = 0; board(v, c, y, nz, T, j, mic, L, R, own, KL, KR); for (int e = 0; e < 2; e++) falta_[e][j] += mf_[e] * (wl > 0 ? gb : 1); if (wl > 0) { L[j] = l0 + (L[j] - l0) * gb; R[j] = r0 + (R[j] - r0) * gb; own[j] *= gb; } if (gas || j == 0) interno(qg, ga, mic, j, L, R, own); continue; }
             double og = 0; if (gas) { if (!baf_ok_) { baf_ok_ = true; baf_.poe(LF, LENTA[0], LN); } og = ga * baf_.run(.5 * (qg[0] + qg[1]) + .18 * qg[2] + .35 * qg[3]); }
             const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * (b < 2 ? pm.grave : b > 3 ? pm.brilho : 1) * v.f[b].run(h);
-            o = std::tanh(o * 1.5) * .75; if (q4) o = grito(v, 0, descarga(v, 0, o)); if (q4) o = receita(v, 0, o, T, false, nz);   // assinatura harmonica por motor, tambem de fora
+            o = std::tanh(o * 1.5) * .75;
+            if (v.onda) {     // de fora tambem: a onda do motor dele na frente, a explosao sintetizada so por baixo
+                const auto p = v.onda->em(v.rpm); v.cg4 += (std::clamp(v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * .002; v.env4 += ((v.cut > 0 ? .25 : .45 + .55 * T + .25 * v.over) - v.env4) * .008;
+                o = o * .30 + FORA_ONDA * v.env4 * (v.cg4 * v.onda->le(0, p, v.ph) + (1 - v.cg4) * v.onda->le(1, p, v.ph)); }
+            if (q4) o = grito(v, 0, descarga(v, 0, o)); if (q4) o = receita(v, 0, o, T, false, nz);   // assinatura harmonica por motor, tambem de fora
             if (wl > 0) o = o * gb + og;
             const double xm = me ? mesa[MS_MOTOR] : 1, xt = me ? mesa[MS_TURBO] : 1, xc = me ? mesa[MS_CAMBIO] : 1, xr = q4 && !inside ? .65 : 1; if (q4 && !inside) { const double z = jato(v, o, T, back); o = ESCAPE * (o + z * (me ? mesa[MS_JATO] : 1)); } { const double f = (1 - xm) * o * v.gain * .85; falta_[0][j] += f; falta_[1][j] += f; o *= xm; }
             v.wt += PI2 * (q4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * v.dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) * v.dop / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;

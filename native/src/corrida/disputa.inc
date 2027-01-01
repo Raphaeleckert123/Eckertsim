@@ -47,7 +47,7 @@
     int faixa_em(int i, double s, double y) const { int m = 100; double q = 1e9; for (int f = 100; f <= ultima(); f += 4) { const double e = std::fabs(linha_f(i, f, s) - y); if (e < q) q = e, m = f; } return m; }      // a faixa inteira mais perto de onde o carro esta
     int lado_f(int i, int f, double s) const { if (!f) return 0; const double z = linha_f(i, f, s) - ref(i).linha(s); return z > .4 ? 1 : z < -.4 ? -1 : 0; }
     // Disputa da linha ideal: lado a lado, fica com ela quem esta na frente por um terco de carro (x: quanto o outro esta adiante)
-    bool manda(int i, int j, double x) const { return clock > green + mh(Manha::MANDA_T, i) && x < -.33 * vao(i, j, x) && !drv[i].crash && car[i]->speed() > car[j]->speed() - 4; }
+    bool manda(int i, int j, double x) const { return clock > green + mh(Manha::MANDA_T, i) && x < -mh(Manha::DONO, i) * vao(i, j, x) && !drv[i].crash && car[i]->speed() > car[j]->speed() - 4; }
     void decide(int i) {
         sente_chuva(i); Driver &d = drv[i]; d.freio_chuva = auto_(i) && ((pista_->clima && pista_->agua >= .12) || std::fabs(d.off) > 1.2 || std::fabs(d.def_l) > .5) && !(ya_[i] < 90 && progress(i) < s1_ - mh(Manha::ANTES, i)) ? teto_chuva(i) : 1; const Car &c = *car[i];
         // Largada: cada fila guarda o seu lado ate sair da primeira curva; so quem ficou sem ninguem do outro lado vai para a linha ideal
