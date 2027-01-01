@@ -108,7 +108,7 @@ Estava como "a fazer" na lista antiga.
 
 ## Pausado
 - AJR gaúcho com V8
-- MR18: desativado no jogo a pedido do Raphael
+- MR18: refeito a partir do modelo bruto e de volta no jogo (menus, grade, P2 do Gaúcho, sala). Tarumã no piloto automático: 1:02,61
 - Indianápolis, St. Pete, Long Beach e as outras pistas da temporada da IndyCar
 - Bandeira vermelha por chuva
 - Vídeos: suspensos por enquanto

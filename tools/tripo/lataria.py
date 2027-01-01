@@ -1,5 +1,6 @@
 """Limpeza da casca que o Tripo entrega para os carros de corrida gauchos (MR18, AJR, GT40 P2). Tudo em mm, eixos f (frente), l (esquerda), z.
 Ordem de uso: abre -> encaixa -> metade -> tira_rodas -> assenta/janela -> espelha -> pinta -> salva. Cada <carro>_limpa.py so traz os contornos lidos nas fotos."""
+import raios_np
 import numpy as np, trimesh, shapely, tintas as T
 from shapely.geometry import Polygon
 from scipy.optimize import least_squares

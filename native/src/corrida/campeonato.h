@@ -35,7 +35,7 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"aldee_spyder", {"PROT", "P4"}, 0, {2.30, 1.74, .957, false}, {650, 640}},
         {"vettore", {"PROT", "P4"}, 1, {2.15, 1.88, .98, false}, {650, 640}},
         {"aldee118", {"GT", "P4"}, 0, {2.30, 1.99, .98, false}, {730, 640}, {1, .97}},
-        // desativado (31/12/2026): {"mr18", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // correu o Gaucho de Endurance de 2013 a 2017, antes da divisao atual: P2 e proposta nossa
+        {"mr18", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // correu o Gaucho de Endurance de 2013 a 2017, antes da divisao atual: P2 e proposta nossa
         {"minelli_m3", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"minelli_m3_azul", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
