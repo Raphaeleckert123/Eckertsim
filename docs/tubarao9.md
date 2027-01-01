@@ -22,3 +22,11 @@ Câmeras e pontos em `data/tubarao9/cameras.json`.
 
 ## Próximo
 Carroceria do zero por cima destas câmeras, conferindo o contorno foto a foto. Depois rodas, cockpit e o Tubarão X V8. Fraco em foto: cockpit por dentro e traseira de perto (só a 235).
+
+## Refeito no Blender (01/01/2027), `tools/blender/tubarao9/`
+Pedido do Raphael: refazer no Blender. Substitui a forma de `tools/carros/*_tubarao9.py`. Ainda em cinza, sem pintura, fora do menu.
+- `ix.py <saida.blend>`: malha de controle de poucos pontos sobre as medidas acima, com Mirror, Subdivision, Solidify, Boolean e Bevel. Casca fechada, 240 mil triângulos no total. `vista.py` fotografa, `cam.py` resolve a câmera de três fotos, `cmp.py` põe foto e modelo lado a lado, `exporta.py` gera o GLB. Os caminhos `/home/user` são da máquina de trabalho: trocar.
+- **Lado do volante:** nos scripts antigos x é a esquerda do piloto; no jogo, x é a direita (`wheel_FL` fica em x negativo). Sem espelhar, o volante ia para a direita do carro. O GLB novo sai certo: piloto em x negativo, bico em z negativo.
+- Fotos (só links): minamotographics.blogspot.com, 03/2017 (IMG_0267, IMG_0256) e 12/2018 (IMG_3662). Erro das câmeras: 0 a 6 pixels, uns 3 cm no pior caso. O Blog do Passatão estava fora do ar.
+- Um santoantônio só, como nas fotos de 2017; as de 2018 mostram outro arranjo. **Estimados:** cabine por dentro, traseira, difusor, suportes da asa, desenho das rodas, grelhas.
+- Tubarão X: fotos boas em nivelandoaengenharia.com.br/?p=5329 (MC Tubarão X V8: lado, frente, 3/4, chassi).
