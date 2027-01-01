@@ -19,7 +19,7 @@ Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais dif
 - [~] Prédios, torre e boxes: forma feita, falta detalhe e conferir de perto
 - [ ] Garagens e pitlane equipados
 - [ ] Postos de fiscais nas posições reais e placas de distância
-- [ ] Patrocinadores inventados nos muros e alambrados
+- [x] Patrocinadores inventados nos muros e alambrados (quatro pistas do RS, 01/01/2027)
 - [ ] Pontos pretos na grama e manchas nos prédios do Velopark, vistos de cima
 - [~] Zebras, salsichas, placas de concreto e fardos anticorte opcionais: feitos, falta conferir de perto (posição dos fardos é calculada)
 - [ ] Robôs nas duas pistas: só com autorização do Raphael

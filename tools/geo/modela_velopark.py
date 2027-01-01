@@ -185,10 +185,19 @@ for l_, tp, W in MUROS:
     if tp == 'pneus' and l_: pneus_longe(l_, W)
     if tp == 'pneus' and l_ == -1: murete(W, 1.05, .30, pe=.10, tela=2.6)      # muro e tela; os pneus na frente sao do jogo
     elif tp == 'branco': murete(W, 1.05, .30, 'muro_br', pe=.10, tela=2.6)
-    elif tp != 'pneus': murete(W, 1.05, .30, pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
+    elif tp != 'pneus': murete(W, 1.05, .30, 'muro_br' if tp == 'concreto' else 'muro', pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
     elif l_: murete(W, .80, .30, m='borracha')      # os pneus soltos sao do jogo; aqui, a base escura que os segura
     else: pilhas(W)
-placa(180, 421.5, '100'); placa(130, 421.5, '50')      # 100 e 50 m antes de virar para a curva da vitoria
+placa(180, 421.5, '100'); placa(130, 421.5, '50')
+def placa_muro(s_, txt):      # primeiro S: 150, 100 e 50 em pe em cima do muro da esquerda (foto '04 reta' do trackwalk); viradas para quem chega
+    i_ = int(round(s_ / DS)) % N; t_ = P[(i_ + 1) % N] - P[i_ - 1]; t_ /= np.hypot(*t_); W = np.vstack([w for l_, tp_, w in MUROS if l_ > 0 and tp_ == 'concreto']) - O2; c_ = P[i_] + NN[i_] * HL[i_]; q = W[np.argmin(np.hypot(*(W - c_).T))]; z_ = float(alt(q[None])[0]) + 1.0; H_ = .5 * len(txt); d_ = np.array([t_[1], -t_[0]]); n_ = 'placa' + txt
+    if n_ not in MT:
+        from PIL import ImageDraw, ImageFont
+        im = Image.new('RGB', (64, 64 * len(txt)), (8, 8, 9)); g_ = ImageDraw.Draw(im); [g_.text((32, 64 * k_ + 32), c, fill=(235, 235, 232), font=ImageFont.load_default(58), anchor='mm') for k_, c in enumerate(txt)]; mat(n_, asp=.7, tex=imagem(np.asarray(im) / 255.))
+    a, b = q - d_ * .28, q + d_ * .28; v = [(*a, z_), (*b, z_), (*b, z_ + H_), (*a, z_ + H_)]; poe(n_, v, [(0, 1, 2), (0, 2, 3)], [(0, 1), (1, 1), (1, 0), (0, 0)]); f_ = np.r_[t_ * .03, 0]; v2 = [tuple(np.array(x) + f_) for x in v]; poe('dark', v2, [(0, 2, 1), (0, 3, 2)])
+S1_ = float(np.argmin(np.hypot(*(P + O2 - (37, -302)).T)) * DS)      # comeco da curva do primeiro S
+for m_ in (150, 100, 50): placa_muro(S1_ - m_, str(m_))
+      # 100 e 50 m antes de virar para a curva da vitoria
 for W in d['emenda']:      # emenda entre trechos de muro medidos: a fisica fecha (tapa, no bake) e aqui aparece o mesmo muro
     W = W[np.isfinite(W[:, 0])] + O2; murete(W, 1.05, .30, pe=.10, tela=2.6 if W[:, 0].max() < 100 and W[:, 1].max() > -290 else 0.)
 # ---- predios e estruturas

@@ -61,3 +61,12 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 ## Curvas finais e passarela (31/12/2026, apontados pelo Raphael)
 - Pilares da passarela em cima dos muros, como na foto (x 80,85 e 99,7). O da esquerda ficava 20 cm dentro da pista em s 2095.
 - Direita antes da reta principal: asfalto da zebra ate o muro. O tufo de grama (s 1877 a 1888) era a sombra do muro lida como mato.
+
+## Trackwalk da ultima curva, pneus, patrocinios e placas (01/01/2027, pedidos do Raphael)
+- **A referencia e o trackwalk do Nobres do Grid (artigo 1821); a foto aerea so da posicao.** Sombra de arvore na foto lia como grama e estreitava a pista de 14 para 11 m na ultima curva. Agora 12 m no ponto mais estreito.
+- Zebra nao vem sozinha: linha branca larga na frente, guia amarela atras (curva da vitoria e chicane), faixa verde no canto nordeste.
+- Pneus na FRENTE do muro: no .trk, onde ha pneus, a medida vai ate a frente deles e o muro fica 0,95 m atras. Pretos.
+- A escape da ultima e a do canto nordeste nao tem muro extra: era o remendo automatico (`tapa`), bloqueado nas duas.
+- Direita da ultima: pneus ate antes da placa de 50, depois muro branco com tela. Os limites exatos dos pneus sao estimados.
+- Placas: 150/100/50 em pe em cima do muro da esquerda antes do primeiro S; 100/50 em pe na grade da ultima; no resto, placa deitada no chao (`placas.json`), que cai quando atropelada. Distancias contadas do comeco da curva.
+- Patrocinios inventados nas quatro pistas do RS: `tools/geo/patrocinios.py` -> `faixas.glb`. Rodar depois de qualquer mudanca de muro ou malha.
