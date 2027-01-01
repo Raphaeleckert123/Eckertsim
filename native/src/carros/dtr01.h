@@ -6,7 +6,7 @@
 inline CarSpec dtr01_spec() {
     CarSpec c = mr18_spec(); c.sil = &silhueta("dtr01"); c.mass = 900; c.wheelbase = 2.515; c.track_f = 1.58; c.track_r = 1.60; c.cg = .30; c.ixx = 145; c.iyy = 850; c.izz = 940;
     c.rf = .295; c.rr = .300; c.larg_f = .280; c.larg_r = .290;
-    c.som = SOM_DTR01; c.power = 300e3; c.torque_max = 420; c.tc = 1; c.cla = 3.20; c.cda = 1.15;
+    c.som = SOM_DTR01; c.power = 290e3; c.torque_max = 420; c.tc = 1; c.mu = 1.58; c.cla = 2.70; c.cda = 1.15;
     const double kmh[6] = {98, 129, 160, 192, 223, 252};
     for (int i = 0; i < 6; i++) c.gear[i] = c.rpm_max * 2 * 3.14159265 / 60 * c.rr / (kmh[i] / 3.6);
     return c;

@@ -14,3 +14,8 @@ def sub(p,a,b):
 g=glob.glob('/root/w/src0/engine/src/*/gpu.cpp')[0];sub(g,'D3D_FEATURE_LEVEL_12_0','D3D_FEATURE_LEVEL_11_0')
 sub('/root/w/src0/engine/src/desenho/desenho.h','bool operator==(const Grafico &) const = default','bool operator==(const Grafico &o) const { return !__builtin_memcmp(this, &o, sizeof *this); }')
 P
+python3 - <<'P'
+p='/root/w/src0/engine/src/jogo/jogo.cpp';t=open(p).read()
+a='for (int k = 0; k < 5; k++) { while (t < onde[k])';assert a in t
+t=t.replace(a,'const char *vq = std::getenv("FOTO_K"); if (const char *q9 = std::getenv("FOTO_T")) for (auto &zz : onde) const_cast<double &>((const double &)zz) = atof(q9); for (int k = 0; k < 5; k++) { if (vq && !strchr(vq, 48 + k)) continue; while (t < onde[k])');i=t.index('vista_ = k; for (int i = 0; i < 90;');t=t[:i]+t[i:].replace('i < 90;','i < 8;',1);open(p,'w').write(t)
+P
