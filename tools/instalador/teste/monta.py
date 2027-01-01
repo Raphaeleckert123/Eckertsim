@@ -2,7 +2,7 @@
 Vai dentro do instalador o que mudou desde a etiqueta BASE; o resto e copiado do jogo instalado e conferido."""
 import os, shutil, subprocess, sys
 BASE = "v0.2"; A = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirname(os.path.dirname(A))); V, EXE, SRV, PREP, OUT = sys.argv[1:6]; OUT = os.path.abspath(OUT); T = os.path.join(OUT, "conteudo")
-DIRS = ("engine/shaders/", "game/carros/", "game/pistas/", "game/vegetacao/", "game/pessoas/", "game/sons/"); FORA = (".import", ".uid", ".bc1", ".bc3", ".bc5", ".malha", ".gdignore")
+DIRS = ("engine/shaders/", "game/carros/", "game/pistas/", "game/vegetacao/", "game/pessoas/", "game/sons/", "game/marca/"); FORA = (".import", ".uid", ".bc1", ".bc3", ".bc5", ".malha", ".gdignore")
 git = lambda *a: subprocess.run(["git", "-C", R, *a], capture_output=True, text=True, check=True).stdout
 def lista(ref): return {l.split("\t")[1]: l.split()[2] for l in git("ls-tree", "-r", "-z", ref).split("\0") if l and l.split("\t")[1].startswith(DIRS) and not l.endswith(FORA)}
 if git("status", "--porcelain", "--", *DIRS).strip(): sys.exit("ha dados sem commit: o instalador sai do que esta no git")
