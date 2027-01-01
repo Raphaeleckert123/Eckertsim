@@ -46,4 +46,5 @@ for m in bpy.data.materials:      # a fibra do Blender e um xadrez de nos, que o
     if m.name.split('.')[0] == 'carbon': m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.018, .019, .022, 1); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .35
 for o in [o for o in bpy.data.objects if o.type != 'MESH']: bpy.data.objects.remove(o)
 print('TRI', sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)); print([(o.name, o.parent and o.parent.name) for o in bpy.data.objects])
+e = bpy.data.objects.new('susp_topo', None); e.location = (0, 0, .09); bpy.context.collection.objects.link(e)      # altura do amortecedor acima do cubo: o capo e baixo e a medida padrao (.23) furava
 bpy.ops.export_scene.gltf(filepath=S, export_format='GLB')

@@ -44,6 +44,9 @@ Resposta do Raphael ao cinza: falta detalhe, principalmente materiais e laterais
 ### No jogo (01/01/2027, 14h50)
 Id `tubarao9`, ficha 103. Arquivos: `game/carros/tubarao9/tubarao9.glb` (montado por `tools/blender/tubarao9/jogo.py`, 377 mil triângulos, o GT40 P2 tem 421 mil), foto do menu, ficha, som, cockpit, rede, grade, campeonato, placa, silhueta.
 - `carros_novos_test` em Tarumã: 61,12 s, 230 km/h, sem raspada e sem rodar (GT40 P2 62,20, MR18 62,66 no mesmo teste). O carro real: 59 s, perto de 240 km/h.
-- **Não feito:** compilar o jogo (Windows/D3D12) e ver o carro na tela; treinar os pilotos de IA (`tools/escola.py`); braços animados, o boneco some de dentro; motor e suspensão visíveis.
+- **Visto rodando (15h40):** jogo inteiro compilado com mingw e aberto pelo Wine, em Tarumã. Direção certa, volante à esquerda, rodas no chão, espelhos, painel, faróis, lanternas e freio acesos.
+- Braços animados e volante são os do GT40 P2, levados para a posição deste piloto.
+- Os amortecedores do jogo furavam o capô. Agora o GLB pode trazer um nó vazio `susp_topo` (y = altura do amortecedor acima do cubo); sem o nó, vale a medida de antes (`jogo.cpp`).
+- 392 mil triângulos (GT40 P2: 421 mil). O jogo já gera versões leves para os rivais (141, 94, 75 e 11 mil).
+- **Não feito:** treinar os pilotos de IA (`tools/escola.py`); ouvir o som; fps em placa de vídeo real.
 - Estimados: peso (760 kg com piloto), torque, relações, carga, arrasto, inércias e todo o som. P2 no campeonato é proposta.
-- Conferir no jogo: lado do volante, tela do painel, espelhos, `farol_refletor`.
