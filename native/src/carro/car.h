@@ -64,6 +64,7 @@ struct CarSpec {
     // a forca lateral/longitudinal se formar (relaxacao da carcaca).
     double mu = 1.72, load_sens = 0.13, fz0 = 4500;              // (E)
     double peak_a = 0.072, peak_k = 0.065, relax_y = 0.30, relax_x = 0.12;  // (E)
+    double amort_pneu = 0;   // s: amortecimento da carcaca no escorregamento longitudinal; segura a roda motriz na arrancada (0 = como sempre foi)
     // --- Aerodinamica (m2): arrasto (cda), carga (cla) e quanto dela vai na frente ---
     // cda/cla: area de arrasto/carga (m2, ja com o coeficiente dentro);
     // aero_front: fracao da carga na asa dianteira; rho: densidade do ar de

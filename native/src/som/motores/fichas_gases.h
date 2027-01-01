@@ -51,6 +51,9 @@ inline bool ficha(int som, Ficha &f) {
     case SOM_MBR:        // Toyota 3ZR-FE 2.0 16V (80,5 x 97,6 mm): curso muito longo, abafador grande; redondo e grave, sem aspereza
         s = quatro(1.987, .825, 10.5, 6900, {.44, .46, .48, .45}); s.idle = 950; s.headerDia = .040; s.burnVar = .02; s.exhaust = {{2.3, .060, 5000, .96}, {.55, .16, 2400, .93}, {.5, .060, 6000, .97}}; s.steep = .7; s.inLevel = .35; s.runnerLen = .45;
         f = {s, .4, {1, 4, 2, -2, -5, -7, -11, -15, -22}}; return true;
+    case SOM_PALIO:      // Fiat Fire 1.0 8V (70 x 64,9 mm), taxa 9,5: coletor de ferro curto, catalisador e dois abafadores num cano fino e comprido; manso e surdo, o giro alto vem da admissao
+        s = quatro(.999, 1.079, 9.5, 6200, {.29, .30, .30, .29}); s.idle = 850; s.breath = .70; s.headerDia = .030; s.burnVar = .025; s.exhaust = {{1.3, .040, 4500, .95}, {.40, .12, 2400, .92}, {1.4, .040, 5000, .96}, {.45, .15, 2200, .92}, {.4, .038, 6000, .96}}; s.steep = .6; s.inLevel = .55; s.runnerLen = .42;
+        f = {s, .35, {-6, -4, -1, 3, 4, -3, -12, -21, -26}}; return true;
     case SOM_TNBR:       // 2.0 16V de 200 cv (86 x 86 mm, E): 4 em 1 longo e cano reto sem abafador; aberto e metalico
         s = quatro(1.998, 1., 12, 7300, {.68, .70, .69, .71}); s.idle = 950; s.headerDia = .043; s.breath = 1.1; s.evo = 119; s.evc = 384; s.exhaust = {{2.5, .063, 11000, .98}}; s.steep = 1.2; s.inLevel = .6; s.runnerLen = .30;
         f = {s, .45, {-19, -17, -16, -17, -12, -2, 4, 2, -5}}; return true;

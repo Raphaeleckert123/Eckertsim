@@ -22,6 +22,7 @@
 #include "tnbr.h"
 #include "mcr.h"
 #include "dtr01.h"
+#include "palio.h"
 inline const SomMotor &som_motor(int id) {
     switch (id) {
         case SOM_MC40: return som_mc40(); case SOM_SIGMA: return som_sigma(); case SOM_SIGMA_V8: return som_sigma_v8();
@@ -30,6 +31,7 @@ inline const SomMotor &som_motor(int id) {
         case SOM_MRX_TURBO: return som_mrx_turbo(); case SOM_TECHSPEED: return som_techspeed(); case SOM_T14: return som_turismo14(); case SOM_MBR: return som_mbr2000(); case SOM_TNBR: return som_tnbr();
         case SOM_MCR: return som_mcr();
         case SOM_DTR01: return som_dtr01();
+        case SOM_PALIO: return som_palio();
         default: return som_ir18();
     }
 }

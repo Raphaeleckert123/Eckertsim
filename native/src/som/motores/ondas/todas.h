@@ -13,5 +13,6 @@
 #include "tnbr.h"
 #include "mcr.h"
 #include "dtr01.h"
+#include "palio.h"
 struct OndaDoCarro { int som; OndaNumeros n; };
-inline const std::vector<OndaDoCarro> ONDAS = {{SOM_SIGMA, onda_sigma::N}, {SOM_MRX_TURBO, onda_mrx_turbo::N}, {SOM_MRX, onda_mrx::N}, {SOM_AJR, onda_ajr::N}, {SOM_SIGMA_V8, onda_sigma_v8::N}, {SOM_VETTORE, onda_vettore::N}, {SOM_ALDEE, onda_aldee::N}, {SOM_SPYDER, onda_spyder::N}, {SOM_MINELLI, onda_minelli::N}, {SOM_TECHSPEED, onda_techspeed::N}, {SOM_T14, onda_turismo14::N}, {SOM_MBR, onda_mbr2000::N}, {SOM_TNBR, onda_tnbr::N}, {SOM_MCR, onda_mcr::N}, {SOM_DTR01, onda_dtr01::N}};
+inline const std::vector<OndaDoCarro> ONDAS = {{SOM_SIGMA, onda_sigma::N}, {SOM_MRX_TURBO, onda_mrx_turbo::N}, {SOM_MRX, onda_mrx::N}, {SOM_AJR, onda_ajr::N}, {SOM_SIGMA_V8, onda_sigma_v8::N}, {SOM_VETTORE, onda_vettore::N}, {SOM_ALDEE, onda_aldee::N}, {SOM_SPYDER, onda_spyder::N}, {SOM_MINELLI, onda_minelli::N}, {SOM_TECHSPEED, onda_techspeed::N}, {SOM_T14, onda_turismo14::N}, {SOM_MBR, onda_mbr2000::N}, {SOM_TNBR, onda_tnbr::N}, {SOM_MCR, onda_mcr::N}, {SOM_DTR01, onda_dtr01::N}, {SOM_PALIO, onda_palio::N}};

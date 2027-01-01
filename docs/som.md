@@ -93,6 +93,7 @@ Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha 
 | TNBR | `SOM_TNBR` (nova) | 2.0 16V aberto, Sadev cantando |
 | MCR | `SOM_MCR` (nova) | VW AP 1.8 8V turbo, rouco e cheio, cockpit aberto |
 | DTR-01 | `SOM_DTR01` (nova) | Honda K20 turbo, dois canos curtos, cabine fechada |
+| Palio Fire 1.0 | `SOM_PALIO` (nova) | 1.0 8V de rua, catalisador e dois abafadores, caixa quase muda |
 
 **Medido no jogo** (sintetizador, a bordo, pé embaixo, 88% do giro máximo; dB de cada faixa em relação ao total). Nenhuma coluna é de onboard.
 
@@ -111,6 +112,7 @@ Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha 
 | Turismo 1.4 | 5896 | -7 | -2 | -8 | -20 | -35 | -45 | 745 |
 | MBR2000 | 6072 | -0 | -17 | -26 | -40 | -50 | -61 | 214 |
 | TNBR | 6424 | -2 | -10 | -7 | -9 | -24 | -37 | 823 |
+| Palio Fire 1.0 | 5456 | -4 | -2 | -18 | -27 | -37 | -47 | 519 |
 | MC40 (referência) | 6952 | -1 | -7 | -21 | -32 | -39 | -49 | 295 |
 
 **Falta:** o ouvido do Raphael, gravar dentro do jogo e conferir contra onboard. O acerto de faixas é o `eq` em `fichas_gases.h`; depois de mudar, rode `gera_ondas`. Para ouvir sem o jogo: `native/tests/som_mostra.cpp`. O MC40, o GT40 P2, o MR18 e o Hayabusa saíram idênticos ao ramo de base.
