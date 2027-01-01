@@ -15,7 +15,7 @@ k3 = lambda a: (np.roll(a, 1, 0) + 4 * a + np.roll(a, -1, 0)) / 6
 P = k3(C); Zp = np.c_[2 * Z[:, :1] - Z[:, 1:2], Z, 2 * Z[:, -1:] - Z[:, -2:-1]]; Zs = k3((Zp[:, :-2] + 4 * Zp[:, 1:-1] + Zp[:, 2:]) / 6)      # a fisica usa B-spline: a malha segue a mesma conta
 def h_at(i, l): f = np.clip(l - OFF[0], 0, len(OFF) - 1.001); j = f.astype(int); f = f - j; return Zs[i, j] * (1 - f) + Zs[i, j + 1] * f
 def hb_at(i, l): f = np.clip(l - BO[0], 0, len(BO) - 1.001); j = f.astype(int); f = f - j; return BZ[i, j] * (1 - f) + BZ[i, j + 1] * f
-M = gaussian_filter(np.load(os.path.join(D, 'mdt5.npy')).astype(float), 1.2) - ORG[2]; ter = lambda p: mc(M, [(p[:, 1] + O2[1] + 850) / 5, (p[:, 0] + O2[0] + 1000) / 5], order=1, mode='nearest')
+M = np.load(os.path.join(D, 'mdt5_pista.npy')).astype(float) - ORG[2]; ter = lambda p: mc(M, [(p[:, 1] + O2[1] + 850) / 5, (p[:, 0] + O2[0] + 1000) / 5], order=1, mode='nearest')
 tr, tb = cKDTree(P), cKDTree(BP[int(G0):int(G1)])
 def alt0(p, baixa=0.):
     """Altura do chao em qualquer ponto: secao da fisica perto da pista e do box, relevo publico longe. baixa: quanto afunda debaixo do asfalto."""

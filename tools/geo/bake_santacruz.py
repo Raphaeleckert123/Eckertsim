@@ -17,6 +17,18 @@ def dentro(p, W):
     W = np.asarray(W, float); d = np.zeros(len(p), bool)
     for a, b in zip(W, np.roll(W, -1, 0)): c = (a[1] > p[:, 1]) != (b[1] > p[:, 1]); d ^= c & (p[:, 0] < (b[0] - a[0]) * (p[:, 1] - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
     return d
+# Sobe e desce da pista: a grade de satelite (30 m) punha ondas de 1 a 2 m no asfalto. Sentido de cada trecho pelo passeio do Nobres do Grid (artigo 1927, texto e fotos do chao):
+# reta caindo de leve; da curva 1 ao S "suave descida", que aumenta na saida do S ate a ferradura; dali uma subida so; descida no miolo; e uma subida so, pelos esses e por cima do tunel, ate a curva da reta.
+# (s0, s1, rampa minima %, rampa maxima %). A altura vem da grade; os limites de rampa sao ESTIMADOS
+TRECHOS = [(0, 40, -3, .5), (40, 560, -1.6, 0), (560, 720, -2.9, -.6), (720, 820, -3.6, -2), (820, 1060, -4.8, -3.2), (1060, 1130, -4.8, -1), (1130, 1260, -3, 1), (1260, 1840, 0, 4.5), (1840, 1910, -3.5, 3), (1910, 2360, -4.5, 0), (2360, 2430, -2, 2), (2430, 3090, 0, 4.2), (3090, 3180, -1, 3), (3180, 3600, -1.5, 0)]
+def perfil(zt, ds, firme=400.):
+    from scipy.optimize import lsq_linear
+    N = len(zt); K = N // 10; h = N * ds / K; u = (np.arange(K) * h / ds).astype(int); zk = periodic(zt, 30, ds)[u]; x = (np.arange(K) + .5) * h; lim = np.array([next((a, b) for s0, s1, a, b in TRECHOS if s0 <= v < s1) for v in x]) / 100
+    C = np.tril(np.ones((K, K)), -1) * h; A = np.vstack([np.c_[np.ones(K), C], np.c_[np.zeros(K), np.roll(np.eye(K), 1, 1) - np.eye(K)] * firme, np.r_[0, np.full(K, 100 * h)][None]]); r = lsq_linear(A, np.r_[zk, np.zeros(K + 1)], (np.r_[-1e4, lim[:, 0]], np.r_[1e4, lim[:, 1]])); z = r.x[0] + C @ r.x[1:]
+    z = periodic(np.interp(np.arange(N) * ds, np.r_[np.arange(K) * h, K * h], np.r_[z, z[0]]), 40, ds, 3); print(f'perfil: a {np.std(z - zt):.2f} m da grade em media, {abs(z - zt).max():.1f} no pior ponto'); return z
+def assenta(M, q, dz, perto=60., longe=170.):
+    """Leva o terreno junto com a pista: a correcao da pista mais proxima, inteira ate 60 m e sumindo em 170 m."""
+    X, Y = np.meshgrid(np.arange(-1000, 801, 5.), np.arange(-850, 1201, 5.)); p = np.c_[X.ravel(), Y.ravel()]; d, i = cKDTree(q[::5]).query(p, k=24); w = np.exp(-(d - d[:, :1]) / 12); c = (w * dz[::5][i]).sum(1) / w.sum(1); return M + (c * (1 - st((d[:, 0] - perto) / (longe - perto)))).reshape(M.shape)
 st = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 def main():
     os.makedirs(G, exist_ok=True); M = gaussian_filter(terreno(), 1.2); chao = lambda x, y: mc(M, [(np.asarray(y) + 850) / 5, (np.asarray(x) + 1000) / 5], order=1, mode='nearest')
@@ -26,7 +38,7 @@ def main():
     for sg, h in ((1, hl), (-1, hr)):
         W = q + sg * n * h[:, None]; A = np.c_[g1(W[:, 0], 13, mode='wrap'), g1(W[:, 1], 13, mode='wrap')]; ab_k = g1(np.abs(k), 12, mode='wrap'); p_ = np.clip((1 / 70 - ab_k) / (1 / 70 - 1 / 220), 0, 1); d_ = np.clip(((A - W) * n).sum(1) * sg, -.7, .7); h += g1(d_ * p_, 4, mode='wrap')
     off = np.arange(-44., 44.01, 1.); X = q[:, None] + n[:, None] * off[None, :, None]; tr = cKDTree(q)
-    zt = np.median(chao(*(q[:, None] + n[:, None] * np.arange(-6, 6.1, 2.)[None, :, None]).transpose(2, 0, 1)), 1); z = periodic(zt, 90, ds, 3); b = periodic(-INCL * np.clip(k / .016, -1, 1), 40, ds, 2)
+    zt = np.median(chao(*(q[:, None] + n[:, None] * np.arange(-6, 6.1, 2.)[None, :, None]).transpose(2, 0, 1)), 1); z = perfil(zt, ds); M = assenta(M, q, z - zt); np.save(os.path.join(D, 'mdt5_pista.npy'), M.astype('f4')); b = periodic(-INCL * np.clip(k / .016, -1, 1), 40, ds, 2)
     far = np.full((N, 2), 99.)
     for i in range(N):
         r = q - q[i]; al, la = r @ t[i], r @ n[i]; g = abs(s - s[i]); g = np.minimum(g, L - g) > 60

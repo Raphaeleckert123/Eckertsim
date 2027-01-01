@@ -101,3 +101,8 @@ A malha do Assetto e a **mais proxima da pista real**: altura, inclinacao e larg
 
 ## 31/12/2026: ajuste pela foto de 12/09/2025
 Eixo do Tunel, muros, brita da 1 e zebra antes da 2 corrigidos no `bake_guapore.py`; ver `docs/pistas-rs-conhecimento.md`. `escape_test` passou (154 saidas, pior 0,09 m). `carros_novos_test`: so o spyder falha, e ja falhava com a pista antiga. Inclinacao e altura de zebra seguem estimadas.
+
+## Reta e saida do box (01/01/2027, pedido do Raphael)
+- A reta vai de s 2860 a 570 e e UMA linha, ancorada em 9 pontos da borda direita da foto (erro ate 0,3 m). Nao alinhar mais pelo eixo lido, que ondula.
+- Linhas de saida do box lidas na foto esticada: quase retas ate s 314, encostam na pista em 405 a 440, a de dentro acaba em 517.
+- Conferir sempre: `confere_retas.py` (medida) e `confere_tira.py` (foto esticada com as bordas por cima). Refazer: `refaz_rs.py guapore` (os passos soltos perdem fardos e drenagem).

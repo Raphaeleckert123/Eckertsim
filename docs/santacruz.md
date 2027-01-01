@@ -47,3 +47,10 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 ## Arquibancadas e publico (usuario, 01/01/2027)
 - Referencia: passeio do Nobres do Grid (artigo 1927). Duas de concreto em frente a reta, um nivel so, frente sobre pilares acima do barranco, sala embaixo e telhado com mesas atras. Altura lida na foto da reta: primeiro degrau cerca de 4,6 m acima da pista (ESTIMADO).
 - `tools/geo/vida.py santacruz` depois de `modela_santacruz.py`: publico, tendas entre as duas, praca ao norte e ao sul, gente na cerca. So visual.
+
+## Sobe e desce refeito (01/01/2027, pedido do Raphael)
+- As ondas de 1 a 2 m eram ruido da grade de satelite (30 m) copiado para o asfalto. Agora `perfil()` em `bake_santacruz.py` ajusta rampas continuas a grade, com um sentido so por trecho (tabela `TRECHOS`), lido no texto e nas fotos do chao do passeio do Nobres do Grid (artigo 1927).
+- Resultado: 0,55 m de diferenca media para a grade (1,9 m no pior ponto), rampa de -3,7 a 3,5%. ESTIMADOS: os limites de rampa de cada trecho.
+- O terreno acompanha a pista (`assenta()`, gravado em `data/santacruz/mdt5_pista.npy`, usado tambem pelo `modela_santacruz.py`).
+- Saida do box: a linha de fora vai ate s 174 e o asfalto e corrido entre ela e a pista. A reta principal tem curva de verdade depois de s 150: confere com a foto.
+- Refazer: `tools/geo/refaz_rs.py santacruz`.

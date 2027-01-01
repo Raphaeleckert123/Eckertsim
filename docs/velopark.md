@@ -76,3 +76,6 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 - Arquibancadas agora acompanham o terreno sem dente entre blocos.
 - Piso da arrancada: `tools/geo/arrancada_velopark.py`, medido na foto (trilhas de borracha ate pouco depois da passarela, V da largada, junta central, linha final). Juntas a cada 6 m ESTIMADAS.
 - **Reta (usuario, 01/01/2027):** muro unico dos dois lados; entre a pista e a arrancada, grade padrao de pitlane (paineis rigidos, malha quadrada, ponta dobrada para a pista, vao entre paineis); na direita, alambrado de poste e cabo. Passarela **sem pilar entre a pista e a arrancada**. Comeco e fim da grade e medidas dos paineis ESTIMADOS pela foto '04 reta' do trackwalk.
+
+## 01/01/2027
+- Borda direita da reta principal reta da ponta da zebra (s 1897) a largada; linha central comeca em s 1898; arquibancada oeste comeca em s 1886 (estava em 1907) e o buraco atras dela foi tampado.
