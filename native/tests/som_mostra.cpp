@@ -6,7 +6,7 @@
 #include "car.h"
 #include "sound.h"
 static CarSpec acha(const char *q) {
-    struct { const char *n; CarSpec (*f)(); } L[] = {{"mc40", mc40_spec}, {"sigma", sigma_spec}, {"mrx", mrx_spec}, {"mrx_p3", mrx_p3_spec}, {"ajr", ajr_spec}, {"sigma_v8", sigma_v8_spec}, {"vettore", vettore_spec}, {"vettore_hayabusa", vettore_hayabusa_spec}, {"aldee", aldee118_spec}, {"spyder", aldee_spyder_spec}, {"minelli", minelli_m3_spec}, {"techspeed", techspeed_spec}, {"turismo14", t14_onix_spec}, {"mbr2000", mbr_onix_spec}, {"tnbr", tnbr_onix_spec}, {"gt40_p2", gt40_p2_spec}, {"mr18", mr18_spec}};
+    struct { const char *n; CarSpec (*f)(); } L[] = {{"mc40", mc40_spec}, {"sigma", sigma_spec}, {"mrx", mrx_spec}, {"mrx_p3", mrx_p3_spec}, {"ajr", ajr_spec}, {"sigma_v8", sigma_v8_spec}, {"vettore", vettore_spec}, {"vettore_hayabusa", vettore_hayabusa_spec}, {"aldee", aldee118_spec}, {"spyder", aldee_spyder_spec}, {"minelli", minelli_m3_spec}, {"techspeed", techspeed_spec}, {"turismo14", t14_onix_spec}, {"mbr2000", mbr_onix_spec}, {"tnbr", tnbr_onix_spec}, {"gt40_p2", gt40_p2_spec}, {"mr18", mr18_spec}, {"mcr", mcr_spec}};
     for (auto &l : L) if (!strcmp(l.n, q)) return l.f(); std::printf("carro desconhecido\n"); std::exit(9);
 }
 int main(int n, char **a) {

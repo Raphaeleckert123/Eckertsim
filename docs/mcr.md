@@ -22,9 +22,16 @@ Traseira, lanternas e interior: só existem no modelo gerado; nenhuma foto achad
 - Faróis e lanternas com nicho, refletor, lâmpada e lente.
 - Cor do Tripo apagada: cada cor é um material (`livery`, `branco`, `vermelho`, `dourado`, `marrom`, `preto`). Sem número e sem logotipo; o lugar da placa está em `engine/src/desenho/placas.h`.
 
+## Som
+Próprio (`SOM_MCR`), por simulação de gases: VW AP 1.8 8V turbo, 81 x 86,4 mm. O motor é publicado; coletor, escape, comando e pressão são estimados, porque nenhuma onboard foi medida. Medido no jogo a 88% do giro, pé embaixo: -1, -7, -14, -24, -35 e -45 dB de 80 Hz a 14 kHz.
+
+## Conferido no jogo (01/01/2027)
+Câmera de dentro, de dia e à noite; faróis e lanternas acesos à noite. Bordas do preto em volta do cockpit refeitas (`mcr4.py`).
+
 ## Falta
-- Som próprio: usa o do Audi 1.8 turbo (`SOM_SIGMA`).
+- Ouvido de quem conhece o carro, para aprovar o som.
 - Treinar o piloto automático (`tools/escola.py`): sem treino ele vira Tarumã em 64,3 s, e o MRX treinado vira 59,4 s.
+- Testar na placa de vídeo de verdade.
 
 ## Refazer
-`abre.py` (solda) → `p0.py <pasta> 4.1 1.09 900000` → `mcr2.py` (espelho, lâmina, luzes) → `mcr3.py` (asa e pintura) → `carro_mcr.py p3.blend saida.glb saida.blend`. Precisa de `bpy`, numpy e scipy; os caminhos de trabalho estão no começo de cada script.
+`abre.py` (solda) → `p0.py <pasta> 4.1 1.09 900000` → `mcr2.py` (espelho, lâmina, luzes) → `mcr3.py` (asa e pintura) → `mcr4.py` (cockpit) → `carro_mcr.py p4.blend saida.glb saida.blend`. Precisa de `bpy`, numpy e scipy; os caminhos de trabalho estão no começo de cada script.

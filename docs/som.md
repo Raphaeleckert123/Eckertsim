@@ -91,6 +91,7 @@ Antes, quase todos partiam da onda do K20. Agora 13 motores têm a sua: a ficha 
 | Turismo 1.4 | `SOM_T14` (nova) | 1.4 8V anasalado, abafador |
 | MBR2000 | `SOM_MBR` (nova) | 2.0 de curso longo, redondo |
 | TNBR | `SOM_TNBR` (nova) | 2.0 16V aberto, Sadev cantando |
+| MCR | `SOM_MCR` (nova) | VW AP 1.8 8V turbo, rouco e cheio, cockpit aberto |
 
 **Medido no jogo** (sintetizador, a bordo, pé embaixo, 88% do giro máximo; dB de cada faixa em relação ao total). Nenhuma coluna é de onboard.
 

@@ -33,7 +33,7 @@ inline const CarroConteudo *carros_conteudo(int &n) {
         {"mrx_p3", "mrx", "native/src/carros/mrx.h", "SOM_MRX", nullptr, &cockpit_mrx()},
         {"minelli_m3", "minelli_m3", "native/src/carros/minelli_m3.h", "SOM_MINELLI", nullptr, &cockpit_minelli_m3()},
         {"techspeed", "techspeed", "native/src/carros/techspeed.h", "SOM_MINELLI", nullptr, &cockpit_techspeed()},
-        {"mcr", "mcr", "native/src/carros/mcr.h", "SOM_SIGMA", nullptr, &cockpit_mcr()},
+        {"mcr", "mcr", "native/src/carros/mcr.h", "SOM_MCR", nullptr, &cockpit_mcr()},
         {"mr18", "mr18", "native/src/carros/mr18.h", "SOM_MR18", nullptr, &cockpit_mr18()},
         {"ajr", "ajr", "native/src/carros/ajr.h", "SOM_AJR", nullptr, &cockpit_ajr()},
         {"gt40_p2", "gt40_p2", "native/src/carros/gt40_p2.h", "SOM_GT40_P2", nullptr, &cockpit_gt40_p2()},

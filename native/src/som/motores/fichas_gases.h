@@ -54,6 +54,9 @@ inline bool ficha(int som, Ficha &f) {
     case SOM_TNBR:       // 2.0 16V de 200 cv (86 x 86 mm, E): 4 em 1 longo e cano reto sem abafador; aberto e metalico
         s = quatro(1.998, 1., 12, 7300, {.68, .70, .69, .71}); s.idle = 950; s.headerDia = .043; s.breath = 1.1; s.evo = 119; s.evc = 384; s.exhaust = {{2.5, .063, 11000, .98}}; s.steep = 1.2; s.inLevel = .6; s.runnerLen = .30;
         f = {s, .45, {-19, -17, -16, -17, -12, -2, 4, 2, -5}}; return true;
+    case SOM_MCR:        // VW AP 1.8 8V turbo (81 x 86,4 mm): duas valvulas, comando manso, coletor de ferro desigual e saida lateral de bom diametro; rouco e cheio
+        s = quatro(1.781, .9375, 8.5, 7400, {.26, .34, .48, .38}); s.idle = 1500; s.rodRatio = 1.67; s.breath = .88; sopra(s, 1.4); s.headerDia = .038; s.evo = 122; s.evc = 382; s.burnVar = .07; s.exhaust = {{.95, .070, 6500, .96}}; s.steep = .95; s.inLevel = .38; s.runnerLen = .28;
+        f = {s, .55, {-5, -5, -5, -5, 1, 4, 1, -2, -6}}; return true;
     default: return false;
     }
 }
