@@ -99,8 +99,8 @@
         };
         // Da freada a saida, quem esta lado a lado fica na faixa em que entrou. Trocar ali era o que jogava os dois para fora
         const bool firme = cv && d.faixa_q >= 100 && ((par && !dono && Autopilot::wrap(c.s - cv->ini, L_) < Autopilot::wrap(cv->fim - cv->ini, L_)) || (d.mescla > .5 && Autopilot::wrap(c.s - cv->ini, L_) < Autopilot::wrap(cv->s - cv->ini, L_)));      /* sozinho de novo: so depois do apice */
-        const bool azul = d.azul == 2 && !par;      // mais rapido chegando: fica na linha em que esta, previsivel; so divide a pista depois que ele emparelha
-        if (firme || azul) mf = d.faixa_q; else avalia(0, 9); if (perto && !firme && !azul) {
+        const bool azul = d.azul == 2 && !par;      // mais rapido chegando: segue a linha normal; so divide a pista depois que ele emparelha. Com ele ja colado nao atravessa na frente dele: fica onde esta
+        if (firme) mf = d.faixa_q; else if (azul) mf = d.azul_para >= 0 && dist(car[d.azul_para]->s, c.s) < 14 + .6 * c.speed() ? d.faixa_q : 0; else avalia(0, 9); if (perto && !firme && !azul) {
             if (dacruz) for (int o = 3; o < 5; o++) avalia(OPC[o][0], OPC[o][1]);
             if (d.faixa_q >= 100 && (d.faixa_q % 4 == 0 || !par)) avalia(d.faixa_q, 9);
             if (!par) { avalia(1, 9); avalia(-1, 9); }
