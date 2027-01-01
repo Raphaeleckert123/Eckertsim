@@ -62,7 +62,8 @@ mat('asphalt', asp=.9); mat('asphalt2', (.9, .9, .9), .9); mat('line', (.82, .82
 mw = np.ones((256, 1024, 3)) * np.array([.80, .79, .75]); nz_ = gaussian_filter(rng.standard_normal((256, 1024)), (5, 9), mode='wrap'); nz_ /= nz_.std(); nf = gaussian_filter(rng.standard_normal((256, 1024)), .8, mode='wrap'); nf /= nf.std(); ve_ = gaussian_filter(rng.standard_normal((256, 1024)), (40, 1.6), mode='wrap'); ve_ /= ve_.std(); yy = np.linspace(0, 1, 256)[:, None]
 mw *= (1 + .045 * nz_ + .03 * nf - .10 * np.clip(ve_ - .6, 0, 2) * (1 - yy) - .30 * np.clip(yy - .70, 0, 1) * (1.4 + .5 * nz_))[..., None]; mw[:, :5] *= .45; mw[:, 5:9] *= .8; mat('muro', asp=.88, tex=imagem(mw)); mat('muro_br', asp=.8, tex=imagem(.90 + (mw / mw.mean() - 1) * .35))      # placas de 4 m com junta, escorrido e sujeira no pe
 g_ = ruido(256, .13, (.7, 1.4, 8)); mat('cascalho', asp=.95, tex=imagem(np.array([.58, .50, .43])[None, None] * (1 + g_[..., None]))); g_ = ruido(256, .10, (.7, 3, 14)); import arrancada_velopark; mat('conc_claro', asp=.84, tex=imagem(arrancada_velopark.pinta()))
-zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.80, .79, .75); zb[:, 128:] = (.60, .15, .07); mat('kerb_vb', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK')
+zw = np.ones((32, 256, 3)) * .86; zw[:, :5] = .35; zw *= 1 + .05 * rng.standard_normal((32, 256, 1)); mat('kerb_br', asp=.6, tex=imagem(zw)); zb = np.zeros((32, 256, 3)); zb[:, :128] = (.80, .79, .75); zb[:, 128:] = (.60, .15, .07); mat('kerb_vb', asp=.6, tex=imagem(zb * (1 + .06 * rng.standard_normal((32, 256, 1))))); fy, fx = np.mgrid[:128, :128]; fi = (((fx + fy) % 16) < 1.6) | (((fx - fy) % 16) < 1.6); tl = np.zeros((128, 128, 4)); tl[..., :3] = .42; tl[..., 3] = fi; mat('fence', asp=.8, metal=.3, tex=imagem(tl), alfa='MASK'); tq = np.zeros((128, 128, 4)); tq[..., :3] = .46; tq[..., 3] = ((fx % 32) < 2.2) | ((fy % 32) < 2.2); mat('fence_sol', asp=.6, metal=.4, tex=imagem(tq), alfa='MASK')      # malha quadrada soldada de 10 cm
+
 # ---- pista, linhas de borda e zebras
 pista('asphalt', volta, [-HR + (HL + HR) * f for f in np.linspace(0, 1, 17)], [0] * 17, abs_=True)
 aberto = d['aberto']; so = lambda m: [np.r_[t_, (t_[-1] + 1) % N] for t_ in ([volta[:-1]] if m.all() else [q for q in np.split(np.roll(ALL, -int(np.flatnonzero(~m)[0])), np.flatnonzero(np.diff(np.roll(m, -int(np.flatnonzero(~m)[0])).astype(int))) + 1) if m[q[0]]])]
@@ -181,8 +182,39 @@ def pneus_longe(l_, W):      # trecho de barreira de pneus que o jogo nao monta 
     t_ = np.gradient(q, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]]; n_ *= np.where(np.median((n_ * u).sum(1)) > 0, 1, -1); x = np.flatnonzero(~tem)
     for g_ in np.split(x, np.flatnonzero(np.diff(x) > 1) + 1):
         if len(g_) > 6: pilhas(q[g_] + n_[g_] * .52)
+def grade(W, n_lado, h=1.05):      # tela do trackwalk (foto '04 reta'): poste preso na face do muro a cada 3 m, painel de tela em quadro, ponta dobrada para a pista e cabos de aco
+    W = np.asarray(W, float)[::2] - O2; k = len(W); t_ = np.gradient(W, axis=0); t_ /= np.hypot(*t_.T)[:, None]; n_ = np.c_[-t_[:, 1], t_[:, 0]] * n_lado; g = gaussian_filter(alt(W), 2., mode='nearest') + h; s = np.r_[0, np.cumsum(np.hypot(*np.diff(W, axis=0).T))]; i = np.arange(k - 1); pf = [(0, -.02), (0, 2.05), (.50, 2.62)]; c = [0, 2.07, 2.83]
+    L_ = [np.c_[W + n_ * a, g + z] for a, z in pf]
+    for j in (0, 1):
+        v = np.vstack([L_[j], L_[j + 1]]); uv = np.vstack([np.c_[s / 1.6, np.full(k, -c[j] / 1.6)], np.c_[s / 1.6, np.full(k, -c[j + 1] / 1.6)]]); f = np.vstack([np.c_[i, i + 1, i + k + 1], np.c_[i, i + k + 1, i + k]]); poe('fence', v, f, uv); poe('fence', v, f[:, ::-1], uv)
+    def barra(V, e):      # tubo fino ao longo da linha
+        V = np.asarray(V, float); q = [V + np.c_[n_ * a, np.full(k, b)] for a, b in ((-e, -e), (e, -e), (e, e), (-e, e))]; f = np.vstack([np.c_[np.r_[x * k + i, x * k + i], np.r_[x * k + i + 1, y * k + i + 1], np.r_[y * k + i + 1, y * k + i]] for x, y in ((0, 1), (1, 2), (2, 3), (3, 0))]); v = np.vstack(q); poe('steel', v, f); poe('steel', v, f[:, ::-1])
+    barra(L_[1], .025); barra(L_[2], .025); barra(np.c_[W, g + .10], .02)
+    for z in (.7, 1.35): barra(np.c_[W + n_ * .04, g + z], .008)
+    for r in range(0, k, 3):
+        caixa('steel', W[r], t_[r], .08, .08, g[r] - .45, g[r] + 2.08); caixa('steel', W[r] + n_[r] * .17, t_[r], .16, .03, g[r] - .40, g[r] - .02)
+        A_ = np.r_[W[r], g[r] + 2.05]; B_ = np.r_[W[r] + n_[r] * .50, g[r] + 2.62]; u_ = np.r_[t_[r], 0] * .04; w_ = np.cross(B_ - A_, u_); w_ = w_ / np.linalg.norm(w_) * .04; v = [q + a * u_ + b * w_ for q in (A_, B_) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f = np.array([x for j in range(4) for x in ((j, (j + 1) % 4, (j + 1) % 4 + 4), (j, (j + 1) % 4 + 4, j + 4))]); poe('steel', v, f); poe('steel', v, f[:, ::-1])
+def grade_pit(W, n_lado, h=1.05, lp=2.9, vao=.42):      # grade padrao de pitlane (Raphael e fotos 3 e 4 da reta): painel rigido em quadro, malha quadrada soldada, ponta dobrada para a pista, chapa abracando o muro, vao entre paineis e cabo ligando. Medidas ESTIMADAS na foto
+    W = np.asarray(W, float) - O2; s = np.r_[0, np.cumsum(np.hypot(*np.diff(W, axis=0).T))]; g = gaussian_filter(alt(W), 4., mode='nearest') + h; em = lambda x: np.array([np.interp(x, s, W[:, 0]), np.interp(x, s, W[:, 1])]); hz = lambda x: float(np.interp(x, s, g)); ult = None
+    def tubo(A, B, e=.024):
+        A, B = np.asarray(A, float), np.asarray(B, float); d_ = (B - A) / np.linalg.norm(B - A); u_ = np.cross(d_, (0, 0, 1.)); u_ = np.array([1., 0, 0]) if np.linalg.norm(u_) < .05 else u_ / np.linalg.norm(u_); w_ = np.cross(d_, u_); v = [q + a * u_ * e + b * w_ * e for q in (A, B) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f = np.array([x for j in range(4) for x in ((j, (j + 1) % 4, (j + 1) % 4 + 4), (j, (j + 1) % 4 + 4, j + 4))]); poe('steel', v, f); poe('steel', v, f[:, ::-1])
+    for x in np.arange(.3, s[-1] - lp, lp + vao):
+        a, b = em(x), em(x + lp); t = (b - a) / np.hypot(*(b - a)); n_ = np.array([-t[1], t[0]]) * n_lado; za, zb = hz(x), hz(x + lp); q = lambda p, z, o, dz: np.r_[p + n_ * o, z + dz]; A = [q(a, za, 0, .10), q(a, za, 0, 1.75), q(a, za, .52, 2.35)]; B = [q(b, zb, 0, .10), q(b, zb, 0, 1.75), q(b, zb, .52, 2.35)]; c = (0, 1.65, 2.44)
+        for j in (0, 1): uv = [(0, c[j] / .4), (lp / .4, c[j] / .4), (lp / .4, c[j + 1] / .4), (0, c[j + 1] / .4)]; v = [A[j], B[j], B[j + 1], A[j + 1]]; poe('fence_sol', v, [(0, 1, 2), (0, 2, 3)], uv); poe('fence_sol', v, [(0, 2, 1), (0, 3, 2)], uv)
+        for j in range(3): tubo(A[j], B[j])
+        for p, z, Q in ((a, za, A), (b, zb, B)):
+            tubo(q(p, z, 0, 0), Q[1], .03); tubo(Q[1], Q[2], .03); caixa('steel', p, t, .20, .30, z, z + .015)
+            for o in (.165, -.165): caixa('steel', p + n_ * o, t, .11, .014, z - .34, z + .015)      # chapa dobrada nas duas faces
+        if ult is not None: tubo(ult, A[2], .007)
+        ult = B[2]
+def sentido(W): t_ = W[-1] - W[0]; return 1 if t_[1] < 0 else -1      # +1: a normal a esquerda da linha aponta para leste
 for l_, tp, W in MUROS:
     if tp == 'pneus' and l_: pneus_longe(l_, W)
+    if tp == 'concreto' and l_ and len(W) > 300 and W[:, 0].max() < 130 and W[:, 1].max() > 300:      # os dois lados da reta: muro unico (Raphael, 01/01/2027)
+        murete(W, 1.05, .30, 'muro_br', pe=.10)
+        if l_ < 0: grade(W, sentido(W))      # alambrado de poste e cabo
+        else: q_ = W[(W[:, 1] < 296) & (W[:, 1] > -60)]; grade_pit(q_, -sentido(q_)); q_ = W[W[:, 1] > -60]; u_ = np.gradient(q_, axis=0); u_ /= np.hypot(*u_.T)[:, None]; r_ = (q_ + np.c_[-u_[:, 1], u_[:, 0]] * -sentido(q_) * .34)[::2] - O2; z_ = alt(r_); [caixa('dark', (a_ + b_) / 2, (b_ - a_) / np.hypot(*(b_ - a_)), np.hypot(*(b_ - a_)) + .01, .09, (za_ + zb_) / 2 + .0, (za_ + zb_) / 2 + .09) for a_, b_, za_, zb_ in zip(r_[:-1], r_[1:], z_[:-1], z_[1:])]      # canaleta no pe do muro. Entre a reta e a arrancada; comeco e fim ESTIMADOS (no trackwalk a entrada da reta e o primeiro S estao sem tela)
+        continue
     if tp == 'pneus' and l_ == -1: murete(W, 1.05, .30, pe=.10, tela=2.6)      # muro e tela; os pneus na frente sao do jogo
     elif tp == 'branco': murete(W, 1.05, .30, 'muro_br', pe=.10, tela=2.6)
     elif tp != 'pneus': murete(W, 1.05, .30, 'muro_br' if tp == 'concreto' else 'muro', pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
@@ -246,7 +278,7 @@ def tabuleiro(m, W, z, larg, esp, guarda, gm, ga):      # piso continuo por uma 
 def pilar(m, c, sx, sy, z1, ang=0.): c = np.asarray(c, float); caixa(m, c, (np.cos(ang), np.sin(ang)), sx, sy, float(alt0(c)[0]) - .6, z1)
 # passarela: do aterro oeste, por cima da pista e da arrancada, ate a rampa que chega no patio do infield
 Wp = _eixo([(55.5, 134.4), (59, 133.2), (63, 131.7), (80, 131.1), (106, 130.2), (113, 130), (130.5, 129.4)]); xp = Wp[:, 0] + O2[0]; f_ = st((xp - 110) / (130.5 - 110)); fz = float(alt(Wp[-1:])[0]) + .03; zp = np.where(xp < 110, TAB, TAB + (fz - TAB) * np.clip((xp - 110) / (130.5 - 110), 0, 1)); tabuleiro('steel', Wp, zp, 2.6, .30, 1.15, 'fence', True)
-for x_ in (62.6, 80.85, 99.7, 109.8):      # pilares em cima dos muros, como na foto: nenhum dentro da pista nem da arrancada
+for x_ in (62.6, 99.9, 109.8):      # pilares fora dos muros; nenhum entre a pista e a arrancada (Raphael, 01/01/2027)
     j = int(np.argmin(abs(xp - x_)))
     for o in (-1.05, 1.05): pilar('steel', np.array([x_ - O2[0], Wp[j][1] + o]), .28, .28, zp[j] - .28)
 for x_ in (116., 122.): j = int(np.argmin(abs(xp - x_))); pilar('steel', Wp[j], .22, 2., zp[j] - .28)
