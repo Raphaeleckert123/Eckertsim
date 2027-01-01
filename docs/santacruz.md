@@ -37,3 +37,9 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - Raphael, 31/12/2026: salsicha AMARELA (na foto de 09/2025 ela sai branca) e pneus PRETOS, sem pintura.
 - Raphael, 31/12/2026: ha asfalto de tolerancia atras das zebras do S. Feito com 2,5 m alem da salsicha e 8 m de sobra na saida, em asfalto no visual e na fisica. MEDIDAS ESTIMADAS (`TOL_S`, `TOL_PONTA`): a foto de 09/2025 nao mostra.
 - Conferido em 31/12/2026 atras das 20 zebras no satelite de 09/2025: asfalto alem da zebra so por fora da curva 1 (ja estava no modelo). Nas outras a foto mostra grama, terra ou brita. O Raphael desconfia que haja mais tolerancia de asfalto feita depois: falta ele dizer as curvas ou uma foto de 2026.
+
+## Vistoria curva a curva (31/12/2026, pedida pelo Raphael)
+- A brita aparecia na tela e a fisica tratava como grama. `brita_da_malha.py santacruz` passa a brita da malha para o .trk: **rodar sempre depois do bake**. Segura 3 a 4 vezes mais que a grama (`brita_segura_test`).
+- Emendas curtas de muro fechadas na fisica (s 995, 2843, 3017, 3237).
+- Nao mexido: o relevo, que ele mandou voltar. Lombada mais forte: s 808 a 831, 0,55 g.
+- A confirmar: faixa branca larga a direita em s 3220 a 3300 no satelite; rachaduras e remendos no asfalto, que e novo de 2025.

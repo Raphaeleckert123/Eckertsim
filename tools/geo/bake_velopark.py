@@ -27,6 +27,15 @@ def dentro(p, W):
     W = np.asarray(W, float); d = np.zeros(len(p), bool)
     for a, b in zip(W, np.roll(W, -1, 0)): c = (a[1] > p[:, 1]) != (b[1] > p[:, 1]); d ^= c & (p[:, 0] < (b[0] - a[0]) * (p[:, 1] - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
     return d
+def tapa(w, maximo):
+    """Fecha buraco de ate `maximo` metros (passo de 1 m) em que o muro some e volta quase na mesma distancia."""
+    w = w.copy(); N = len(w); i = 0
+    while i < N:
+        if w[(i + 1) % N] - w[i] > 4:
+            j = next((j for j in range(i + 2, i + maximo + 2) if w[j % N] < w[i] + 4), None)
+            if j: w[np.arange(i, j + 1) % N] = np.linspace(w[i], w[j % N], j + 1 - i); i = j; continue
+        i += 1
+    return w
 st = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 def main():
     os.makedirs(G, exist_ok=True); M = gaussian_filter(terreno(), 1.2); chao = lambda x, y: mc(M, [(np.asarray(y) + 800) / 5, (np.asarray(x) + 600) / 5], order=1, mode='nearest')
@@ -55,8 +64,8 @@ def main():
     a_ |= V.piso(pts) & ~V.piso(pts, 'terra'); a_ = a_.reshape(N, -1); OO = off[None]; mask = ((OO <= hl[:, None] + KB[:, 3:4] + .3) & (OO >= -hr[:, None] - KB[:, 2:3] - .3)) | a_; mask = mask.astype('u1')
     road = z[:, None] + b[:, None] * off; ter = gaussian_filter(chao(X[..., 0], X[..., 1]), (6, 1), mode=('wrap', 'nearest')); ab = np.abs(OO); mu = np.where(OO > 0, wl[:, None], wr[:, None]); fx = st((ab - mu - 1) / 14); lim_ = z[:, None] + b[:, None] * np.sign(OO) * np.minimum(ab, 16); Z = lim_ * (1 - fx) + np.clip(ter, lim_ - 5, lim_ + 5) * fx; Z = np.where(ab < 16, road, Z)
     aq = racing(q, n, hl - 1.1, lim_dir=hr - 1.1); lq = q + n * aq[:, None]; lk = periodic(frame(lq)[2], 14, ds); sl = (np.roll(z, -1) - np.roll(z, 1)) / (2 * ds); v = speed(lk, ds, sl); org = np.array([*q.mean(0), Z.min()]); Z = Z - org[2]
-    # reta principal: centro mais alto, cai para os dois muros (Raphael, 31/12/2026; so nela). 1,5% e estimativa
-    fr = st(np.minimum((s - 1905) / 45, 1)) + st(np.minimum((262 - s) / 45, 1)); c_ = (hl - hr)[:, None] / 2; H_ = (hl + hr)[:, None] / 2; e_ = np.sqrt((OO - c_) ** 2 + .8 ** 2); Z = Z + .015 * np.maximum(H_ - e_, 0) * fr[:, None]
+    # reta principal: centro mais alto, cai para os dois muros (Raphael, 31/12/2026; so nela). 1,5% e estimativa. Bordas alisadas: o degrau de 0,65 m da borda em s 61 virava 1 cm de degrau no asfalto
+    fr = st(np.minimum((s - 1905) / 45, 1)) + st(np.minimum((262 - s) / 45, 1)); sh, sr = periodic(hl, 40, ds, 2), periodic(hr, 40, ds, 2); c_ = (sh - sr)[:, None] / 2; H_ = (sh + sr)[:, None] / 2; e_ = np.sqrt((OO - c_) ** 2 + .8 ** 2); Z = Z + .015 * np.maximum(H_ - e_, 0) * fr[:, None]
     # pneu so onde a linha final do muro e mesmo a da pilha medida: sem isto o miolo das curvas, onde nao ha barreira nenhuma, ganhava pneus em laco (31/12/2026)
     def pilha(sg, w, h):
         e = mur(sg, 'pneus'); m = (e < lim - .5) & (abs(e - w) < .25) & (w < 40) & (w - h > 2.2); X = q + sg * n * w[:, None]; passo_ = np.hypot(*(np.roll(X, -1, 0) - X).T); m &= (passo_ < 2.2) & (np.roll(passo_, 1) < 2.2); r = m.copy(); i0 = int(np.argmin(m)); v = np.roll(m, -i0); k = 0
@@ -66,6 +75,12 @@ def main():
             if 0 < j - k < 6: r[(np.arange(k, j) + i0) % N] = False      # pedaco de menos de 6 m: sobra de quina
             k = max(j, k + 1)
         return r
+    wr0, wl0 = wr, wl; wr = np.maximum(tapa(wr, 20), hr + .4); wl = np.maximum(tapa(wl, 9), hl + .4)      # emenda curta entre dois trechos medidos nao e abertura: o carro passava por dentro do muro (encontro do viaduto, portao da reta)
+    em = []
+    for sg, a0, a1 in ((-1, wr0, wr), (1, wl0, wl)):
+        g = np.flatnonzero(a0 - a1 > .5)
+        for u in np.split(g, np.flatnonzero(np.diff(g) > 1) + 1):
+            if len(u): u = np.arange(u[0] - 1, u[-1] + 2) % N; em.append(q[u] + sg * n[u] * a1[u][:, None])
     PN = 1. * pilha(-1, wr, hr) + 2. * pilha(1, wl, hl)
     # ---- box: superficie propria
     p = np.array(V.BOX, float); se = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; tck, _ = splprep(p.T, u=se, s=len(p) * .03, k=3); c = np.array(splev(np.arange(0, se[-1], .25), tck)).T; a = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; K = int(a[-1]); S = np.arange(K) * 1.; P = np.c_[np.interp(S, a, c[:, 0]), np.interp(S, a, c[:, 1])]; T = np.gradient(P, axis=0); T /= np.hypot(*T.T)[:, None]; NN = np.c_[-T[:, 1], T[:, 0]]; kb = g1(np.gradient(np.unwrap(np.arctan2(T[:, 1], T[:, 0]))), 3)
@@ -88,10 +103,11 @@ def main():
     info = dict(via=1, via_esq=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(ma(e0), 1), p_sai=e0, s_volta=round(ma(e1), 1), p_volta=e1, p_bico0=g0, p_bico1=g1_, lim0=lim0, lim1=lim1, vlim=16.7, vagas=NV, vaga0=v0, passo=PASSO, lat_vaga=4.9, lat_via=0, lat_muro=6.9, eco0=round(L - 330), eco1=60)
     info['placas'] = len(V.PLACAS)
     for i_, (x_, y_, px_, py_, l_, h_) in enumerate(V.PLACAS): info.update({f'pla{i_}_x': round(x_ - org[0], 3), f'pla{i_}_y': round(y_ - org[1], 3), f'pla{i_}_ang': round(float(np.arctan2(py_ - y_, px_ - x_)), 4), f'pla{i_}_comp': round(2 * float(np.hypot(px_ - x_, py_ - y_)), 2), f'pla{i_}_larg': l_, f'pla{i_}_alt': h_})
-    open(os.path.join(G, 'velopark.box'), 'w', newline='\n').write('rug 0.8\nsorteio 1\n' + ''.join(f'{a} {b_}\n' for a, b_ in info.items()))
+    cx = os.path.join(G, 'velopark.box'); dren = [x for x in open(cx).read().split('\n') if x.startswith(('dren', 'vem_'))] if os.path.exists(cx) else []      # drenagem: escrita por drenagem.py, nao se perde aqui
+    open(cx, 'w', newline='\n').write('rug 0.8\nsorteio 1\n' + ''.join(f'{a} {b_}\n' for a, b_ in info.items()) + ''.join(x + '\n' for x in dren))
     gl, gr = (np.where(KB[:, j] > .003, KB[:, 2 + j], .35) for j in (1, 0))
     with open(os.path.join(G, 'velopark.trk'), 'wb') as h: h.write(b'TRK2' + struct.pack('<ii3f3d', N, len(off), ds, off[0], 1., *org) + struct.pack('<8f', 13., 13., .9, .9, 1, 2, 0, 0)); h.write(np.c_[q - org[:2], -hr, hl].astype('<f4').tobytes()); h.write(Z.astype('<f4').tobytes()); h.write(np.c_[aq, v, wr - hr, wl - hl, gr, gl, KB, np.zeros(N), PN].astype('<f4').tobytes()); h.write(mask.tobytes())
-    json.dump(org.tolist(), open(os.path.join(G, 'velopark_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), q=q - org[:2], n=n, t=t, Z=Z, off=off, wr=wr, wl=wl, far=far, KB=KB, hl=hl, hr=hr, mask=mask, line=aq, v=v, ds=ds, org=org, P=P - org[:2], NN=NN, T=T, Zb=Zb, bo=bo, bhl=bhl, bhr=bhr, g0=g0, g1=g1_, aberto=ab_, zc=ZC, arr0=arr0, arr1=arr1)
+    json.dump(org.tolist(), open(os.path.join(G, 'velopark_org.json'), 'w')); np.savez(os.path.join(D, 'pista.npz'), q=q - org[:2], n=n, t=t, Z=Z, off=off, wr=wr, wl=wl, far=far, KB=KB, hl=hl, hr=hr, mask=mask, line=aq, v=v, ds=ds, org=org, P=P - org[:2], NN=NN, T=T, Zb=Zb, bo=bo, bhl=bhl, bhr=bhr, g0=g0, g1=g1_, aberto=ab_, emenda=np.array([np.vstack([e - org[:2], np.full((40 - len(e), 2), np.nan)]) for e in em]), zc=ZC, arr0=arr0, arr1=arr1)
     tl = np.hypot(*(np.roll(lq, -1, 0) - lq).T); print(f'volta {L:.0f} m, desnivel {np.ptp(z):.1f} m, rampa {sl.min()*100:.1f}..{sl.max()*100:.1f}%, largura {(hl+hr).min():.1f}..{(hl+hr).max():.1f}, raio min {1/abs(k).max():.0f}; folga ao muro dir {(wr-hr).min():.1f} esq {(wl-hl).min():.1f}; degrau {abs(np.diff(Z,axis=1)).max():.2f}\nlinha: {np.sum(tl/v):.1f} s, {v.min()*3.6:.0f}-{v.max()*3.6:.0f} km/h; box {K} m, raio min {1/abs(kb).max():.0f}', info)
 if __name__ == '__main__':
     main(); import anticorte; anticorte.faz('velopark')

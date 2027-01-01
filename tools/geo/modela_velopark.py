@@ -117,9 +117,9 @@ for x_, y_, px_, py_, l_, h_ in V.PLACAS:      # placas de concreto da chicane: 
 # ---- terreno
 PATIO = [[(172, 335), (196, 341), (200, 322), (240, 322), (228, 290), (232, 262), (214, 236), (226, 200), (220, 110), (242, 98), (238, 0), (233, -100), (206, -112), (203, -10), (180, -12), (171, -130), (143, -133), (147, 0), (155, 110), (168, 250), (170, 310)], [(112, -60), (137, -62), (141, -20), (118, -20)]]
 CONC = [(93.2, 326), (112, 326), (103, 130), (87, -60), (66, -60), (78.5, 130)]
-import contourpy
+from contorno import poligonos
 def contorno(f, x, y):      # poligonos onde f > .5, com furos
-    c = contourpy.contour_generator(x, y, f, fill_type='OuterOffset').filled(.5, 9.); g = [Polygon(p[o[0]:o[1]], [p[o[k]:o[k + 1]] for k in range(1, len(o) - 1) if o[k + 1] - o[k] > 3]).simplify(.12).buffer(0) for p, o in zip(*c) if o[1] - o[0] > 3]; return unary_union([q for q in g if q.area > 8])
+    g = [q.simplify(.12).buffer(0) for q in poligonos(x, y, f)]; return unary_union([q for q in g if q.area > 8])
 rx, ry = np.arange(-162, 402, .5) + .25, np.arange(-602, 482, .5) + .25; RX, RY = np.meshgrid(rx, ry); rq = np.c_[RX.ravel(), RY.ravel()]; pv, tz = V.piso(rq), V.piso(rq, 'terra')
 for W in list(ASFALTO) + PATIO[1:] + [[(92, 340), (99, 386), (117, 384), (112, 330), (104, 200), (84, -60), (66, -60)]]: k_ = dentro(rq, W); pv |= k_; tz &= ~k_
 co_ = dentro(rq, CONC); lis = lambda m: contorno(gaussian_filter(m.reshape(RX.shape).astype(float), 1.8), rx, ry); S_AS, S_TE = lis(pv & ~tz & ~co_), lis(tz)
@@ -164,6 +164,8 @@ for l_, tp, W in MUROS:
     elif tp != 'pneus': murete(W, 1.05, .30, pe=.10, tela=2.6 if l_ < 0 and ((tp == 'concreto' and W[:, 0].max() < 100 and W[:, 1].max() > -290) or W[:, 1].min() > 415) else 0.)      # so muro e pneu no autodromo (Raphael, 30/12/2026): nenhum guard-rail
     elif l_: murete(W, .80, .30, m='borracha')      # os pneus soltos sao do jogo; aqui, a base escura que os segura
     else: pilhas(W)
+for W in d['emenda']:      # emenda entre trechos de muro medidos: a fisica fecha (tapa, no bake) e aqui aparece o mesmo muro
+    W = W[np.isfinite(W[:, 0])] + O2; murete(W, 1.05, .30, pe=.10, tela=2.6 if W[:, 0].max() < 100 and W[:, 1].max() > -290 else 0.)
 # ---- predios e estruturas
 def predio(q, h, forro='parede'):      # q: quatro cantos x, y
     q = np.asarray(q, float) - O2; q = q if cruz(q[1] - q[0], q[2] - q[1]) > 0 else q[::-1]; z = float(np.median(alt(q))); u = q[1] - q[0]
@@ -221,7 +223,7 @@ for o in (-3.3, 3.3):
     for k_ in (4.6, 26.5):
         q_ = Wv[0] + _u * k_ + _v * o; caixa('laranja', q_, _u, .5, .5, float(alt0(q_)[0]) - .5, TAB - 1.0)
         for m_, w_ in ((.75, 1.1), (.35, 1.9)): caixa('laranja', q_, _u, w_, .46, TAB - 1.08 - m_, TAB - 1.05)
-for k_ in (.9, _cv - .9): caixa('concreto', Wv[0] + _u * k_, _u, .7, 9., -.6, TAB - .33)
+for k_ in (2.9, _cv - 2.9): caixa('concreto', Wv[0] + _u * k_, _u, .7, 10.4, -.6, TAB - .33)      # na frente do corte do aterro: a malha do chao (2,5 m) aparecia rasgada no lugar do encontro
 for W in (_n[-95:], _s[:80]):      # cerca de mouroes nos dois lados da rampa
     g_ = np.gradient(W, axis=0); g_ /= np.hypot(*g_.T)[:, None]; m_ = np.c_[-g_[:, 1], g_[:, 0]]
     for sg in (1, -1):

@@ -51,3 +51,9 @@ Asfalto, grama, arvores, luz, sombra e chuva ja usam o do jogo. Faltam os arquiv
 - **Viaduto sem puxada para a direita**: do grampo sul ate depois da ponte o eixo e uma reta (`VIADUTO`). A linha pintada da esquerda que abre ali e a beira da arrancada, nao a borda da pista: ela continua pintada (`BOCA`), mas a pista segue reta. A borda direita foi suavizada ate ~1,5 m fora da linha da foto debaixo da ponte: conferir com ele.
 - **Oposta**: borda esquerda e eixo sao uma reta so ate a freada; a barriga antiga era a boca do box. A borda direita tambem e reta ate a curva (Raphael, 31/12/2026); no satelite a zebra dali abre ate ~2,6 m para fora, e a daqui acompanha a reta.
 - **Entrada e saida do box**: todas as linhas lidas na foto ampliada (`BOCA`, `ENTRADA_E`): faixa atravessada na oposta (y 164), linha grossa que separa a entrada, faixa onde comeca o limitador (y 280, `lim0`), faixa atravessada na saida, linha de saida comprida.
+
+## Vistoria curva a curva (31/12/2026, pedida pelo Raphael)
+- Comparado com a vistoria de 2016 do Nobres do Grid e o satelite de 08/2025. Bordas e zebras batem.
+- Corrigido: emendas abertas no muro (viaduto, entrada da reta s 1894, portao s 61 a 80 e outras), na fisica (`tapa`) e na tela (`emenda`); encontro do viaduto, que a malha do chao atravessava; degrau de 1 cm no asfalto em s 61, que dava 0,35 g.
+- Brita: em 2016 havia caixa na saida do tunel; no satelite de 2025 so aparece grama. Ficou grama.
+- A confirmar com ele: se ainda ha algo errado na forma da curva da vitoria (s 1800 a 1840; a borda de fora fica sob arvore na foto).

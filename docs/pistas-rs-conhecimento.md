@@ -111,3 +111,9 @@ O relevo medido é liso. O exagero vinha da textura aleatória somada pelo motor
 - Autoracing, Velopark: https://www.autoracing.com.br/stock-a-briga-por-r-1-milhao-desafio-tecnico-velopark-alterna-vencedores/
 - Tomada de Tempo, Velopark: https://www.tomadadetempo.com.br/2026/11/12/stock-car-penultima-etapa-velopark-2026/
 - Rede Litoral, venda do Velopark: https://redelitoralrs.com/index.php/2025/10/27/velopark-e-vendido-e-inicia-nova-fase-a-partir-de-2026/
+
+## Como refazer a vistoria
+1. `python tools/geo/vistoria_pista.py <pista>`: degrau, lombada, buraco de muro e superficie, por metro da volta.
+2. `python tools/geo/vistoria_fita.py <pista>`: foto aerea esticada com bordas, muros, zebras e brita do jogo por cima (sai em `build/shots`).
+3. Ler a vistoria do Nobres do Grid da pista e tirar fotos do jogo na altura do piloto (`--foto`) nos mesmos pontos.
+Em 31/12/2026 Taruma e Guapore passaram sem correcao.
