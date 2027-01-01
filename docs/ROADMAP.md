@@ -10,6 +10,8 @@ Pedido novo entra aqui antes de começar. O texto antigo está em [roadmap-histo
 ### 1. Fechar a versão com o que já foi feito
 Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais difícil juntar.
 - [x] Medido na RTX 4060 em 01/01/2027, 1080p, a bordo, 50 MC40, torrencial: Tarumã 160 q/s, Guaporé 130, Velopark 179, Santa Cruz 171, St. Pete 149. A placa sobra; a física usa ~75% do tempo real, com picos de 120%
+- [ ] Secagem em Guaporé (time lapse de 01/01/2027): na média da volta a linha dos carros fica com mais água que o lado (0,26 contra 0,02 mm aos 30 min). Achar onde empoça
+- [ ] No mesmo time lapse, de 20 carros restaram 12 na contagem aos 30 min: ver se abandonaram e por quê
 - [ ] Física com 50 carros: baixar os picos acima do tempo real. Medir também em 1440p, por fora do carro e de noite com chuva
 - [ ] Santa Cruz com 50 carros: números aparecem como "?" na tabela
 - [~] Testes de água passam em Tarumã, Santa Cruz e Velopark; a corrida que seca voltou ao normal. Falta repetir tudo no PC depois do ajuste do balanço de calor
