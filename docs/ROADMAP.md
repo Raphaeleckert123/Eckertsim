@@ -12,6 +12,9 @@ Muita coisa está pronta fora da versão publicada. Quanto mais espera, mais dif
 - [x] Medido na RTX 4060 em 01/01/2027, 1080p, a bordo, 50 MC40, torrencial: Tarumã 160 q/s, Guaporé 130, Velopark 179, Santa Cruz 171, St. Pete 149. A placa sobra; a física usa ~75% do tempo real, com picos de 120%
 - [ ] Secagem em Guaporé (time lapse de 01/01/2027): na média da volta a linha dos carros fica com mais água que o lado (0,26 contra 0,02 mm aos 30 min). Achar onde empoça
 - [ ] No mesmo time lapse, de 20 carros restaram 12 na contagem aos 30 min: ver se abandonaram e por quê
+- [x] Garagem: escolha de carro em tela cheia, com o carro em 3D girando, categorias, fotos e ficha (01/01/2027). Aberta em Corrida e na sala online de campeonato. Falta conferir com controle e volante
+- [ ] Sigma usa 3,2 GB de memória de vídeo em Tarumã, contra 1,3 GB com o MC40: achar o que pesa no modelo
+- [ ] Ensaio online, largada Le Mans: acelerando reto, o carro para no muro nas vagas de s 2946 e 2952 (nas outras sai limpo)
 - [ ] Física com 50 carros: baixar os picos acima do tempo real. Medir também em 1440p, por fora do carro e de noite com chuva
 - [ ] Santa Cruz com 50 carros: números aparecem como "?" na tabela
 - [~] Testes de água passam em Tarumã, Santa Cruz e Velopark; a corrida que seca voltou ao normal. Falta repetir tudo no PC depois do ajuste do balanço de calor
