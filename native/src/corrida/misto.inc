@@ -52,7 +52,7 @@ private:
     std::vector<std::vector<Autopilot>> trilhos_; int n_trilho_ = 0; int ultima() const { return 100 + 4 * (n_trilho_ - 1); }
     void faz_trilhos(const Track &t) {
         double w = 0; int m = 0; for (double s = 0; s < L_; s += 10, m++) { const V3 e = t.at(s, 0); double h = s; const TrackPoint z = t.query(e.x, e.y, h); w += z.inner - z.outer - 2.6; } n_trilho_ = std::clamp((int)(w / std::max(1, m) / 2.35) + 1, 2, 8); trilhos_.assign(refs_.size(), {});
-        for (size_t k = 0; k < refs_.size(); k++) for (int q = 0; q < n_trilho_; q++) { trilhos_[k].emplace_back(); Autopilot &a = trilhos_[k].back(); a.trilho = (double)q / (n_trilho_ - 1); const Saber &e = refs_lado_[k][1].saber, &d = refs_lado_[k][0].saber; if (e.ok() && d.ok() && e.uso.size() == d.uso.size()) { a.saber = e; a.saber.faixa = 0; for (size_t i = 0; i < e.uso.size(); i++) { a.saber.uso[i] = (q == 0 || q == n_trilho_ - 1 ? .91 : .97) /* a escola treina o meio de cada metade: a beira e estimada e fica com folga (5% na velocidade pede ~6% na aderencia) */ * std::min({e.uso[i], d.uso[i], 1.05}); a.saber.freia[i] = std::min(e.freia[i], d.freia[i]); a.saber.sai[i] = std::min(e.sai[i], d.sai[i]); } } a.prepare(t, refs_c_[k]); }
+        for (size_t k = 0; k < refs_.size(); k++) for (int q = 0; q < n_trilho_; q++) { trilhos_[k].emplace_back(); Autopilot &a = trilhos_[k].back(); a.trilho = (double)q / (n_trilho_ - 1); const Saber &e = refs_lado_[k][1].saber, &d = refs_lado_[k][0].saber; if (e.ok() && d.ok() && e.uso.size() == d.uso.size()) { a.saber = e; a.saber.faixa = 0; for (size_t i = 0; i < e.uso.size(); i++) { a.saber.uso[i] = (q == 0 || q == n_trilho_ - 1 ? .91 : .97) /* a escola treina o meio de cada metade: a beira e estimada e fica com folga (5% na velocidade pede ~6% na aderencia) */ * std::min({e.uso[i], d.uso[i], 1.05}); a.saber.freia[i] = .85 * std::min(e.freia[i], d.freia[i]);      /* paralelo a pista a curva aperta de uma vez: freia antes, para nao chegar freando com o volante virado */  a.saber.sai[i] = std::min(e.sai[i], d.sai[i]); } } a.prepare(t, refs_c_[k]); }
     }
     std::vector<CarSpec> refs_c_;
     double linha(int i, double s) const { s = Autopilot::wrap(s, L_); const double a = ref(i).linha(s) + passeio(i, s), m = drv[i].mescla; return m > 0 ? a + (linha_f(i, drv[i].faixa, s) - a) * smooth(m) : a; }
@@ -60,7 +60,7 @@ private:
     double no_ar_sujo(int i) const { const Car &c = *car[i]; return std::sqrt(std::max(.3, 1 - 1.3 * c.c.teme * c.air.def * pressao(i))); }
     // Curva de pe embaixo: o teto dela nunca foi medido na escola (o carro nao chega la), entao o ar sujo desconta da velocidade que ele faz ali de verdade, sozinho
     double colado(int i) const {
-        const Car &c = *car[i]; if (phase != GREEN || c.air.def < .02) return 1e3; double m = 1e3; for (double x : {.1, .5, .9}) { const double q = c.s + x * c.speed(), V = ref(i).planned(q), g = V * V * std::fabs(at(k_, q)); if (g > 12) m = std::min(m, V); } return m * no_ar_sujo(i) * 1.01;
+        const Car &c = *car[i]; if (phase != GREEN || c.air.def < .02) return 1e3; double m = 1e3; for (double x : {.1, .5, .9}) { const double q = c.s + x * c.speed(), V = ref(i).planned(q), g = V * V * std::fabs(at(k_, q)); if (g > 12) m = std::min(m, V); } return m * no_ar_sujo(i) * .985;
     }
     // Trocar para uma faixa mais de fora no meio da curva gasta aderencia: alem de contornar, o carro tem de parar de abrir antes da faixa nova. Devolve quanto do ritmo sobra para isso
     double abre_na_curva(int i) const {
@@ -85,7 +85,7 @@ private:
     // Andar na caixa do outro: freia junto e na mesma medida, encosta ate g0 e so cede quando a distancia que resta pede boa parte do freio. Sem velocidade-limite: era isso que fazia a sanfona
     double segue(int i, int j, double g, double molhado) const {
         const double v = car[i]->speed(), dv = v - car[j]->speed(), al = acel_de(j), b = .77 * freio_max(i) * molhado, g0 = .5 + (.025 + .05 * (1 - quente()) + .25 * (1 - molhado)) * v;
-        const double pede = (dv > 0 ? dv * dv / (2 * std::max(.3, g - .6 * g0)) : 0) - al, tarde = pede > .7 * b ? -1.05 * pede : 5 - (5 + .7 * b) * smooth((pede / b - .5) / .2);
+        const double pede = (dv > 0 ? dv * dv / (2 * std::max(.3, g - .6 * g0)) : 0) - al, tarde = pede > .7 * b ? -1.05 * pede : 14 - (14 + .7 * b) * smooth((pede / b - .5) / .2);      /* sem pressa de frear, o pe e todo dele: com teto de 5 m/s2 quem vinha atras saia de toda curva lenta com meio acelerador */
         const double cola = al + 1.6 * (g - g0) - 2.2 * dv; return g < g0 + 1.5 + .4 * std::max(0., dv) ? std::min(tarde, cola) : tarde;
     }
     double freada_de(int j) const { return j < (int)frea_.size() ? std::clamp(frea_[j][2], -16., 0.) : 0; }

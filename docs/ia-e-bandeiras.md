@@ -81,3 +81,6 @@ bandeiras Brasil/Europa (FIA/CBA), diferente do padrão EUA.
 - `Mao::solta` vai abrindo o volante até a dianteira voltar ao pico. Antes parava no meio e o carro seguia reto mesmo devagar.
 - Medir com `SAIU=1 disputa_test`. Cinco sementes depois: nenhuma batida, um carro 1 s fora.
 - Curva de pé embaixo (Guaporé s 1980): o teto de velocidade nunca é medido na escola e fica alto; `colado` desconta o ar sujo da velocidade real do trecho. Saídas em três sementes: 17 para 1.
+- Seguir outro carro travava a aceleração em 5 m/s² até 110 m atrás (`segue`): todos saíam de curva lenta com meio pé e o pelotão espalhava. Agora só limita quando é preciso frear. Velopark: distância mediana de 1,6 para 0,9 s.
+- Faixas paralelas freiam 15% antes: no S do Velopark (s 320) chegavam freando com a frente saturada.
+- `perde_test` mostra onde, e por quê, o pelotão perde tempo. Santa Cruz treinada em 01/01/2027.
