@@ -40,6 +40,7 @@ inline const std::vector<CarroProva> &carros_prova() {
         {"ajr", {nullptr, "P1"}, 0, {2.64, 2.63, .99, false}, {0, 1000}},      // P1 2025, V8 GM: 1.000 kg e restritor de 44 mm
         {"gt40_p2", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},      // P2 do Gaucho de Endurance de 2026 (no 5)
         {"gt40_p2_azul", {nullptr, "P2"}, 2, {2.17, 1.95, .91, false}},
+        {"tubarao9", {nullptr, "P2"}, 2, {2.34, 2.10, .87, false}},      // venceu as 12 Horas de Taruma de 2018; P2 na divisao de hoje e proposta nossa
         {"minelli_m3", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"minelli_m3_azul", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},
         {"techspeed", {nullptr, nullptr}, 0, {2.35, 1.69, .85, true}},

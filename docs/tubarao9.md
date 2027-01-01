@@ -40,3 +40,10 @@ Resposta do Raphael ao cinza: falta detalhe, principalmente materiais e laterais
 
 ### Pintura (01/01/2027)
 `pinta.py`: aprovada a forma pelo Raphael. Preto na frente, vermelho atrás, listras inclinadas lidas na foto de lado de 12/2018, filete branco na base da lateral, lábios e borda da lâmina vermelhos. Sem número (o jogo sobrepõe) e sem logotipos. O lado esquerdo repete o direito (estimado). Cores por material, sem textura: `preto_b`, `vermelho`, `branco`, como no GT40 P2.
+
+### No jogo (01/01/2027, 14h50)
+Id `tubarao9`, ficha 103. Arquivos: `game/carros/tubarao9/tubarao9.glb` (montado por `tools/blender/tubarao9/jogo.py`, 377 mil triângulos, o GT40 P2 tem 421 mil), foto do menu, ficha, som, cockpit, rede, grade, campeonato, placa, silhueta.
+- `carros_novos_test` em Tarumã: 61,12 s, 230 km/h, sem raspada e sem rodar (GT40 P2 62,20, MR18 62,66 no mesmo teste). O carro real: 59 s, perto de 240 km/h.
+- **Não feito:** compilar o jogo (Windows/D3D12) e ver o carro na tela; treinar os pilotos de IA (`tools/escola.py`); braços animados, o boneco some de dentro; motor e suspensão visíveis.
+- Estimados: peso (760 kg com piloto), torque, relações, carga, arrasto, inércias e todo o som. P2 no campeonato é proposta.
+- Conferir no jogo: lado do volante, tela do painel, espelhos, `farol_refletor`.

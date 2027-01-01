@@ -152,6 +152,7 @@ struct CarSpec {
 #include "carros/mcr.h"
 #include "carros/ajr.h"
 #include "carros/gt40_p2.h"
+#include "carros/tubarao9.h"
 #include "carros/techspeed.h"
 #include "carros/turismo.h"
 #include "carros/palio_fire.h"
