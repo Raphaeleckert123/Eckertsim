@@ -141,6 +141,11 @@ IA: foco nas quatro pistas do RS (libera robôs em Velopark e Santa Cruz).
 - [ ] **Transito multiclasse (Raphael, 01/01/2027):** o mais lento e o retardatario nao mudam de linha; quem chega resolve. Rede propria, `tools/ensina_disputa.py 4 --modo transito`
 - [ ] main e ramos (confirmar com ele antes de apagar)
 - [x] **Primeiro (Raphael, 01/01/2027):** linhas de saída do box nas pistas; reta de Guaporé torta na entrada e na saída; procurar erros do mesmo tipo nas quatro
+- [ ] Trailer: refazer em 02/01 com o som de fora novo (ele ouviu estourado)
+- [x] Som de fora natural: sem saturar a soma, limitador de pico no fim da mesa (`native/src/som/limite.h`, `som_fora_test`)
+- [x] IA: em plena aceleracao busca passar em vez de frear; freia no ponto dela, nao junto com o da frente. Vale 25 s depois da largada, so em autodromo
+- [ ] Treino ate 02/01 20h com essa regra pesando mais
+- [ ] Engavetamento na primeira volta do multiclasse em Guapore (ja existia; semente 8 do classes_test)
 - [x] Trailer do RS de 3 min (`tools/monta_trailer.py`, `tools/trilha_ambicao.py`)
 - [ ] Santa Cruz: mancha preta com halo branco ao lado da reta, visivel da beira da pista
 - [ ] Treino da IA: cortar cedo os candidatos ruins e compilar para o processador daqui, para acelerar

@@ -2,12 +2,13 @@
 Uso: treina_regras.py <HH:MM de parar>. Parar antes: criar build/tmp/ia/PARA. Parte do campeao de amplo.json e grava em regras.json; diario: build/tmp/ia/amplo.log"""
 import sys
 _a = open("tools/treina_amplo.py", encoding="utf-8").read(); exec(_a[:_a.index("def faz(u)")])
-N_["trafego"] = (2.2, 1.5, 5); DOSE["kt"] = (0, 0, 12); REDE[2] = "redet"; EIXO = {**N_, **DOSE}; NOM = list(EIXO); R_["2"] = str(IA / "rede2.bin")
+N_["trafego"] = (2.2, 1.5, 5); N_["espera"] = (1.5, 0, 6); DOSE["kt"] = (0, 0, 12); REDE[2] = "redet"; EIXO = {**N_, **DOSE}; NOM = list(EIXO); R_["2"] = str(IA / "rede2.bin")
 exec(_a[_a.index("def faz(u)"):_a.index("\ndef treina():")])
 def args(c, b=""): return [f"{b}{k}={v:.4g}" for k, v in c["n"].items()] + [f"{b}{REDE[int(r)]}={a}" for r, a in c["r"].items()] + [f"{b}{k}={v:.3g}" for k, v in c["k"].items()]
 u_ = lambda z: min(1., max(0., z))      # um carro sozinho freia 0,0 s por minuto em plena aceleracao e anda a 0,3-0,5 m da linha; com 20 carros eram 3,5-4,8 s e 1,0-1,4 m. Marcas escolhidas antes de treinar, como as da nota100: nao mexer nelas para a nota subir
-def regra(m): return 50 * u_(1.7 - m["longe"]) + 50 * u_(1 - m["cedo"] / 5) if m else 0
-def multi(m): return 40 * u_(1 - (15 * m["fortes"] + 8 * m["saidas"] + 3 * m["leves"] + 4 * m["toquecl"]) / 40) + 15 * u_((m["plena"] / max(1, m["passou"]) - .6) / .35) + 15 * u_(m["passou"] / 150) + 10 * u_((950 - m["preso"]) / 400) + 5 * u_(1 - m["mexeu"] / 10) + 15 * u_(1 - m["cedo"] / 6) if m else 0
+# 01/01 a noite (pedido: buscar a ultrapassagem em vez de frear): frear em plena aceleracao pesa mais; no multiclasse a marca de 6 s zerava em toda corrida e nao ensinava nada, foi para 9. A nota100 continua a mesma
+def regra(m): return 30 * u_(1.7 - m["longe"]) + 70 * u_(1 - m["cedo"] / 5) if m else 0
+def multi(m): return 40 * u_(1 - (15 * m["fortes"] + 8 * m["saidas"] + 3 * m["leves"] + 4 * m["toquecl"]) / 40) + 15 * u_((m["plena"] / max(1, m["passou"]) - .6) / .35) + 15 * u_(m["passou"] / 150) + 5 * u_((950 - m["preso"]) / 400) + 25 * u_(1 - m["cedo"] / 9) if m else 0
 def varias(ex, cs, sem, pistas, dur=100): z = [(p, s, dur, args(c) + ["camp=2"]) for c in cs for s in sem for p in pistas]; r = roda(ex, z); n = len(sem) * len(pistas); return [r[i * n:(i + 1) * n] for i in range(len(cs))]
 def notas(r, t): return [.5 * nota100(PISTAS[i % 4], x) + .2 * regra(x) for i, x in enumerate(r)], [.3 * multi(x) for x in t]
 def total(r, t): a, b = notas(r, t); return med(a) + med(b)

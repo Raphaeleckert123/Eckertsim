@@ -13,6 +13,7 @@
 #include "rodagem.h"
 #include "spray.h"
 #include "sound.h"
+#include "limite.h"
 #include "wheel_input.h"
 #include "cliente.h"
 #include "grade.h"
@@ -57,7 +58,7 @@ private:
     void monta_acerto(); struct Eixo { int ap = -1, ax = 0; double solto = -1, fundo = 1; }; struct Botao { int ap = -1, b = 0; }; struct Pose { V3 p; Quat q; double u[4], giro[4], cam[4] = {}, toe[4] = {}; };
     void passo(); void linha(); void guarda(); static Pose de(const Car &c); Pose pose(size_t i, const Car &c) const; void esquece() { nq_ = 0; rt_ = 0; }
     std::atomic<int> amostra_{-1}; double tam_ = 0;      // menu de som: canal tocado como exemplo com o jogo parado
-    double acerto_[std::size(ACERTOS)]; WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_, pedido_; Race prova_; RaceSound som_; Ajudas aj_; Eixo ex_[4]; Botao bt_[6]; bool blim_ = false, blip_ = false; std::atomic<int> aperto_limpa_{0}; double emb_b_ = 0; int a_emb_ = 0; bool a_blip_ = true, a_lift_ = true; std::atomic<bool> liga_{false}; std::vector<Car *> eu_; Tela tela_;
+    double acerto_[std::size(ACERTOS)]; WheelInput vol_; Track pista_; Car carro_; CarSpec base_; Autopilot ap_; Controls tec_, usado_, pedido_; Race prova_; RaceSound som_; Limite limite_; Ajudas aj_; Eixo ex_[4]; Botao bt_[6]; bool blim_ = false, blip_ = false; std::atomic<int> aperto_limpa_{0}; double emb_b_ = 0; int a_emb_ = 0; bool a_blip_ = true, a_lift_ = true; std::atomic<bool> liga_{false}; std::vector<Car *> eu_; Tela tela_;
     std::thread fio_; mutable std::mutex mx_; std::mutex mxs_; std::atomic<bool> vivo_{false}, parado_{true}, manual_{false}; PeEsquerdo pe_; bool pe_up_ = false, pe_dn_ = false; bool pronto_ = false, robo_ = false, cambio_ = false, pad_ = false, inv_ = false, sobe_ = false, desce_ = false; int s_tipo_ = 0; double s_prazo_ = 0; std::vector<int> s_grid_; int ks_ = 0, kd_ = 0, vaga_ = 0, multas_ = 0; bool limita_ = true, multado_ = false; double servico_ = -1, excesso_ = 0; Pedido ped_; bool feito_ = false; std::atomic<bool> segura_{false}; double serv_total_ = 0, serv_alvo_ = 0, serv_ini_ = 0, volta_l_ = 0, volta0_l_ = 0, volta_lit_ = -1; int volta_n_ = -1, paradas_ = 0; Contramao contra_; void servico(Controls &u); double falta_vaga() const; double alvo_litros() const; double por_volta() const { return volta_l_ > 0 ? volta_l_ : volta0_l_ * uso_[2]; } void zera_parada() { servico_ = -1; feito_ = false; volta_l_ = 0; volta_lit_ = -1; volta_n_ = -1; paradas_ = 0; contra_ = {}; }
     std::array<int, 800> pic_{}; int pic_n_ = 0; double pic_carro_ = 0, pic_f_ = 0;      /* AUTO do FFB: quantas vezes cada nivel de forca apareceu, em passos de 0,01 */
     bool cat_rua_ = false; double padx_ = 0, curso_ = 540, teto_ = .3, ganho_ = .5, amort_ = .15, det_ = 1, g_zebra_ = 1, g_textura_ = 1, curva_ = 1, minimo_ = 0, teste_ = 0, liso_ = 0, fx_ = 0, ue_ = 0, vel_ = 0, danos_ = 1, ms_ = 0, uso_[4] = {-1, 0, 1, 1}, resto_ = 1; std::vector<Pose> anel_[64]; long nq_ = 0; double rt_ = 0;

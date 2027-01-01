@@ -88,12 +88,13 @@ public:
             if (!en) { const double rq = mic == MIC_TRACK ? .5 : 1; l += rl * rvg_ * rq * xe; r += rr * rvg_ * rq * xe; }      // na beira da pista o eco cheio tapava o intervalo entre um carro e outro
             if (mic == MIC_TRACK) { const double c1 = crowd1_.run(rnd()), c2 = crowd2_.run(c1), cr = (c1 - c2) * .035 * (1 + .3 * std::sin(t_ * 1.3)); l += cr * mesa[MS_AMBIENTE]; r += cr * mesa[MS_AMBIENTE]; }
             // Controle de nivel de transmissao: segura o pico e levanta o que esta longe
-            const double e2 = std::max(std::fabs(l + falta_[0][j]), std::fabs(r + falta_[1][j])); if (slot_ <= 0) comp_ += (e2 - comp_) * (e2 > comp_ ? k * (fechado && eco_novo ? .5 : 6) : kc); else slot_ -= 1 / SR; const bool nv = inside && !v_.empty() && nova(v_[0]); const double gg = .62 * (mic == MIC_TRACK ? FORA * std::pow(std::max(comp_, .012), -.24) : nv ? 1.05 * std::pow(std::max(comp_, .035), -.20) : std::pow(std::max(comp_, .035), -.62)) * level * .62 * (fechado && eco_novo ? folga : 1);      // de fora o nivelador quase nao age: o carro cresce ao chegar e some ao ir embora
+            const double e2 = std::max(std::fabs(l + falta_[0][j]), std::fabs(r + falta_[1][j])); if (slot_ <= 0) comp_ += (e2 - comp_) * (e2 > comp_ ? k * (fechado && eco_novo || mic >= MIC_REAR ? .5 : 6) : kc); else slot_ -= 1 / SR; const bool nv = inside && !v_.empty() && nova(v_[0]); const double gg = .62 * (mic == MIC_TRACK ? FORA * std::pow(std::max(comp_, .012), -.24) : nv ? 1.05 * std::pow(std::max(comp_, .035), -.20) : std::pow(std::max(comp_, .035), -.62)) * level * .62 * (fechado && eco_novo ? folga : 1);      // de fora o nivelador quase nao age: o carro cresce ao chegar e some ao ir embora
             if (mic == MIC_COCKPIT && m.cyl == 6) {
                 as_[ai_ & 255][0] = (float)l; as_[ai_ & 255][1] = (float)r; const double pl = as_[(ai_ - 91) & 255][1] * .16 - as_[(ai_ - 149) & 255][0] * .09, pr = as_[(ai_ - 91) & 255][0] * .16 - as_[(ai_ - 149) & 255][1] * .09; ai_++;
                 double x[2] = {l + pl, r + pr}; const double mid = (x[0] + x[1]) * .5; for (int e = 0; e < 2; e++) { x[e] = mid + (x[e] - mid) * .82; fg_[e] += (x[e] - fg_[e]) * .0092; fa_[e] += (x[e] - fa_[e]) * .50; x[e] = .80 * fa_[e] + .20 * x[e] - .22 * fg_[e]; } l = x[0]; r = x[1];
             }
-            const double du = 1 - .72 * duck_; duck_ *= duckk; if (duck_ < 1e-4) duck_ = 0; out[2 * j] = (float)std::tanh(l * gg * du + KL[j]); out[2 * j + 1] = (float)std::tanh(r * gg * du + KR[j]);      // a troca entra depois do controle de nivel: assim ele nao engole a pancada
+            const double du = 1 - .72 * duck_; duck_ *= duckk; if (duck_ < 1e-4) duck_ = 0; { const double zl = l * gg * du + KL[j], zr = r * gg * du + KR[j]; out[2 * j] = (float)(inside ? std::tanh(zl) : .5 * zl); out[2 * j + 1] = (float)(inside ? std::tanh(zr) : .5 * zr); }      // de fora a soma sai inteira, sem entortar: quem segura o pico e o limite.h, no fim da mesa
+                 // a troca entra depois do controle de nivel: assim ele nao engole a pancada
         }
     }
 private:
@@ -341,11 +342,11 @@ private:
             if (on_) { const double l0 = L[j], r0 = R[j]; own[j] = 0; board(v, c, y, nz, T, j, mic, L, R, own, KL, KR); for (int e = 0; e < 2; e++) falta_[e][j] += mf_[e] * (wl > 0 ? gb : 1); if (wl > 0) { L[j] = l0 + (L[j] - l0) * gb; R[j] = r0 + (R[j] - r0) * gb; own[j] *= gb; } if (gas || j == 0) interno(qg, ga, mic, j, L, R, own); continue; }
             double og = 0; if (gas) { if (!baf_ok_) { baf_ok_ = true; baf_.poe(LF, LENTA[0], LN); } og = ga * baf_.run(.5 * (qg[0] + qg[1]) + .18 * qg[2] + .35 * qg[3]); }
             const double h = ex - v.hx + .992 * v.hp; v.hx = ex; v.hp = h; double o = 0; for (int b = 0; b < 6; b++) o += gk[b] * (q4 ? Q4[b] : 1) * (b < 2 ? pm.grave : b > 3 ? pm.brilho : 1) * v.f[b].run(h);
-            o = std::tanh(o * 1.5) * .75;
+            o = inside ? std::tanh(o * 1.5) * .75 : std::tanh(o * .7) * 1.55;      // de fora satura pouco: o motor mantem os picos da explosao
             if (v.onda) {     // de fora tambem: a onda do motor dele na frente, a explosao sintetizada so por baixo
                 const auto p = v.onda->em(v.rpm); v.cg4 += (std::clamp(v.cut > 0 ? .06 : T, 0., 1.) - v.cg4) * .002; v.env4 += ((v.cut > 0 ? .25 : .45 + .55 * T + .25 * v.over) - v.env4) * .008;
                 o = o * .30 + FORA_ONDA * v.env4 * (v.cg4 * v.onda->le(0, p, v.ph) + (1 - v.cg4) * v.onda->le(1, p, v.ph)); }
-            if (q4) o = grito(v, 0, descarga(v, 0, o)); if (q4) o = receita(v, 0, o, T, false, nz);   // assinatura harmonica por motor, tambem de fora
+            if (q4) o = grito(v, 0, descarga(v, 0, o), inside ? 1.25 : .8); if (q4) o = receita(v, 0, o, T, false, nz);   // assinatura harmonica por motor, tambem de fora
             if (wl > 0) o = o * gb + og;
             const double xm = me ? mesa[MS_MOTOR] : 1, xt = me ? mesa[MS_TURBO] : 1, xc = me ? mesa[MS_CAMBIO] : 1, xr = q4 && !inside ? .65 : 1; if (q4 && !inside) { const double z = jato(v, o, T, back); o = ESCAPE * (o + z * (me ? mesa[MS_JATO] : 1)); } { const double f = (1 - xm) * o * v.gain * .85; falta_[0][j] += f; falta_[1][j] += f; o *= xm; }
             v.wt += PI2 * (q4 ? 1500 + 6400 * v.turbo : 2300 + 6200 * v.turbo) * v.dop / SR; if (v.wt > PI2) v.wt -= PI2; v.wg += PI2 * mesh(v) * v.dop / SR; if (v.wg > 6 * PI2) v.wg -= 6 * PI2;

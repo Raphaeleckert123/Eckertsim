@@ -209,7 +209,7 @@ void Sim::som(int mic, F3 pos, F3 dir, F3 vel, int n, float *out) {
         if (motor) { const int g = sobe ? (int)(c / 1.2) : 2; const double u = sobe ? std::fmod(c, 1.2) / 1.2 : 1 - (c - 3.6) / 1.2; s.rpm = rm * (.58 + .40 * u); s.thr = sobe; s.gear = 3 + g; } else { s.rpm = rm * .62; s.thr = .5; s.gear = 4; }
         r.fundo = r.muro = 0; r.hit = 0; chove = 0; for (auto &w : r.r) { w = RodaSom(); w.v = 45; } if (a == MS_ZEBRA && liga) for (int w : {1, 3}) r.r[w].zebra = .7, r.r[w].ranhura = std::min(1., pista_.rib / .006); if (a == MS_DERRAPA && liga) for (int w : {2, 3}) r.r[w].rho = 1.7, r.r[w].desl = 5; if (a == MS_FORA) for (auto &w : r.r) w.chao = 1 + (int)(tam_ / 1.6) % 3; if (a == MS_ASSOALHO && liga) r.fundo = .5; if (a == MS_MURO && liga) r.muro = 1; if (a == MS_PANCADA) r.hit = std::fmod(tam_, 1.4) < .05 ? .8 : 0; if (a == MS_AGUA) for (auto &w : r.r) w.filme = 1; if (a == MS_CHUVA) chove = 15;
     }
-    auto f = [](F3 v) { return V3{v.x, -v.z, v.y}; }; som_.render(cs, std::clamp(mic, 0, 3), f(pos), f(dir), f(vel), n, out); rodas_.render(rs, std::clamp(mic, 0, 3), oi, f(dir), !cs.empty() && cs[0].cyl != 6, chove, n, out); for (int i = 0; i < 2 * n; i++) { const float x = std::fabs(out[i]); if (x > .8f) out[i] = std::copysign(.8f + .2f * std::tanh((x - .8f) / .2f), out[i]); }
+    auto f = [](F3 v) { return V3{v.x, -v.z, v.y}; }; som_.render(cs, std::clamp(mic, 0, 3), f(pos), f(dir), f(vel), n, out); rodas_.render(rs, std::clamp(mic, 0, 3), oi, f(dir), !cs.empty() && cs[0].cyl != 6, chove, n, out); limite_.passa(out, n);
 }
 
 // --- Online ---
