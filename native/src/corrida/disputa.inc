@@ -116,7 +116,7 @@ public:
     double curva_em(double s) const { return std::fabs(at(k_, s)); }
     double ideal(int i, double s) const { return ref(i).envelope(Autopilot::wrap(s, L_)); }
     double na_faixa(int i, double s) const { return plano(i, s); }
-    bool reta_livre(int i) const { const double v = car[i]->speed(); if (phase != GREEN || v < 15 || pista_->agua > .05) return false; for (double x = 0; x <= 25 + 1.3 * v; x += 12) if (ref(i).envelope(Autopilot::wrap(car[i]->s + x, L_)) * std::min(.95, drv[i].limit) < v + 1) return false; return true; }
+    bool reta_livre(int i) const { const double v = car[i]->speed(); if (phase != GREEN || v < 15 || pista_->agua > .05) return false; for (double x = 0; x <= 25 + 1.3 * v; x += 12) if (plano(i, car[i]->s + x) * std::min(.95, drv[i].limit) < v + 1) return false; return true; }      // pela faixa em que ele esta: um S que na linha ideal e de pe embaixo pede freio para quem vai por fora
 private:
     static double KN(int k, double v) { static double z[8]; static const bool ok = [] { for (double &q : z) q = -1; if (const char *e = getenv("KN")) std::sscanf(e, "%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf", z, z + 1, z + 2, z + 3, z + 4, z + 5, z + 6, z + 7); return true; }(); return ok && z[k] >= 0 ? z[k] : v; }
     // Cada piloto tem curvas em que anda bem e curvas em que sofre: sorteado por corrida, muda aos poucos de uma para outra. E dai que nasce a aproximacao num lugar e a defesa em outro
