@@ -57,6 +57,8 @@ def main():
             k = max(j, k + 1)
         return r
     PN = 1. * pilha(-1, wr, hr) + 2. * pilha(1, wl, hl)
+    # fim de cerca no miolo: o limite nao salta do nada para dentro (degrau de 6 m em s 1970 arremessava o carro); fecha em diagonal, so longe da pista
+    for w_, h_ in ((wl, hl), (wr, hr)): d_ = np.min([np.roll(w_, o) + .3 * abs(o) * ds for o in range(-45, 46)], 0); w_[:] = np.where(w_ - h_ > 14, np.maximum(d_, np.minimum(w_, h_ + 14)), w_)
     # ---- box: superficie propria
     p = np.array(V.BOX, float); se = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; tck, _ = splprep(p.T, u=se, s=len(p) * .03, k=3); c = np.array(splev(np.arange(0, se[-1], .25), tck)).T; a = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; K = int(a[-1]); S = np.arange(K) * 1.; P = np.c_[np.interp(S, a, c[:, 0]), np.interp(S, a, c[:, 1])]; T = np.gradient(P, axis=0); T /= np.hypot(*T.T)[:, None]; NN = np.c_[-T[:, 1], T[:, 0]]; kb = g1(np.gradient(np.unwrap(np.arctan2(T[:, 1], T[:, 0]))), 3)
     d_, i_ = tr.query(P); la = ((P - q[i_]) * n[i_]).sum(1); ml = la - hl[i_]      # quanto o eixo do box esta fora da borda esquerda da pista
@@ -73,7 +75,8 @@ def main():
     ma = lambda x: float(((i_[int(x)] * ds) + float((P[int(x)] - q[i_[int(x)]]) @ t[i_[int(x)]])) % L)
     ab_ = np.zeros(N, bool)
     for x0, x1 in ((max(0, e0 - 16), g0 + 2), (g1_ - 2, min(K - 1, e1 + 16))): j0, j1 = i_[int(x0)], i_[int(x1)]; ab_[(j0 + np.arange((j1 - j0) % N + 1)) % N] = True
-    wl = np.where(ab_, np.maximum(wl, hl + 12.5), wl)      # vao no muro onde o box sai e volta
+    fb = np.where(ab_)[0]; lb = np.full(N, 0.); jb = cKDTree(P).query(q[fb])[1]; lb[fb] = ((P[jb] - q[fb]) * n[fb]).sum(1) + est[0][jb]      # muro que fica do outro lado da faixa do box, medido a partir dela
+    wl = np.where(ab_, np.maximum(wl, np.minimum(hl + 12.5, lb - .1)), wl)      # vao no muro onde o box sai e volta
     info = dict(via=1, via_esq=1, s_in=round(ma(20), 1), p_in=20, s_sai=round(ma(e0), 1), p_sai=e0, s_volta=round(ma(e1), 1), p_volta=e1, p_bico0=g0, p_bico1=g1_, lim0=lim0, lim1=lim1, vlim=16.7, vagas=NV, vaga0=v0, passo=PASSO, lat_vaga=2.4, lat_via=-1.5, lat_muro=4.2, eco0=round(L - 300), eco1=60)
     sz = [z for z in V.ZEB if z['larga']]; info['salsichas'] = len(sz)      # S em descida: lombada branca continua atras dos blocos; lugar e largura da foto, altura ESTIMADA
     for i_, w_ in enumerate(sz): info.update({f'sal{i_}_ini': round(perto(w_['ini']) * ds + 1.5, 1), f'sal{i_}_fim': round(perto(w_['fim']) * ds - 1.5, 1), f'sal{i_}_lado': w_['lado'], f'sal{i_}_pos': 1.6, f'sal{i_}_larg': .7, f'sal{i_}_alt': .08})

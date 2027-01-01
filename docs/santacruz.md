@@ -42,4 +42,4 @@ Publico, ambiente, luzes acesas, postos, cameras de TV, placas de distancia, gua
 - A brita aparecia na tela e a fisica tratava como grama. `brita_da_malha.py santacruz` passa a brita da malha para o .trk: **rodar sempre depois do bake**. Segura 3 a 4 vezes mais que a grama (`brita_segura_test`).
 - Emendas curtas de muro fechadas na fisica (s 995, 2843, 3017, 3237).
 - Nao mexido: o relevo, que ele mandou voltar. Lombada mais forte: s 808 a 831, 0,55 g.
-- A confirmar: faixa branca larga a direita em s 3220 a 3300 no satelite; rachaduras e remendos no asfalto, que e novo de 2025.
+- Resolvido (31/12/2026): faixa branca lisa a direita em s 3220 a 3300, como no satelite; asfalto sem trinca nem remendo (novo de 2025); muro da entrada do box na posicao da foto; limite do miolo sem degrau (s 1970).
