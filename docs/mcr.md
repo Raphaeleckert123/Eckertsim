@@ -28,9 +28,12 @@ Próprio (`SOM_MCR`), por simulação de gases: VW AP 1.8 8V turbo, 81 x 86,4 mm
 ## Conferido no jogo (01/01/2027)
 Câmera de dentro, de dia e à noite; faróis e lanternas acesos à noite. Bordas do preto em volta do cockpit refeitas (`mcr4.py`).
 
+## Piloto automático
+Treinado em Tarumã, Guaporé, St. Pete e Long Beach (três faixas, uns 2 minutos cada). Com ele o carro ficou rápido demais, e a ficha foi acertada (mu 1,50, cla 2,75, estimados): 60,82 s em Tarumã no `carros_novos_test`. Mudou a ficha, treine de novo.
+
 ## Falta
 - Ouvido de quem conhece o carro, para aprovar o som.
-- Treinar o piloto automático (`tools/escola.py`): sem treino ele vira Tarumã em 64,3 s, e o MRX treinado vira 59,4 s.
+- Corrida com oponentes e os testes gerais: ficaram para o PC do dono.
 - Testar na placa de vídeo de verdade.
 
 ## Refazer
